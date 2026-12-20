@@ -139,7 +139,7 @@ Linux amd64、Go 1.27.5，使用 P3 的两组输入。分别用 v0.7.0 的 `loop
 
 `lexer.verify(output, tokens)` 与 `lexer.scan` 使用同一个扫描循环。复核时只在原数组上移动索引，遇到错误才创建新的位置记录。两次扫描独立计数，复核时仍检查片段大小、数量和 EOF。正常输出无需再保存第二份片段数组。
 
-在 Linux amd64 上安装 GNU time 后，从仓库根目录运行 `python3 scripts/bench_gorafmt.py`。[测量脚本](https://github.com/goralang/Gora/blob/main/scripts/bench_gorafmt.py)先构建再测量。在 `main()=>{` 与 `}` 之间分别放入 1,024、4,096 和 16,384 行 `print("中😀")`，每行以 LF 结束。对照组为相同字节数的单行注释，以 `//` 开头，后面填满 ASCII `x`，末尾无换行。
+在 Linux amd64 上安装 GNU time 后，从仓库根目录运行 `python3 scripts/bench_gorafmt.py`。[测量脚本](https://github.com/goralang/Gora/blob/main/scripts/bench_gorafmt.py)先构建再测量。v0.9.0-dev 将输入生成和计时提取到[共用脚本](https://github.com/goralang/Gora/blob/main/scripts/bench_tools.py)，与[前端测量](frontend.md#开销与复测)使用相同的语句和注释样例。在 `main()=>{` 与 `}` 之间分别放入 1,024、4,096 和 16,384 行 `print("中😀")`，每行以 LF 结束。对照组为相同字节数的单行注释，以 `//` 开头，后面填满 ASCII `x`，末尾无换行。
 
 本轮使用 Go 1.27.5（`go1.27.5-X:nodwarf5`）和 gorac v0.8.0-dev，比较 `c5646a1` 与 `9d68156`。`tokens --restore` 包含扫描、保留片段和原文拼接，`gorafmt` 包含语法处理、排版与二次扫描。先分别与输入和 `gorac fmt` 对照，再预热一次、测量五次。每格为**耗时中位数（毫秒） / 五次中最高的峰值常驻内存（KiB）**，包括进程启动和文件读写。耗时由 `time.perf_counter` 计量，内存取 `/usr/bin/time -f %M`。
 

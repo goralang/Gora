@@ -31,7 +31,9 @@ python3 scripts/package.py
 
 离线构建 `source.gr`、`gorafmt/tokens.gr` 和 `gorafmt/main.gr`。核对源码输出与码点位置，用 `tokens --restore` 还原词法器源码。运行[格式化对照](https://github.com/goralang/Gora/blob/main/scripts/check_gorafmt.py)时切换到新的临时目录，清空 `PATH`，对解压出的全部 `.gr` 源码逐字节比较 `gorafmt` 与包内 `gorac fmt` 的输出，再检查重复格式化、`--check`、诊断、退出码和输入文件内容。包中提供 `gorafmt` 源码，构建需要本机 Go 工具链，运行构建好的工具无需安装 `gorac` 或 Go。
 
-v0.9.0-dev 还会离线构建 `examples/frontend.gr`。清空 `PATH` 后用 `--tokens` 核对包含中文、表情和 CRLF 的输入，检查 JSON 中的起始字节、EOF 与非法字符的首个诊断。用 `--ast` 和 `--ast --library` 核对命令行入口和库的语法树，交换这两个样例时要求报告 E076。服务样例用 `--ast` 核对路由模式、请求参数、响应和规范化的 CORS 来源。重复路由须报 E009，定位到第二个路径，标准输出为空。所有模式均需保留输入原文。
+v0.9.0-dev 还会在包外离线构建 `examples/frontend.gr`。[前端检查](https://github.com/goralang/Gora/blob/main/scripts/check_frontend.py)切换到独立临时目录，清空工具进程的 `PATH`，按清单对解压出的全部示例运行 `--tokens` 和 `--ast`，库文件追加 `--library`。测试机另从当前检出的仓库构建 [Go 对照程序](https://github.com/goralang/Gora/blob/main/internal/frontendtest/verify/main.go)，逐项校验原文、偏移和 AST 字段。对照程序不进入发布包，前端运行时也不调用它。
+
+固定样例用 `--tokens` 核对包含中文、表情和 CRLF 的输入，检查 JSON 中的起始字节、EOF 与非法字符的首个诊断。用 `--ast` 和 `--ast --library` 核对命令行入口和库的语法树，交换这两个样例时要求报告 E076。服务样例用 `--ast` 核对路由模式、请求参数、响应和规范化的 CORS 来源。重复路由须报 E009，定位到第二个路径，标准输出为空。另核对词法错误优先、文件末尾缺少分隔符、前导零和 256 层 `if` 超限。所有模式均需保留输入原文，失败时禁止输出部分 JSON。
 
 再离线构建 `symbols/main.gr`。[索引检查](https://github.com/goralang/Gora/blob/main/scripts/check_symbols.py)用包内的 `positions/model.gr` 逐字节核对索引，再输入重复类型，要求退出 1、报告 `duplicate type Span 4 10`、旧索引不变且无临时文件残留。
 
