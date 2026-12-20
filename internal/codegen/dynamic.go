@@ -60,7 +60,7 @@ func expr(e *ast.Expr) string {
 		}
 		object := "map[string]any{" + strings.Join(fields, ",") + "}"
 		if e.Text != "{" {
-			return fmt.Sprintf("Record{%q,%s}", e.Text, object)
+			return fmt.Sprintf("record_%s(%s)", e.Text, object)
 		}
 		return object
 	case e.Text == "none":
@@ -187,15 +187,24 @@ func (c *request) render(page viewTemplate, fields map[string]any) htmlBody {
 	}
 	b.WriteString(value.Source())
 	for _, typ := range app.Types {
+		// Both constructor forms reach the same check after their arguments
+		// have been evaluated once in source order.
+		fmt.Fprintf(b, "func record_%s(fields map[string]any) Record {\n", typ.Name)
+		for _, field := range typ.Fields {
+			if field.Kind != "" {
+				fmt.Fprintf(b, "if ScalarType(fields[%q]) != %q {panic(failure(500))}\n", field.Name, field.Kind)
+			}
+		}
+		fmt.Fprintf(b, "return Record{%q,fields}\n}\n", typ.Name)
 		fmt.Fprintf(b, "func(c *request) fn_%s(", typ.Name)
-		for _, key := range typ.Fields {
-			fmt.Fprintf(b, "v_%s any,", key)
+		for _, field := range typ.Fields {
+			fmt.Fprintf(b, "v_%s any,", field.Name)
 		}
-		fmt.Fprintf(b, ")any{return Record{%q,map[string]any{", typ.Name)
-		for _, key := range typ.Fields {
-			fmt.Fprintf(b, "%q:c.item(v_%s),", key, key)
+		fmt.Fprintf(b, ")any{return record_%s(map[string]any{", typ.Name)
+		for _, field := range typ.Fields {
+			fmt.Fprintf(b, "%q:c.item(v_%s),", field.Name, field.Name)
 		}
-		b.WriteString("}}}\n")
+		b.WriteString("})}\n")
 	}
 	for _, s := range app.Globals {
 		if s.Declare {

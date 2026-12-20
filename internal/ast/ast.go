@@ -4,7 +4,14 @@ package ast
 type Type struct {
 	Name   string
 	Offset int
-	Fields []string
+	Fields []TypeField
+}
+
+type TypeField struct {
+	Name       string
+	Offset     int
+	Kind       string // empty for an unannotated field
+	KindOffset int
 }
 
 type App struct {

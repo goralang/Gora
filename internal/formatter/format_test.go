@@ -7,6 +7,11 @@ import (
 
 func TestSource(t *testing.T) {
 	for _, tc := range []struct{ src, want string }{
+		{`type Item{start :int,text:string,valid:bool,extra}
+main()=>{let t=Item{valid:true,extra:none,text:"hi",start:1}}`, `type Item { start: int, text: string, valid: bool, extra }
+main() => {
+    let t = Item { valid: true, extra: none, text: "hi", start: 1 }
+}`},
 		{" \t// 注释\r\n main ( )=>{let~ n= - 2 // hi\r\nprint( \"a // b\", n+1 ) }", `// 注释
 main() => {
     let~ n = -2 // hi

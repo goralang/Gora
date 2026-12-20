@@ -73,7 +73,7 @@ func (s scope) eval(e *ast.Expr, depth int) (any, error) {
 		if e.Text != "{" {
 			return s.record(e, depth)
 		}
-		return s.object(e, depth)
+		return s.object(e, depth, nil)
 	}
 	if e.Member != "" {
 		base, err := s.eval(e.Left, depth+1)

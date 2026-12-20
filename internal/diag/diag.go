@@ -8,10 +8,11 @@ import (
 )
 
 type Error struct {
-	Code     string
-	Offset   int // zero-based UTF-8 byte offset
-	Arg      string
-	Template *TemplateLocation // Offset still points to the path in the .gr source
+	Code             string
+	Offset           int    // zero-based UTF-8 byte offset
+	Expected, Actual string // field types for E071
+	Arg              string
+	Template         *TemplateLocation // Offset still points to the path in the .gr source
 }
 
 type TemplateLocation struct {
@@ -89,6 +90,8 @@ var messages = map[string][2]string{
 	"E067": {"invalid if/range block; check else, end and the 32-level nesting limit", "模板条件或列表块无效，请检查 else、end 和 32 层嵌套限制"},
 	"E068": {"invalid list scope; use {{.}} in a range body and do not nest ranges", "列表作用域无效，请在 range 正文中使用 {{.}}，禁止嵌套 range"},
 	"E069": {"a template field cannot be both a list and a scalar", "同一模板字段不能同时用作列表和标量"},
+	"E070": {"unknown field type %q, expected int, string or bool", "未知字段类型 %q，请使用 int、string 或 bool"},
+	"E071": {"field %q expects %s, got %s", "字段 %q 需要 %s，实际为 %s"},
 }
 
 func (e *Error) message(lang string) string {
@@ -96,6 +99,9 @@ func (e *Error) message(lang string) string {
 	s := pair[0]
 	if lang == "zh" {
 		s = pair[1]
+	}
+	if e.Code == "E071" {
+		return fmt.Sprintf(s, e.Arg, e.Expected, e.Actual)
 	}
 	if strings.Contains(s, "%q") {
 		return fmt.Sprintf(s, e.Arg)

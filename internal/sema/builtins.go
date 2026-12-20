@@ -87,28 +87,25 @@ func (s scope) record(e *ast.Expr, depth int) (any, error) {
 			return nil, problem("E022", e.Offset, e.Text)
 		}
 		for i, arg := range e.Args {
-			obj.Fields = append(obj.Fields, ast.Field{Key: typ.Fields[i], Value: arg})
+			obj.Fields = append(obj.Fields, ast.Field{Key: typ.Fields[i].Name, Value: arg})
 		}
 	} else {
-		missing := map[string]bool{}
-		for _, name := range typ.Fields {
-			missing[name] = true
-		}
+		present := make(map[string]bool, len(e.Fields))
 		for _, field := range e.Fields {
-			if !missing[field.Key] {
+			if _, ok := typ.kinds[field.Key]; !ok {
 				return nil, problem("E042", field.Value.Offset, field.Key)
 			}
-			delete(missing, field.Key)
+			present[field.Key] = true
 		}
-		for _, name := range typ.Fields {
-			if missing[name] {
-				return nil, problem("E041", e.Offset, name)
+		for _, field := range typ.Fields {
+			if !present[field.Name] {
+				return nil, problem("E041", e.Offset, field.Name)
 			}
 		}
 	}
-	fields, err := s.object(&obj, depth)
+	fields, err := s.object(&obj, depth, typ.kinds)
 	if err != nil {
 		return nil, err
 	}
-	return value.Record{Name: typ.Name, Fields: fields.(map[string]any)}, nil
+	return value.Record{Name: typ.Name, Fields: fields}, nil
 }

@@ -104,3 +104,24 @@ func TestCheck(t *testing.T) {
 		}
 	}
 }
+
+func TestAnnotatedConstructorsCLI(t *testing.T) {
+	source := filepath.Join(t.TempDir(), "fields.gr")
+	err := os.WriteFile(source, []byte(`
+type Item { label: string, count: int }
+trace(x) => { print(x) ret x }
+main() => {
+    let a = Item { count: trace(1), label: trace("word") }
+    let b = Item(trace(a.label), trace(a.count))
+    print(b.label,b.count)
+    let bad = Item("bad",args()[0])
+    print(bad)
+}`), 0600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out, stderr bytes.Buffer
+	if code := run([]string{"run", source, "--", "1"}, &out, &stderr); code != 1 || !strings.Contains(stderr.String(), "Gora runtime error") || out.String() != "1\nword\nword\n1\nword 1\n" {
+		t.Fatalf("exit=%d stdout=%q stderr=%q", code, out.String(), stderr.String())
+	}
+}

@@ -33,7 +33,14 @@ func TestRequests(t *testing.T) {
 	if !ok {
 		t.Fatal("missing text app")
 	}
-	source := types + helpers + strings.TrimSuffix(strings.TrimSpace(string(src)), "}") + `
+	source := `type Entry { label:string, n:int, valid:bool, extra }
+` + types + helpers + strings.TrimSuffix(strings.TrimSpace(string(src)), "}") + `
+ POST "/fields" (r) => {
+   ret 200 Entry(r.json.label,r.json.n,r.json.valid,none)
+ }
+ POST "/named" (r) => {
+   ret 200 Entry {valid:r.json.valid,n:r.json.n,extra:none,label:r.json.label}
+ }
  POST "/slice" (r) => {
  let s=r.json.text
  let xs=split("a,b,c",",")

@@ -435,8 +435,17 @@ func (p *parser) typeDecl() (ast.Type, error) {
 			return typ, p.fail("E010", key)
 		}
 		seen[key] = true
-		typ.Fields = append(typ.Fields, key)
+		field := ast.TypeField{Name: key, Offset: p.tokens[0].Offset}
 		p.take()
+		if p.peek() == ":" {
+			p.take()
+			if !keyPattern.MatchString(p.peek()) {
+				return typ, p.fail("E005", "identifier")
+			}
+			field.Kind, field.KindOffset = p.peek(), p.tokens[0].Offset
+			p.take()
+		}
+		typ.Fields = append(typ.Fields, field)
 		if p.peek() != "," {
 			break
 		}

@@ -1,0 +1,16 @@
+// gorac run examples/fields.gr
+type Span { start: int, end: int }
+type Token { text: string, size: int, empty: bool, note }
+
+// String slice bounds count Unicode code points.
+token(text, span) => {
+    let part = text[span.start..span.end]
+    ret Token { text: part, size: len(part), empty: len(part) == 0, note: none }
+}
+
+main() => {
+    let first = token("你好Gora", Span(0, 2))
+    let last = token("你好Gora", Span { end: 6, start: 2 })
+    print(first.text, first.size, first.empty)
+    print(last.text, last.size, last.empty)
+}

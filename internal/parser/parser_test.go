@@ -8,6 +8,9 @@ import (
 func TestDiagnostics(t *testing.T) {
 	for _, tc := range []struct{ src, code string }{
 		{"@", "E001"},
+		{`type Span { start: } main()=>{}`, "E005"},
+		{`type Span { start: 1 } main()=>{}`, "E005"},
+		{`type Span { start: int, start: string } main()=>{}`, "E010"},
 		{"app 80 {GET \"/", "E002"},
 		{`app 80 {GET "/" => {ret 200 {}}`, "E003"},
 		{`app 80 {GET "/" => {ret 200 {}}} app`, "E004"},

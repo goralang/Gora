@@ -50,6 +50,14 @@ func (s scope) access(e *ast.Expr, depth int) (any, error) {
 		}
 		args[i] = v
 	}
+	// A computed empty string may just be the type placeholder for a
+	// dynamic key. Preserve known keys, including the literal "".
+	if s.checking && e.Index != nil && args[1] == "" && e.Index.Text != `""` {
+		switch args[0].(type) {
+		case value.Record, map[string]any:
+			args[1] = nil
+		}
+	}
 	result, code := value.Access(args[0], args[1], args[2], e.Slice, s.checking)
 	if code != "" {
 		return nil, problem(code, e.Offset, "[]")

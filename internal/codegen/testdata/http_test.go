@@ -21,6 +21,20 @@ func TestRequests(t *testing.T) {
 			t.Errorf("%s %s: got %d %.200s, want %d %s", method, path, w.Code, w.Body.String(), status, want)
 		}
 	}
+	for _, path := range []string{"/fields", "/named"} {
+		for _, body := range []string{
+			`{"label":"g","n":"1","valid":false}`,
+			`{"label":true,"n":1,"valid":false}`,
+			`{"label":"g","n":1,"valid":0}`,
+			`{"label":"g","n":[1],"valid":true}`,
+			`{"label":"g","n":{},"valid":true}`,
+		} {
+			check(t, "POST", path, body, 500, `{"error":"internal server error"}`)
+		}
+		check(t, "POST", path, `{"label":"g","valid":true}`, 400, "")
+		check(t, "POST", path, strings.Repeat(" ", (1<<20)+1), 413, "")
+		check(t, "POST", path, `{"valid":false,"n":0,"label":"中"}`, 200, `{"extra":null,"label":"中","n":0,"valid":false}`)
+	}
 	check(t, "GET", "/sample", "", 200, `{"joined":"two/three/four","prefix":"你好"}`)
 	check(t, "POST", "/token", `{"text":"   "}`, 200, `{"kind":"empty","val":null}`)
 	check(t, "POST", "/token", `{"text":" 中文a "}`, 200, `{"kind":"word","val":"中文A"}`)

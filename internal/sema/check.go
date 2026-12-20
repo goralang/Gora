@@ -33,12 +33,17 @@ type binding struct {
 	worker  bool
 }
 
+type recordType struct {
+	ast.Type
+	kinds map[string]string
+}
+
 type program struct {
 	app           *ast.App
 	pages         []*ast.Expr
 	views         map[string]*ast.Expr
 	templates     map[*ast.Expr]*pageTemplate
-	types         map[string]ast.Type
+	types         map[string]recordType
 	functions     map[string]ast.Function
 	globals       map[string]binding
 	budget, steps int
@@ -66,7 +71,7 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 		app:       app,
 		views:     make(map[string]*ast.Expr, len(app.Views)),
 		templates: make(map[*ast.Expr]*pageTemplate),
-		types:     make(map[string]ast.Type),
+		types:     make(map[string]recordType),
 		functions: make(map[string]ast.Function),
 		globals:   make(map[string]binding),
 		budget:    16 << 20,
@@ -80,7 +85,14 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 		if _, exists := p.types[typ.Name]; exists || builtin(typ.Name) {
 			return nil, problem("E012", typ.Offset, typ.Name)
 		}
-		p.types[typ.Name] = typ
+		kinds := make(map[string]string, len(typ.Fields))
+		for _, field := range typ.Fields {
+			if field.Kind != "" && fieldPlaceholder(field.Kind) == nil {
+				return nil, problem("E070", field.KindOffset, field.Kind)
+			}
+			kinds[field.Name] = field.Kind
+		}
+		p.types[typ.Name] = recordType{Type: typ, kinds: kinds}
 	}
 	for _, fn := range app.Functions {
 		if _, exists := p.types[fn.Name]; exists || builtin(fn.Name) {
@@ -233,7 +245,18 @@ func (s scope) assign(stmt ast.Statement) error {
 	// Reassignment can change an object's fields or a result's payload.
 	// Keep the outer type during validation and resolve the contents on execution.
 	if s.checking && stmt.Mutable {
-		switch v.(type) {
+		switch rec := v.(type) {
+		case string:
+			// A mutable string used as a field key may change after this point.
+			v = ""
+		case value.Record:
+			// Only annotated fields have a stable type after reassignment.
+			// A binding may share the initializer with another variable.
+			rec.Fields = make(map[string]any, len(rec.Fields))
+			for name, kind := range s.types[rec.Name].kinds {
+				rec.Fields[name] = fieldPlaceholder(kind)
+			}
+			v = rec
 		case map[string]any:
 			v = map[string]any(nil)
 		case result:

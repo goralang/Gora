@@ -106,6 +106,20 @@ func SameKind(a, b any) bool {
 	return ok && x.Name == y.Name
 }
 
+// ScalarType names the types permitted in field annotations. In particular,
+// a user-defined record named "int" must never match an integer field.
+func ScalarType(v any) string {
+	switch v.(type) {
+	case int64:
+		return "int"
+	case string:
+		return "string"
+	case bool:
+		return "bool"
+	}
+	return ""
+}
+
 func IsScalar(v any) bool {
 	switch v.(type) {
 	case nil, None, int64, bool, string:
