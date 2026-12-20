@@ -226,11 +226,25 @@ def smoke(folder, version, rev, host):
         subprocess.run([gorac, "build", root / "examples/gorafmt/main.gr", "-o", formatter],
                        cwd=deploy, env=offline, check=True, timeout=180)
         check_gorafmt(gorac, formatter, root, sources)
+        frontend = deploy / ("frontend" + suffix)
+        subprocess.run([gorac, "build", root / "examples/frontend.gr", "-o", frontend],
+                       cwd=deploy, env=offline, check=True, timeout=180)
+        source = deploy / "input.gr"
+        pairs = b'[["main",12],["(",16],[")",17],["=>",18],["{",20],["}",21],["",22]]\n'
+        for data, expected in [
+            ("// 中😀\r\nmain()=>{}".encode(), (0, pairs, b"")),
+            ("// 中😀\r\n@".encode(), (1, b"", b"[E001] input.gr:2:1 [12, 13)\n")),
+        ]:
+            source.write_bytes(data)
+            result = subprocess.run([frontend, "--tokens", source.name], cwd=deploy,
+                                    env=dict(offline, PATH=""), capture_output=True, timeout=30)
+            if (result.returncode, result.stdout, result.stderr) != expected or source.read_bytes() != data:
+                raise SystemExit(f"frontend failed on {data!r}: {result}")
         symbols = deploy / ("symbols" + suffix)
         subprocess.run([gorac, "build", root / "examples/symbols/main.gr", "-o", symbols],
                        cwd=deploy, env=offline, check=True, timeout=180)
         check_symbols(symbols, root / "examples/positions/model.gr")
-        print(f"Verified {reported}, {len(examples)} examples, /ping, standalone site, copy, positions, source, tokens, gorafmt and symbols")
+        print(f"Verified {reported}, {len(examples)} examples, /ping, standalone site, copy, positions, source, tokens, gorafmt, frontend and symbols")
 
 
 def main():

@@ -99,17 +99,7 @@ func TestGoraLexer(t *testing.T) {
 		}
 		tokens, err := lexer.Scan(src)
 		if err != nil {
-			d := err.(*diag.Error)
-			line := 1 + strings.Count(src[:d.Offset], "\n")
-			col := 1 + utf8.RuneCountInString(src[strings.LastIndexByte(src[:d.Offset], '\n')+1:d.Offset])
-			width := len(d.Arg)
-			if d.Code == "E002" {
-				width = strings.IndexAny(src[d.Offset:], "\r\n")
-				if width < 0 {
-					width = len(src) - d.Offset
-				}
-			}
-			msg := fmt.Sprintf("[%s] input.gr:%d:%d [%d, %d)\n", d.Code, line, col, d.Offset, d.Offset+width)
+			msg := lexerDiagnostic(src, err)
 			check(t, 1, "", msg, "input.gr")
 			check(t, 1, "", msg, "--restore", "input.gr")
 			return
@@ -131,6 +121,30 @@ symbol 18 19 2 7 |=|
 string 19 27 2 8 |"a // b"|
 eof 27 27 2 16 ||
 `, "", "input.gr")
+	lexerInputs(t, root, compare)
+	check(t, 2, "", "usage: tokens [--restore] INPUT\n")
+	check(t, 2, "", "usage: tokens [--restore] INPUT\n", "--restore")
+	check(t, 2, "", "usage: tokens [--restore] INPUT\n", "--unknown")
+	check(t, 2, "", "usage: tokens [--restore] INPUT\n", "a.gr", "b.gr")
+	check(t, 1, "", "missing.gr: expected a regular file\n", "missing.gr")
+	if err := os.WriteFile(input, []byte{0xff}, 0600); err != nil {
+		t.Fatal(err)
+	}
+	check(t, 1, "", "input.gr: invalid UTF-8\n", "input.gr")
+	dense := strings.Repeat("+", 131072)
+	if err := os.WriteFile(input, []byte(dense), 0600); err != nil {
+		t.Fatal(err)
+	}
+	check(t, 0, dense, "", "--restore", "input.gr")
+	if err := os.WriteFile(input, []byte(dense+"+"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	check(t, 1, "", "[E018] input.gr:1:131073 [131072, 131073)\n", "--restore", "input.gr")
+}
+
+// Both Gora tools must agree with the compiler on exactly the same inputs.
+func lexerInputs(t *testing.T, root string, compare func(*testing.T, string)) {
+	t.Helper()
 	for i, src := range []string{
 		"", " \r\n\t", "// 中文😀\r\n// tail", "\tA_1 0030foo \r\n  x// end",
 		"app 80{GET \"/\"=>{ret 200{if:1,ret:2,none:3}}}",
@@ -157,22 +171,18 @@ eof 27 27 2 16 ||
 	if err != nil {
 		t.Fatal(err)
 	}
-	check(t, 2, "", "usage: tokens [--restore] INPUT\n")
-	check(t, 2, "", "usage: tokens [--restore] INPUT\n", "--restore")
-	check(t, 2, "", "usage: tokens [--restore] INPUT\n", "--unknown")
-	check(t, 2, "", "usage: tokens [--restore] INPUT\n", "a.gr", "b.gr")
-	check(t, 1, "", "missing.gr: expected a regular file\n", "missing.gr")
-	if err := os.WriteFile(input, []byte{0xff}, 0600); err != nil {
-		t.Fatal(err)
+}
+
+func lexerDiagnostic(src string, err error) string {
+	d := err.(*diag.Error)
+	line := 1 + strings.Count(src[:d.Offset], "\n")
+	col := 1 + utf8.RuneCountInString(src[strings.LastIndexByte(src[:d.Offset], '\n')+1:d.Offset])
+	width := len(d.Arg)
+	if d.Code == "E002" {
+		width = strings.IndexAny(src[d.Offset:], "\r\n")
+		if width < 0 {
+			width = len(src) - d.Offset
+		}
 	}
-	check(t, 1, "", "input.gr: invalid UTF-8\n", "input.gr")
-	dense := strings.Repeat("+", 131072)
-	if err := os.WriteFile(input, []byte(dense), 0600); err != nil {
-		t.Fatal(err)
-	}
-	check(t, 0, dense, "", "--restore", "input.gr")
-	if err := os.WriteFile(input, []byte(dense+"+"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	check(t, 1, "", "[E018] input.gr:1:131073 [131072, 131073)\n", "--restore", "input.gr")
+	return fmt.Sprintf("[%s] input.gr:%d:%d [%d, %d)\n", d.Code, line, col, d.Offset, d.Offset+width)
 }

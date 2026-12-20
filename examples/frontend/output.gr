@@ -1,0 +1,36 @@
+import model "../gorafmt/model.gr"
+
+// A scanned string still includes its delimiters and escape sequences.
+// Raw control characters are rejected by the lexer before reaching here.
+escape(t) => {
+    if t.kind == "string" {
+        ret replace(replace(t.text, "\\", "\\\\"), "\"", "\\\"")
+    }
+    ret t.text
+}
+
+pub tokens(items): result[string, model.Diagnostic] => {
+    let~ prefix = "["
+    let~ parts = []
+    let~ separator = ""
+    let~ size = 3 // outer brackets and final LF
+    loop t in items {
+        let raw = escape(t)
+        let start = model.decimal(t.span.start)
+        size = size + byte_len(separator) + 5 + byte_len(raw) + byte_len(start)
+        if size > 16777216 {
+            ret err(model.Diagnostic("E018", t.text, t.span))
+        }
+        let pair = separator + "[\"" + raw + "\"," + start + "]"
+        // A heavily escaped literal can fill the array budget on its own
+        // before counting the slots. At most one pair can exceed half the cap.
+        if byte_len(pair) > 8388608 {
+            prefix = prefix + join(parts, "") + pair
+            parts = []
+        } else {
+            parts[] = pair
+        }
+        separator = ","
+    }
+    ret ok(prefix + join(parts, "") + "]\n")
+}

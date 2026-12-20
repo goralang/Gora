@@ -1,0 +1,51 @@
+// gorac run examples/frontend.gr -- --tokens FILE.gr
+import front "frontend/scan.gr"
+import output "frontend/output.gr"
+import model "gorafmt/model.gr"
+import io "std/io"
+
+fail(message, code) => {
+    let reported = io.write_stderr(message + "\n")
+    exit(code)
+}
+
+emit(path, rendered) => {
+    rendered ? {
+        err(d) => ret fail(model.describe(path, d), 1)
+        ok(json) => {
+            io.write_stdout(json) ? {
+                err(reason) => ret fail(reason, 1)
+                ok(done) => ret 0
+            }
+        }
+    }
+}
+
+run(path, source) => {
+    front.scan(source) ? {
+        err(d) => ret fail(model.describe(path, d), 1)
+        ok(tokens) => ret emit(path, output.tokens(tokens))
+    }
+}
+
+main() => {
+    let paths = args()
+    let usage = "usage: frontend --tokens FILE.gr"
+    if len(paths) != 2 {
+        ret fail(usage, 2)
+    }
+    if paths[0] != "--tokens" {
+        ret fail(usage, 2)
+    }
+    let path = paths[1]
+    if starts_with(path, "-") {
+        ret fail(usage, 2)
+    }
+    if ends_with(path, ".gr") == false {
+        ret fail(usage, 2)
+    }
+    read_file(path) ? {
+        err(reason) => ret fail(path + ": " + reason, 1)
+        ok(source) => ret run(path, source)
+    }
+}
