@@ -2,18 +2,15 @@ package parser
 
 import "github.com/goralang/Gora/internal/ast"
 
-func (p *parser) match(route bool, depth int) (*ast.Match, error) {
-	value, err := p.expression(1, 0)
-	if err != nil {
+func (p *parser) match(value *ast.Expr, route bool, depth int) (*ast.Match, error) {
+	if err := p.expect("?"); err != nil {
 		return nil, err
 	}
-	if err = p.expect("?"); err != nil {
-		return nil, err
-	}
-	if err = p.expect("{"); err != nil {
+	if err := p.expect("{"); err != nil {
 		return nil, err
 	}
 	m := &ast.Match{Value: value}
+	var err error
 	for i := range m.Arms {
 		p.line()
 		tag := p.peek()

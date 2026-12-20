@@ -7,6 +7,13 @@ import (
 
 func TestSource(t *testing.T) {
 	for _, tc := range []struct{ src, want string }{
+		{`import d "std/dict"
+main()=>{let~ x=d.new() x [ "a"+ "b" ]=1 print(x["ab"])}`, `import d "std/dict"
+main() => {
+    let~ x = d.new()
+    x["a" + "b"] = 1
+    print(x["ab"])
+}`},
 		{`type Token{span:Span}
 type Span{start:int,end:int}
 result(x) : result [ Token , string ] =>ok(Token(x))

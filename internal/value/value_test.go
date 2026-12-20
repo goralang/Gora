@@ -26,6 +26,46 @@ func TestPageFieldsAndBudget(t *testing.T) {
 	}
 }
 
+func TestDictionarySnapshots(t *testing.T) {
+	d, code := Apply("std/dict.new", nil, false, 1024)
+	if code != "" {
+		t.Fatal(code)
+	}
+	d, cost, code := SetIndex(d, "中", "a", false, 52)
+	if cost != 52 || code != "" {
+		t.Fatalf("first insert: %d %s", cost, code)
+	}
+	keys, code := Apply("std/dict.keys", []any{d}, false, 1024)
+	if code != "" {
+		t.Fatal(code)
+	}
+	next, _, code := SetIndex(d, "", None{}, false, 48)
+	if code != "" || next != d {
+		t.Fatal("exclusive write did not reuse the dictionary")
+	}
+	saved := Snapshot(d)
+	if _, _, code := SetIndex(d, "中", true, false, 146); code != "E018" {
+		t.Fatal("copy cost was not counted")
+	}
+	out, cost, code := SetIndex(d, "中", true, false, 147)
+	if code != "" || cost != 147 || saved == out {
+		t.Fatalf("copy: %d %s", cost, code)
+	}
+	if v, code := Access(saved, "中", nil, false, false); v != "a" || code != "" {
+		t.Fatalf("changed snapshot: %v %s", v, code)
+	}
+	all, code := Apply("std/dict.keys", []any{out}, false, 1024)
+	if code != "" || !reflect.DeepEqual(keys, []any{"中"}) || !reflect.DeepEqual(all, []any{"中", ""}) {
+		t.Fatalf("keys: %v -> %v (%s)", keys, all, code)
+	}
+	if got := out.(*Dictionary).String(); got != `{"中": true, "": null}` {
+		t.Fatalf("unordered output: %s", got)
+	}
+	if _, code := Apply("std/dict.keys", []any{out}, false, 31); code != "E018" {
+		t.Fatal("unbounded key list")
+	}
+}
+
 func TestBuiltins(t *testing.T) {
 	for _, tc := range []struct {
 		name string

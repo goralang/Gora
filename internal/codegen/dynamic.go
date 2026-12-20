@@ -55,7 +55,7 @@ func expr(e *ast.Expr) string {
 		case "read_file", "write_file", "args":
 			return e.Text + "(" + strings.Join(args, ",") + ")"
 		case "ok":
-			return "result{true," + args[0] + "}"
+			return "result{true,Snapshot(" + args[0] + ")}"
 		case "err":
 			return "makeError(" + args[0] + ")"
 		}
@@ -135,7 +135,7 @@ func emitBlock(b *bytes.Buffer, block ast.Block, sig *ast.ResultType) {
 			emitBlock(b, *stmt.Go, sig)
 			b.WriteString("})\n")
 		case stmt.Send != nil:
-			fmt.Fprintf(b, "c.send(%s,%s)\n", expr(stmt.Send), expr(stmt.Value))
+			fmt.Fprintf(b, "c.send(%s,Snapshot(%s))\n", expr(stmt.Send), expr(stmt.Value))
 		case stmt.Close != nil:
 			fmt.Fprintf(b, "closeChannel(%s)\n", expr(stmt.Close))
 		case stmt.Return != nil:
@@ -177,10 +177,12 @@ func emitBlock(b *bytes.Buffer, block ast.Block, sig *ast.ResultType) {
 				emitBlock(b, arm.Body, sig)
 			}
 			b.WriteString("}\n")
+		case stmt.Index != nil:
+			fmt.Fprintf(b, "v_%s=c.setIndex(v_%s,%s,%s)\n", stmt.Name, stmt.Name, expr(stmt.Index), expr(stmt.Value))
 		case stmt.Declare:
-			fmt.Fprintf(b, "var v_%s any=%s\n_ = v_%s\n", stmt.Name, expr(stmt.Value), stmt.Name)
+			fmt.Fprintf(b, "var v_%s any=Snapshot(%s)\n_ = v_%s\n", stmt.Name, expr(stmt.Value), stmt.Name)
 		default:
-			fmt.Fprintf(b, "v_%s=assign(v_%s,%s)\n", stmt.Name, stmt.Name, expr(stmt.Value))
+			fmt.Fprintf(b, "v_%s=assign(v_%s,Snapshot(%s))\n", stmt.Name, stmt.Name, expr(stmt.Value))
 		}
 	}
 }
@@ -247,7 +249,7 @@ func (c *request) render(page viewTemplate, fields map[string]any) htmlBody {
 	if len(app.Globals) > 0 {
 		b.WriteString("func initialize(){\nc:=new(request)\n_ = c\n")
 		for _, s := range app.Globals {
-			fmt.Fprintf(b, "v_%s=%s\n", s.Name, expr(s.Value))
+			fmt.Fprintf(b, "v_%s=Snapshot(%s)\n", s.Name, expr(s.Value))
 		}
 		b.WriteString("}\n")
 	}

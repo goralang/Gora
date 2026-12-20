@@ -6,6 +6,7 @@ import (
 	"io"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"unicode"
 	"unicode/utf8"
 )
@@ -199,7 +200,88 @@ func IsScalar(v any) bool {
 	return false
 }
 
+// Dictionary keeps lookup independent of iteration order. A writer may reuse
+// its storage until another binding, result or channel retains the value.
+type Dictionary struct {
+	fields map[string]any
+	keys   []any
+	frozen atomic.Bool
+}
+
+// Snapshot makes the next writer detach. Concurrent readers can independently
+// retain a dictionary received through a channel or an immutable capture.
+func Snapshot(v any) any {
+	if d, ok := v.(*Dictionary); ok {
+		d.frozen.Store(true)
+	}
+	return v
+}
+
+func (d *Dictionary) String() string {
+	var b strings.Builder
+	b.WriteByte('{')
+	for i, k := range d.keys {
+		if i > 0 {
+			b.WriteString(", ")
+		}
+		key, _ := json.Marshal(k)
+		item, _ := json.Marshal(d.fields[k.(string)])
+		b.Write(key)
+		b.WriteString(": ")
+		b.Write(item)
+	}
+	b.WriteByte('}')
+	return b.String()
+}
+
+// During validation nil stands for an expression of unknown type.
+func dictKey(key any, checking bool) (string, bool) {
+	k, ok := key.(string)
+	return k, ok || checking && key == nil
+}
+
+// SetIndex returns the replacement binding and its budget charge. Check the
+// full cost before detaching a snapshot, even for an overwrite.
+func SetIndex(base, key, item any, checking bool, limit int) (any, int, string) {
+	d, valid := base.(*Dictionary)
+	if !valid && !(checking && base == nil) {
+		return nil, 0, "E014"
+	}
+	k, ok := dictKey(key, checking)
+	if !ok || !IsScalar(item) || item == nil && !checking {
+		return nil, 0, "E014"
+	}
+	if checking {
+		return base, 0, ""
+	}
+	// A key, a value and a slot in the ordered key list.
+	const entry = 48
+	text, _ := item.(string)
+	cost := entry + len(k) + len(text)
+	detach := d.frozen.Load()
+	if detach {
+		cost += len(d.keys) * entry
+	}
+	if cost > limit {
+		return nil, 0, "E018"
+	}
+	if detach || d.fields == nil {
+		next := &Dictionary{fields: make(map[string]any, len(d.keys)+1)}
+		next.keys = append(make([]any, 0, len(d.keys)+1), d.keys...)
+		for name, v := range d.fields {
+			next.fields[name] = v
+		}
+		d = next
+	}
+	if _, present := d.fields[k]; !present {
+		d.keys = append(d.keys, k)
+	}
+	d.fields[k] = item
+	return d, cost, ""
+}
+
 var Arity = map[string]int{
+	"std/dict.new": 0, "std/dict.has": 2, "std/dict.keys": 1,
 	"push": 2, "join": 2, "split": 2, "trim": 1, "lower": 1, "upper": 1,
 	"contains": 2, "starts_with": 2, "ends_with": 2, "replace": 3,
 	"is_alpha": 1, "is_digit": 1, "len": 1, "byte_len": 1,
@@ -217,7 +299,34 @@ func Apply(name string, args []any, checking bool, limit int) (any, string) {
 	if len(args) != count {
 		return nil, "E022"
 	}
+	if name == "std/dict.new" {
+		return &Dictionary{}, ""
+	}
 	first := args[0]
+	if name == "std/dict.has" || name == "std/dict.keys" {
+		d, ok := first.(*Dictionary)
+		if !ok && !(checking && first == nil) {
+			return nil, "E014"
+		}
+		if name == "std/dict.has" {
+			key, ok := dictKey(args[1], checking)
+			if !ok {
+				return nil, "E014"
+			}
+			if checking {
+				return false, ""
+			}
+			_, found := d.fields[key]
+			return found, ""
+		}
+		if checking {
+			return []any{}, ""
+		}
+		if len(d.keys) > limit/16 {
+			return nil, "E018"
+		}
+		return append([]any{}, d.keys...), ""
+	}
 	if name == "len" {
 		switch v := first.(type) {
 		case string:
@@ -342,6 +451,16 @@ func Apply(name string, args []any, checking bool, limit int) (any, string) {
 
 // Access uses half-open bounds. Omitted slice bounds are nil.
 func Access(base, lo, hi any, slice, checking bool) (any, string) {
+	if d, ok := base.(*Dictionary); ok {
+		if _, ok := dictKey(lo, checking); slice || !ok {
+			return nil, "E014"
+		}
+		if checking {
+			// Writes are not executed during validation. Never infer a missing key.
+			return nil, ""
+		}
+		base = d.fields
+	}
 	if fields, ok := base.(Record); ok {
 		base = fields.Fields
 	}

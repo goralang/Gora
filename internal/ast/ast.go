@@ -143,6 +143,7 @@ type Statement struct {
 	Offset           int
 	Name             string
 	Declare, Mutable bool
+	Index            *Expr // key in name[key] = value
 	Value            *Expr
 }
 

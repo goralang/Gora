@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goralang/Gora/internal/parser"
+	"github.com/goralang/Gora/internal/modules"
 	"github.com/goralang/Gora/internal/sema"
 )
 
@@ -81,6 +81,55 @@ func TestRequests(t *testing.T) {
 	testService(t, source, "http_test.go")
 }
 
+func TestDictionaryService(t *testing.T) {
+	testService(t, `import d "std/dict"
+lookup(k) => {
+    let~ x=d.new()
+    x[k]=2
+    let old=x
+    let keys=d.keys(x)
+    x["empty"]=none
+    x[k]=4
+    ret {first:old[k],last:x[k],before:keys,after:d.keys(x),present:d.has(x,"empty"),missing:x["absent"]==none}
+}
+app 80 {
+    GET "/static" => {ret 200 lookup("中")}
+    GET "/dynamic/:key" (r) => {ret 200 lookup(r.key)}
+    GET "/channel" => {
+        let ch=chan()
+        let reply=chan()
+        go {
+            let v=<-ch
+            let~ copy=v
+            copy["name"]=3
+            reply <- v["name"]+copy["name"]
+        }
+        let~ x=d.new()
+        x["name"]=1
+        ch <- x
+        x["name"]=2
+        ret 200 {value:x["name"],sum:<-reply}
+    }
+    POST "/key" (r) => {ret 200 lookup(r.json.key)}
+    POST "/value" (r) => {
+        let~ x=d.new()
+        x["a"]=r.json.value
+        ret 200 {value:x["a"]}
+    }
+    POST "/object" (r) => {
+        let~ x=r.json
+        x["a"]=1
+        ret 200 {}
+    }
+    POST "/limit" (r) => {
+        let~ x=d.new()
+        let text=r.json.value
+        loop k in split(r.json.keys,"") {x[k]=text}
+        ret 200 {}
+    }
+}`, "dict_test.go")
+}
+
 func TestSite(t *testing.T) {
 	src, err := os.ReadFile("../../examples/site.gr")
 	if err != nil {
@@ -96,11 +145,11 @@ func testService(t *testing.T, source, testFile string) {
 
 func testServiceDir(t *testing.T, source, testFile, root string) {
 	t.Helper()
-	tree, err := parser.Parse(source)
+	build, err := modules.LoadSource(filepath.Join(root, "main.gr"), source)
 	if err != nil {
 		t.Fatal(err)
 	}
-	service, err := sema.CheckDir(tree, root)
+	service, err := sema.CheckDir(build.App, root)
 	if err != nil {
 		t.Fatal(err)
 	}

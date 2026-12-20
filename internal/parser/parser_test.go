@@ -8,6 +8,11 @@ import (
 func TestDiagnostics(t *testing.T) {
 	for _, tc := range []struct{ src, code string }{
 		{"@", "E001"},
+		{`main()=>{d[] = 1}`, "E005"},
+		{`main()=>{d[a][b] = 1}`, "E005"},
+		{`main()=>{d[a..b] = 1}`, "E005"},
+		{`main()=>{d()[a] = 1}`, "E005"},
+		{`main()=>{let d[a] = 1}`, "E005"},
 		{`f():int=>1 main()=>{}`, "E005"},
 		{`f():result[,string]=>ok(1) main()=>{}`, "E005"},
 		{`f():result[int]=>ok(1) main()=>{}`, "E005"},
@@ -33,6 +38,17 @@ func TestDiagnostics(t *testing.T) {
 		if !ok || d.Code != tc.code {
 			t.Errorf("%s: got %v, want %s", tc.src, err, tc.code)
 		}
+	}
+}
+
+func TestIndexStatement(t *testing.T) {
+	app, err := Parse(`main()=>{x[k]=1 x[k] ? {ok(v)=>{print(v)} err(e)=>{print(e)}}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stmts := app.Functions[0].Body.Statements
+	if len(stmts) != 2 || stmts[0].Name != "x" || stmts[0].Index.Text != "k" || stmts[1].Match == nil {
+		t.Fatalf("unexpected statements: %+v", stmts)
 	}
 }
 

@@ -336,6 +336,14 @@ func (c *request) array(items ...any) []any {
 	}
 	return items
 }
+func (c *request) setIndex(base, key, item any) any {
+	out, cost, code := SetIndex(base, key, item, false, 16<<20)
+	if code != "" {
+		panic(failure(500))
+	}
+	c.charge(cost)
+	return out
+}
 func (c *request) access(base, lo, hi any, slice bool) any {
 	if obj, ok := base.(inputJSON); ok && !slice {
 		key, ok := lo.(string)

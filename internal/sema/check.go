@@ -225,6 +225,30 @@ func (s scope) assign(stmt ast.Statement) error {
 			return problem("E013", stmt.Offset, name)
 		}
 	}
+	if stmt.Index != nil {
+		key, err := s.eval(stmt.Index, 0)
+		if err != nil {
+			return err
+		}
+		item, err := s.eval(stmt.Value, 0)
+		if err != nil {
+			return err
+		}
+		out, cost, code := value.SetIndex(b.value, key, item, s.checking, s.budget)
+		if code != "" {
+			at := stmt.Index.Offset
+			if !scalar(item) {
+				at = stmt.Value.Offset
+			}
+			return problem(code, at, "[]")
+		}
+		if !s.checking {
+			s.budget -= cost
+			b.value = out
+			vars[name] = b
+		}
+		return nil
+	}
 	v, err := s.eval(stmt.Value, 0)
 	if err != nil {
 		return err
@@ -248,7 +272,7 @@ func (s scope) assign(stmt ast.Statement) error {
 		}
 	}
 	if !s.checking || stmt.Declare {
-		b.value = v
+		b.value = value.Snapshot(v)
 		vars[name] = b
 	}
 	return nil

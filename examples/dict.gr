@@ -1,0 +1,11 @@
+import dict "std/dict"
+
+main() => {
+    let~ lines = dict.new()
+    lines["Token"] = 2
+    let saved = lines
+    lines["Span"] = none
+    lines["Token"] = 4
+    print(saved["Token"], lines["Token"], join(dict.keys(lines), ","))
+    print(dict.has(lines, "Span"), dict.has(lines, "Other"), lines["Other"] == none)
+}

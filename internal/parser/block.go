@@ -150,7 +150,19 @@ func (p *parser) block(route bool, depth int) (ast.Block, error) {
 		case tok == "let" || ident(tok) && p.tokens[1].Text == "=":
 			s, err = p.binding()
 		default:
-			s.Match, err = p.match(route, depth+1)
+			// A subscript can start either an indexed write or a result match.
+			indexed := ident(tok) && p.tokens[1].Text == "["
+			lhs, parseErr := p.expression(1, 0)
+			if parseErr != nil {
+				return b, parseErr
+			}
+			if indexed && lhs.Index != nil && !lhs.Slice && lhs.Left.Offset == s.Offset && p.peek() == "=" {
+				p.take()
+				s.Name, s.Index = tok, lhs.Index
+				s.Value, err = p.expression(1, 0)
+			} else {
+				s.Match, err = p.match(lhs, route, depth+1)
+			}
 		}
 		if err != nil {
 			return b, err

@@ -44,7 +44,11 @@ def main():
             run(gorac, "check", example)
             name = "-".join(example.relative_to("examples").with_suffix("").parts)
             run(gorac, "build", example, "-o", dest / (name + SUFFIX))
-        for name, expected in [("modules", "42\n"), ("words", "中😀 7\nempty 0\n")]:
+        for name, expected in [
+            ("modules", "42\n"),
+            ("words", "中😀 7\nempty 0\n"),
+            ("dict", "2 4 Token,Span\ntrue false true\n"),
+        ]:
             actual = subprocess.check_output([dest / (name + SUFFIX)], cwd=dest, encoding="utf-8")
             if actual != expected:
                 raise SystemExit(f"{name}.gr produced unexpected output: {actual!r}")

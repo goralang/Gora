@@ -108,9 +108,9 @@ func TestSourceBudget(t *testing.T) {
 
 func TestStandardModuleIsVirtual(t *testing.T) {
 	dir := t.TempDir()
-	src := `import t "std/text" import a "helper.gr" app 80 { GET "/" => {ret 200 {}} }`
+	src := `import t "std/text" import a "helper.gr" import d "std/dict" app 80 { GET "/" => {ret 200 {}} }`
 	entry := write(t, dir, "main.gr", src)
-	write(t, dir, "helper.gr", `import other "std/text" pub size(s)=>other.rune_count(s)`)
+	write(t, dir, "helper.gr", `import other "std/text" import names "std/dict" pub size(s)=>other.rune_count(s)`)
 	b, err := LoadSource(entry, src)
 	if err != nil {
 		t.Fatal(err)
@@ -121,6 +121,10 @@ func TestStandardModuleIsVirtual(t *testing.T) {
 	if b.App.Imports[0].Target != b.App.Imports[1].Target.Imports[0].Target {
 		t.Fatal("expected one shared std/text module")
 	}
+	if b.App.Imports[2].Target != b.App.Imports[1].Target.Imports[1].Target {
+		t.Fatal("expected one shared std/dict module")
+	}
+	write(t, dir, "std/dict", "broken")
 	write(t, dir, "std/text", "broken")
 	write(t, dir, "std/text.gr", "broken")
 	if b.Inputs.Loaded != b.Inputs.Current() {

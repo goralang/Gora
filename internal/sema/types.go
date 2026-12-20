@@ -136,6 +136,8 @@ func fieldType(v any) string {
 		return "none"
 	case []any:
 		return "array"
+	case *value.Dictionary:
+		return "dictionary"
 	case value.Record:
 		return "record " + x.Name
 	case result:

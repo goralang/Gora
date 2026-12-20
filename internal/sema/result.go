@@ -32,7 +32,7 @@ func (s scope) construct(e *ast.Expr, depth int, typedReturn bool) (any, error) 
 			v = ""
 		}
 	}
-	return result{success: e.Text == "ok", value: v}, nil
+	return result{success: e.Text == "ok", value: value.Snapshot(v)}, nil
 }
 
 // A direct constructor only supplies one branch. Forwarding an annotated

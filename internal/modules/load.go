@@ -113,6 +113,7 @@ func load(entry, text string, info os.FileInfo, digest hash.Hash) (*Build, error
 // Each export selects a shared value operation. Qualified names only enter
 // scope through the import, never through a local file or a search path.
 var standardModules = map[string]map[string]string{
+	"std/dict": {"new": "std/dict.new", "has": "std/dict.has", "keys": "std/dict.keys"},
 	"std/text": {"byte_len": "byte_len", "rune_count": "std/text.rune_count", "split": "split"},
 }
 
