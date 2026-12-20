@@ -15,9 +15,11 @@ import (
 	"github.com/goralang/Gora/internal/codegen"
 	"github.com/goralang/Gora/internal/diag"
 	"github.com/goralang/Gora/internal/parser"
+	"github.com/goralang/Gora/internal/sema"
 )
 
-const usage = `Usage: gorac [--lang=en|zh] <emit|build|run> FILE.gr [-o OUTPUT]
+const usage = `Usage: gorac [--lang=en|zh] <check|emit|build|run> FILE.gr [-o OUTPUT]
+  check   validate syntax and semantics
   emit    write Go source to stdout
   build   build a server executable (default: server)
   run     build and start the server`
@@ -51,7 +53,7 @@ func run(args []string, out, stderr io.Writer) int {
 		return 2
 	}
 	mode := pos[0]
-	if mode != "build" && (dest != "" || (mode != "emit" && mode != "run")) {
+	if mode != "build" && (dest != "" || (mode != "emit" && mode != "run" && mode != "check")) {
 		fmt.Fprintln(stderr, usage)
 		return 2
 	}
@@ -67,12 +69,19 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	app, err := parser.Parse(string(src))
+	tree, err := parser.Parse(string(src))
+	var app *sema.Service
+	if err == nil {
+		app, err = sema.Check(tree)
+	}
 	if err != nil {
 		if d, ok := err.(*diag.Error); ok {
 			return fmt.Errorf("%s", d.Render(path, string(src), lang))
 		}
 		return err
+	}
+	if mode == "check" {
+		return nil
 	}
 	code, err := codegen.Generate(app)
 	if err != nil {

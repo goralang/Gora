@@ -46,6 +46,7 @@ func TestGeneratedServer(t *testing.T) {
 	}
 	src := write("app.gr", `app 1 {
  GET "/" => {ret 200 {}}
+ GET "/sum" => {let a=10 let b=20 ret 200 {result:a+b,ok:a<b}}
  GET "/a/b" => {ret 201 {msg:"中文", quote:"\""}}
  }`)
 	var out, stderr bytes.Buffer
@@ -58,11 +59,15 @@ func TestGeneratedServer(t *testing.T) {
  func TestHTTP(t *testing.T){
  mux:=routes()
  for _,tc:=range []struct{method,path string;code int}{
- {"GET","/",200},{"GET","/a/b",201},{"GET","/missing",404},{"POST","/a/b",405},{"HEAD","/a/b",201},
+ {"GET","/",200},{"GET","/sum",200},{"GET","/a/b",201},{"GET","/missing",404},{"POST","/a/b",405},{"HEAD","/a/b",201},
  }{
  w:=httptest.NewRecorder()
  mux.ServeHTTP(w,httptest.NewRequest(tc.method,tc.path,nil))
  if w.Code!=tc.code{t.Fatalf("%v: %d",tc,w.Code)}
+ if tc.path=="/sum"{
+ var sum struct{Result int;Ok bool}
+ if json.Unmarshal(w.Body.Bytes(),&sum)!=nil||sum.Result!=30||!sum.Ok{t.Fatal(w)}
+ }
  if tc.method=="GET"&&tc.code==201{
  var body map[string]string
  if json.Unmarshal(w.Body.Bytes(),&body)!=nil||body["msg"]!="中文"||body["quote"]!="\""||w.Header().Get("Content-Type")!="application/json; charset=utf-8"{t.Fatal(w)}
@@ -73,5 +78,22 @@ func TestGeneratedServer(t *testing.T) {
 	cmd.Dir = dir
 	if b, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, b)
+	}
+}
+
+func TestCheck(t *testing.T) {
+	var out, stderr bytes.Buffer
+	if run([]string{"check", "../../examples/expressions.gr"}, &out, &stderr) != 0 || out.Len()+stderr.Len() != 0 {
+		t.Fatalf("%s %s", out.String(), stderr.String())
+	}
+	file := filepath.Join(t.TempDir(), "err.gr")
+	if err := os.WriteFile(file, []byte("let x = 1\nx = 2\napp 80 {GET \"/\" => {ret 200 {}}}"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []string{"check", "emit", "build", "run"} {
+		stderr.Reset()
+		if run([]string{mode, file, "--lang=zh"}, &out, &stderr) != 1 || out.Len() != 0 || !strings.Contains(stderr.String(), "[E013] "+file+":2:1  不能修改不可变变量") {
+			t.Fatal(mode, stderr.String())
+		}
 	}
 }

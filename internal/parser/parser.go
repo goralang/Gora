@@ -25,7 +25,7 @@ func (p *parser) fail(code, arg string) error {
 
 func (p *parser) expect(s string) error {
 	if p.peek() != s {
-		if s == "}" {
+		if s == "}" || s == ")" {
 			return p.fail("E003", s)
 		}
 		return p.fail("E005", s)
@@ -61,14 +61,22 @@ func Parse(source string) (*ast.App, error) {
 		return nil, err
 	}
 	p := parser{tokens}
+	app := &ast.App{}
+	app.Globals, err = p.statements("app")
+	if err != nil {
+		return nil, err
+	}
 	if err = p.expect("app"); err != nil {
 		return nil, err
 	}
-	app := &ast.App{Port: p.number()}
-	if app.Port < 1 || app.Port > 65535 {
-		return nil, p.fail("E006", "")
+	if ident(p.peek()) {
+		app.Port = p.node()
+	} else {
+		if n := p.number(); n < 1 || n > 65535 {
+			return nil, p.fail("E006", "")
+		}
+		app.Port = p.node()
 	}
-	p.take()
 	if err = p.expect("{"); err != nil {
 		return nil, err
 	}
@@ -111,10 +119,18 @@ func (p *parser) route(seen map[string]bool) (ast.Route, error) {
 	seen[path] = true
 	r.Path = path
 	p.take()
-	for _, s := range []string{"=>", "{", "ret"} {
+	for _, s := range []string{"=>", "{"} {
 		if err := p.expect(s); err != nil {
 			return r, err
 		}
+	}
+	var err error
+	r.Statements, err = p.statements("ret")
+	if err != nil {
+		return r, err
+	}
+	if err = p.expect("ret"); err != nil {
+		return r, err
 	}
 	r.Status = p.number()
 	switch n := r.Status; {
@@ -132,26 +148,26 @@ func (p *parser) route(seen map[string]bool) (ast.Route, error) {
 }
 
 func (p *parser) fields(r *ast.Route) error {
-	r.Body = map[string]string{}
+	seen := map[string]bool{}
 	if p.peek() != "}" {
 		for {
 			key := p.peek()
 			if !keyPattern.MatchString(key) {
 				return p.fail("E005", "identifier")
 			}
-			if _, exists := r.Body[key]; exists {
+			if seen[key] {
 				return p.fail("E010", key)
 			}
 			p.take()
 			if err := p.expect(":"); err != nil {
 				return err
 			}
-			val, ok := p.literal()
-			if !ok {
-				return p.fail("E005", "string")
+			val, err := p.expression(1, 0)
+			if err != nil {
+				return err
 			}
-			r.Body[key] = val
-			p.take()
+			seen[key] = true
+			r.Fields = append(r.Fields, ast.Field{Key: key, Value: val})
 			if p.peek() != "," {
 				break
 			}

@@ -1,0 +1,48 @@
+# 参与 Gora
+
+欢迎参与 [goralang 社区](https://github.com/goralang)。报告编译器问题时，请附上最小的 `.gr` 示例、执行命令、Go 版本、预期结果和实际输出。提交前请移除密钥和私人数据。
+
+## 贡献声明
+
+Gora 采用 [Apache License 2.0](LICENSE)。社区使用 [Developer Certificate of Origin 1.1（DCO 官方原文）](https://developercertificate.org/) 确认贡献来源和提交权限。DCO 不改变项目许可证，也不要求贡献者转让版权。
+
+请先阅读 DCO 全文。签署表示你确认有权按适用许可证提交这份贡献，或符合原文规定的转交条件。提交记录及其中的姓名、邮箱和签署信息会公开、长期保存，并可能随项目再分发。
+
+## 签署提交
+
+代码、文档和示例均适用。从本规则生效起，拉取请求引入的每个提交都需要作者本人的签署。请先核对 Git 使用的身份，选择可公开且能代表你本人的姓名和邮箱。
+
+```sh
+git config user.name
+git config user.email
+```
+
+确认符合 DCO 后，暂存改动并使用小写 `-s` 提交。
+
+```sh
+git commit -s -m "修复空响应对象的解析"
+git log -1 --format=full
+```
+
+[Git 的 --signoff 选项](https://git-scm.com/docs/git-commit) 会根据提交者身份在消息末尾添加一行，格式如下。
+
+```text
+Signed-off-by: Your Name <you@example.com>
+```
+
+检查时要求至少一条签署记录与该提交的作者姓名和邮箱完全一致。大写 `-S` 用于加密签名，不能替代 DCO 声明。请勿代他人签署。
+
+如果最近一次提交由你本人创作、尚未共享且漏签，确认符合声明后可执行以下命令。该操作会改变提交哈希。
+
+```sh
+git commit --amend --no-edit -s
+```
+
+涉及他人的提交或已共享的分支时，请先与作者和维护者协调。
+
+## 提交拉取请求
+
+1. 从最新主分支创建开发分支。修改语法时同步更新 [语言规范](docs/spec/01-language.md)、示例及测试。
+2. Go 代码改动请运行 `gofmt -w cmd internal`、`go vet ./...` 和 `go test ./...`。
+3. 说明改动目的、验证方式和兼容性影响。如引入第三方内容，请注明来源和许可证，并保留必要声明。
+4. 查看 DCO 检查结果。检查仅核对提交元数据，贡献者本人负责确认声明内容。

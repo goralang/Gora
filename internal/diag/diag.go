@@ -24,6 +24,14 @@ var messages = map[string][2]string{
 	"E008": {"expected valid JSON response status after \"ret\"", "\"ret\" 后缺少有效的 JSON 响应状态码"},
 	"E009": {"duplicate route %q", "重复的路由 %q"},
 	"E010": {"duplicate key %q", "重复的键 %q"},
+	"E011": {"undefined variable %q", "未定义的变量 %q"},
+	"E012": {"duplicate declaration %q", "重复声明变量 %q"},
+	"E013": {"cannot assign to immutable variable %q", "不能修改不可变变量 %q"},
+	"E014": {"incompatible types for %q", "类型不匹配 %q"},
+	"E015": {"division or remainder by zero", "除数或取模的模数不能为零"},
+	"E016": {"integer outside int64 range", "整数超出 int64 范围"},
+	"E017": {"route cannot modify global variable %q", "路由不能修改全局变量 %q"},
+	"E018": {"expression exceeds compiler limits", "表达式超出编译器限制"},
 }
 
 func (e *Error) message(lang string) string {

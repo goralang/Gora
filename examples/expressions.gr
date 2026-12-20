@@ -1,0 +1,18 @@
+let port = 8080
+let name = "Gora"
+let version = "0.1.0"
+
+app port {
+    GET "/" => {
+        ret 200 {
+            name: name,
+            version: version
+        }
+    }
+
+    GET "/sum" => {
+        let a = 10
+        let b = 20
+        ret 200 { result: a + b }
+    }
+}
