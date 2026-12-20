@@ -230,7 +230,7 @@ def smoke(folder, version, rev, host):
         frontend = deploy / ("frontend" + suffix)
         subprocess.run([gorac, "build", root / "examples/frontend.gr", "-o", frontend],
                        cwd=deploy, env=offline, check=True, timeout=180)
-        check_frontend(frontend)
+        check_frontend(frontend, root, examples, sources)
         symbols = deploy / ("symbols" + suffix)
         subprocess.run([gorac, "build", root / "examples/symbols/main.gr", "-o", symbols],
                        cwd=deploy, env=offline, check=True, timeout=180)

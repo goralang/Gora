@@ -14,9 +14,14 @@ step(stack, ts, i, route, library) => {
     if len(rules) == 0 {
         ret step(pending, ts, i, route, library)
     }
+    // Most productions push at most two rules. Avoid a separate iterator
+    // for each one, since even its final check uses the CLI iteration budget.
     if len(rules) == 2 {
         pending[] = rules[1]
-    } else if len(rules) > 2 {
+    } else if len(rules) == 3 {
+        pending[] = rules[2]
+        pending[] = rules[1]
+    } else if len(rules) > 3 {
         let~ n = len(rules)
         loop rule in rules[1..] {
             n = n - 1

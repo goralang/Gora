@@ -105,6 +105,13 @@ pub find(ts, ix, lo, hi, delimiter) => {
 }
 
 pub list(ts, ix, lo, hi, edge, kind) => {
+    // An empty list or a single token needs no separator search.
+    if lo == hi {
+        ret []
+    }
+    if lo + 1 == hi {
+        ret [Job(edge, kind, lo, hi)]
+    }
     let~ children = []
     let~ i = lo
     loop token in ts {

@@ -2,96 +2,18 @@ package main
 
 import (
 	"bytes"
-	"encoding/json"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"testing"
 
 	"github.com/goralang/Gora/internal/diag"
+	"github.com/goralang/Gora/internal/frontendtest"
 	"github.com/goralang/Gora/internal/lexer"
 	"github.com/goralang/Gora/internal/parser"
 )
-
-// Project the Go parser's result before module loading or name resolution.
-// Omit nulls but retain zero values and explicitly empty argument/field lists.
-func syntaxProjection(t *testing.T, root any) any {
-	t.Helper()
-	data, err := json.Marshal(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var tree map[string]any
-	if err := json.Unmarshal(data, &tree); err != nil {
-		t.Fatal(err)
-	}
-	for _, k := range []string{"Path", "ID", "Builtins", "Libraries", "Runtime", "MainFallsThrough"} {
-		delete(tree, k)
-	}
-	var visit func(any)
-	visit = func(node any) {
-		switch v := node.(type) {
-		case map[string]any:
-			for k, child := range v {
-				switch k {
-				case "Target", "Resolved", "Signature", "Builtin", "Concurrent":
-					delete(v, k)
-				default:
-					if child == nil {
-						delete(v, k)
-					} else {
-						visit(child)
-					}
-				}
-			}
-		case []any:
-			for _, child := range v {
-				visit(child)
-			}
-		}
-	}
-	visit(tree)
-	return tree
-}
-
-func compareAST(t *testing.T, path string, want, got any) {
-	t.Helper()
-	switch expected := want.(type) {
-	case map[string]any:
-		actual, ok := got.(map[string]any)
-		if !ok {
-			t.Fatalf("%s: got %T, want object", path, got)
-		}
-		var keys []string
-		for k := range expected {
-			keys = append(keys, k)
-		}
-		sort.Strings(keys)
-		for _, k := range keys {
-			compareAST(t, path+"."+k, expected[k], actual[k])
-		}
-		for k := range actual {
-			if _, ok := expected[k]; !ok {
-				t.Fatalf("%s.%s: unexpected field %.100v", path, k, actual[k])
-			}
-		}
-	case []any:
-		actual, ok := got.([]any)
-		if !ok || len(expected) != len(actual) {
-			t.Fatalf("%s: got %T with %d elements, want array with %d", path, got, len(actual), len(expected))
-		}
-		for i, v := range expected {
-			compareAST(t, fmt.Sprintf("%s[%d]", path, i), v, actual[i])
-		}
-	default:
-		if want != got {
-			t.Fatalf("%s: got %.100v, want %.100v", path, got, want)
-		}
-	}
-}
 
 func TestGoraFrontendAST(t *testing.T) {
 	check := buildFrontend(t, t.TempDir())
@@ -127,14 +49,12 @@ func TestGoraFrontendAST(t *testing.T) {
 			t.Fatalf("no token at offset %d", d.Offset)
 		}
 		data := check(t, src, 0, "", args...)
-		if !bytes.HasSuffix(data, []byte("\n")) || !bytes.Equal(data, check(t, src, 0, "", args...)) {
-			t.Fatal("missing final LF or unstable AST")
+		if _, err := frontendtest.CheckAST(root, data); err != nil {
+			t.Fatal(err)
 		}
-		var got any
-		if err := json.Unmarshal(data, &got); err != nil {
-			t.Fatalf("invalid AST %.120q: %v", data, err)
+		if !bytes.Equal(data, check(t, src, 0, "", args...)) {
+			t.Fatal("unstable AST")
 		}
-		compareAST(t, "$", syntaxProjection(t, root), got)
 	}
 	for i, src := range []string{
 		"", "main()=>{}", "pub f(x)=>x+2*3", "f()=>1", "main()=>{let x=1+2*3}",
@@ -172,7 +92,9 @@ func TestGoraFrontendAST(t *testing.T) {
 		"main()=>{let x=" + strings.Repeat("(", 255) + "1" + strings.Repeat(")", 255) + "}",
 		"main()=>{let x=" + strings.Repeat("(", 256) + "1" + strings.Repeat(")", 256) + "}",
 		"main()=>{let x=" + strings.Repeat("-", 220) + "1}",
-		"main()=>{" + strings.Repeat("if true {", 200) + strings.Repeat("}", 201),
+		"main()=>{let x=" + strings.Repeat("1+", 4095) + "1}",
+		"main()=>{" + strings.Repeat("if true{", 255) + strings.Repeat("}", 256),
+		"main()=>{" + strings.Repeat("if true{", 256) + strings.Repeat("}", 257),
 	} {
 		t.Run(fmt.Sprintf("case-%d", i), func(t *testing.T) { compare(t, src, false); compare(t, src, true) })
 	}

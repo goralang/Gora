@@ -57,7 +57,7 @@ def main():
             actual = subprocess.check_output([dest / (name + SUFFIX)], cwd=dest, encoding="utf-8")
             if actual != expected:
                 raise SystemExit(f"{name}.gr produced unexpected output: {actual!r}")
-        check_frontend(dest / ("frontend" + SUFFIX))
+        check_frontend(dest / ("frontend" + SUFFIX), ROOT, examples, sources)
         check_gorafmt(gorac, dest / ("gorafmt-main" + SUFFIX), ROOT, sources)
         check_source(dest / ("source" + SUFFIX))
         check_symbols(dest / ("symbols-main" + SUFFIX), ROOT / "examples/positions/model.gr")

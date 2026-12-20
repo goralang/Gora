@@ -2,13 +2,13 @@ package main
 
 import (
 	"bytes"
-	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/goralang/Gora/internal/frontendtest"
 	"github.com/goralang/Gora/internal/lexer"
 )
 
@@ -61,18 +61,8 @@ func TestGoraFrontendTokens(t *testing.T) {
 			return
 		}
 		data := check(t, src, 0, "", "--tokens", name)
-		var pairs [][]any
-		if err := json.Unmarshal(data, &pairs); err != nil {
-			t.Fatalf("invalid token JSON %.100q: %v", data, err)
-		}
-		if len(pairs) != len(tokens) || bytes.Count(data, []byte("\n")) != 1 || !bytes.HasSuffix(data, []byte("\n")) {
-			t.Fatalf("expected %d pairs on one LF-terminated line, got %d: %.100q", len(tokens), len(pairs), data)
-		}
-		for i, tok := range tokens {
-			pair := pairs[i]
-			if len(pair) != 2 || pair[0] != tok.Text || pair[1] != float64(tok.Offset) {
-				t.Fatalf("token %d: got %v, want [%q, %d]", i, pair, tok.Text, tok.Offset)
-			}
+		if err := frontendtest.CheckTokens(tokens, data); err != nil {
+			t.Fatal(err)
 		}
 	}
 	lexerInputs(t, root, compare)
