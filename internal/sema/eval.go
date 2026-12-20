@@ -51,6 +51,15 @@ func (s scope) eval(e *ast.Expr, depth int) (any, error) {
 		if err != nil || value == nil {
 			return nil, err
 		}
+		if fields, ok := value.(requestFields); ok {
+			if !fields[e.Member] {
+				return nil, problem("E032", e.Offset, e.Member)
+			}
+			if e.Member == "json" {
+				return nil, nil
+			}
+			return "", nil
+		}
 		obj, ok := value.(map[string]any)
 		if !ok {
 			return nil, problem("E014", e.Offset, ".")

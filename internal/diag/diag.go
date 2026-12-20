@@ -43,6 +43,9 @@ var messages = map[string][2]string{
 	"E027": {"err requires a string", "err 的参数必须为字符串"},
 	"E028": {"expected a JSON object after status code", "状态码后需要 JSON 对象"},
 	"E029": {"unknown object field %q", "对象没有字段 %q"},
+	"E030": {"invalid, reserved or duplicate path parameter %q", "路径参数 %q 无效、重复或为保留名称"},
+	"E031": {"conflicting route %q", "路由模式冲突 %q"},
+	"E032": {"unknown request field %q", "请求没有字段 %q"},
 }
 
 func (e *Error) message(lang string) string {

@@ -9,8 +9,10 @@ type App struct {
 }
 
 type Route struct {
-	Path string
-	Body Block
+	Method, Path, Pattern string
+	Request               string
+	Params                []string
+	Body                  Block
 }
 
 type Function struct {

@@ -1,4 +1,4 @@
-// Package sema resolves names and evaluates the request-independent language subset.
+// Package sema resolves names and evaluates request-independent routes.
 package sema
 
 import (
@@ -8,8 +8,11 @@ import (
 	"github.com/goralang/Gora/internal/diag"
 )
 
-// Service contains only validated values ready for JSON encoding.
+type requestFields map[string]bool
+
+// Service keeps validated syntax for runtime generation and precomputed static responses.
 type Service struct {
+	Source *ast.App
 	Port   int
 	Routes []Route
 }
@@ -81,10 +84,22 @@ func Check(app *ast.App) (*Service, error) {
 	if !ok || port < 1 || port > 65535 {
 		return nil, problem("E006", app.Port.Offset, "")
 	}
-	service := &Service{Port: int(port)}
+	service := &Service{Port: int(port), Source: app}
 	for _, route := range app.Routes {
-		if err := p.frame(true).validate(route.Body); err != nil {
+		handler := p.frame(true)
+		if route.Request != "" {
+			fields := requestFields{"json": true}
+			for _, name := range route.Params {
+				fields[name] = true
+			}
+			handler.local[route.Request] = binding{value: fields}
+		}
+		if err := handler.validate(route.Body); err != nil {
 			return nil, err
+		}
+		if route.Request != "" {
+			service.Routes = append(service.Routes, Route{Path: route.Path})
+			continue
 		}
 		result, err := p.frame(false).execute(route.Body)
 		if err != nil {

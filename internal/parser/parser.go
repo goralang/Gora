@@ -3,8 +3,10 @@ package parser
 
 import (
 	"encoding/json"
+	"net/http"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/goralang/Gora/internal/ast"
 	"github.com/goralang/Gora/internal/diag"
@@ -92,15 +94,16 @@ func Parse(source string) (*ast.App, error) {
 		return nil, err
 	}
 	seen := map[string]bool{}
-	for p.peek() == "GET" {
-		r, err := p.route(seen)
+	mux := http.NewServeMux()
+	for p.peek() == "GET" || p.peek() == "POST" {
+		r, err := p.route(seen, mux)
 		if err != nil {
 			return nil, err
 		}
 		app.Routes = append(app.Routes, r)
 	}
 	if len(app.Routes) == 0 {
-		return nil, p.fail("E005", "GET")
+		return nil, p.fail("E005", "GET / POST")
 	}
 	if p.peek() != "" && p.peek() != "}" {
 		return nil, p.fail("E004", p.peek())
@@ -114,22 +117,68 @@ func Parse(source string) (*ast.App, error) {
 	return app, nil
 }
 
-var pathPattern = regexp.MustCompile("^/([a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*)?$")
+var segmentPattern = regexp.MustCompile("^[a-zA-Z0-9_-]+$")
 var keyPattern = regexp.MustCompile("^[a-zA-Z_][a-zA-Z0-9_]*$")
 
-func (p *parser) route(seen map[string]bool) (ast.Route, error) {
-	var r ast.Route
-	p.take() // GET
+// ServeMux reports ambiguous patterns by panicking at registration. Validate
+// with the same matcher here so the diagnostic points at the second route.
+func register(mux *http.ServeMux, pattern string) (ok bool) {
+	defer func() {
+		if recover() != nil {
+			ok = false
+		}
+	}()
+	mux.Handle(pattern, http.NotFoundHandler())
+	return true
+}
+
+func (p *parser) route(seen map[string]bool, mux *http.ServeMux) (ast.Route, error) {
+	r := ast.Route{Method: p.peek()}
+	p.take()
 	path, ok := p.literal()
-	if !ok || !pathPattern.MatchString(path) {
+	if !ok || !strings.HasPrefix(path, "/") {
 		return r, p.fail("E007", "")
 	}
-	if seen[path] {
-		return r, p.fail("E009", path)
-	}
-	seen[path] = true
 	r.Path = path
+	segments := strings.Split(path[1:], "/")
+	names := map[string]bool{}
+	if path == "/" {
+		segments[0] = "{$}"
+	} else {
+		for i, part := range segments {
+			if strings.HasPrefix(part, ":") {
+				name := part[1:]
+				if !keyPattern.MatchString(name) || name == "json" || names[name] {
+					return r, p.fail("E030", name)
+				}
+				names[name] = true
+				r.Params = append(r.Params, name)
+				segments[i] = "{" + name + "}"
+			} else if !segmentPattern.MatchString(part) {
+				return r, p.fail("E007", "")
+			}
+		}
+	}
+	r.Pattern = r.Method + " /" + strings.Join(segments, "/")
+	if seen[r.Pattern] {
+		return r, p.fail("E009", r.Pattern)
+	}
+	if !register(mux, r.Pattern) {
+		return r, p.fail("E031", r.Pattern)
+	}
+	seen[r.Pattern] = true
 	p.take()
+	if p.peek() == "(" {
+		p.take()
+		if !ident(p.peek()) {
+			return r, p.fail("E005", "identifier")
+		}
+		r.Request = p.peek()
+		p.take()
+		if err := p.expect(")"); err != nil {
+			return r, err
+		}
+	}
 	if err := p.expect("=>"); err != nil {
 		return r, err
 	}

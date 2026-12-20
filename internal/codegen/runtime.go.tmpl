@@ -1,0 +1,236 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"log"
+	"math/big"
+	"net/http"
+	"reflect"
+	"unicode/utf8"
+)
+
+type result struct {
+	success bool
+	value   any
+}
+type inputJSON map[string]any
+type request struct {
+	w                   http.ResponseWriter
+	r                   *http.Request
+	body                inputJSON
+	bodySize            int
+	depth, calls, bytes int
+}
+
+// Only expected language failures are translated to HTTP responses.
+type failure int
+
+func (c *request) handleFailure() {
+	if v := recover(); v != nil {
+		status, ok := v.(failure)
+		if !ok {
+			panic(v)
+		}
+		message := "internal server error"
+		if status == 400 {
+			message = "invalid JSON object or field"
+		}
+		if status == 413 {
+			message = "request body too large"
+		}
+		sendJSON(c.w, int(status), map[string]any{"error": message})
+	}
+}
+
+func sendJSON(w http.ResponseWriter, status int, value any) {
+	var data []byte
+	switch value.(type) {
+	case map[string]any, inputJSON:
+		var err error
+		data, err = json.Marshal(value)
+		if err != nil {
+			panic(failure(500))
+		}
+	default:
+		panic(failure(500))
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	if _, err := w.Write(data); err != nil {
+		log.Print(err)
+	}
+}
+
+func (c *request) readJSON() inputJSON {
+	if c.body != nil {
+		return c.body
+	}
+	const limit = 1 << 20
+	data, err := io.ReadAll(io.LimitReader(c.r.Body, limit+1))
+	if len(data) > limit {
+		panic(failure(413))
+	}
+	if err != nil || !utf8.Valid(data) {
+		panic(failure(400))
+	}
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	if dec.Decode(&c.body) != nil || c.body == nil || dec.Decode(new(any)) != io.EOF {
+		panic(failure(400))
+	}
+	c.bodySize = len(data)
+	return c.body
+}
+
+func field(value any, key string) any {
+	switch obj := value.(type) {
+	case *request:
+		if key == "json" {
+			return obj.readJSON()
+		}
+		// Validate indirect request access as well as direct req.id expressions.
+		param := obj.r.PathValue(key)
+		if param == "" {
+			panic(failure(500))
+		}
+		return param
+	case inputJSON:
+		switch v := obj[key].(type) {
+		case string, bool:
+			return v
+		case json.Number:
+			if n, err := v.Int64(); err == nil {
+				return n
+			}
+		case map[string]any:
+			return inputJSON(v)
+		}
+		panic(failure(400))
+	case map[string]any:
+		if v, ok := obj[key]; ok {
+			return v
+		}
+	}
+	panic(failure(500))
+}
+
+func (c *request) charge(n int) {
+	// Global initialization has already been checked by the compiler.
+	if c.r == nil {
+		return
+	}
+	c.bytes += n
+	if c.bytes > 16<<20 {
+		panic(failure(500))
+	}
+}
+
+func (c *request) item(v any) any {
+	switch x := v.(type) {
+	case int64, bool:
+	case string:
+		c.charge(len(x))
+	case inputJSON:
+		c.charge(c.bodySize)
+	default:
+		panic(failure(500))
+	}
+	return v
+}
+
+func (c *request) enter() {
+	c.depth++
+	c.calls++
+	if c.depth > 128 || (c.r != nil && c.calls > 100000) {
+		panic(failure(500))
+	}
+}
+func (c *request) leave() { c.depth-- }
+
+func assign(old, v any) any {
+	if reflect.TypeOf(old) != reflect.TypeOf(v) {
+		panic(failure(500))
+	}
+	return v
+}
+func condition(v any) bool {
+	b, ok := v.(bool)
+	if !ok {
+		panic(failure(500))
+	}
+	return b
+}
+func match(v any) result {
+	r, ok := v.(result)
+	if !ok {
+		panic(failure(500))
+	}
+	return r
+}
+func makeError(v any) result {
+	if _, ok := v.(string); !ok {
+		panic(failure(500))
+	}
+	return result{false, v}
+}
+
+func (c *request) binary(op string, x, y any) any {
+	if reflect.TypeOf(x) != reflect.TypeOf(y) {
+		panic(failure(500))
+	}
+	switch x.(type) {
+	case int64, bool, string:
+	default:
+		panic(failure(500))
+	}
+	switch op {
+	case "==":
+		return x == y
+	case "!=":
+		return x != y
+	}
+	if a, ok := x.(string); ok && op == "+" {
+		b := y.(string)
+		c.charge(len(a) + len(b))
+		return a + b
+	}
+	i, ok := x.(int64)
+	if !ok {
+		panic(failure(500))
+	}
+	j := y.(int64)
+	a, b := big.NewInt(i), big.NewInt(j)
+	switch op {
+	case "<":
+		return i < j
+	case ">":
+		return i > j
+	case "<=":
+		return i <= j
+	case ">=":
+		return i >= j
+	case "+":
+		a.Add(a, b)
+	case "-":
+		a.Sub(a, b)
+	case "*":
+		a.Mul(a, b)
+	case "/", "%":
+		if j == 0 {
+			panic(failure(500))
+		}
+		if op == "/" {
+			a.Quo(a, b)
+		} else {
+			a.Rem(a, b)
+		}
+	default:
+		panic(failure(500))
+	}
+	if !a.IsInt64() {
+		panic(failure(500))
+	}
+	return a.Int64()
+}

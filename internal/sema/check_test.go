@@ -69,3 +69,18 @@ func TestErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestRequestScope(t *testing.T) {
+	for _, tc := range []struct{ body, code string }{
+		{"ret 200 {id:q.unknown}", "E032"},
+		{"let q=1 ret 200 {}", "E012"},
+		{"q=3 ret 200 {}", "E013"},
+		{"ret 200 {n:q.id+1}", "E014"},
+		{"ret 200 q", "E028"},
+	} {
+		_, err := analyze(`app 80 {GET "/:id" (q) => {` + tc.body + `}}`)
+		if d, ok := err.(*diag.Error); !ok || d.Code != tc.code {
+			t.Errorf("%s: %v", tc.body, err)
+		}
+	}
+}

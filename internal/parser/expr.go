@@ -101,7 +101,7 @@ func (p *parser) expression(minPrec, depth int) (*ast.Expr, error) {
 	if err != nil {
 		return nil, err
 	}
-	if p.peek() == "." {
+	for p.peek() == "." {
 		p.take()
 		if !keyPattern.MatchString(p.peek()) {
 			return nil, p.fail("E005", "identifier")

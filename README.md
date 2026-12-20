@@ -2,7 +2,7 @@
 
 Gora 是一门以 Go 为转译目标的实验性语言，源文件使用 `.gr` 后缀。第一版编译器 `gorac` 用 Go 编写，生成的服务只依赖 Go 标准库。
 
-**当前进度**　已跑通单文件 HTTP 原型，支持一个 `app`、多条静态 `GET` 路由、变量、表达式、条件分支、函数、结果匹配和 JSON 对象响应。动态路径、请求体和并发语法仍在设计中。
+**当前进度**　已跑通单文件 HTTP 原型，支持一个 `app`、GET 和 POST 路由、路径参数、JSON 请求体、变量、表达式、条件分支、函数、结果匹配和 JSON 对象响应。循环和并发语法仍在设计中。
 
 ## 快速开始
 
@@ -37,7 +37,7 @@ curl http://127.0.0.1:8080/ping
 ./bin/gorac run examples/expressions.gr
 ```
 
-在另一个终端请求 `curl http://127.0.0.1:8080/sum`，结果为 `{"result":30}`。当前表达式在编译时求值，路由不能修改文件级变量。
+在另一个终端请求 `curl http://127.0.0.1:8080/sum`，结果为 `{"result":30}`。此示例在编译时求值，路由不能修改文件级变量。
 
 ### 条件分支和函数
 
@@ -68,6 +68,18 @@ curl -i http://127.0.0.1:8080/user/1  # 200，返回用户对象
 curl -i http://127.0.0.1:8080/user/2  # 404，返回错误消息和访客名称
 ```
 
+### 动态路由与 JSON 请求体
+
+运行 `./bin/gorac run examples/requests.gr` 启动[请求示例](examples/requests.gr)。同一条 `GET "/user/:id" (req)` 会根据 `req.id` 选择响应。POST 可以同时读取路径参数和 JSON 字段。
+
+```sh
+curl -i http://127.0.0.1:8080/user/1
+curl -i http://127.0.0.1:8080/user/2
+curl -i -H 'Content-Type: application/json' -d '{"greeting":"你好"}' http://127.0.0.1:8080/hello/Gora
+```
+
+前两次请求分别返回 200 和 404。第三次返回 `{"message":"你好, Gora"}`。首次读取 `req.json` 时要求请求体为单个 JSON 对象，最大 1 MiB。
+
 ## 文档
 
 [开发路线](ROADMAP.md) · [变更记录](CHANGELOG.md)
@@ -86,6 +98,8 @@ gofmt -w cmd internal
 go vet ./...
 go test ./...
 ```
+
+在支持 Go 竞态检测的环境中，运行 `GORA_RACE=1 go test -race ./...` 可同时检查编译器和生成服务的并发请求。
 
 集成测试会在临时目录编译生成的 Go 代码，并通过 `httptest` 验证路由，无需占用固定端口。
 

@@ -1,0 +1,30 @@
+let port = 8080
+
+find_user(id) => {
+    if id == "1" {
+        ret ok({ id: id, name: "Zack", role: "admin" })
+    }
+    ret err("user not found")
+}
+
+app port {
+    GET "/ping" => {
+        ret 200 { status: "ok" }
+    }
+
+    GET "/user/:id" (req) => {
+        find_user(req.id) ? {
+            ok(user) => ret 200 user
+            err(reason) => ret 404 { error: reason }
+        }
+    }
+
+    POST "/echo" (req) => {
+        ret 201 { received: req.json }
+    }
+
+    POST "/hello/:name" (req) => {
+        let prefix = req.json.greeting
+        ret 200 { message: prefix + ", " + req.name }
+    }
+}
