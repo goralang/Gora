@@ -6,13 +6,14 @@ Gora 面向后端服务和命令行工具，使用简短英文词、无分号语
 
 ```ebnf
 program = { importDecl } { binding | function | typeDecl | viewDecl } [ service ] EOF ;
-library = { importDecl } { [ "pub" ] function } EOF ;
+library = { importDecl } { [ "pub" ] ( function | typeDecl ) } EOF ;
 importDecl = "import" name string ;
 viewDecl = ( "view" name [ "layout" name ] | "layout" name | "component" name ) "=>" [ "file" ] string ;
 typeDecl = "type" name "{" typeField { "," typeField } "}" ;
 typeField = ident [ ":" fieldType ] ;
-fieldType = "int" | "string" | "bool" | name ;
-resultType = "result" "[" fieldType "," ( "string" | name ) "]" ;
+typeName = [ name "." ] name ;
+fieldType = "int" | "string" | "bool" | typeName ;
+resultType = "result" "[" fieldType "," ( "string" | typeName ) "]" ;
 service = "app" (number | name) "{" { cors } (route | mount) { route | mount | cors } "}" ;
 cors    = "cors" string ;
 mount   = "static" string "=>" string ;
@@ -39,7 +40,7 @@ unary   = ("-" | "<-") unary | primary { "." ident | "[" (expr | [ expr ] ".." [
 primary = "(" expr ")" | name [ "(" [ expr { "," expr } ] ")" ] | number | string
         | name "." name "(" [ expr { "," expr } ] ")"
         | "[" [ expr { "," expr } ] "]" | "chan" "(" ")"
-        | "true" | "false" | "none" | object | name object | ("ok" | "err" | "len") "(" expr ")" ;
+        | "true" | "false" | "none" | object | typeName object | ("ok" | "err" | "len") "(" expr ")" ;
 name    = ident - ("type" | "none" | "print" | "exit" | "loop" | "go" | "chan" | "close" | "len" | "ok" | "err" | "if" | "else" | "let" | "app" | "ret" | "true" | "false" | "null") ;
 ident   = (letter | "_") { letter | digit | "_" } ;
 number  = "0" | nonzero { digit } ;
@@ -57,7 +58,9 @@ number  = "0" | nonzero { digit } ;
 [入口](../../examples/modules.gr)通过 `import helper "lib/helper.gr"` 导入[库](../../examples/lib/helper.gr)。库声明 `pub twice(n) => n + n`，入口调用 `helper.twice(21)` 得到 `42`。服务和命令行入口都可导入库。
 
 - 导入写在其他声明之前，别名只在当前文件有效。别名不能重复或与文件级声明同名。局部变量和参数可以遮蔽别名，`x.name` 仍按值的字段读取。`import` 和 `pub` 仅在声明位置有特殊含义，旧的 `import(x)`、`pub(x)` 和 `let import = 41` 继续可用。
-- 库可导入其他库并定义函数。函数默认私有，只有 `pub` 函数可由直接导入者通过别名调用。库不能声明 `app`、`main`、全局变量、视图或命名类型，也不能直接引用入口中的声明。当前库函数可用标量成功类型与字符串错误，如 `result[int, string]`。
+- 库可导入其他库并定义函数和命名类型。声明默认私有，直接导入者通过别名访问 `pub` 函数和 `pub type`。库不能声明 `app`、`main`、全局变量或视图，也不能直接引用入口中的声明。
+- [类型库](../../examples/lib/model.gr)公开 `Span` 后，调用方可写 `m.Span(0, 7)` 或 `m.Span { start: 0, end: 7 }`。字段类型和 `result` 的两个分支都能引用导入的类型。公开类型的字段标注和公开函数的结果签名不能引用私有类型。私有声明可以使用本文件的私有类型。
+- 类型由定义文件和类型名共同确定。[扫描模块](../../examples/lib/scan.gr)中的 `m.Token` 和[入口](../../examples/words.gr)中的 `model.Token` 指向同一个定义，可以直接转发结果。把定义复制到另一个文件会产生不同类型，即使名称和所有字段都相同。
 - 路径为固定字符串，使用 `/` 和 `.gr` 后缀，相对写下该导入的文件解析。`.` 与 `..` 规范化后必须留在入口目录内。路径大小写要与磁盘一致。禁止绝对路径、反斜杠、冒号、空路径段、控制字符和符号链接。`std/` 前缀保留给后续标准库。
 - 同一文件不得重复导入同一路径。不同文件可以共享依赖，按规范路径去重。禁止循环导入。一条路径最多经过 32 次导入。入口以外最多 128 个文件，合计不超过 8 MiB。
 

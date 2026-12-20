@@ -14,6 +14,41 @@ go run ./cmd/gorac run examples/modules.gr
 
 编译时只传入口文件。库中的 `pub twice(n) => n + n` 去掉 `pub` 后，入口的 `twice` 调用处会报告 E083。导入路径和限制见[语言规范](spec/01-language.md)。
 
+## 跨模块转发成功值和错误值
+
+在仓库根目录用 v0.6.0-dev 运行[三文件示例](../examples/words.gr)。[扫描模块](../examples/lib/scan.gr)和入口分别用 `m` 和 `model` 导入[同一个类型库](../examples/lib/model.gr)。`read_word` 直接转发 `scan.word` 的结果，入口再读取成功值或错误值的 `span.end`。
+
+```sh
+go run ./cmd/gorac check examples/words.gr
+go run ./cmd/gorac run examples/words.gr
+```
+
+```text
+中😀 7
+empty 0
+```
+
+第一行的 `7` 是字符串占用的 UTF-8 字节数。第二次传入空字符串，扫描模块返回 `Diagnostic`，错误分支输出错误码和结束偏移。
+
+### 试用多文件服务的自动重启
+
+在仓库根目录新建 `preview.gr`，写入下面的服务。示例需要 v0.6.0-dev 和空闲的 8080 端口。
+
+```gora
+import scan "examples/lib/scan.gr"
+
+app 8080 {
+    GET "/:text" (r) => {
+        scan.word(r.text) ? {
+            ok(t) => ret 200 t
+            err(d) => ret 400 d
+        }
+    }
+}
+```
+
+运行 `go run ./cmd/gorac --lang=zh dev preview.gr`，看到 `serving` 后访问 [http://127.0.0.1:8080/abc](http://127.0.0.1:8080/abc)。响应中 `span.end` 为 `3`。在 `examples/lib/model.gr` 中把 `Span` 暂时改为私有类型，保存后会出现 E086，已有服务仍然可用。恢复 `pub type Span` 并保存，等待新的 `serving` 提示。无需修改 `preview.gr`。按 Ctrl+C 停止服务。
+
 ## 从一条路由到并发请求
 
 下表中的七个示例都监听 8080 端口。每次用 `./gorac run examples/main.gr` 的形式启动一个文件，在另一个终端运行 `curl -i http://127.0.0.1:8080/ping`，按表替换文件名和路径。切换前按 Ctrl+C 停止服务。

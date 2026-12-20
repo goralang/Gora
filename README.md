@@ -71,7 +71,7 @@ app 8080 {
 ./gorac dev examples/site.gr
 ```
 
-打开[本地站点](http://127.0.0.1:8080/)，修改并保存[导航组件](examples/views/components/nav.html)。终端再次显示 `serving` 后刷新页面。`dev` 只监听本机，跟踪入口、外部模板和静态资源。构建失败时上一版服务继续运行，修正并保存即可重试。按 Ctrl+C 停止。更多用法见[编译器手册](docs/spec/02-compiler.md)。
+打开[本地站点](http://127.0.0.1:8080/)，修改并保存[导航组件](examples/views/components/nav.html)。终端再次显示 `serving` 后刷新页面。`dev` 只监听本机，跟踪入口、外部模板和静态资源。v0.6.0-dev 还会跟踪直接和间接导入的库文件。构建失败时上一版服务继续运行，修正并保存即可重试。按 Ctrl+C 停止。更多用法见[编译器手册](docs/spec/02-compiler.md)。
 
 ## 命令速查
 
@@ -96,7 +96,7 @@ app 8080 {
 - 在发布包解压目录运行 `./gorac run examples/fields.gr`，试用 v0.5.0 的[字段标注](examples/fields.gr)。
 - 运行 `./gorac run examples/diagnostics.gr`，查看[成功值和结构化错误](examples/diagnostics.gr)如何共享源码范围。
 - 用[源码定位示例](examples/positions.gr)读取短文本，比较 UTF-8 字节偏移和码点列号。输入和输出见[示例指南](docs/EXAMPLES.md)。
-- 在源码仓库根目录运行 `go run ./cmd/gorac run examples/modules.gr`，试用 v0.6.0-dev 的[本地模块](docs/design/modules.md)。程序输出 `42`。v0.5.0 发布包仅支持单文件程序。
+- 在源码仓库根目录运行 `go run ./cmd/gorac run examples/modules.gr`，试用 v0.6.0-dev 的[本地模块](docs/design/modules.md)。程序输出 `42`。再运行 `go run ./cmd/gorac run examples/words.gr`，查看[跨模块的成功值和错误值](examples/words.gr)。v0.5.0 发布包仅支持单文件程序。
 - [查看开发路线](ROADMAP.md)，了解后续版本和长期的[编译器自举方案](docs/design/bootstrap.md)。
 
 ## 社区与贡献

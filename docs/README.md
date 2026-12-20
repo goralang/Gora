@@ -2,7 +2,7 @@
 
 ## 使用 Gora
 
-下列规范和示例对应 v0.6.0-dev，包含[本地模块示例](../examples/modules.gr)。使用稳定版 [v0.5.0](https://github.com/goralang/Gora/releases/tag/v0.5.0) 时，请查阅[对应版本文档](https://github.com/goralang/Gora/tree/v0.5.0/docs)。
+下列规范和示例对应 v0.6.0-dev，包含[本地模块](../examples/modules.gr)和[跨文件类型与结果转发](../examples/words.gr)示例。使用稳定版 [v0.5.0](https://github.com/goralang/Gora/releases/tag/v0.5.0) 时，请查阅[对应版本文档](https://github.com/goralang/Gora/tree/v0.5.0/docs)。
 
 | 你想做什么 | 从这里开始 |
 | --- | --- |

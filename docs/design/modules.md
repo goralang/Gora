@@ -1,6 +1,6 @@
 # v0.6.0 本地模块与多文件构建
 
-**v0.6.0-dev 已实现 P0。** 可运行[双文件示例](../../examples/modules.gr)，`fmt` 也能单独处理库文件。P1 的跨文件类型与 `dev` 依赖监听、P2 的 `std/text` 仍为提案。v0.5.0 只能编译单个 Gora 源文件。
+**v0.6.0-dev 已实现 P0 和 P1。** 可运行[双文件函数调用](../../examples/modules.gr)和[三文件结果转发](../../examples/words.gr)，也可以[试用多文件服务的自动重启](../EXAMPLES.md)。P2 的 `std/text` 仍为提案。v0.5.0 只能编译单个 Gora 源文件。
 
 本版计划把定位工具的入口、扫描逻辑和数据类型拆开。使用者仍只需把入口路径交给 gorac。编译出的程序应与单文件版行为一致，编译错误应准确定位到出错的文件。完整词法器的迁移留到[实验性自举](bootstrap.md)。
 
@@ -44,7 +44,7 @@ pub twice(n) => n + n
 
 ## P1 · 让同一种类型穿过多个模块
 
-下面的简化示例只测字符串的字节范围和结果转发。`main.gr` 和 `scan.gr` 分别用 `model` 和 `m` 指向同一个文件。即使两个别名不同，`read_word` 也应能直接返回 `scan.word` 的结果。
+下面的简化示例把三个文件放在同一目录，验证字符串的字节范围和结果转发。仓库中的[可执行示例](../../examples/words.gr)把两个库放在 `lib/` 下，同时覆盖相对路径和具名构造。`main.gr` 和 `scan.gr` 分别用 `model` 和 `m` 指向同一个文件。即使两个别名不同，`read_word` 也应能直接返回 `scan.word` 的结果。
 
 `model.gr` 定义公开的数据类型。
 
@@ -90,7 +90,7 @@ main() => {
 }
 ```
 
-预期依次输出 `中😀 7` 和 `empty 0`。还需验证以下反例。
+依次输出 `中😀 7` 和 `empty 0`。[跨模块类型测试](https://github.com/goralang/Gora/blob/main/cmd/gorac/module_types_test.go)覆盖下列反例。
 
 | 改动 | 预期 |
 | --- | --- |
@@ -101,9 +101,9 @@ main() => {
 
 ### 命令行与开发模式
 
-[普通编译](https://github.com/goralang/Gora/blob/main/cmd/gorac/main.go)已共用依赖加载流程。[开发模式](https://github.com/goralang/Gora/blob/main/cmd/gorac/dev.go)仍单独解析入口，遇到导入报告 E084。P1 将接入同一加载流程。加载失败时也要保留已发现的路径，便于修复后重试。
+[普通编译](https://github.com/goralang/Gora/blob/main/cmd/gorac/main.go)和[开发模式](https://github.com/goralang/Gora/blob/main/cmd/gorac/dev.go)共用依赖加载流程。开发模式记录解析器实际读取的内容以及加载失败的路径。每次构建都会重新发现依赖，完成后再次核对文件，避免启动保存过程中的旧版本。
 
-| 命令 | 要补的回归测试 |
+| 命令 | 回归测试 |
 | --- | --- |
 | `check`、`emit`、`build`、`run` | 对同一错误报告一致的文件和位置。`check` 不运行程序。`build -o` 不得覆盖任何已加载的源码或外部视图，包括指向同一文件的硬链接 |
 | `fmt` | 无 `main` 或 `app` 的库也能单独格式化。缺少依赖不妨碍语法格式化。`-w` 和 `--check` 仅处理指定文件，保留注释与导入顺序 |
@@ -144,7 +144,7 @@ rm -f "$input"
 
 - 保留 `examples/positions.gr`，新增 `examples/positions/main.gr`、`scan.gr` 和 `model.gr`。入口处理文件与退出码，扫描模块使用 `std/text`，类型模块保留原示例的全部字段。扫描规则仍只识别跳过空白和行注释后的首个 ASCII 标识符。
 - 让两个版本共享[位置对照测试](https://github.com/goralang/Gora/blob/main/cmd/gorac/positions_test.go)，对照 Go 词法器和诊断渲染结果，覆盖 CRLF、组合字符、空文件和示例自身的 65,536 字节限制。
-- [检查脚本](https://github.com/goralang/Gora/blob/main/scripts/check.py)和[打包脚本](https://github.com/goralang/Gora/blob/main/scripts/package.py)目前按 `examples/*.gr` 枚举入口，打包时单独收录 `examples/lib/helper.gr`。增加多文件示例的入口与依赖清单，分别验证文件完整性和入口可构建性。仅对入口执行 `check`，对所有源码执行 `fmt --check`。
+- [检查脚本](https://github.com/goralang/Gora/blob/main/scripts/check.py)和[打包脚本](https://github.com/goralang/Gora/blob/main/scripts/package.py)目前按 `examples/*.gr` 枚举入口，打包时单独收录 `examples/lib/` 下的三个库文件。增加多文件示例的入口与依赖清单，分别验证文件完整性和入口可构建性。仅对入口执行 `check`，对所有源码执行 `fmt --check`。
 - 在有 Go 工具链的干净环境解压发布包，从包外目录离线构建并运行上述输入。确认发布包内的相对导入自足，现有单文件 CLI 和 HTTP 示例仍通过。实现和测试通过后再同步[语言规范](../spec/01-language.md)、[编译器手册](../spec/02-compiler.md)和[示例指南](../EXAMPLES.md)。
 
 远程依赖、版本选择和第三方包分发暂不排期。字典、嵌套容器与可变数组仍按[路线图](../../ROADMAP.md)留到 v0.7.0。
