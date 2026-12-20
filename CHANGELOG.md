@@ -2,6 +2,7 @@
 
 ## v0.9.0 · 开发中
 
+- [实验性前端](docs/design/frontend.md)新增 `--ast` 和 `--ast --library`，分别输出命令行入口和库的 JSON 语法树，保留字段顺序与源码位置。工具已能解析自身源码。服务语法尚未支持。
 - 新增[用 Gora 编写的实验性前端](examples/frontend.gr)。`frontend --tokens FILE.gr` 输出包含原文和 UTF-8 起始字节偏移的 JSON 数组，跳过空白与注释，保留 EOF。用法及限制见[示例指南](docs/EXAMPLES.md)。正式 `gorac` 仍使用 Go 版前端。
 
 ## [v0.8.0](https://github.com/goralang/Gora/releases/tag/v0.8.0) · 2026-12-20

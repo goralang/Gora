@@ -1,6 +1,6 @@
 # v0.9.0 开发设计 · 用 Gora 实现编译器前端
 
-**v0.9.0-dev 已实现 P0，P1 至 P3 待开发。** [实验性前端](../../examples/frontend.gr)已提供 `--tokens`，用法见[示例指南](../EXAMPLES.md)。`--ast` 和 `--library` 仍是设计中的接口。稳定版 [v0.8.0](https://github.com/goralang/Gora/releases/tag/v0.8.0) 尚未附带前端工具。
+**v0.9.0-dev 已实现 P0 和 P1，P2、P3 待开发。** [实验性前端](../../examples/frontend.gr)已支持词法单元、命令行入口和库文件的语法树，命令见[示例指南](../EXAMPLES.md)。服务语法留给 P2。稳定版 [v0.8.0](https://github.com/goralang/Gora/releases/tag/v0.8.0) 尚未附带前端工具。
 
 本轮要交付一个用 Gora 写的多文件命令行工具。给它一份 `.gr` 源码，它能独立输出编译器使用的词法单元、解析后的抽象语法树（AST）或首个前端错误。验收时用这个工具逐文件解析自身源码，和 Go 版逐项对照。
 
@@ -13,8 +13,8 @@
 | 调用与进度 | 成功输出 | v0.8.0 对照入口 |
 | --- | --- | --- |
 | 已实现 `frontend --tokens FILE.gr` | 按顺序排列的 `[原文, 起始字节]` 数组，包含 EOF | [`lexer.Scan`](https://github.com/goralang/Gora/blob/v0.8.0/internal/lexer/lexer.go) |
-| 待开发 `frontend --ast FILE.gr` | 入口程序的语法树，根为 `App` | [`parser.Parse`](https://github.com/goralang/Gora/blob/v0.8.0/internal/parser/parser.go) |
-| 待开发 `frontend --ast --library FILE.gr` | 库文件的语法树，根为 `Module` | [`parser.ParseLibrary(source, 0)`](https://github.com/goralang/Gora/blob/v0.8.0/internal/parser/parser.go) |
+| 已实现 `frontend --ast FILE.gr` | 命令行入口程序的语法树，根为 `App` | [`parser.Parse`](https://github.com/goralang/Gora/blob/v0.8.0/internal/parser/parser.go) |
+| 已实现 `frontend --ast --library FILE.gr` | 库文件的语法树，根为 `Module` | [`parser.ParseLibrary(source, 0)`](https://github.com/goralang/Gora/blob/v0.8.0/internal/parser/parser.go) |
 
 - 单次只读一个 UTF-8 普通文件。成功时标准输出为一个 JSON 值及末尾 LF，标准错误为空，退出 0。只在完整结果通过检查后输出。文件或源码错误退出 1，参数错误退出 2，均只写标准错误，输入文件保持原样。
 - 对照范围止于单文件解析完成。库文件采用文件内偏移。禁止根据解析失败自动切换入口与库。`parser.Formatting` 会尝试另一套语法，`gorac check` 还会加载依赖并做语义检查，两者都不适合作为 AST 基准。
@@ -56,13 +56,16 @@ go run ./cmd/gorac run examples/frontend.gr -- --tokens "$work/input.gr"
 
 - 扫描先于过滤，空白和注释计入 131,072 个片段的上限，EOF 不计入。输入最多 16 MiB，单个片段最多 8 MiB。
 - JSON 总长最多 16 MiB，包含引号、转义、偏移、分隔符和末尾 LF。检查每一对加入后的大小，超限时报告 E018，指向首个放不下的片段，标准输出为空。测试覆盖恰好达到上限和加入 EOF 时超限。超长词法单元转义后可能占据几乎全部预算，因此大于 8 MiB 的输出对单独拼接，避免数组槽位额外占用预算。
-- 在 Linux amd64 上通过 `python3 scripts/check.py --race` 和 `python3 scripts/package.py --native`。从解压包离线构建，在清空 `PATH` 的环境中核对中文、表情、CRLF、EOF 和非法字符。P3 再加入 AST 和整套分发对照。
+- 在 Linux amd64 上通过 `python3 scripts/check.py --race` 和 `python3 scripts/package.py --native`。从解压包离线构建，在清空 `PATH` 的环境中核对中文、表情、CRLF、EOF 和非法字符。P1 增加两种 AST 模式的离线测试，P3 再扩大分发对照范围。
 
-## P1 · 构建命令行入口和库的语法树
+## P1 已实现 · 构建命令行入口和库的语法树
 
-优先完成 `--ast` 和 `--ast --library`。从 `main()=>{}` 和 `pub f(x)=>x` 开始，再覆盖导入、类型和函数声明、`result` 签名、全局与局部绑定、表达式、赋值、分支、循环、结果匹配及返回。解析模块接收词法单元，返回可遍历的节点或诊断。单独的输出模块负责序列化，便于后续语义分析直接使用节点。
+[解析模块](../../examples/frontend/parser.gr)接收已过滤的词法单元和库模式标志。`parser.parse(ts, library)` 返回 `ok(nodes)` 或 `err(diagnostic)`。它与 `gorafmt` 共用[语法检查](../../examples/gorafmt/syntax.gr)，固定解析模式，并要求命令行入口声明 `main`。`gorafmt` 继续允许尝试另一种语法。P1 遇到视图、布局、组件或 `app` 声明时返回 `[unsupported-service]`，不输出部分语法树。
 
-建议沿用[声明树示例](../../examples/tree.gr)的节点表和子节点编号，用显式栈管理嵌套与遍历。Gora 函数调用栈上限为 128 层，Go 解析器的表达式与块深度检查可达 256 层。避免每层递归调用一次，也要避免每读一个词就复制余下的数组。
+1. [索引模块](../../examples/frontend/tree.gr)用显式栈配对括号，记录每一级可见的比较、加减、乘除取余运算符的最右位置。[表达式模块](../../examples/frontend/expr.gr)在当前区间选最低优先级的最右运算符为根，因此同级运算左结合。跳过整组括号时，内部逗号不会分隔外层参数。
+2. [声明模块](../../examples/frontend/declarations.gr)按导入、类型、函数和全局绑定分组。[语句模块](../../examples/frontend/statements.gr)区分声明与赋值、数组追加与下标写入、分支、循环、结果匹配及返回。表达式函数生成隐式返回，其位置取表达式根节点的位置。
+3. 解析器按层展开待处理的词法单元区间。`nodes[0]` 是根，节点的 `kind` 和 `edge` 表示节点种类和父节点中的字段，`parent` 是父节点编号，`properties` 交替保存标量字段名与值。直接子节点占用 `[first, first + count)`。对象引用和列表顺序由编号表达，避免把整棵子树重复复制进容器。
+4. [输出模块](../../examples/frontend/output.gr)利用父子编号按深度优先顺序写出 JSON。树的深度不占用 Gora 函数调用栈。输出上限为 16 MiB，包含最后的 LF。超限报告 E018。运行时的累计迭代上限仍然有效。
 
 ### 如何比较两棵树
 
@@ -81,7 +84,13 @@ go run ./cmd/gorac run examples/frontend.gr -- --tokens "$work/input.gr"
 | `Functions[0].Body.Statements[0]` | `Declare=true`，`Name=x`，`Offset=13`，定位到变量名 |
 | 该语句的 `Value` | 根为 `+`，偏移 16。左侧为 `1`，右侧为偏移 18 的 `*`，两个操作数依次为 `2`、`3` |
 
-**验收。** 命令行入口和库文件逐一对照，覆盖同级运算符左结合、括号改变优先级、一元运算、切片省略端点、模块调用与成员访问、下标写入与结果匹配。表达式函数按 Go 版生成隐式返回。先通过以上最小样例，再解析工具自身的入口和全部库。尚未覆盖的服务语法必须显式报告，不能静默丢弃节点。
+### P1 验收结果
+
+运行 `go test ./cmd/gorac -run TestGoraFrontendAST -count=1`。[对照测试](https://github.com/goralang/Gora/blob/main/cmd/gorac/frontend_ast_test.go)从同一份 UTF-8 源码分别取得 Go 与 Gora 版的结果，逐字段比较，另核对重复执行的输出字节。测试覆盖左结合与优先级、空参数和空容器、模块调用和成员访问、切片、省略端点、下标写入、匹配分支顺序及深度边界。
+
+- P1 的 43 份源码中，14 个命令行入口和 21 个库的 AST 逐项一致，包括前端自己的入口和 7 个模块。其余 8 个服务入口均明确报告暂不支持。全部 43 份源码仍通过词法与格式化回归。
+- 已保留两个偏移和语法角色的回归用例。`f()=>({})` 的隐式返回定位到 `{`。`(<-c)?{ok(x)=>ret x err(e)=>ret e}` 的左侧是接收表达式，整条语句为结果匹配。
+- `python3 scripts/check.py --race` 和 `python3 scripts/package.py --native` 在 Linux amd64 通过。[独立运行测试](https://github.com/goralang/Gora/blob/main/scripts/check_frontend.py)在空 `PATH` 下验证入口与库的正例、模式用错时的 E076 和输入不变。P3 将加入完整性能与分发对照。
 
 ## P2 · 补齐服务语法和首个诊断
 

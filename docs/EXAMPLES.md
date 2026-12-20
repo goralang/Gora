@@ -23,6 +23,40 @@ printf '// 中😀\r\nmain()=>{}' > "$work/input.gr"
 
 成功返回 0。读取或扫描失败、结果超过 16 MiB 时返回 1，诊断写到标准错误。参数错误返回 2。两种失败都不会输出部分 JSON 或修改输入。上限和对照方法见[前端设计](design/frontend.md)。
 
+## 查看入口和库的语法树（v0.9.0-dev）
+
+在源码仓库根目录构建前端。`--ast` 用于命令行入口，`--ast --library` 用于单个库文件。两种模式都不会执行用户代码或加载导入。
+
+```sh
+work=$(mktemp -d)
+go run ./cmd/gorac build examples/frontend.gr -o "$work/frontend"
+printf 'main()=>{}' > "$work/main.gr"
+printf 'pub type T{x}' > "$work/model.gr"
+"$work/frontend" --ast "$work/main.gr"
+"$work/frontend" --ast --library "$work/model.gr"
+```
+
+两个命令分别输出一行 JSON。`Offset` 是从 0 开始的 UTF-8 字节偏移，`Body.End` 指向右花括号。
+
+```json
+{"Functions":[{"Name":"main","Offset":0,"Public":false,"Body":{"End":9}}]}
+```
+
+```json
+{"Types":[{"Name":"T","Offset":9,"Public":true,"Fields":[{"Name":"x","Offset":11,"Kind":"","KindOffset":0}]}]}
+```
+
+把上面的 `model.gr` 当作入口会在 `pub` 处报告 E076。工具不会改用另一种模式重试。当前版本遇到视图或 `app` 声明会在标准错误报告 `[unsupported-service]`，退出 1，标准输出为空。服务入口的词法单元仍可用 `--tokens` 查看。
+
+要验证工具能解析自己的源码，继续运行以下命令。两个文件分别记录入口和解析模块的抽象语法树。
+
+```sh
+"$work/frontend" --ast examples/frontend.gr > "$work/entry.json"
+"$work/frontend" --ast --library examples/frontend/parser.gr > "$work/parser.json"
+```
+
+JSON 用于[前端对照测试](design/frontend.md)，字段仍可能随开发调整。需要验证名称、类型和导入关系时使用 `gorac check`。
+
 ## 用 gorafmt 格式化单个文件（v0.8.0）
 
 发布包包含 [gorafmt](../examples/gorafmt/main.gr) 的入口和库源码。以下命令在 v0.8.0 解压目录执行，需要本机 Go 1.22+。在源码仓库可将 `./gorac` 换成 `go run ./cmd/gorac`。构建完成后，`gorafmt` 可以单独复制到其他目录运行。

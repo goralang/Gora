@@ -6,7 +6,7 @@
 
 从[开发路线](ROADMAP.md)了解当前优先级和验收条件。
 
-- 参与 [v0.9.0 前端开发](docs/design/frontend.md)时，下一步为命令行入口和库文件构建语法树。先用 `go test ./internal/parser ./internal/formatter -count=1` 和 `go test ./cmd/gorac -run "TestGora(Frontend|Lexer|Formatter)" -count=1` 检查现有基线。提交差异样例时注明入口或库、原始输入字节、首个不同的词法单元或 AST 字段路径。失败样例附上错误码、字节偏移和行列。
+- 参与 [v0.9.0 前端开发](docs/design/frontend.md)时，下一步补齐服务语法与首个诊断。先用 `go test ./internal/parser ./internal/formatter -count=1` 和 `go test ./cmd/gorac -run "TestGora(Frontend|Lexer|Formatter)" -count=1` 检查现有基线。提交差异样例时注明入口或库、原始输入字节、首个不同的词法单元或 AST 字段路径。失败样例附上错误码、字节偏移和行列。
 - 修改 `gorafmt` 时，按[格式化器设计](docs/design/gorafmt.md)验证正确性。用 `go test ./cmd/gorac -run "TestGora(Lexer|Formatter)" -count=1` 核对原文、排版、位置和诊断。提交格式化改动时，请附上最小输入与预期输出，分别核对标准输出、标准错误和退出码。用现有 `gorac fmt` 对照结果，并验证再次格式化后内容不变。涉及性能时，可在装有 GNU time 的 Linux 上运行 `python3 scripts/bench_gorafmt.py`，同时报告多行程序与单行注释的结果。
 - 修改容器和文件处理功能时，按[容器与文件处理设计](docs/design/containers.md)验证[字典](examples/dict.gr)、[声明树](examples/tree.gr)和[类型索引工具](examples/symbols/main.gr)。用相同输入核对编译期求值和生成程序的行为，运行 `go test ./internal/... ./cmd/gorac`。涉及文件写入时，用临时目录验证失败后原文件内容不变。
 - 修改模块加载或跨文件检查时，先运行 `go test ./internal/modules ./cmd/gorac`，再按[本地模块设计](docs/design/modules.md)验证[跨文件类型与结果转发](examples/words.gr)。修改 `std/text` 时同时验证[多文件定位工具](examples/positions/main.gr)和[单文件基线](examples/positions.gr)。新增多文件示例时在[示例清单](https://github.com/goralang/Gora/blob/main/scripts/example_files.py)登记入口与依赖。
