@@ -2,7 +2,7 @@
 
 ## 使用 Gora
 
-下列规范和示例对应 v0.5.0-dev，包含[字段标注](../examples/fields.gr)、[结构化错误](../examples/diagnostics.gr)和 [UTF-8 源码定位示例](../examples/positions.gr)。使用稳定版 [v0.4.0](https://github.com/goralang/Gora/releases/tag/v0.4.0) 时，请查阅[对应版本文档](https://github.com/goralang/Gora/tree/v0.4.0/docs)。
+下列规范和示例对应稳定版 [v0.5.0](https://github.com/goralang/Gora/releases/tag/v0.5.0)。使用 v0.4.0 时，请查阅[对应版本文档](https://github.com/goralang/Gora/tree/v0.4.0/docs)。
 
 | 你想做什么 | 从这里开始 |
 | --- | --- |
@@ -18,7 +18,7 @@
 | 你想做什么 | 从这里开始 |
 | --- | --- |
 | 确认版本范围、实现进度与发布条件 | [开发路线](../ROADMAP.md) |
-| 参与 v0.5.0 开发，验证字段约束、嵌套类型与结构化错误 | [类型与结果设计](design/types-and-results.md) |
+| 了解 v0.5.0 的字段约束、嵌套类型、结构化错误与 UTF-8 定位 | [类型与结果设计](design/types-and-results.md) |
 | 运行 v0.3.0 对照程序，查看测试矩阵 | [命名视图设计](design/views.md) |
 | 了解 v0.4.0 的外部文件、布局、组件、条件和列表 | [外部 HTML 视图设计](design/external-views.md) |
 | 了解何时开始用 Gora 编写 gorac，如何验证连续重建 | [自举方案](design/bootstrap.md) |

@@ -1,19 +1,19 @@
 # Gora 开发路线
 
-当前稳定版 [v0.4.0](https://github.com/goralang/Gora/releases/tag/v0.4.0) 支持外部 HTML 视图、布局、组件和开发时自动重启。稳定版语法见[发布文档](https://github.com/goralang/Gora/blob/v0.4.0/docs/spec/01-language.md)，开发版见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
+当前稳定版 [v0.5.0](https://github.com/goralang/Gora/releases/tag/v0.5.0) 支持字段标注、嵌套命名类型、结构化错误和 UTF-8 字节计数。语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
 
-## 下一版 v0.5.0 · 类型约束与结构化错误
+## v0.5.0 已发布 · 类型约束与结构化错误
 
-**v0.5.0-dev 已实现 P0、两项 P1 和 P2。** [单文件示例](examples/diagnostics.gr)可以返回词法单元 `Token` 或诊断 `Diagnostic`。两者共用源码范围 `Span`，调用者用现有的 `?` 匹配结果。`gorac check` 会指出已知的字段和返回类型错误。语法说明、可运行的 v0.4.0 对照程序和验收用例见[类型与结果设计](docs/design/types-and-results.md)。
+[单文件示例](examples/diagnostics.gr)可以返回词法单元 `Token` 或诊断 `Diagnostic`。两者共用源码范围 `Span`，调用者用现有的 `?` 匹配结果。`gorac check` 会指出已知的字段和返回类型错误。语法说明、可运行的 v0.4.0 对照程序和验收用例见[类型与结果设计](docs/design/types-and-results.md)。
 
 | 顺序 | 开发任务 | 验收条件 |
 | --- | --- | --- |
-| P0 · 已实现 | 为 `type` 字段增加可选的 `int`、`string`、`bool` 标注 | 位置构造与具名构造遵守同一约束。已知错误定位到实参，动态值在构造时校验。无标注的旧代码行为不变 |
-| P1 · 已实现 | 允许显式声明的字段引用其他命名类型 | `Token` 和 `Diagnostic` 都能读取 `span.start`。拒绝同形异名的值和循环声明，静态、动态路由输出相同的嵌套 JSON |
-| P1 · 已实现 | 为函数声明成功类型和错误类型 | 跨函数转发结果后，`ok` 和 `err` 分支都能检查字段。保留原有字符串错误和文件操作行为 |
-| P2 · 已实现 | 用单文件命令行示例验证 UTF-8 源码位置 | 对照 Go 版词法器和诊断，核对中文、表情、换行和文件结尾的字节偏移与行列 |
+| P0 | 为 `type` 字段增加可选的 `int`、`string`、`bool` 标注 | 位置构造与具名构造遵守同一约束。已知错误定位到实参，动态值在构造时校验。无标注的旧代码行为不变 |
+| P1 | 允许显式声明的字段引用其他命名类型 | `Token` 和 `Diagnostic` 都能读取 `span.start`。拒绝同形异名的值和循环声明，静态、动态路由输出相同的嵌套 JSON |
+| P1 | 为函数声明成功类型和错误类型 | 跨函数转发结果后，`ok` 和 `err` 分支都能检查字段。保留原有字符串错误和文件操作行为 |
+| P2 | 用单文件命令行示例验证 UTF-8 源码位置 | 对照 Go 版词法器和诊断，核对中文、表情、换行和文件结尾的字节偏移与行列 |
 
-**验收与发布**　[字段示例](examples/fields.gr)覆盖两种构造方式。[诊断示例](examples/diagnostics.gr)使用固定范围演示结果转发，[定位示例](examples/positions.gr)从文件计算字节范围和行列。下一步按[发布手册](docs/RELEASING.md)检查跨平台构建、解包测试与发布附件。完整词法器的对照迁移仍按[自举方案](docs/design/bootstrap.md)推进。
+[字段示例](examples/fields.gr)覆盖两种构造方式。[诊断示例](examples/diagnostics.gr)使用固定范围演示结果转发，[定位示例](examples/positions.gr)从文件计算字节范围和行列。完整词法器的对照迁移仍按[自举方案](docs/design/bootstrap.md)推进。
 
 v0.4.0 的站点能力已发布，使用方法见[示例指南](docs/EXAMPLES.md)，回归用例见[外部视图设计](docs/design/external-views.md)。模块与多文件构建留到 v0.6.0，通用容器留到 v0.7.0。
 

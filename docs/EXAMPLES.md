@@ -43,22 +43,22 @@ curl -i -H 'Content-Type: application/json' -d '{"text":" "}' http://127.0.0.1:8
 
 ## 试用字段标注
 
-[fields.gr](../examples/fields.gr) 需要 v0.5.0-dev。从源码仓库根目录运行。
+[fields.gr](../examples/fields.gr) 需要 v0.5.0。在发布包解压目录运行。
 
 ```sh
-go run ./cmd/gorac check examples/fields.gr
-go run ./cmd/gorac run examples/fields.gr
+./gorac check examples/fields.gr
+./gorac run examples/fields.gr
 ```
 
 两行输出分别是 `你好 2 false` 和 `Gora 4 false`。`Span(0, 2)` 按声明顺序传参，`Span { end: 6, start: 2 }` 按字段名传参。区间按码点计数。`Token` 同时使用三种标注和未标注的 `note`，只有 `note` 可以接收 `none`。把副本中的 `Span(0, 2)` 改为 `Span("0", 2)`，运行 `check` 可看到 E071 定位到 `"0"`。
 
 ## 传递带位置的诊断
 
-[diagnostics.gr](../examples/diagnostics.gr) 需要 v0.5.0-dev。它通过 `read_word` 转发 `word` 的结果。成功值 `Token` 和错误值 `Diagnostic` 都包含一个 `Span`，用于保存调用者提供的字节范围。
+[diagnostics.gr](../examples/diagnostics.gr) 需要 v0.5.0。它通过 `read_word` 转发 `word` 的结果。成功值 `Token` 和错误值 `Diagnostic` 都包含一个 `Span`，用于保存调用者提供的字节范围。
 
 ```sh
-go run ./cmd/gorac check examples/diagnostics.gr
-go run ./cmd/gorac run examples/diagnostics.gr
+./gorac check examples/diagnostics.gr
+./gorac run examples/diagnostics.gr
 ```
 
 ```text
@@ -70,12 +70,11 @@ empty 缺少单词 11 11
 
 ## 从文件计算 UTF-8 字节范围
 
-[positions.gr](../examples/positions.gr) 需要 v0.5.0-dev。从仓库根目录构建后运行。
+[positions.gr](../examples/positions.gr) 需要 v0.5.0。在发布包解压目录构建后运行。
 
 ```sh
 work=$(mktemp -d)
-go build -o "$work/gorac" ./cmd/gorac
-"$work/gorac" build examples/positions.gr -o "$work/positions"
+./gorac build examples/positions.gr -o "$work/positions"
 printf '// 中😀\nabc' > "$work/input.txt"
 "$work/positions" "$work/input.txt"
 # word abc 11 14 2 1
@@ -109,7 +108,7 @@ cmp "$work/input.txt" "$work/output.txt"
 
 ## 保存并自动重启
 
-v0.4.0 支持 `gorac dev`。从仓库根目录执行下面的命令。若使用已解压的发布包，直接运行 `./gorac --lang=zh dev examples/site.gr`。
+从 v0.4.0 起支持 `gorac dev`。从仓库根目录执行下面的命令。若使用已解压的发布包，直接运行 `./gorac --lang=zh dev examples/site.gr`。
 
 ```sh
 go build -o bin/gorac ./cmd/gorac
@@ -123,7 +122,7 @@ go build -o bin/gorac ./cmd/gorac
 
 ## 在同一个服务提供 HTML、静态资源和 JSON
 
-当前 [site.gr](../examples/site.gr) 需要 v0.4.0。停止其他服务后，从仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。在发布包解压目录运行 `./gorac run examples/site.gr`。v0.3.0 包内的旧示例使用[字符串视图](https://github.com/goralang/Gora/blob/v0.3.0/examples/site.gr)。
+当前 [site.gr](../examples/site.gr) 需要 v0.4.0 或更高版本。停止其他服务后，从仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。在发布包解压目录运行 `./gorac run examples/site.gr`。v0.3.0 包内的旧示例使用[字符串视图](https://github.com/goralang/Gora/blob/v0.3.0/examples/site.gr)。
 
 `site.gr` 声明了 `view greeting layout base => file "views/greeting.html"`。编辑 [greeting.html](../examples/views/greeting.html) 中的标题即可同时修改两条路由。不要将模板放进公开的 `assets` 目录。访问 `/views/greeting.html` 会返回 404。
 
@@ -139,7 +138,7 @@ curl -i http://127.0.0.1:8080/api/ping
 
 ### 验证布局和组件复用
 
-v0.4.0 的[共享布局](../examples/views/layouts/base.html)使用 `{{content}}` 放入正文，前后分别引用[导航](../examples/views/components/nav.html)和[页脚](../examples/views/components/footer.html)。[列表模板](../examples/views/articles.html)两次引用[卡片组件](../examples/views/components/card.html)，分别传入两组标题和路径字段。两篇文章复用同一个[详情模板](../examples/views/article.html)。
+站点的[共享布局](../examples/views/layouts/base.html)使用 `{{content}}` 放入正文，前后分别引用[导航](../examples/views/components/nav.html)和[页脚](../examples/views/components/footer.html)。[列表模板](../examples/views/articles.html)两次引用[卡片组件](../examples/views/components/card.html)，分别传入两组标题和路径字段。两篇文章复用同一个[详情模板](../examples/views/article.html)。
 
 ```sh
 curl -i http://127.0.0.1:8080/articles

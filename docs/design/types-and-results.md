@@ -1,6 +1,6 @@
 # v0.5.0 · 类型约束与结构化错误
 
-**v0.5.0-dev 已实现 P0、两项 P1 和 P2。** 第一节的对照程序也可以在 [v0.4.0](https://github.com/goralang/Gora/releases/tag/v0.4.0) 运行。[字段标注](../../examples/fields.gr)、[诊断](../../examples/diagnostics.gr)和[自动定位](../../examples/positions.gr)三个示例需要开发版。当前行为以[语言规范](../spec/01-language.md)为准。
+**v0.5.0 已实现 P0、两项 P1 和 P2。** 第一节的对照程序也可以在 [v0.4.0](https://github.com/goralang/Gora/releases/tag/v0.4.0) 运行。[字段标注](../../examples/fields.gr)、[诊断](../../examples/diagnostics.gr)和[自动定位](../../examples/positions.gr)三个示例需要 v0.5.0。当前行为以[语言规范](../spec/01-language.md)为准。
 
 本版用读取单词的例子检验类型系统。成功时返回带源码范围的 `Token`，失败时返回同样带范围的 `Diagnostic`。另一个函数转发结果后，调用者仍能读取起止位置。若把诊断字段写到成功分支，`gorac check` 应在运行前指出错误。
 
@@ -112,7 +112,7 @@ main() => {
 | `😀` | 非法字符 `😀` | `[0, 4)` | 1 行 1 列 |
 | `// 中😀\n` | 文件结尾 | `[11, 11)` | 2 行 1 列 |
 
-[对照测试](https://github.com/goralang/Gora/blob/main/cmd/gorac/positions_test.go)调用 [Go 版词法器](https://github.com/goralang/Gora/blob/main/internal/lexer/lexer.go)核对起点和原文，按原文的 UTF-8 长度计算终点，再用[诊断输出](https://github.com/goralang/Gora/blob/main/internal/diag/diag.go)核对行列。文件结尾的起点和终点均为输入字节数。测试还覆盖空文件、CRLF、制表符、组合字符和文件大小边界。
+[对照测试](https://github.com/goralang/Gora/blob/v0.5.0/cmd/gorac/positions_test.go)调用 [Go 版词法器](https://github.com/goralang/Gora/blob/v0.5.0/internal/lexer/lexer.go)核对起点和原文，按原文的 UTF-8 长度计算终点，再用[诊断输出](https://github.com/goralang/Gora/blob/v0.5.0/internal/diag/diag.go)核对行列。文件结尾的起点和终点均为输入字节数。测试还覆盖空文件、CRLF、制表符、组合字符和文件大小边界。
 
 另用 Go 版诊断单独验证同一行的多字节字符。对于 `"中😀"@`，`@` 的字节偏移是 9，显示位置是第 1 行第 5 列。这个用例无需示例程序解析字符串字面量。
 
