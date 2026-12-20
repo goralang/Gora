@@ -1,4 +1,4 @@
-# Gora 语言规范 · v0.1.0
+# Gora 语言规范 · v0.2.0 开发版
 
 Gora 面向后端服务和命令行工具，使用简短英文词、无分号语法和显式错误分支。文件扩展名为 `.gr`。第一节说明可执行语法与运行时限制，第二节汇总词汇与符号。示例见[运行指南](../EXAMPLES.md)。
 
@@ -19,7 +19,7 @@ close   = "close" "(" expr ")" ;
 branch  = "if" expr block [ "else" (branch | block) ] ;
 match   = expr "?" "{" arm arm "}" ;
 arm     = ("ok" | "err") "(" name ")" "=>" (return | block) ;
-return  = "ret" (expr | number expr) ;
+return  = "ret" (expr | number (expr | "html" string [ "," object ])) ;
 binding = [ "let" [ "~" ] ] name "=" expr ;
 object  = "{" [ field { "," field } ] "}" ;
 field   = ident ":" expr ;
@@ -40,7 +40,19 @@ number  = "0" | nonzero { digit } ;
 - string 使用 JSON 双引号及转义规则，不能直接跨行。对象键使用不带引号的标识符，可与语法词同名。键不能重复，不允许尾逗号。字段表达式支持字符串、整数、布尔值、none 和一维数组。
 - 文件以一个服务或无参数的命令行函数 `main()` 为入口。存在 `app` 时使用服务入口。服务端口为 1 至 65535 的整数，可直接填写或引用文件级变量。至少声明一条路由。
 - 路径为根路径 `/` 或以 `/` 开头的路径。段不能为空。静态段由 ASCII 字母、数字、下划线或连字符组成。参数段写成 `:id`。同一方法下不得重复声明路径。
-- 每条路由的所有执行路径均须以 `ret number expr` 返回，表达式须产生对象。JSON 响应状态码取 200 至 599，排除 204、205、304。返回空对象写作 `ret 200 {}`。空对象仍有响应体。
+- 每条路由的所有执行路径均须返回 HTTP 响应。状态码取 200 至 599，排除 204、205、304。默认的 `ret number expr` 要求表达式产生 JSON 对象，例如 `ret 200 {}`。
+
+### HTML 响应
+
+```gora
+ret 200 html "<h1>Gora</h1>"
+ret 201 html "<p>{{.name}} 创建了 {{.count}} 项</p>", { name: req.name, count: 2 }
+```
+
+- 路由状态码后紧跟 `html` 和字符串字面量时，返回 `text/html; charset=utf-8`。没有插值的字面量原样输出，允许空字符串。原有的 `html()` 调用和同名变量仍按普通表达式处理。
+- 动态内容写成 `{{.字段名}}`，字段名遵循 ident 规则，占位符内部不留空格。逗号后直接写对象字面量，每个占位符必须有对应字段，每个字段至少使用一次。重复引用只求值一次。字段接受字符串、整数、布尔值和 `none`，不接受数组和对象。
+- 标记结构只能来自源码。字段由 Go 标准库 `html/template` 按文本、属性、URL 等上下文转义。字段内容不会再次被解析为占位符。禁止在占位符中执行函数、管道、循环或分支。条件判断可用 Gora 的 `if` 选择不同的返回语句。
+- 同一路由的不同分支可以分别返回 HTML 和 JSON。转义后的页面计入 16 MiB 预算。请求处理失败时沿用 JSON 错误响应。
 
 ### 变量与表达式
 
@@ -171,7 +183,7 @@ main() => {
 | `let` | 默认不可重新赋值。`let~ count = 0` 允许在同一执行上下文重新赋值 |
 | `if`、`else` | 条件分支，条件无需外层括号 |
 | `loop` | 遍历集合或通道，形如 `loop item in items { ... }` |
-| `ret` | 普通函数用 `ret expr`，路由用 `ret status expr`。在分支中沿用外层函数或路由的规则 |
+| `ret` | 普通函数用 `ret expr`，路由用 `ret status expr` 或 HTML 响应。在分支中沿用外层函数或路由的规则 |
 | `go` | 启动并发任务 |
 | `ok`、`err` | 构造成功值或字符串错误，也用于匹配相应分支 |
 | `type` | 定义复合类型，例如 `type Token { kind, val }` |

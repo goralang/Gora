@@ -258,6 +258,21 @@ func (p *parser) parseReturn(route bool) (*ast.Return, error) {
 			return nil, p.fail("E008", "")
 		}
 		p.take()
+		// Preserve ordinary expressions such as html() and variables named html.
+		if p.peek() == "html" && strings.HasPrefix(p.tokens[1].Text, `"`) {
+			p.take()
+			r.HTML = p.node()
+			r.Value = &ast.Expr{Text: "{", Fields: []ast.Field{}, Offset: r.HTML.Offset}
+			if p.peek() == "," {
+				p.take()
+				r.Value.Offset = p.tokens[0].Offset
+				if err := p.expect("{"); err != nil {
+					return nil, err
+				}
+				return r, p.object(r.Value, 0)
+			}
+			return r, nil
+		}
 	}
 	var err error
 	r.Value, err = p.expression(1, 0)

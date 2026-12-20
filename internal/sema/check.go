@@ -16,11 +16,13 @@ type Service struct {
 	Source *ast.App
 	Port   int
 	Routes []Route
+	Pages  []*ast.Expr // validated literals needed by runtime routes
 }
 type Route struct {
 	Path   string
 	Status int
 	Body   map[string]any
+	HTML   *string // nil for JSON; an empty HTML body is valid
 }
 
 type binding struct {
@@ -31,6 +33,7 @@ type binding struct {
 
 type program struct {
 	app           *ast.App
+	pages         []*ast.Expr
 	types         map[string]ast.Type
 	functions     map[string]ast.Function
 	globals       map[string]binding
@@ -114,8 +117,12 @@ func Check(app *ast.App) (*Service, error) {
 		return nil, problem("E006", app.Port.Offset, "")
 	}
 	service := &Service{Port: int(port), Source: app}
+	// A later print or file operation defers every route to runtime.
+	// Validate all routes before deciding which ones to fold.
+	pages := make([][]*ast.Expr, len(app.Routes))
 	for i := range app.Routes {
 		route := &app.Routes[i]
+		p.pages = nil
 		handler := p.frame(true)
 		handler.route = route
 		if route.Request != "" {
@@ -128,7 +135,12 @@ func Check(app *ast.App) (*Service, error) {
 		if err := handler.validate(route.Body); err != nil {
 			return nil, err
 		}
+		pages[i] = p.pages
+	}
+	for i := range app.Routes {
+		route := &app.Routes[i]
 		if app.Runtime || route.Request != "" || route.Concurrent {
+			service.Pages = append(service.Pages, pages[i]...)
 			service.Routes = append(service.Routes, Route{Path: route.Path})
 			continue
 		}

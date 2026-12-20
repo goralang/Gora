@@ -22,7 +22,7 @@ func Generate(app *sema.Service) ([]byte, error) {
 		}
 	}
 	if dynamic {
-		emitRuntime(&b, app.Source)
+		emitRuntime(&b, app.Source, app.Pages)
 	} else {
 		b.WriteString(`package main
 
@@ -54,16 +54,22 @@ func routes() http.Handler {
 			emitHandler(&b, source)
 			continue
 		}
-		body, err := json.Marshal(r.Body)
-		if err != nil {
-			return nil, err
+		var mime, body string
+		if r.HTML != nil {
+			mime, body = "text/html; charset=utf-8", *r.HTML
+		} else {
+			data, err := json.Marshal(r.Body)
+			if err != nil {
+				return nil, err
+			}
+			mime, body = "application/json; charset=utf-8", string(data)
 		}
 		fmt.Fprintf(&b, `mux.HandleFunc(%q,func(w http.ResponseWriter, r *http.Request){
- w.Header().Set("Content-Type","application/json; charset=utf-8")
+ w.Header().Set("Content-Type",%q)
  w.WriteHeader(%d)
  if _,err:=io.WriteString(w,%q);err!=nil{log.Print(err)}
  })
-`, source.Pattern, r.Status, string(body))
+`, source.Pattern, mime, r.Status, body)
 	}
 	fmt.Fprintf(&b, `return mux
 }

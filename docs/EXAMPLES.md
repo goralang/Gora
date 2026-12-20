@@ -1,10 +1,10 @@
-# 运行八个 Gora 示例
+# 运行 Gora 示例
 
 先按[快速开始](../README.md)准备 Go 1.22+ 和编译器。下面的命令在解压目录中执行，使用 POSIX shell。从源码构建时将 `./gorac` 换为 `./bin/gorac`。
 
 ## 从一条路由到并发请求
 
-前七个示例都监听 8080 端口。每次用 `./gorac run examples/main.gr` 的形式启动一个文件，在另一个终端运行 `curl -i http://127.0.0.1:8080/ping`，按表替换文件名和路径。切换前按 Ctrl+C 停止服务。
+下表中的七个示例都监听 8080 端口。每次用 `./gorac run examples/main.gr` 的形式启动一个文件，在另一个终端运行 `curl -i http://127.0.0.1:8080/ping`，按表替换文件名和路径。切换前按 Ctrl+C 停止服务。
 
 | 文件 | 练习内容 | GET 路径 | 预期结果 |
 | --- | --- | --- | --- |
@@ -53,3 +53,15 @@ cmp "$work/input.txt" "$work/output.txt"
 ```
 
 程序应报告复制了 6 个码点，`cmp` 成功时没有输出。省略两个路径会打印用法并返回退出码 2。文件读写失败返回 1。
+
+## 在同一个服务返回 HTML 和 JSON
+
+[site.gr](../examples/site.gr) 需要 v0.2.0 开发版。停止其他服务后，从源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。使用开发包时可运行 `./gorac run examples/site.gr`。
+
+```sh
+curl -i http://127.0.0.1:8080/
+curl -i 'http://127.0.0.1:8080/hello/%3Cb%3E%26'
+curl -i http://127.0.0.1:8080/api/ping
+```
+
+前两个响应的类型均为 `text/html; charset=utf-8`。首页显示“你好，Gora”。第二个请求把 `<b>&` 作为名字传入，返回源码为 `<h1>你好，&lt;b&gt;&amp;</h1>`，浏览器会显示名字中的尖括号。第三个响应仍为 JSON，内容是 `{"status":"ok"}`。

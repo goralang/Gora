@@ -3,12 +3,38 @@ package value
 
 import (
 	"encoding/json"
+	"io"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 )
 
 // BEGIN SHARED VALUES
+
+// pageBuffer limits the escaped output, including repeated substitutions.
+// Keep the builder private so WriteString cannot bypass the limit.
+type pageBuffer struct {
+	limit int
+	body  strings.Builder
+}
+
+func (b *pageBuffer) Write(data []byte) (int, error) {
+	if len(data) > b.limit-b.body.Len() {
+		return 0, io.ErrShortWrite
+	}
+	return b.body.Write(data)
+}
+
+// RenderPage accepts a precompiled html/template without requiring that
+// package in services that only serve JSON.
+func RenderPage(page interface{ Execute(io.Writer, any) error }, fields map[string]any, limit int) (string, error) {
+	out := pageBuffer{limit: limit}
+	if err := page.Execute(&out, fields); err != nil {
+		return "", err
+	}
+	return out.body.String(), nil
+}
+
 // None is distinct from nil, which the compiler uses for an unknown type.
 type None struct{}
 

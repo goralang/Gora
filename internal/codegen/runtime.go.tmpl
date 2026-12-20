@@ -25,6 +25,7 @@ type result struct {
 	value   any
 }
 type inputJSON map[string]any
+type htmlBody string
 type request struct {
 	group               *tasks
 	worker              bool
@@ -399,6 +400,15 @@ func (c *request) respond(status int, value any) {
 			panic(f)
 		default:
 		}
+	}
+	if page, ok := value.(htmlBody); ok {
+		c.charge(len(page))
+		c.w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		c.w.WriteHeader(status)
+		if _, err := io.WriteString(c.w, string(page)); err != nil {
+			log.Print(err)
+		}
+		return
 	}
 	sendJSON(c.w, status, value)
 }

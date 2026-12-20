@@ -126,6 +126,9 @@ func (s scope) ret(r *ast.Return) (any, error) {
 			}
 		}
 	}
+	if r.HTML != nil {
+		return s.page(r, body)
+	}
 	return Route{Status: r.Status, Body: body}, nil
 }
 

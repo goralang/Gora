@@ -116,7 +116,15 @@ func emitBlock(b *bytes.Buffer, block ast.Block) {
 			if r.Status == 0 {
 				fmt.Fprintf(b, "return %s\n", expr(r.Value))
 			} else {
-				fmt.Fprintf(b, "c.respond(%d,%s)\nreturn\n", r.Status, expr(r.Value))
+				body := expr(r.Value)
+				if r.HTML != nil {
+					if len(r.Value.Fields) == 0 {
+						body = "htmlBody(" + expr(r.HTML) + ")"
+					} else {
+						body = fmt.Sprintf("c.render(page%d,%s)", r.HTML.Offset, body)
+					}
+				}
+				fmt.Fprintf(b, "c.respond(%d,%s)\nreturn\n", r.Status, body)
 			}
 		case stmt.Branch != nil:
 			br := stmt.Branch
@@ -150,8 +158,25 @@ func emitBlock(b *bytes.Buffer, block ast.Block) {
 	}
 }
 
-func emitRuntime(b *bytes.Buffer, app *ast.App) {
-	b.WriteString(runtimeSource)
+func emitRuntime(b *bytes.Buffer, app *ast.App, pages []*ast.Expr) {
+	if len(pages) == 0 {
+		b.WriteString(runtimeSource)
+	} else {
+		b.WriteString(strings.Replace(runtimeSource, "import (", "import (\n\"html/template\"", 1))
+		for _, page := range pages {
+			fmt.Fprintf(b, "var page%d = template.Must(template.New(\"page\").Option(\"missingkey=error\").Parse(%s))\n", page.Offset, expr(page))
+		}
+		b.WriteString(`
+func (c *request) render(page *template.Template, fields map[string]any) htmlBody {
+    for _,field := range fields {
+        if !IsScalar(field) { panic(failure(500)) }
+    }
+    body,err:=RenderPage(page,fields,16<<20)
+    if err!=nil { panic(failure(500)) }
+    return htmlBody(body)
+}
+`)
+	}
 	b.WriteString(value.Source())
 	for _, typ := range app.Types {
 		fmt.Fprintf(b, "func(c *request) fn_%s(", typ.Name)

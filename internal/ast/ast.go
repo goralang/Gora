@@ -54,6 +54,7 @@ type Arm struct {
 }
 
 type Return struct {
+	HTML   *Expr // fixed markup literal; Value holds the named substitutions
 	Value  *Expr
 	Status int // zero for an ordinary function return
 }

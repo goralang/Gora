@@ -63,6 +63,19 @@ func TestRequests(t *testing.T) {
  }
  POST "/first" (q) => {ret 200 {first:q.json.items[0]}}
  ` + strings.TrimSuffix(strings.TrimSpace(textRoutes), "}") + routes
+	testService(t, source, "http_test.go")
+}
+
+func TestSite(t *testing.T) {
+	src, err := os.ReadFile("../../examples/site.gr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	testService(t, string(src), "site_test.go")
+}
+
+func testService(t *testing.T, source, testFile string) {
+	t.Helper()
 	tree, err := parser.Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -76,7 +89,7 @@ func TestRequests(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	test, err := os.ReadFile("testdata/http_test.go")
+	test, err := os.ReadFile(filepath.Join("testdata", testFile))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,4 +107,22 @@ func TestRequests(t *testing.T) {
 	if output, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, output)
 	}
+}
+
+func TestHTMLRuntime(t *testing.T) {
+	// A later print also defers the first route to runtime.
+	testService(t, `app 8080 {
+		GET "/" => {ret 200 html "<b>{{.value}}</b>", {value: "<&"}}
+		POST "/page" (req) => {
+			if req.json.mode == "json" {ret 200 {ok: true}}
+			if req.json.mode == "empty" {ret 404 html ""}
+			ret 201 html "<a href=\"{{.url}}\">{{.label}}</a>", {url: req.json.url, label: req.json.label}
+		}
+		GET "/task" => {
+			let ch = chan()
+			go { ch <- "a&b" }
+			ret 200 html "<p>{{.x}}</p>", {x: <-ch}
+		}
+		GET "/log" => {print("visited") ret 200 {}}
+	}`, "page_test.go")
 }

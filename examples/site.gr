@@ -1,0 +1,13 @@
+app 8080 {
+    GET "/" => {
+        ret 200 html "<!doctype html><html lang=\"zh\"><meta charset=\"utf-8\"><title>Gora</title><h1>你好，Gora</h1></html>"
+    }
+
+    GET "/hello/:name" (req) => {
+        ret 200 html "<h1>你好，{{.name}}</h1>", { name: req.name }
+    }
+
+    GET "/api/ping" => {
+        ret 200 { status: "ok" }
+    }
+}

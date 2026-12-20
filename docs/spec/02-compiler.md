@@ -1,18 +1,18 @@
-# gorac 编译器架构与诊断 · v0.1.0
+# gorac 编译器架构与诊断 · v0.2.0 开发版
 
 Go 模块为 `github.com/goralang/Gora`。编译器读取单个源文件，按以下顺序处理。
 
 | 位置 | 职责 |
 | --- | --- |
-| [cmd/gorac](https://github.com/goralang/Gora/tree/v0.1.0/cmd/gorac) | 处理参数、读写文件、调用 Go 工具链、报告退出状态 |
-| [internal/lexer](https://github.com/goralang/Gora/tree/v0.1.0/internal/lexer) | 扫描整个文件，保留每个词法单元的起始字节偏移及 EOF |
-| [internal/parser](https://github.com/goralang/Gora/tree/v0.1.0/internal/parser) | 递归下降解析，同时检查端口、路径、状态码和重复项 |
-| [internal/ast](https://github.com/goralang/Gora/tree/v0.1.0/internal/ast) | 保存服务、路由、语句及带字节偏移的表达式树 |
-| [internal/formatter](https://github.com/goralang/Gora/tree/v0.1.0/internal/formatter) | 利用解析器提供的语句边界与运算符角色调整空白，核对格式化前后的词法单元 |
-| [internal/sema](https://github.com/goralang/Gora/tree/v0.1.0/internal/sema) | 按声明顺序解析名称、检查类型与赋值权限，计算端口及响应字段 |
-| [internal/value](https://github.com/goralang/Gora/tree/v0.1.0/internal/value) | 编译期和运行时共用的码点索引、切片、字符串与数组操作 |
-| [internal/codegen](https://github.com/goralang/Gora/tree/v0.1.0/internal/codegen) | 生成独立 Go 源码并调用 go/format |
-| [internal/diag](https://github.com/goralang/Gora/tree/v0.1.0/internal/diag) | 将错误码和偏移渲染为带源码定位的中英文诊断 |
+| [cmd/gorac](https://github.com/goralang/Gora/tree/main/cmd/gorac) | 处理参数、读写文件、调用 Go 工具链、报告退出状态 |
+| [internal/lexer](https://github.com/goralang/Gora/tree/main/internal/lexer) | 扫描整个文件，保留每个词法单元的起始字节偏移及 EOF |
+| [internal/parser](https://github.com/goralang/Gora/tree/main/internal/parser) | 递归下降解析，同时检查端口、路径、状态码和重复项 |
+| [internal/ast](https://github.com/goralang/Gora/tree/main/internal/ast) | 保存服务、路由、语句及带字节偏移的表达式树 |
+| [internal/formatter](https://github.com/goralang/Gora/tree/main/internal/formatter) | 利用解析器提供的语句边界与运算符角色调整空白，核对格式化前后的词法单元 |
+| [internal/sema](https://github.com/goralang/Gora/tree/main/internal/sema) | 按声明顺序解析名称、检查类型与赋值权限，计算端口及响应字段 |
+| [internal/value](https://github.com/goralang/Gora/tree/main/internal/value) | 编译期和运行时共用的码点索引、切片、字符串与数组操作 |
+| [internal/codegen](https://github.com/goralang/Gora/tree/main/internal/codegen) | 生成独立 Go 源码并调用 go/format |
+| [internal/diag](https://github.com/goralang/Gora/tree/main/internal/diag) | 将错误码和偏移渲染为带源码定位的中英文诊断 |
 
 先登记类型和函数并检查函数体，再按顺序初始化文件级变量，最后检查路由。无文件操作或打印语句的服务中，未使用并发且无请求绑定的路由直接求值，其他路由保留 AST 供 Go 生成器使用。语义检查会遍历未调用的函数和未选中的分支，验证名称、实参数量、匹配分支是否完整、返回路径与不可达语句。
 
@@ -66,7 +66,7 @@ gorac --lang=zh emit main.gr
 | E005 | 缺少必需符号或语法成分 | 按提示补充箭头、字段值等 |
 | E006 | 端口不合法 | 使用 1 至 65535 的十进制整数 |
 | E007 | 路由路径不合法 | 使用以斜杠开头的双引号路径 |
-| E008 | 路由 ret 后缺少可携带 JSON 的状态码 | 例如使用 200。普通函数返回不适用此检查 |
+| E008 | 路由 ret 后缺少可携带响应体的状态码 | 例如使用 200。普通函数返回不适用此检查 |
 | E009 | 重复路由 | 合并同方法、同路径的声明 |
 | E010 | 对象键重复 | 删除或重命名后一次声明 |
 | E011 | 未定义的变量 | 检查声明顺序与可见范围 |
@@ -86,7 +86,7 @@ gorac --lang=zh emit main.gr
 | E025 | 匹配分支重复 | 每种分支只保留一个 |
 | E026 | 匹配目标不是结果值 | 传入 ok 或 err 构造的值 |
 | E027 | 错误消息类型错误 | 给 err 传入字符串 |
-| E028 | 响应体类型错误 | 返回扁平对象 |
+| E028 | JSON 响应体类型错误 | 返回对象，或使用 HTML 响应语法 |
 | E029 | 对象缺少字段 | 检查字段名和对象来源 |
 | E030 | 参数名无效、重复或保留 | 为每个参数使用不同的标识符，避开 json |
 | E031 | 路由模式冲突 | 消除等价或无法确定优先级的模式 |
@@ -104,5 +104,7 @@ gorac --lang=zh emit main.gr
 | E043 | main 声明了参数 | 改用 args() |
 | E044 | 在不合适的位置调用运行时操作 | 检查 HTTP 文件级初始化和命令行专用操作 |
 | E045 | HTTP 文件路径不是字符串字面量 | 使用固定路径，命令行工具可使用运行时路径 |
+| E046 | HTML 上下文或占位符无效 | 使用 `{{.name}}`，检查引号和属性边界 |
+| E047 | HTML 字段和占位符不匹配 | 补上缺失的字段或删除未引用的字段 |
 
-[消息模板](https://github.com/goralang/Gora/blob/v0.1.0/internal/diag/diag.go) 是双语文案的唯一实现来源。参见[解析测试](https://github.com/goralang/Gora/blob/v0.1.0/internal/parser/parser_test.go)和[语义测试](https://github.com/goralang/Gora/blob/v0.1.0/internal/sema/check_test.go)。
+[消息模板](https://github.com/goralang/Gora/blob/main/internal/diag/diag.go) 是双语文案的唯一实现来源。参见[解析测试](https://github.com/goralang/Gora/blob/main/internal/parser/parser_test.go)和[语义测试](https://github.com/goralang/Gora/blob/main/internal/sema/check_test.go)。

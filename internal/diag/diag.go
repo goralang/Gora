@@ -21,7 +21,7 @@ var messages = map[string][2]string{
 	"E005": {"expected %q", "预期符号 %q"},
 	"E006": {"invalid port number", "无效的端口号"},
 	"E007": {"invalid route path", "无效的路由路径"},
-	"E008": {"expected valid JSON response status after \"ret\"", "\"ret\" 后缺少有效的 JSON 响应状态码"},
+	"E008": {"expected valid HTTP response status after \"ret\"", "\"ret\" 后缺少有效的 HTTP 响应状态码"},
 	"E009": {"duplicate route %q", "重复的路由 %q"},
 	"E010": {"duplicate key %q", "重复的键 %q"},
 	"E011": {"undefined variable %q", "未定义的变量 %q"},
@@ -59,6 +59,8 @@ var messages = map[string][2]string{
 	"E043": {"main must have no parameters", "main 不能声明参数"},
 	"E044": {"runtime operation %q is not allowed here", "此处不能使用运行时操作 %q"},
 	"E045": {"HTTP file operations require a literal path", "HTTP 程序的文件路径必须为字符串字面量"},
+	"E046": {"invalid HTML context or placeholder; use {{.name}}", "HTML 上下文或占位符无效，请使用 {{.name}}"},
+	"E047": {"HTML placeholder and field do not match: %q", "HTML 占位符与字段不匹配：%q"},
 }
 
 func (e *Error) message(lang string) string {
