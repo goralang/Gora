@@ -95,7 +95,7 @@ app 8080 {
 - [查阅语言规范](docs/spec/01-language.md)，了解当前语法、作用域和运行时限制。
 - 在发布包解压目录运行 `./gorac run examples/fields.gr`，试用 v0.5.0 的[字段标注](examples/fields.gr)。
 - 运行 `./gorac run examples/diagnostics.gr`，查看[成功值和结构化错误](examples/diagnostics.gr)如何共享源码范围。
-- 用[源码定位示例](examples/positions.gr)读取短文本，比较 UTF-8 字节偏移和码点列号。输入和输出见[示例指南](docs/EXAMPLES.md)。
+- 用[源码定位示例](examples/positions.gr)读取短文本，比较 UTF-8 字节偏移和码点列号。v0.6.0-dev 还提供使用 `std/text` 的[多文件版本](examples/positions/main.gr)。输入和输出见[示例指南](docs/EXAMPLES.md)。
 - 在源码仓库根目录运行 `go run ./cmd/gorac run examples/modules.gr`，试用 v0.6.0-dev 的[本地模块](docs/design/modules.md)。程序输出 `42`。再运行 `go run ./cmd/gorac run examples/words.gr`，查看[跨模块的成功值和错误值](examples/words.gr)。v0.5.0 发布包仅支持单文件程序。
 - [查看开发路线](ROADMAP.md)，了解后续版本和长期的[编译器自举方案](docs/design/bootstrap.md)。
 

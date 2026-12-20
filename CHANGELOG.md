@@ -6,6 +6,7 @@
 - 缺失文件、重复或循环导入、私有函数访问等错误能定位到对应源码。`build -o` 会保护所有已加载的源码。
 - `pub type` 支持跨模块共享命名类型、嵌套字段和 `result` 签名。类型按定义文件和声明名区分。E085、E086 分别检查不可用的导入类型与公开声明中的私有类型。见[三文件示例](examples/words.gr)。
 - `gorac dev` 监听直接和间接依赖。库文件缺失或出错时保留上次可用服务，修复文件即可重新构建。
+- 新增随编译器分发的 `std/text`，提供 `byte_len`、`rune_count` 和 `split`。标准库可离线使用，未知模块报告 E087。新增[多文件定位工具](examples/positions/main.gr)，与[单文件版](examples/positions.gr)共享位置及退出码测试。
 
 ## [v0.5.0](https://github.com/goralang/Gora/releases/tag/v0.5.0) · 2026-12-20
 

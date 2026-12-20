@@ -1,8 +1,8 @@
 # v0.6.0 本地模块与多文件构建
 
-**v0.6.0-dev 已实现 P0 和 P1。** 可运行[双文件函数调用](../../examples/modules.gr)和[三文件结果转发](../../examples/words.gr)，也可以[试用多文件服务的自动重启](../EXAMPLES.md)。P2 的 `std/text` 仍为提案。v0.5.0 只能编译单个 Gora 源文件。
+**v0.6.0-dev 已实现 P0、P1 和 P2。** 可运行[双文件函数调用](../../examples/modules.gr)和[三文件结果转发](../../examples/words.gr)，也可以[试用多文件服务的自动重启](../EXAMPLES.md)。[多文件定位工具](../../examples/positions/main.gr)使用随编译器分发的 `std/text`。v0.5.0 只能编译单个 Gora 源文件。
 
-本版计划把定位工具的入口、扫描逻辑和数据类型拆开。使用者仍只需把入口路径交给 gorac。编译出的程序应与单文件版行为一致，编译错误应准确定位到出错的文件。完整词法器的迁移留到[实验性自举](bootstrap.md)。
+本版把定位工具的入口、扫描逻辑和数据类型拆开。使用者仍只需把入口路径交给 gorac。编译出的程序应与单文件版行为一致，编译错误应准确定位到出错的文件。完整词法器的迁移留到[实验性自举](bootstrap.md)。
 
 ## P0 · 从两个文件开始
 
@@ -111,7 +111,7 @@ main() => {
 
 ## P2 · 用定位工具验收标准库和发布包
 
-首个标准库模块拟用 `import text "std/text"` 导入，随 gorac 一同分发，离线可用。`std/` 路径不回退到磁盘或网络。先复用已有字符串操作，保留原来的内置函数和同名声明规则。
+首个标准库模块用 `import text "std/text"` 导入，随 gorac 一同分发，离线可用。`std/` 路径不回退到磁盘或网络。先复用已有字符串操作，保留原来的内置函数和同名声明规则。
 
 | 调用 | 契约 | 示例结果 |
 | --- | --- | --- |
@@ -119,7 +119,7 @@ main() => {
 | `text.rune_count(s)` | 一个字符串，返回 Unicode 码点数 | `text.rune_count("中😀")` 为 `2` |
 | `text.split(s, sep)` | 两个字符串，返回字符串数组。空分隔符按码点拆分 | `text.split("中😀", "")` 为 `["中", "😀"]` |
 
-测试未知模块、未知成员、参数数量和类型错误。即使入口另有 `byte_len` 函数，`text.byte_len` 也应始终调用标准库。
+[标准库测试](https://github.com/goralang/Gora/blob/main/cmd/gorac/text_test.go)覆盖未知模块、未知成员、参数数量和类型错误。即使入口另有 `byte_len` 函数，`text.byte_len` 仍调用标准库。标准库模块不占用本地源码预算，也不加入 `dev` 的文件监听清单。
 
 ### 可在 v0.5.0 上复现的基线
 
@@ -140,11 +140,10 @@ rm -f "$input"
 | `// 中😀\n  @` | `unexpected @ 13 14 2 3` | 1 |
 | `// 中😀\n` | `eof 11 11 2 1` | 1 |
 
-### 发布前检查
+### 验收方法
 
-- 保留 `examples/positions.gr`，新增 `examples/positions/main.gr`、`scan.gr` 和 `model.gr`。入口处理文件与退出码，扫描模块使用 `std/text`，类型模块保留原示例的全部字段。扫描规则仍只识别跳过空白和行注释后的首个 ASCII 标识符。
-- 让两个版本共享[位置对照测试](https://github.com/goralang/Gora/blob/main/cmd/gorac/positions_test.go)，对照 Go 词法器和诊断渲染结果，覆盖 CRLF、组合字符、空文件和示例自身的 65,536 字节限制。
-- [检查脚本](https://github.com/goralang/Gora/blob/main/scripts/check.py)和[打包脚本](https://github.com/goralang/Gora/blob/main/scripts/package.py)目前按 `examples/*.gr` 枚举入口，打包时单独收录 `examples/lib/` 下的三个库文件。增加多文件示例的入口与依赖清单，分别验证文件完整性和入口可构建性。仅对入口执行 `check`，对所有源码执行 `fmt --check`。
-- 在有 Go 工具链的干净环境解压发布包，从包外目录离线构建并运行上述输入。确认发布包内的相对导入自足，现有单文件 CLI 和 HTTP 示例仍通过。实现和测试通过后再同步[语言规范](../spec/01-language.md)、[编译器手册](../spec/02-compiler.md)和[示例指南](../EXAMPLES.md)。
+- [入口](../../examples/positions/main.gr)处理文件与退出码，[扫描模块](../../examples/positions/scan.gr)使用 `std/text`，[类型模块](../../examples/positions/model.gr)保留原示例的全部字段。扫描规则仍只识别跳过空白和行注释后的首个 ASCII 标识符。
+- 在仓库根目录运行 `go test ./cmd/gorac -run TestPositionExample -count=1`。两个版本共享[位置对照测试](https://github.com/goralang/Gora/blob/main/cmd/gorac/positions_test.go)，对照 Go 词法器和诊断渲染结果，覆盖 CRLF、组合字符、空文件、参数错误和 65,536 字节边界。
+- `python3 scripts/check.py --race` 与 `python3 scripts/package.py --native` 共用[入口和依赖清单](https://github.com/goralang/Gora/blob/main/scripts/example_files.py)。仅对入口执行 `check`，对所有源码执行 `fmt --check`。解压测试在包外目录关闭 Go 模块下载，分别构建两个版本并核对上述三组输出和退出码。详见[发布手册](../RELEASING.md)。
 
 远程依赖、版本选择和第三方包分发暂不排期。字典、嵌套容器与可变数组仍按[路线图](../../ROADMAP.md)留到 v0.7.0。

@@ -138,7 +138,22 @@ printf '// 中😀\n' > "$work/input.txt"
 # eof 11 11 2 1
 ```
 
-程序接受一个不超过 64 KiB 的 UTF-8 文件。它跳过空格、制表符、回车、换行和 `//` 行注释，读取第一个 ASCII 标识符后停止。首字符必须为英文字母或下划线，后续还可包含数字。只检查这一种词法单元，数字开头、标点和引号等字符都按 `unexpected` 报告。找到标识符返回 0，遇到意外字符、文件结尾、输入过大或读取失败返回 1，参数数量错误返回 2。
+### 用多文件版本复现同一结果
+
+在 v0.6.0-dev 源码仓库根目录运行下列命令。[入口](../examples/positions/main.gr)读取文件并设置退出码，[扫描模块](../examples/positions/scan.gr)导入 `std/text` 并返回 `result[model.Token, model.Diagnostic]`，[类型模块](../examples/positions/model.gr)定义两种结果共用的 `Span`。
+
+```sh
+work=$(mktemp -d)
+go run ./cmd/gorac build examples/positions/main.gr -o "$work/positions"
+printf '// 中😀
+abc' > "$work/input.txt"
+"$work/positions" "$work/input.txt"
+# word abc 11 14 2 1
+```
+
+可以用上面的 `unexpected` 和 `eof` 输入继续测试。列号按 `text.rune_count` 计算，字节范围按 `text.byte_len` 计算，`text.split` 用于拆分行和单个码点。标准库随编译器提供，构建时只需本地 Go 工具链和三个 `.gr` 文件。
+
+两个版本都接受一个不超过 64 KiB 的 UTF-8 文件。它跳过空格、制表符、回车、换行和 `//` 行注释，读取第一个 ASCII 标识符后停止。首字符必须为英文字母或下划线，后续还可包含数字。只检查这一种词法单元，数字开头、标点和引号等字符都按 `unexpected` 报告。找到标识符返回 0，遇到意外字符、文件结尾、输入过大或读取失败返回 1，参数数量错误返回 2。
 
 ## 运行命令行工具
 

@@ -19,7 +19,7 @@ Go 模块为 `github.com/goralang/Gora`。编译器读取一个 `.gr` 入口及�
 
 ## 命令行
 
-`check`、`emit`、`build`、`run` 和 `dev` 只接收一个入口路径，按[本地模块规则](01-language.md)加载依赖。`fmt` 按文件解析入口或库，无需依赖存在。`dev` 要求入口声明 HTTP 服务。
+`check`、`emit`、`build`、`run` 和 `dev` 只接收一个入口路径，按[本地模块规则](01-language.md)加载依赖。`fmt` 按文件解析入口或库，无需依赖存在。`dev` 要求入口声明 HTTP 服务。`std/text` 由编译器提供，既不读取也不监听同名的磁盘文件。
 
 ```sh
 gorac version
@@ -170,5 +170,6 @@ gorac --lang=zh emit main.gr
 | E084 | 语义检查时仍有未解析的模块 | 编译器集成时应先通过 `internal/modules` 加载依赖 |
 | E085 | 引用的类型不存在或未公开 | 检查导入别名、类型名和 `pub type` 声明 |
 | E086 | 公开字段或结果签名引用了私有类型 | 公开相关类型，或将引用它的声明改为私有 |
+| E087 | 未知标准库模块 | 检查固定路径 `"std/text"`。标准库成员不存在时报 E083，参数个数或类型错误分别报 E022、E014 |
 
 [消息模板](https://github.com/goralang/Gora/blob/main/internal/diag/diag.go) 是双语文案的唯一实现来源。参见[解析测试](https://github.com/goralang/Gora/blob/main/internal/parser/parser_test.go)和[语义测试](https://github.com/goralang/Gora/blob/main/internal/sema/check_test.go)。
