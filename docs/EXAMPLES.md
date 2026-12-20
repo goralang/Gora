@@ -52,6 +52,22 @@ go run ./cmd/gorac run examples/fields.gr
 
 两行输出分别是 `你好 2 false` 和 `Gora 4 false`。`Span(0, 2)` 按声明顺序传参，`Span { end: 6, start: 2 }` 按字段名传参。区间按码点计数。`Token` 同时使用三种标注和未标注的 `note`，只有 `note` 可以接收 `none`。把副本中的 `Span(0, 2)` 改为 `Span("0", 2)`，运行 `check` 可看到 E071 定位到 `"0"`。
 
+## 传递带位置的诊断
+
+[diagnostics.gr](../examples/diagnostics.gr) 需要 v0.5.0-dev。它通过 `read_word` 转发 `word` 的结果。成功值 `Token` 和错误值 `Diagnostic` 都包含一个 `Span`，用于保存调用者提供的字节范围。
+
+```sh
+go run ./cmd/gorac check examples/diagnostics.gr
+go run ./cmd/gorac run examples/diagnostics.gr
+```
+
+```text
+abc 11 14
+empty 缺少单词 11 11
+```
+
+在副本中将 `t.text` 改为 `t.message`，运行 `check` 会得到 E029。将 `read_word` 的错误类型单独改为 `string`，它转发的错误与声明不符，检查会报告 E075。示例中的位置是固定输入，尚未实现自动计算字节范围。
+
 ## 运行命令行工具
 
 [copy.gr](../examples/copy.gr) 将 `--` 后的两个路径作为输入和输出。用临时目录验证按码点计数和文件内容。

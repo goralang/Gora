@@ -8,11 +8,13 @@ Gora 面向后端服务和命令行工具，使用简短英文词、无分号语
 program = { binding | function | typeDecl | viewDecl } [ service ] EOF ;
 viewDecl = ( "view" name [ "layout" name ] | "layout" name | "component" name ) "=>" [ "file" ] string ;
 typeDecl = "type" name "{" typeField { "," typeField } "}" ;
-typeField = ident [ ":" ( "int" | "string" | "bool" ) ] ;
+typeField = ident [ ":" fieldType ] ;
+fieldType = "int" | "string" | "bool" | name ;
+resultType = "result" "[" fieldType "," ( "string" | name ) "]" ;
 service = "app" (number | name) "{" { cors } (route | mount) { route | mount | cors } "}" ;
 cors    = "cors" string ;
 mount   = "static" string "=>" string ;
-function = name "(" [ name { "," name } ] ")" "=>" (expr | block) ;
+function = name "(" [ name { "," name } ] ")" [ ":" resultType ] "=>" (expr | block) ;
 route   = ("GET" | "POST") string [ "(" name ")" ] "=>" block ;
 block   = "{" { binding | branch | match | return | loop | task | send | close | effect } "}" ;
 loop    = "loop" name "in" expr block ;
@@ -209,7 +211,7 @@ app 8080 {
 - 表达式函数如 `add(a, b) => a + b` 隐式返回表达式。块函数如 `abs(x) => { if x < 0 { ret -x } ret x }` 使用 `ret expr`。可返回整数、字符串、布尔值、数组、对象或结果值。
 - 实参从左到右求值。参数不可重名或重新赋值。函数可读取文件级变量，不能修改它们，也不能访问调用者的局部变量。
 - 每个条件必须为布尔值。分支引入局部作用域，可以遮蔽外层同名变量或修改外层可变局部变量。`ret` 立即退出整个函数或路由。
-- 除命令行 main 外，函数和路由的所有路径必须返回或显式退出。即使条件恒真，缺少 `else` 的 `if` 后仍需有返回路径。无条件返回后的语句会触发诊断。
+- 除未标注结果类型的命令行 main 外，函数和路由的所有路径必须返回或显式退出。即使条件恒真，缺少 `else` 的 `if` 后仍需有返回路径。无条件返回后的语句会触发诊断。
 - 检查阶段遍历两个分支，检查变量引用、参数数量和已知的类型约束。依赖实参或调用结果的类型在实际求值时检查。未选中的分支不会执行计算。
 
 参见[评分示例](../../examples/functions.gr)。
@@ -223,13 +225,37 @@ find_user("1") ? {
 }
 ```
 
-- `ok(value)` 和 `err(message)` 各接受一个参数，错误消息必须是字符串。空字符串仍表示失败，成功值可以是零或 `false`。
+- `ok(value)` 和 `err(message)` 各接受一个参数。通常 `err` 接受字符串。带结果标注的函数可在返回位置构造命名错误。空字符串仍表示失败，成功值可以是零或 `false`。
 - `?` 是匹配语句。左侧表达式只求值一次，必须产生结果值。`ok` 和 `err` 分支各写一次，顺序不限。绑定只在所属分支内可见，不可重新赋值。
 - 分支可以直接写 `ret` 或使用语句块。只有两个分支都保证返回时，整个匹配才保证返回。未返回的分支执行完后继续下一条语句。
 - `let user = { id: "1", name: "Zack" }` 创建扁平对象。`user.name` 读取字段，字段缺失时报错。字段可使用标量或一维数组。返回对象的单行函数需写作 `user() => ({ name: "Zack" })`，避免与函数块混淆。
 - 对象与结果值均不能直接参与算术或比较。路由可用 `ret 200 user` 返回对象。结果值须先匹配，不能直接写入 JSON。可变绑定保持外层类型，赋新值时允许改变对象字段或成功值类型。
 
 参见[用户查询示例](../../examples/results.gr)。也可使用[动态路由](../../examples/requests.gr)处理不同用户。
+
+### 函数的结果类型
+
+```gora
+type Token { text: string, span: Span }
+type Diagnostic { code: string, span: Span }
+type Span { start: int, end: int }
+
+word(text, span): result[Token, Diagnostic] => {
+    if len(text) == 0 {
+        ret err(Diagnostic("empty", span))
+    }
+    ret ok(Token(text, span))
+}
+
+read_word(text, span): result[Token, Diagnostic] => word(text, span)
+```
+
+- 参数列表后的 `: result[T, E]` 是可选标注。`T` 支持 `int`、`string`、`bool` 和命名类型，`E` 支持 `string` 和命名类型。`result` 仍可用作普通标识符。
+- 表达式函数和块函数都检查返回值。直接返回 `ok(...)` 或 `err(...)` 时检查对应分支。转发已知签名的调用或其不可变绑定时，成功和错误类型都必须一致。不能直接返回裸值。
+- 命名错误只能在声明了相应错误类型的函数里直接写作 `ret err(...)` 或 `=> err(...)`。可把已构造的命名对象绑定到变量后传给 `err`。其他位置的 `err` 仍要求字符串，文件操作仍返回字符串错误。
+- 使用 `?` 匹配 `read_word(...)` 时，`ok(t)` 可读取 `t.text`，`err(d)` 可读取 `d.code`，两者都有 `span.start`。未选中的分支也会检查。经未标注函数或 `let~` 转发后，若无法确定分支类型，则在实际求值时检查。动态返回值不满足标注时，HTTP 请求返回 500，命令行程序以 1 退出。
+
+完整示例见 [diagnostics.gr](../../examples/diagnostics.gr)。
 
 ### 请求参数与响应
 
@@ -272,12 +298,12 @@ let item = Item("abc", true, none)
 ```
 
 - 声明一个或多个不重复的字段。构造时可以按声明顺序传参，也可按字段名填写，字段必须恰好各出现一次。类型与函数共用名称空间。每个字段的表达式按源码出现顺序求值一次。
-- v0.5.0-dev 支持逐字段标注 `int`（有符号 64 位整数）、`string` 和 `bool`。不做隐式转换，标注字段不接受 `none`、数组或对象。未标注字段仍接受标量、`none` 和一维标量数组。标注只检查类型，区间顺序等业务约束由程序判断。
-- 这三个类型名在标注位置表示基础类型，其他位置仍可用作变量名、函数名或命名类型名。命名对象之间暂不支持嵌套。
+- v0.5.0-dev 支持逐字段标注命名类型或基础类型 `int`（有符号 64 位整数）、`string` 和 `bool`。不做隐式转换，标注字段不接受 `none`、数组或匿名对象。未标注字段仍接受标量、`none` 和一维标量数组。标注只检查类型，区间顺序等业务约束由程序判断。
+- 这三个类型名在标注位置表示基础类型，其他位置仍可用作变量名、函数名或命名类型名。允许引用后文声明的命名类型，禁止自引用和间接循环。字段 `span: Span` 只接受 `Span` 实例，其他同形类型也会被拒绝。通过 `token.span.start` 或 `token["span"].start` 读取嵌套值。
 - 已知类型在检查阶段验证，覆盖未调用的函数和未选中的分支。`Span("0", 3)` 会在 `"0"` 处报告 E071。依赖动态实参的值在构造时验证。命令行程序遇到类型错误以 1 退出。HTTP 请求中，读取不到 JSON 字段仍返回 400，成功读取后与标注不符则返回 500。
 - `word.kind` 读取已知字段，`word["kind"]` 使用字符串键。方括号读取不存在的键返回 `none`，点号读取缺失字段会报错。可变绑定保持原类型名。
 - `none` 表示缺失值，JSON 输出为 `null`。可通过 `x == none` 判断。它与空字符串、0、false 和错误结果不同。读取 `req.json["key"]` 时，缺失和 JSON null 都得到 `none`。
-- 响应可直接返回命名对象，JSON 使用原字段名，不包含类型名。
+- 响应可直接返回命名对象，嵌套 JSON 逐层保留字段名，省略类型名。含嵌套记录的响应按展开后的 JSON 字节数计入 16 MiB 预算，每处引用都计费。超限时静态路由报 E018，动态路由返回完整的 500 响应。匿名对象、未标注字段、数组和模板占位符仍不能直接接收命名对象。
 
 参见[字段标注示例](../../examples/fields.gr)和[无标注的文本示例](../../examples/text.gr)。
 
@@ -327,7 +353,7 @@ main() => {
 | `loop` | 遍历集合或通道，形如 `loop item in items { ... }` |
 | `ret` | 普通函数用 `ret expr`，路由用 `ret status expr` 或 HTML 响应。在分支中沿用外层函数或路由的规则 |
 | `go` | 启动并发任务 |
-| `ok`、`err` | 构造成功值或字符串错误，也用于匹配相应分支 |
+| `ok`、`err` | 构造成功值或错误值，也用于匹配相应分支 |
 | `type` | 定义复合类型，例如 `type Token { kind, val }` |
 | `none` | 表示可选值缺失，区别于错误、零和空字符串 |
 

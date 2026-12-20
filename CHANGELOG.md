@@ -2,6 +2,9 @@
 
 ## v0.5.0 · 开发中
 
+- 显式标注的字段可以嵌入其他命名类型，支持前向引用、链式读取和嵌套 JSON 响应。E072 会显示循环引用路径。
+- 函数可声明 `: result[Token, Diagnostic]` 并返回结构化错误。`gorac check` 检查跨函数转发和两个匹配分支，新增 E073 至 E075。见[诊断示例](examples/diagnostics.gr)。
+
 - 命名类型支持可选的 `int`、`string`、`bool` 字段标注，可与未标注字段混用。两种构造方式的例子见 [fields.gr](examples/fields.gr)。原有字段声明和字符串错误继续可用。
 - `gorac check` 对未知标注报告 E070，对已知的类型不匹配报告 E071。生成的服务和命令行工具在构造时校验动态值。
 

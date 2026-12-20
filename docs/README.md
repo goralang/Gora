@@ -2,7 +2,7 @@
 
 ## 使用 Gora
 
-下列规范和示例对应 v0.5.0-dev，包含[字段标注](../examples/fields.gr)。使用稳定版 [v0.4.0](https://github.com/goralang/Gora/releases/tag/v0.4.0) 时，请查阅[对应版本文档](https://github.com/goralang/Gora/tree/v0.4.0/docs)。
+下列规范和示例对应 v0.5.0-dev，包含[字段标注](../examples/fields.gr)和[结构化错误](../examples/diagnostics.gr)。使用稳定版 [v0.4.0](https://github.com/goralang/Gora/releases/tag/v0.4.0) 时，请查阅[对应版本文档](https://github.com/goralang/Gora/tree/v0.4.0/docs)。
 
 | 你想做什么 | 从这里开始 |
 | --- | --- |
