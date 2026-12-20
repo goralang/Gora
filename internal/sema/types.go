@@ -18,7 +18,7 @@ type recordType struct {
 // its children's immutable maps, even when many fields have the same type.
 func (p *program) resolveTypes() error {
 	for _, typ := range p.app.Types {
-		if _, exists := p.types[typ.Name]; exists || builtin(typ.Name) {
+		if _, exists := p.types[typ.Name]; exists || reservedBuiltin(typ.Name) {
 			return problem("E012", typ.Offset, typ.Name)
 		}
 		p.types[typ.Name] = &recordType{Type: typ, kinds: make(map[string]string, len(typ.Fields))}

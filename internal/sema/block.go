@@ -167,14 +167,14 @@ func (s scope) call(e *ast.Expr, depth int) (any, error) {
 	if e.Text == "ok" || e.Text == "err" {
 		return s.construct(e, depth, false)
 	}
-	if builtin(e.Text) {
-		return s.builtinCall(e, depth)
-	}
 	if _, ok := s.types[e.Text]; ok {
 		return s.record(e, depth)
 	}
 	fn, ok := s.functions[e.Text]
 	if !ok {
+		if builtin(e.Text) {
+			return s.builtinCall(e, depth)
+		}
 		return nil, problem("E021", e.Offset, e.Text)
 	}
 	if len(fn.Params) != len(e.Args) {

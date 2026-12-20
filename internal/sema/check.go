@@ -81,7 +81,7 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 		return nil, err
 	}
 	for _, fn := range app.Functions {
-		if _, exists := p.types[fn.Name]; exists || builtin(fn.Name) {
+		if _, exists := p.types[fn.Name]; exists || reservedBuiltin(fn.Name) {
 			return nil, problem("E012", fn.Offset, fn.Name)
 		}
 		if app.Port == nil && fn.Name == "main" && len(fn.Params) != 0 {

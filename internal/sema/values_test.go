@@ -38,6 +38,25 @@ func TestStaticValues(t *testing.T) {
 	}
 }
 
+func TestByteLenResolution(t *testing.T) {
+	for _, tc := range []struct {
+		src  string
+		want int64
+	}{
+		{`let byte_len=2 let n=byte_len("中😀")+byte_len`, 9},
+		{`let n=byte_len("中😀") byte_len(x)=>len(x)`, 2},
+		{`type byte_len {n:int} let n=byte_len(42).n`, 42},
+	} {
+		svc, err := analyze(tc.src + ` app 80 {GET "/" => {ret 200 {count:n}}}`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := svc.Routes[0].Body["count"]; got != tc.want {
+			t.Errorf("%s: got %v, want %d", tc.src, got, tc.want)
+		}
+	}
+}
+
 func TestValueErrors(t *testing.T) {
 	for _, tc := range []struct{ src, code string }{
 		{`type A {x,x} app 1 {GET "/" => {ret 200 {}}}`, "E010"},
@@ -54,6 +73,15 @@ func TestValueErrors(t *testing.T) {
 		{`main()=>{let a=write_file("file",1)}`, "E014"},
 		{`main()=>{let a=join(["x",3],"")}`, "E014"},
 		{`main()=>{let a=none+1}`, "E014"},
+		{`main()=>{let n=byte_len()}`, "E022"},
+		{`main()=>{let n=byte_len("a","b")}`, "E022"},
+		{`main()=>{let n=byte_len(["a"])}`, "E014"},
+		{`main()=>{let n=byte_len(none)}`, "E014"},
+		{`f(s):result[string,string]=>ok(byte_len(s)) main()=>{}`, "E075"},
+		{`byte_len(x)=>x byte_len(x,y)=>y main()=>{}`, "E012"},
+		{`type byte_len {x} byte_len(x)=>x main()=>{}`, "E012"},
+		{`f()=>byte_len("x") byte_len(x,y)=>y main()=>{}`, "E022"},
+		{`trim(x)=>x main()=>{}`, "E012"},
 		{`app 1 {GET "/" => {ret 200 {x:"你好"[2]}}}`, "E034"},
 		{`app 1 {GET "/" => {ret 200 {x:[1,2][2..1]}}}`, "E034"},
 	} {

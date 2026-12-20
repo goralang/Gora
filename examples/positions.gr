@@ -1,0 +1,94 @@
+// gorac run examples/positions.gr -- input.txt
+// Find the first ASCII identifier after whitespace and line comments.
+type Span { start: int, end: int, line: int, column: int }
+type Token { text: string, span: Span }
+type Diagnostic { code: string, text: string, span: Span }
+
+indent(line) => {
+    let~ n = 0
+    loop ch in split(line, "") {
+        if contains(" \t\r", ch) == false {
+            ret n
+        }
+        n = n + 1
+    }
+    ret n
+}
+
+word_length(text) => {
+    let letters = "_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    let~ n = 0
+    loop ch in split(text, "") {
+        if contains(letters, ch) == false {
+            if n == 0 {
+                ret 0
+            }
+            if contains("0123456789", ch) == false {
+                ret n
+            }
+        }
+        n = n + 1
+    }
+    ret n
+}
+
+scan(source): result[Token, Diagnostic] => {
+    let~ offset = 0
+    let~ row = 0
+    let~ column = 1
+    loop line in split(source, "\n") {
+        row = row + 1
+        let skip = indent(line)
+        let text = line[skip..]
+        if len(text) > 0 {
+            if starts_with(text, "//") == false {
+                let start = offset + byte_len(line[..skip])
+                let size = word_length(text)
+                if size == 0 {
+                    let ch = text[0]
+                    ret err(Diagnostic("unexpected", ch, Span(start, start + byte_len(ch), row, skip + 1)))
+                }
+                let word = text[..size]
+                ret ok(Token(word, Span(start, start + byte_len(word), row, skip + 1)))
+            }
+        }
+        // A newline is one byte. A preceding CR belongs to line.
+        offset = offset + byte_len(line) + 1
+        column = len(line) + 1
+    }
+    let end = byte_len(source)
+    ret err(Diagnostic("eof", "", Span(end, end, row, column)))
+}
+
+main() => {
+    let paths = args()
+    if len(paths) != 1 {
+        print("usage: positions INPUT")
+        exit(2)
+    }
+    read_file(paths[0]) ? {
+        ok(source) => {
+            if byte_len(source) > 65536 {
+                print("input exceeds 65536 bytes")
+                exit(1)
+            }
+            scan(source) ? {
+                ok(t) => {
+                    print("word", t.text, t.span.start, t.span.end, t.span.line, t.span.column)
+                }
+                err(d) => {
+                    if d.code == "eof" {
+                        print(d.code, d.span.start, d.span.end, d.span.line, d.span.column)
+                    } else {
+                        print(d.code, d.text, d.span.start, d.span.end, d.span.line, d.span.column)
+                    }
+                    exit(1)
+                }
+            }
+        }
+        err(reason) => {
+            print(reason)
+            exit(1)
+        }
+    }
+}

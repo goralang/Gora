@@ -35,6 +35,14 @@ func TestRequests(t *testing.T) {
 	}
 	source := `type Entry { label:string, n:int, valid:bool, extra }
 ` + types + helpers + strings.TrimSuffix(strings.TrimSpace(string(src)), "}") + `
+ GET "/length" => {
+   let s="中😀"
+   ret 200 {bytes:byte_len(s),points:len(s),last:s[1],prefix:byte_len(s[..1])}
+ }
+ POST "/length" (r) => {
+   let s=r.json.text
+   ret 200 {bytes:byte_len(s),points:len(s),last:s[1],prefix:byte_len(s[..1])}
+ }
  POST "/fields" (r) => {
    ret 200 Entry(r.json.label,r.json.n,r.json.valid,none)
  }

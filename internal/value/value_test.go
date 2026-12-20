@@ -34,6 +34,10 @@ func TestBuiltins(t *testing.T) {
 	}{
 		{"trim", []any{"\t中文 \n"}, "中文"},
 		{"upper", []any{"góra"}, "GÓRA"},
+		{"byte_len", []any{""}, int64(0)},
+		{"byte_len", []any{"abc"}, int64(3)},
+		{"byte_len", []any{"中😀"}, int64(7)},
+		{"byte_len", []any{"e\u0301\x00"}, int64(4)},
 		{"lower", []any{"GÓRA"}, "góra"},
 		{"len", []any{"你😀a"}, int64(3)},
 		{"contains", []any{"gora", "or"}, true},

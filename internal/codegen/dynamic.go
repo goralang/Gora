@@ -37,7 +37,7 @@ func expr(e *ast.Expr) string {
 		for i, a := range e.Args {
 			args[i] = expr(a)
 		}
-		if _, ok := value.Arity[e.Text]; ok {
+		if e.PureBuiltin {
 			return fmt.Sprintf("c.apply(%q,[]any{%s})", e.Text, strings.Join(args, ","))
 		}
 		switch e.Text {

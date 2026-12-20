@@ -113,6 +113,7 @@ type Statement struct {
 
 // Expr stores the offset of its token. A selector uses Left and Member.
 type Expr struct {
+	PureBuiltin bool // resolved by sema after collecting functions and types
 	Slice       bool
 	End         *Expr
 	Elements    []*Expr // non-nil for arrays

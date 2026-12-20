@@ -7,6 +7,12 @@ import (
 
 var effects = map[string]int{"read_file": 1, "write_file": 2, "args": 0, "exit": 1, "print": -1}
 
+// byte_len was a legal function and type name before v0.5.0. Its built-in
+// meaning is a fallback when the program has no such declaration.
+func reservedBuiltin(name string) bool {
+	return name != "byte_len" && builtin(name)
+}
+
 func builtin(name string) bool {
 	_, pure := value.Arity[name]
 	_, effect := effects[name]
@@ -16,6 +22,7 @@ func builtin(name string) bool {
 func (s scope) builtinCall(e *ast.Expr, depth int) (any, error) {
 	count, runtime := effects[e.Text]
 	if !runtime {
+		e.PureBuiltin = true
 		count = value.Arity[e.Text]
 	}
 	if count >= 0 && len(e.Args) != count {

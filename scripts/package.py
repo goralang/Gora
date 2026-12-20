@@ -181,7 +181,16 @@ def smoke(folder, version, rev, host):
         run("run", "examples/copy.gr", "--", "examples/text.gr", "copy.txt")
         if (root / "copy.txt").read_bytes() != (root / "examples/text.gr").read_bytes():
             raise SystemExit("archive copy example produced different bytes")
-        print(f"Verified {reported}, {len(examples)} examples, /ping, standalone site and copy")
+
+        # Use exact LF bytes even when the runner checks out files with CRLF.
+        (deploy / "input.txt").write_bytes("// 中😀\nabc".encode("utf-8"))
+        output = subprocess.check_output(
+            [gorac, "run", root / "examples/positions.gr", "--", "input.txt"],
+            cwd=deploy, text=True, timeout=180,
+        )
+        if output != "word abc 11 14 2 1\n":
+            raise SystemExit(f"unexpected UTF-8 position: {output!r}")
+        print(f"Verified {reported}, {len(examples)} examples, /ping, standalone site, copy and positions")
 
 
 def main():

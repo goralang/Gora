@@ -35,6 +35,11 @@ func TestRequests(t *testing.T) {
 		check(t, "POST", path, strings.Repeat(" ", (1<<20)+1), 413, "")
 		check(t, "POST", path, `{"valid":false,"n":0,"label":"中"}`, 200, `{"extra":null,"label":"中","n":0,"valid":false}`)
 	}
+	const lengths = `{"bytes":7,"last":"😀","points":2,"prefix":3}`
+	check(t, "GET", "/length", "", 200, lengths)
+	check(t, "POST", "/length", `{"text":"中😀"}`, 200, lengths)
+	check(t, "POST", "/length", `{"text":[1,2]}`, 500, `{"error":"internal server error"}`)
+	check(t, "POST", "/length", `{}`, 400, "")
 	check(t, "GET", "/sample", "", 200, `{"joined":"two/three/four","prefix":"你好"}`)
 	check(t, "POST", "/token", `{"text":"   "}`, 200, `{"kind":"empty","val":null}`)
 	check(t, "POST", "/token", `{"text":" 中文a "}`, 200, `{"kind":"word","val":"中文A"}`)
