@@ -1,0 +1,57 @@
+// gorac run examples/gorafmt/main.gr -- [--check] FILE.gr
+import format "format.gr"
+import model "model.gr"
+import io "std/io"
+
+fail(message, code) => {
+    let reported = io.write_stderr(message + "\n")
+    exit(code)
+}
+
+run(path, input, check) => {
+    format.source(input) ? {
+        err(d) => ret fail(model.describe(path, d), 1)
+        ok(output) => {
+            if check {
+                if output == input {
+                    ret 0
+                }
+                print(path)
+                exit(1)
+            }
+            io.write_stdout(output) ? {
+                ok(done) => ret 0
+                err(reason) => ret fail(reason, 1)
+            }
+        }
+    }
+}
+
+main() => {
+    let paths = args()
+    let usage = "usage: gorafmt [--check] FILE.gr"
+    if len(paths) == 0 {
+        ret fail(usage, 2)
+    }
+    let check = paths[0] == "--check"
+    if check {
+        if len(paths) != 2 {
+            ret fail(usage, 2)
+        }
+    } else {
+        if len(paths) != 1 {
+            ret fail(usage, 2)
+        }
+    }
+    let path = paths[len(paths) - 1]
+    if starts_with(path, "-") {
+        ret fail(usage, 2)
+    }
+    if ends_with(path, ".gr") == false {
+        ret fail(usage, 2)
+    }
+    read_file(path) ? {
+        ok(input) => ret run(path, input, check)
+        err(reason) => ret fail(path + ": " + reason, 1)
+    }
+}

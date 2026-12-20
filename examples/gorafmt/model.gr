@@ -1,3 +1,17 @@
 pub type Span { start: int, end: int, line: int, column: int }
 pub type Token { kind: string, text: string, span: Span }
 pub type Diagnostic { code: string, text: string, span: Span }
+
+pub decimal(n) => {
+    let digits = "0123456789"
+    if n < 10 {
+        ret digits[n]
+    }
+    ret decimal(n / 10) + digits[n % 10]
+}
+
+pub describe(path, d) => {
+    let where = path + ":" + decimal(d.span.line) + ":" + decimal(d.span.column)
+    let range = "[" + decimal(d.span.start) + ", " + decimal(d.span.end) + ")"
+    ret "[" + d.code + "] " + where + " " + range
+}

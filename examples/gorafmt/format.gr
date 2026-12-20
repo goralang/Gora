@@ -1,0 +1,185 @@
+import lexer "lexer.gr"
+import model "model.gr"
+import syntax "syntax.gr"
+import text "std/text"
+
+spaced(prev, x, mark, prefix) => {
+    if mark == "tight" {
+        ret false
+    }
+    if prefix {
+        ret false
+    }
+    if byte_len(x) == 1 {
+        if contains(",:)].~", x) {
+            ret false
+        }
+    }
+    if x == ".." {
+        ret false
+    }
+    if x == "}" {
+        ret prev != "{"
+    }
+    if prev == "(" {
+        ret false
+    }
+    if prev == "[" {
+        ret false
+    }
+    if prev == "." {
+        ret false
+    }
+    if prev == ".." {
+        ret false
+    }
+    ret true
+}
+
+// Do not strip Unicode spaces from the comment itself.
+comment(raw) => {
+    if ends_with(raw, " ") == false {
+        if ends_with(raw, "\t") == false {
+            if ends_with(raw, "\r") == false {
+                ret raw
+            }
+        }
+    }
+    let~ end = 0
+    let~ n = 0
+    loop ch in raw {
+        n = n + text.byte_len(ch)
+        if contains(" \t\r", ch) == false {
+            end = n
+        }
+    }
+    ret text.byte_slice(raw, 0, end)
+}
+
+render(tokens, marks) => {
+    let~ parts = []
+    let~ indents = [""]
+    let~ depth = 0
+    let~ prev = ""
+    let~ prefix = false
+    let~ line = 0
+    let~ index = 0
+    loop t in tokens {
+        if t.kind != "space" {
+            if t.kind == "eof" {
+                parts[] = "\n"
+                ret join(parts, "")
+            }
+            let~ x = t.text
+            let~ space = true
+            let~ breaks = t.span.line - line
+            if t.kind == "comment" {
+                x = comment(x)
+            } else {
+                let mark = marks[index]
+                index = index + 1
+                if byte_len(x) == 1 {
+                    if contains("}])", x) {
+                        depth = depth - 1
+                    }
+                }
+                if starts_with(mark, "line") {
+                    if breaks == 0 {
+                        if x != "}" {
+                            breaks = 1
+                        } else if prev != "{" {
+                            breaks = 1
+                        }
+                    }
+                }
+                space = spaced(prev, x, mark, prefix)
+                prev = x
+                prefix = ends_with(mark, "prefix")
+            }
+            if line > 0 {
+                if breaks > 0 {
+                    if breaks > 1 {
+                        parts[] = "\n\n"
+                    } else {
+                        parts[] = "\n"
+                    }
+                    parts[] = indents[depth]
+                } else if space {
+                    parts[] = " "
+                }
+            }
+            parts[] = x
+            line = t.span.line
+            if byte_len(x) == 1 {
+                if contains("{[(", x) {
+                    depth = depth + 1
+                    if depth == len(indents) {
+                        indents[] = indents[depth - 1] + "    "
+                    }
+                }
+            }
+        }
+    }
+    ret ""
+}
+
+// Skipping only space tokens makes moving a comment across a token detectable.
+same(before, after) => {
+    let~ i = 0
+    loop t in after {
+        if t.kind != "space" {
+            if i >= len(before) {
+                ret false
+            }
+            if before[i].kind == "space" {
+                i = i + 1
+            }
+            let original = before[i]
+            if t.kind != original.kind {
+                ret false
+            }
+            if t.kind == "comment" {
+                if comment(original.text) != t.text {
+                    ret false
+                }
+            } else if original.text != t.text {
+                ret false
+            }
+            i = i + 1
+        }
+    }
+    ret i == len(before)
+}
+
+failure(code, t): result[string, model.Diagnostic] => err(model.Diagnostic(code, t.text, t.span))
+
+formatTokens(tokens, size) => {
+    let layout = syntax.layout(tokens)
+    layout ? {
+        err(d) => ret layout
+        ok(marks) => {
+            let output = render(tokens, marks)
+            if size + len(output) > 16777216 {
+                ret failure("E018", tokens[0])
+            }
+            let checked = lexer.scan(output)
+            checked ? {
+                err(d) => ret checked
+                ok(after) => {
+                    if same(tokens, after) == false {
+                        ret failure("E004", tokens[0])
+                    }
+                    ret ok(output)
+                }
+            }
+        }
+    }
+}
+
+pub source(input) => {
+    let scanned = lexer.scan(input)
+    scanned ? {
+        err(d) => ret scanned
+        ok(tokens) => ret formatTokens(tokens, len(input))
+    }
+}

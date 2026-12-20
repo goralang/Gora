@@ -1,0 +1,673 @@
+import service "service.gr"
+
+// A production consumes one token. Its first element is the layout mark,
+// followed by the rules to match in source order. [] skips an optional rule.
+one(s, choices) => {
+    if s == "" {
+        ret false
+    }
+    if byte_len(s) > byte_len(choices) {
+        ret false
+    }
+    ret contains(" " + choices + " ", " " + s + " ")
+}
+
+name(t) => {
+    if t.kind != "word" {
+        ret false
+    }
+    ret one(t.text, "type none print exit loop go chan close len ok err if else app let ret true false null") == false
+}
+
+ahead(ts, i) => {
+    if i >= len(ts) {
+        ret ""
+    }
+    ret ts[i].text
+}
+
+named(ts, i) => {
+    if ahead(ts, i) != "{" {
+        ret false
+    }
+    ret ahead(ts, i + 2) == ":"
+}
+
+// The formatter needs operand boundaries, not an expression tree.
+expression(ts, i) => {
+    let t = ts[i]
+    let x = t.text
+    if one(x, "- <-") {
+        ret ["prefix", "expr"]
+    }
+    if x == "(" {
+        ret ["operand", "expr", ")", "tail"]
+    }
+    if x == "[" {
+        ret ["operand", "elements", "tail"]
+    }
+    if x == "{" {
+        ret ["operand", "fields", "tail"]
+    }
+    if t.kind == "number" {
+        if x != "0" {
+            if starts_with(x, "0") {
+                ret ["E004"]
+            }
+        }
+        ret ["operand", "tail"]
+    }
+    if t.kind == "string" {
+        ret ["operand", "tail"]
+    }
+    if one(x, "true false none") {
+        ret ["operand", "tail"]
+    }
+    if one(x, "chan len ok err") {
+        ret ["operand", "call", "tail"]
+    }
+    if name(t) == false {
+        ret ["E005"]
+    }
+
+    if ahead(ts, i + 1) == "(" {
+        ret ["operand", "call", "tail"]
+    }
+    if named(ts, i + 1) {
+        ret ["operand", "{", "fields", "tail"]
+    }
+    if ahead(ts, i + 1) == "." {
+        if name(ts[i + 2]) {
+            if ahead(ts, i + 3) == "(" {
+                ret ["operand", ".", "name", "call", "tail"]
+            }
+            if named(ts, i + 3) {
+                ret ["operand", ".", "name", "{", "fields", "tail"]
+            }
+        }
+    }
+    ret ["operand", "tail"]
+}
+
+tail(x) => {
+    if x == "." {
+        ret ["", "key", "tail"]
+    }
+    if x == "[" {
+        ret ["tight", "index", "tail"]
+    }
+    if one(x, "== != < <= > >= + - * / %") {
+        ret ["infix", "expr"]
+    }
+    ret []
+}
+
+binding(ts, i) => {
+    if ts[i].text == "let" {
+        if ahead(ts, i + 1) == "~" {
+            ret ["line", "~", "name", "=", "expr"]
+        }
+        ret ["line", "name", "=", "expr"]
+    }
+    ret ["line", "=", "expr"]
+}
+
+declaration(ts, i, library, public) => {
+    let t = ts[i]
+    let x = t.text
+    let y = ahead(ts, i + 1)
+    if public == false {
+        if x == "pub" {
+            if one(y, "( =") == false {
+                if library == false {
+                    ret ["E076"]
+                }
+                ret ["line", "public", "decl"]
+            }
+        }
+        if x == "app" {
+            if library {
+                ret ["E076"]
+            }
+            ret ["line service", "port", "{", "first route", "end"]
+        }
+        if x == "" {
+            ret ["end"]
+        }
+    }
+    let~ mark = "line"
+    if public {
+        mark = ""
+    }
+    if x == "type" {
+        if public {
+            ret ["", "name", "{", "type field"]
+        }
+        ret ["line", "name", "{", "type field", "decl"]
+    }
+    if name(t) {
+        if y == "(" {
+            if x == "main" {
+                if library {
+                    ret ["E076"]
+                }
+                mark = "line main"
+            }
+            if public {
+                ret [mark, "parameters", "=>", "body"]
+            }
+            ret [mark, "parameters", "=>", "body", "decl"]
+        }
+    }
+    if library {
+        ret ["E076"]
+    }
+    if one(y, "( =") == false {
+        if x == "view" {
+            ret ["line global", "name", "layout?", "=>", "view value", "decl"]
+        }
+        if one(x, "layout component") {
+            ret ["line global", "name", "=>", "view value", "decl"]
+        }
+    }
+    if x != "let" {
+        if name(t) == false {
+            ret ["E005"]
+        }
+    }
+    let~ rules = binding(ts, i)
+    rules[0] = "line global"
+    rules[] = "decl"
+    ret rules
+}
+
+statement(ts, i, route) => {
+    let t = ts[i]
+    let x = t.text
+    let y = ahead(ts, i + 1)
+    if one(x, "print exit") {
+        ret ["line", "call", "statements"]
+    }
+    if x == "close" {
+        ret ["line", "tight (", "expr", ")", "statements"]
+    }
+    if x == "loop" {
+        ret ["line", "name", "in", "expr", "block", "statements"]
+    }
+    if x == "go" {
+        ret ["line", "block", "statements"]
+    }
+    if x == "if" {
+        ret ["line if", "expr", "block", "else?", "statements"]
+    }
+    if x == "ret" {
+        if route {
+            ret ["line", "status", "response", "statements"]
+        }
+        ret ["line", "expr", "statements"]
+    }
+    if x == "let" {
+        ret push(binding(ts, i), "statements")
+    }
+    if name(t) {
+        if y == "=" {
+            ret ["line", "=", "expr", "statements"]
+        }
+        if y == "<-" {
+            ret ["line", "<-", "expr", "statements"]
+        }
+        if y == "[" {
+            if ahead(ts, i + 2) == "]" {
+                ret ["line", "tight [", "]", "=", "expr", "statements"]
+            }
+            // A single subscript may be a write or the start of a match.
+            if ahead(ts, i + 2) != ".." {
+                ret ["line", "tight [", "expr", "write or match", "statements"]
+            }
+        }
+    }
+    let~ rules = expression(ts, i)
+    if starts_with(rules[0], "E") {
+        ret rules
+    }
+    rules[0] = "line " + rules[0]
+    rules[] = "match"
+    rules[] = "statements"
+    ret rules
+}
+
+pub plan(rule, ts, i, route, library) => {
+    let t = ts[i]
+    let x = t.text
+    let y = ahead(ts, i + 1)
+    if rule == "expr" {
+        ret expression(ts, i)
+    }
+    if rule == "tail" {
+        ret tail(x)
+    }
+    if rule == "statements" {
+        if x == "" {
+            ret ["E003"]
+        }
+        if x == "}" {
+            ret ["line"]
+        }
+        ret statement(ts, i, route)
+    }
+    if rule == "block" {
+        if x != "{" {
+            ret ["E005"]
+        }
+        ret ["", "statements"]
+    }
+    if rule == "else?" {
+        if x != "else" {
+            ret []
+        }
+        if y == "if" {
+            ret ["", "else if", "expr", "block", "else?"]
+        }
+        ret ["", "block"]
+    }
+    if rule == "else if" {
+        ret ["else if"]
+    }
+    if rule == "write or match" {
+        if x == ".." {
+            ret ["", "slice end", "tail", "match"]
+        }
+        if x != "]" {
+            ret ["E003"]
+        }
+        if y == "=" {
+            ret ["", "=", "expr"]
+        }
+        ret ["", "tail", "match"]
+    }
+    if rule == "match" {
+        if x != "?" {
+            ret ["E005"]
+        }
+        ret ["", "{", "first arm"]
+    }
+    if one(rule, "ok err") {
+        if x == "ok" {
+            if rule != x {
+                ret ["E025"]
+            }
+        } else if x == "err" {
+            if rule != x {
+                ret ["E025"]
+            }
+        } else {
+            ret ["E024"]
+        }
+        ret ["line", "tight (", "name", ")", "=>", "arm", "end match"]
+    }
+    if rule == "first arm" {
+        if x == "ok" {
+            ret ["line", "tight (", "name", ")", "=>", "arm", "err"]
+        }
+        if x == "err" {
+            ret ["line", "tight (", "name", ")", "=>", "arm", "ok"]
+        }
+        ret ["E024"]
+    }
+    if rule == "arm" {
+        if x == "{" {
+            ret ["", "statements"]
+        }
+        if x != "ret" {
+            ret ["E005"]
+        }
+        if route {
+            ret ["", "status", "response"]
+        }
+        ret ["", "expr"]
+    }
+    if rule == "end match" {
+        if one(x, "ok err") {
+            ret ["E025"]
+        }
+        if x != "}" {
+            ret ["E003"]
+        }
+        ret ["line"]
+    }
+    ret expressionRule(rule, ts, i, library)
+}
+
+expressionRule(rule, ts, i, library) => {
+    let t = ts[i]
+    let x = t.text
+    if rule == "call" {
+        if x != "(" {
+            ret ["E005"]
+        }
+        ret ["tight", "arguments"]
+    }
+    if rule == "tight (" {
+        if x != "(" {
+            ret ["E005"]
+        }
+        ret ["tight"]
+    }
+    if rule == "tight [" {
+        if x != "[" {
+            ret ["E005"]
+        }
+        ret ["tight"]
+    }
+    if rule == "arguments" {
+        if x == ")" {
+            ret [""]
+        }
+        ret push(expression(ts, i), "more arguments")
+    }
+    if rule == "more arguments" {
+        if x == "," {
+            ret ["", "expr", "more arguments"]
+        }
+        if x == ")" {
+            ret [""]
+        }
+        ret ["E003"]
+    }
+    if rule == "elements" {
+        if x == "]" {
+            ret [""]
+        }
+        ret push(expression(ts, i), "more elements")
+    }
+    if rule == "more elements" {
+        if x == "," {
+            ret ["", "expr", "more elements"]
+        }
+        if x == "]" {
+            ret [""]
+        }
+        ret ["E003"]
+    }
+    if rule == "index" {
+        if x == ".." {
+            ret ["", "slice end"]
+        }
+        ret push(expression(ts, i), "index end")
+    }
+    if rule == "index end" {
+        if x == ".." {
+            ret ["", "slice end"]
+        }
+        if x != "]" {
+            ret ["E003"]
+        }
+        ret [""]
+    }
+    if rule == "slice end" {
+        if x == "]" {
+            ret [""]
+        }
+        ret push(expression(ts, i), "]")
+    }
+    if rule == "fields" {
+        if x == "}" {
+            ret [""]
+        }
+        if t.kind != "word" {
+            ret ["E005"]
+        }
+        ret ["field", ":", "expr", "more fields"]
+    }
+    if rule == "more fields" {
+        if x == "," {
+            ret ["", "field key", ":", "expr", "more fields"]
+        }
+        if x == "}" {
+            ret [""]
+        }
+        ret ["E003"]
+    }
+    if rule == "field key" {
+        if t.kind != "word" {
+            ret ["E005"]
+        }
+        ret ["field"]
+    }
+    ret declarationRule(rule, ts, i, library)
+}
+
+declarationRule(rule, ts, i, library) => {
+    let t = ts[i]
+    let x = t.text
+    let y = ahead(ts, i + 1)
+    if rule == "imports" {
+        if x != "import" {
+            ret []
+        }
+        if one(y, "( =") {
+            ret []
+        }
+        ret ["line", "name", "string", "imports"]
+    }
+    if rule == "decl" {
+        ret declaration(ts, i, library, false)
+    }
+    if rule == "public" {
+        ret declaration(ts, i, true, true)
+    }
+    if rule == "type field" {
+        if t.kind != "word" {
+            ret ["E005"]
+        }
+        ret ["field", "annotation?", "more type fields"]
+    }
+    if rule == "annotation?" {
+        if x == ":" {
+            ret ["", "type name"]
+        }
+        ret []
+    }
+    if rule == "more type fields" {
+        if x == "," {
+            ret ["", "type field"]
+        }
+        if x == "}" {
+            ret [""]
+        }
+        ret ["E003"]
+    }
+    if rule == "type name" {
+        if t.kind != "word" {
+            ret ["E005"]
+        }
+        if y == "." {
+            ret ["", ".", "name"]
+        }
+        ret [""]
+    }
+    if rule == "parameters" {
+        if x != "(" {
+            ret ["E005"]
+        }
+        if y == ")" {
+            ret ["tight", ")", "signature?"]
+        }
+        ret ["tight", "parameter", "more parameters", "signature?"]
+    }
+    if rule == "parameter" {
+        if name(t) == false {
+            ret ["E005"]
+        }
+        ret ["parameter"]
+    }
+    if rule == "more parameters" {
+        if x == "," {
+            ret ["", "parameter", "more parameters"]
+        }
+        if x != ")" {
+            ret ["E003"]
+        }
+        ret [""]
+    }
+    if rule == "signature?" {
+        if x != ":" {
+            ret []
+        }
+        ret ["", "result", "tight [", "type name", ",", "type name", "]"]
+    }
+    if rule == "body" {
+        if x == "{" {
+            ret ["", "statements"]
+        }
+        ret expression(ts, i)
+    }
+    if rule == "layout?" {
+        if x != "layout" {
+            ret []
+        }
+        ret ["", "name"]
+    }
+    if rule == "view value" {
+        if x == "file" {
+            ret ["", "string"]
+        }
+        if t.kind != "string" {
+            ret ["E005"]
+        }
+        ret [""]
+    }
+    ret serviceRule(rule, ts, i)
+}
+
+serviceRule(rule, ts, i) => {
+    let t = ts[i]
+    let x = t.text
+    if rule == "port" {
+        if name(t) {
+            ret [""]
+        }
+        if t.kind == "number" {
+            if service.port(x) {
+                ret [""]
+            }
+        }
+        ret ["E006"]
+    }
+    if rule == "first route" {
+        if x == "cors" {
+            ret ["line", "origin", "first route"]
+        }
+        if one(x, "GET POST static") == false {
+            ret ["E005"]
+        }
+        ret routeRule(x)
+    }
+    if rule == "routes" {
+        if x == "}" {
+            ret ["line"]
+        }
+        if x == "" {
+            ret ["E003"]
+        }
+        if x == "cors" {
+            ret ["line", "origin", "routes"]
+        }
+        if one(x, "GET POST static") == false {
+            ret ["E004"]
+        }
+        ret routeRule(x)
+    }
+    if rule == "request?" {
+        if x != "(" {
+            ret []
+        }
+        ret ["", "name", ")"]
+    }
+    if rule == "origin" {
+        ret ["origin"]
+    }
+    if rule == "path" {
+        ret ["path"]
+    }
+    if rule == "directory" {
+        ret ["directory"]
+    }
+    if rule == "status" {
+        if t.kind != "number" {
+            ret ["E008"]
+        }
+        if byte_len(x) != 3 {
+            ret ["E008"]
+        }
+        if contains("2345", x[0]) == false {
+            ret ["E008"]
+        }
+        if one(x, "204 205 304") {
+            ret ["E008"]
+        }
+        ret [""]
+    }
+    if rule == "response" {
+        if x == "html" {
+            if ts[i + 1].kind == "string" {
+                ret ["", "string", "data?"]
+            }
+        }
+        if x == "view" {
+            if name(ts[i + 1]) {
+                ret ["", "name", "data?"]
+            }
+        }
+        ret expression(ts, i)
+    }
+    if rule == "data?" {
+        if x != "," {
+            ret []
+        }
+        ret ["", "{", "fields"]
+    }
+    ret terminal(rule, t)
+}
+
+terminal(rule, t) => {
+    let x = t.text
+    if rule == "name" {
+        if name(t) == false {
+            ret ["E005"]
+        }
+        ret [""]
+    }
+    if rule == "key" {
+        if t.kind != "word" {
+            ret ["E005"]
+        }
+        ret [""]
+    }
+    if rule == "string" {
+        if t.kind != "string" {
+            ret ["E005"]
+        }
+        ret [""]
+    }
+    if rule == "end" {
+        if x != "" {
+            ret ["E004"]
+        }
+        ret ["end"]
+    }
+    if x == rule {
+        ret [""]
+    }
+    if one(rule, ") ] }") {
+        ret ["E003"]
+    }
+    ret ["E005"]
+}
+
+routeRule(x) => {
+    if x == "static" {
+        ret ["line", "path", "=>", "directory", "routes"]
+    }
+    ret ["line", "path", "request?", "=>", "block", "routes"]
+}

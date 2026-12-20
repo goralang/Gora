@@ -1,0 +1,381 @@
+import model "model.gr"
+import dict "std/dict"
+
+// All valid route and origin characters are printable ASCII. Decode escaped
+// spellings for validation only. The printer retains the original literal.
+literal(raw) => {
+    if starts_with(raw, "\"") == false {
+        ret ""
+    }
+    let body = raw[1..len(raw) - 1]
+    if contains(body, "\\") == false {
+        ret body
+    }
+    let ascii = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_\u0060abcdefghijklmnopqrstuvwxyz{|}~"
+    let~ out = []
+    let~ escaped = false
+    let~ remaining = 0
+    let~ value = 0
+    loop ch in body {
+        if remaining > 0 {
+            value = value * 16 + digit(lower(ch))
+            remaining = remaining - 1
+            if remaining == 0 {
+                if value < 32 {
+                    ret ""
+                }
+                if value > 126 {
+                    ret ""
+                }
+                out[] = ascii[value - 32]
+            }
+        } else if escaped {
+            escaped = false
+            if ch == "u" {
+                remaining = 4
+                value = 0
+            } else if ch == "/" {
+                out[] = "/"
+            } else {
+                ret ""
+            }
+        } else if ch == "\\" {
+            escaped = true
+        } else {
+            out[] = ch
+        }
+    }
+    ret join(out, "")
+}
+
+digit(ch) => {
+    let~ i = 0
+    loop d in "0123456789abcdef" {
+        if ch == d {
+            ret i
+        }
+        i = i + 1
+    }
+    ret -1
+}
+
+allowed(s, chars) => {
+    if s == "" {
+        ret false
+    }
+    loop ch in s {
+        if contains(chars, ch) == false {
+            ret false
+        }
+    }
+    ret true
+}
+
+segment(s) => allowed(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")
+
+pub directory(raw) => {
+    loop part in split(literal(raw), "/") {
+        if segment(part) == false {
+            ret false
+        }
+    }
+    ret true
+}
+
+// Two overlapping patterns conflict when neither is more specific.
+// A static mount is a GET prefix ending in a catch-all wildcard.
+conflict(left, right) => {
+    let~ a = false
+    let~ b = false
+    let~ i = 0
+    loop x in left {
+        if i >= len(right) {
+            ret false
+        }
+        let y = right[i]
+        if x == "*" {
+            ret a
+        }
+        if y == "*" {
+            ret b
+        }
+        if x != y {
+            if starts_with(x, ":") {
+                if starts_with(y, ":") == false {
+                    b = true
+                }
+            } else if starts_with(y, ":") {
+                a = true
+            } else {
+                ret false
+            }
+        }
+        i = i + 1
+    }
+    if i != len(right) {
+        ret false
+    }
+    ret a == b
+}
+
+pub path(raw, method, paths) => {
+    let s = literal(raw)
+    if starts_with(s, "/") == false {
+        ret "E007"
+    }
+    let~ pattern = method + s
+    if method == "static" {
+        if s == "/" {
+            ret "E007"
+        }
+        pattern = "GET" + s + "/*"
+    }
+    if s != "/" {
+        let~ seen = dict.new()
+        loop part in split(s[1..], "/") {
+            if starts_with(part, ":") {
+                if method == "static" {
+                    ret "E007"
+                }
+                let param = part[1..]
+                if allowed(param, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") == false {
+                    ret "E030"
+                }
+                if is_digit(param[0]) {
+                    ret "E030"
+                }
+                if param == "json" {
+                    ret "E030"
+                }
+                if dict.has(seen, param) {
+                    ret "E030"
+                }
+                seen[param] = true
+            } else if segment(part) == false {
+                ret "E007"
+            }
+        }
+    }
+    let parts = split(pattern, "/")
+    loop prev in paths {
+        if prev == pattern {
+            ret "E009"
+        }
+        if conflict(parts, split(prev, "/")) {
+            ret "E031"
+        }
+    }
+    ret pattern
+}
+
+number(s, base, maximum) => {
+    if s == "" {
+        ret -1
+    }
+    let~ n = 0
+    loop ch in s {
+        let d = digit(ch)
+        if d < 0 {
+            ret -1
+        }
+        if d >= base {
+            ret -1
+        }
+        n = n * base + d
+        if n > maximum {
+            ret -1
+        }
+    }
+    ret n
+}
+
+pub port(s) => {
+    if starts_with(s, "0") {
+        ret false
+    }
+    if byte_len(s) > 5 {
+        ret false
+    }
+    ret number(s, 10, 65535) > 0
+}
+
+ipv4(host) => {
+    let fields = split(host, ".")
+    if len(fields) != 4 {
+        ret []
+    }
+    let~ out = []
+    loop part in fields {
+        if len(part) > 1 {
+            if starts_with(part, "0") {
+                ret []
+            }
+        }
+        let n = number(part, 10, 255)
+        if n < 0 {
+            ret []
+        }
+        out[] = n
+    }
+    ret out
+}
+
+hostname(host) => {
+    if byte_len(host) > 253 {
+        ret ""
+    }
+    let labels = split(host, ".")
+    loop label in labels {
+        if byte_len(label) > 63 {
+            ret ""
+        }
+        if starts_with(label, "-") {
+            ret ""
+        }
+        if ends_with(label, "-") {
+            ret ""
+        }
+        if allowed(label, "abcdefghijklmnopqrstuvwxyz0123456789-") == false {
+            ret ""
+        }
+    }
+    if allowed(labels[len(labels) - 1], "0123456789") {
+        if len(ipv4(host)) != 4 {
+            ret ""
+        }
+    }
+    ret host
+}
+
+groups(s, final) => {
+    if s == "" {
+        ret []
+    }
+    let~ out = []
+    let items = split(s, ":")
+    loop item in items {
+        if contains(item, ".") {
+            if final == false {
+                ret none
+            }
+            if len(out) != len(items) - 1 {
+                ret none
+            }
+            let bytes = ipv4(item)
+            if len(bytes) != 4 {
+                ret none
+            }
+            out[] = model.decimal(bytes[0] * 256 + bytes[1])
+            out[] = model.decimal(bytes[2] * 256 + bytes[3])
+        } else {
+            if len(item) > 4 {
+                ret none
+            }
+            let n = number(item, 16, 65535)
+            if n < 0 {
+                ret none
+            }
+            out[] = model.decimal(n)
+        }
+    }
+    ret out
+}
+
+// An expanded key makes equivalent IPv6 spellings compare equal.
+ipv6(host) => {
+    if byte_len(host) > 45 {
+        ret ""
+    }
+    let halves = split(host, "::")
+    if len(halves) > 2 {
+        ret ""
+    }
+    let left = groups(halves[0], len(halves) == 1)
+    if left == none {
+        ret ""
+    }
+    let~ parts = left
+    if len(halves) == 2 {
+        let right = groups(halves[1], true)
+        if right == none {
+            ret ""
+        }
+        let zeros = 8 - len(left) - len(right)
+        if zeros <= 0 {
+            ret ""
+        }
+        loop n in "00000000"[..zeros] {
+            parts[] = "0"
+        }
+        loop item in right {
+            parts[] = item
+        }
+    }
+    if len(parts) != 8 {
+        ret ""
+    }
+    let key = join(parts, ":")
+    if starts_with(key, "0:0:0:0:0:65535:") {
+        ret ""
+    }
+    ret "[" + key + "]"
+}
+
+pub origin(raw) => {
+    let value = literal(raw)
+    if len(value) != byte_len(value) {
+        ret ""
+    }
+    let pair = split(lower(value), "://")
+    if len(pair) != 2 {
+        ret ""
+    }
+    let scheme = pair[0]
+    if scheme != "http" {
+        if scheme != "https" {
+            ret ""
+        }
+    }
+    let authority = pair[1]
+    let~ host = ""
+    let~ suffix = ""
+    if starts_with(authority, "[") {
+        let parts = split(authority[1..], "]")
+        if len(parts) != 2 {
+            ret ""
+        }
+        host = ipv6(parts[0])
+        suffix = parts[1]
+    } else {
+        let parts = split(authority, ":")
+        if len(parts) > 2 {
+            ret ""
+        }
+        host = hostname(parts[0])
+        if len(parts) == 2 {
+            suffix = ":" + parts[1]
+        }
+    }
+    if host == "" {
+        ret ""
+    }
+    let key = scheme + "://" + host
+    if suffix == "" {
+        ret key
+    }
+    if starts_with(suffix, ":") == false {
+        ret ""
+    }
+    let port = number(suffix[1..], 10, 65535)
+    if port < 1 {
+        ret ""
+    }
+    if scheme == "http" {
+        if port == 80 {
+            ret key
+        }
+    } else if port == 443 {
+        ret key
+    }
+    ret key + ":" + model.decimal(port)
+}

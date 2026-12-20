@@ -55,6 +55,11 @@ def main():
             actual = subprocess.check_output([dest / (name + SUFFIX)], cwd=dest, encoding="utf-8")
             if actual != expected:
                 raise SystemExit(f"{name}.gr produced unexpected output: {actual!r}")
+        # The Go formatter checked every source above. The independent Gora
+        # formatter must accept the same bytes, including its own libraries.
+        for source in sources:
+            run(dest / ("gorafmt-main" + SUFFIX), "--check", ROOT / source,
+                cwd=dest, env=dict(os.environ, PATH=""), timeout=30)
         check_source(dest / ("source" + SUFFIX))
         check_symbols(dest / ("symbols-main" + SUFFIX), ROOT / "examples/positions/model.gr")
         source = Path("examples/text.gr")

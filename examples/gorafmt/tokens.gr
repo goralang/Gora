@@ -1,14 +1,7 @@
 // gorac run examples/gorafmt/tokens.gr -- [--restore] INPUT
 import lexer "lexer.gr"
 import io "std/io"
-
-decimal(n) => {
-    let digits = "0123456789"
-    if n < 10 {
-        ret digits[n]
-    }
-    ret decimal(n / 10) + digits[n % 10]
-}
+import model "model.gr"
 
 fail(message, code) => {
     let reported = io.write_stderr(message + "\n")
@@ -37,9 +30,7 @@ run(path, source, restore) => {
             ret show(tokens)
         }
         err(d) => {
-            let where = path + ":" + decimal(d.span.line) + ":" + decimal(d.span.column)
-            let range = "[" + decimal(d.span.start) + ", " + decimal(d.span.end) + ")"
-            ret fail("[" + d.code + "] " + where + " " + range, 1)
+            ret fail(model.describe(path, d), 1)
         }
     }
 }
