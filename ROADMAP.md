@@ -6,7 +6,7 @@
 
 ### 1. 先固定 JSON 输入的错误边界
 
-第一项提交在 `internal/codegen/requests_test.go` 中加入[请求示例](docs/EXAMPLES.md)的 `POST /hello/:name` 路由，在 `internal/codegen/testdata/http_test.go` 中用下表验证生成服务的状态码和响应体。
+`internal/codegen/requests_test.go` 直接编译[请求示例](docs/EXAMPLES.md)。已在 `internal/codegen/testdata/http_test.go` 中覆盖 `POST /hello/Gora` 的以下行为。
 
 | 输入 | v0.1.0 实测 | 回归检查 |
 | --- | --- | --- |
@@ -14,13 +14,13 @@
 | `{}` | 400 | 缺少字段时报告输入错误 |
 | `{"greeting":42}` | 500 | 读取成功，拼接时类型不匹配，响应不泄露内部错误 |
 
-保留已有的 `/echo` 大小边界测试和 `/bad` 除零测试。对新路由再验证非法 JSON、恰好 1 MiB 和超限一字节，预期分别为 400、200 和 413。大小边界用合法请求加尾部空格构造。每次失败后再发正常请求，确认服务仍可用。
+保留已有的 `/echo` 大小边界测试和 `/bad` 除零测试。对问候路由同时验证非法 JSON、恰好 1 MiB 和超限一字节，预期分别为 400、200 和 413。大小边界用合法请求加尾部空格构造。每次失败后再发正常请求，确认服务仍可用。
 
 **待决策**　数字字段在其他路由可能合法。先评估如何显式声明字段期望的类型，再决定是否将这类错误改为 400。补丁版本保留已有状态码，任何变更都要说明兼容性影响。
 
 ### 2. 用解压后的发布包验证入门步骤
 
-在临时目录解压本机归档，脱离源码树，用包内编译器运行 `version`、检查全部示例、构建并请求 `/ping`，再验证文件复制。将这套检查接入发布流程，覆盖 Linux、macOS 和 Windows。六个目标归档均需通过内容与 SHA-256 校验。
+在临时目录解压本机归档，脱离源码树，用包内编译器运行 `version`、检查全部示例、构建并请求 `/ping`，再验证文件复制。[本机解压测试](docs/RELEASING.md)已接入 CI 和发布流程，覆盖 Linux、macOS 和 Windows。六个目标归档均需通过内容与 SHA-256 校验。
 
 **完成条件**　请求回归用例通过，`python3 scripts/check.py --race` 在支持竞态检测的环境通过，三个系统的解压测试通过。更新[变更记录](CHANGELOG.md)并按[发布手册](docs/RELEASING.md)复核。
 

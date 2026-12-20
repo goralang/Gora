@@ -35,8 +35,34 @@ jobs:
           path: dist/${{ github.ref_name }}/
           if-no-files-found: error
 
-  draft:
+  smoke:
     needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: gorac-packages
+          path: dist/release
+      - name: Verify the downloaded native archive
+        shell: bash
+        run: python scripts/package.py --tag "$GITHUB_REF_NAME" --verify dist/release
+
+  draft:
+    needs: smoke
     runs-on: ubuntu-latest
     permissions:
       contents: write

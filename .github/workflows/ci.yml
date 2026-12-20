@@ -34,3 +34,6 @@ jobs:
           python-version: '3.12'
       - name: Verify compiler and examples
         run: python scripts/check.py ${{ matrix.os == 'ubuntu-latest' && matrix.go == 'stable' && '--race' || '' }}
+      - name: Test the unpacked native archive
+        if: matrix.go == 'stable'
+        run: python scripts/package.py --native

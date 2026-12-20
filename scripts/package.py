@@ -4,13 +4,18 @@
 import argparse
 import gzip
 import hashlib
+import http.client
 import io
+import json
 import os
 from pathlib import Path
 import re
+import shutil
+import socket
 import subprocess
 import tarfile
 import tempfile
+import time
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,10 +64,88 @@ def pack(folder, stem, exe, binary, windows):
     return path
 
 
+def check_ping(server, root, port):
+    # Use a direct connection so proxy settings cannot redirect the probe.
+    proc = subprocess.Popen([server], cwd=root)
+    try:
+        deadline = time.monotonic() + 15
+        while True:
+            if proc.poll() is not None:
+                raise SystemExit(f"server exited before /ping: {proc.returncode}")
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+            try:
+                conn.request("GET", "/ping")
+                response = conn.getresponse()
+                if response.status != 200 or json.loads(response.read()) != {"status": "ok"}:
+                    raise SystemExit("unexpected /ping response")
+                return
+            except ConnectionRefusedError:
+                if time.monotonic() >= deadline:
+                    raise SystemExit("server did not start within 15 seconds")
+                time.sleep(0.1)
+            finally:
+                conn.close()
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
+
+
+def smoke(folder, version, rev, host):
+    system, arch = host
+    stem = f"gorac_{version}_{system}_{arch}"
+    suffix = ".exe" if system == "windows" else ""
+    archive = folder / (stem + (".zip" if suffix else ".tar.gz"))
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    if f"{digest}  {archive.name}" not in (folder / "SHA256SUMS").read_text().splitlines():
+        raise SystemExit(f"checksum mismatch: {archive.name}")
+
+    with tempfile.TemporaryDirectory() as temp:
+        shutil.unpack_archive(archive, temp)
+        root = Path(temp) / stem
+        gorac = root / ("gorac" + suffix)
+
+        def run(*args):
+            subprocess.run([gorac, *args], cwd=root, check=True, timeout=180)
+
+        reported = subprocess.check_output([gorac, "version"], cwd=root, text=True, timeout=15).strip()
+        if not (reported.startswith(f"gorac {version} ({rev[:12]},")
+                and reported.endswith(f", {system}/{arch})")):
+            raise SystemExit(f"unexpected version: {reported}")
+        examples = sorted(Path("examples").glob("*.gr"))
+        if sorted((root / "examples").glob("*.gr")) != [root / f for f in examples]:
+            raise SystemExit("archive example list differs from source")
+        run("fmt", "--check", *examples)
+        for example in examples:
+            run("check", example)
+
+        # Keep the distributed example intact and avoid depending on port 8080.
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        source = (root / "examples/main.gr").read_text(encoding="utf-8")
+        if source.count("app 8080 {") != 1:
+            raise SystemExit("unexpected main.gr port declaration")
+        (root / "ping.gr").write_text(source.replace("app 8080 {", f"app {port} {{"), encoding="utf-8")
+        server = root / ("server" + suffix)
+        run("build", "ping.gr", "-o", server)
+        check_ping(server, root, port)
+
+        run("run", "examples/copy.gr", "--", "examples/text.gr", "copy.txt")
+        if (root / "copy.txt").read_bytes() != (root / "examples/text.gr").read_bytes():
+            raise SystemExit("archive copy example produced different bytes")
+        print(f"Verified {reported}, {len(examples)} examples, /ping and copy")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tag", help="exact release tag at HEAD, default is a dev build")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--native", action="store_true", help="test only the host archive without saving it")
+    mode.add_argument("--verify", type=Path, help="test the host archive from a trusted package directory")
     args = parser.parse_args()
+    if args.verify:
+        args.verify = args.verify.resolve()
     os.chdir(ROOT)
     target = Path("cmd/gorac/VERSION").read_text().strip()
     if not re.fullmatch(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", target):
@@ -79,12 +162,17 @@ def main():
     elif dirty:
         version += "-dirty"
     host = (output("go", "env", "GOHOSTOS"), output("go", "env", "GOHOSTARCH"))
+    if args.verify:
+        smoke(args.verify, version, rev, host)
+        return
+    if args.native and host not in TARGETS:
+        parser.error(f"unsupported host: {host}")
     dest = ROOT / "dist" / version
     dest.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as temp:
         stage = Path(temp)
         checksums = []
-        for system, arch in TARGETS:
+        for system, arch in ([host] if args.native else TARGETS):
             windows = system == "windows"
             exe = "gorac.exe" if windows else "gorac"
             path = stage / exe
@@ -101,22 +189,19 @@ def main():
             for flag in (f"GOOS={system}", f"GOARCH={arch}", "CGO_ENABLED=0"):
                 if flag not in metadata:
                     raise SystemExit(f"missing {flag} in {stem}")
-            if (system, arch) == host:
-                reported = output(str(path), "version")
-                if not reported.startswith(f"gorac {version} ({rev[:12]},"):
-                    raise SystemExit(f"unexpected version: {reported}")
-                subprocess.run([path, "fmt", "--check", *sorted(Path("examples").glob("*.gr"))],
-                               check=True)
-                subprocess.run([path, "check", "examples/main.gr"], check=True)
             archive = pack(stage, stem, exe, path, windows)
             digest = hashlib.sha256(archive.read_bytes()).hexdigest()
             checksums.append(f"{digest}  {archive.name}\n")
+        manifest = stage / "SHA256SUMS"
+        manifest.write_bytes("".join(checksums).encode("ascii"))
+        if host in TARGETS:
+            smoke(stage, version, rev, host)
+        if args.native:
+            return
         dest.mkdir(exist_ok=True)
         for line in checksums:
             name = line.split("  ")[1].strip()
             (stage / name).replace(dest / name)
-        manifest = stage / "SHA256SUMS"
-        manifest.write_bytes("".join(checksums).encode("ascii"))
         manifest.replace(dest / manifest.name)
     print(dest)
 

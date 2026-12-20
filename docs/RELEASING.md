@@ -21,11 +21,19 @@ python3 scripts/package.py
 
 输出目录为 `dist/<版本>/`。每个归档包含可执行文件、示例、许可证、NOTICE 和说明文档。校验文件 `SHA256SUMS` 与六个归档放在同一目录。交叉编译只验证目标文件和构建元数据。原生测试覆盖 GitHub Actions 实际使用的运行器架构，其他架构需另行冒烟验证。当前包不含系统代码签名或 macOS 公证。
 
+### 本机解压测试
+
+`python3 scripts/package.py --native` 只打包本机目标，测试结束后清理临时归档。默认的六平台打包也会对支持的本机目标执行同一测试。
+
+测试先核对本机归档的 SHA-256，再解压到临时目录。使用包内编译器检查版本、提交和平台，核对示例清单、格式与语义。随后复制 `main.gr` 并换用临时端口，构建服务并请求 `/ping`，最后运行 `copy.gr` 逐字节比对文件。
+
+`python3 scripts/package.py --verify dist/<版本>` 可复测同一提交和工作区状态生成的开发包。正式包在对应标签的干净检出上追加 `--tag <版本>`。此操作会执行包内程序，仅用于可信来源的归档。
+
 ## 2. 确认候选提交
 
 - 核对目标版本和 [CHANGELOG](../CHANGELOG.md)，明确发布内容、兼容性变化及限制。
 - 在拉取请求中确认 Linux 的 Go 1.22 与稳定版、macOS 和 Windows 的稳定版检查通过，确认 DCO 检查通过。
-- 使用目标平台的开发包验证 `gorac version`、`gorac check examples/main.gr` 和 `gorac build examples/copy.gr -o copy-tool`。Windows 使用 `.exe` 后缀。
+- 确认三个系统的稳定版 Go 任务均通过本机解压测试。
 - 确认要发布的提交已在远端主分支，并且没有同名发布或标签。
 
 ## 3. 生成 GitHub Release 草稿
@@ -38,7 +46,7 @@ git tag -a "$tag" -m "Gora $tag"
 git push origin "refs/tags/$tag"
 ```
 
-[发布工作流](https://github.com/goralang/Gora/blob/main/.github/workflows/release.yml) 复用 CI。全部通过后，打包脚本校验标签、提交和工作区，生成正式版本包。独立的草稿任务下载产物、复核 SHA-256，并通过 GitHub CLI 创建未公开的草稿。只有该任务具有仓库内容写权限。
+[发布工作流](https://github.com/goralang/Gora/blob/main/.github/workflows/release.yml) 复用 CI。全部通过后，打包脚本校验标签、提交和工作区，生成正式版本包。Linux、macOS 和 Windows 运行器分别下载同一批归档，执行本机解压测试。全部通过后，独立的草稿任务下载产物、复核 SHA-256，并通过 GitHub CLI 创建未公开的草稿。只有该任务具有仓库内容写权限。
 
 本地复核正式包时，在该标签的干净检出上运行 `python3 scripts/package.py --tag "$(cat cmd/gorac/VERSION)"`。脚本不会上传文件。
 
