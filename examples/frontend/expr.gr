@@ -65,6 +65,9 @@ pub head(r) => {
 }
 
 pub build(ts, ix, job) => {
+    if job.kind == "EmptyData" {
+        ret expression("{", ts[job.lo].span.start, "", 0, false, "", "Fields", [])
+    }
     let r = root(ts, ix, job.lo, job.hi)
     let lo = r.lo
     let end = r.end
@@ -113,7 +116,11 @@ pub build(ts, ix, job) => {
             empty = edge
         }
     }
-    let~ props = ["Text", ts[at].text, "Offset", ts[at].span.start, "Qualifier", qualifier, "QualifierOffset", offset, "Slice", slice, "Member", member]
+    ret expression(ts[at].text, ts[at].span.start, qualifier, offset, slice, member, empty, children)
+}
+
+expression(text, start, qualifier, offset, slice, member, empty, children) => {
+    let~ props = ["Text", text, "Offset", start, "Qualifier", qualifier, "QualifierOffset", offset, "Slice", slice, "Member", member]
     if empty != "" {
         props[] = empty
         props[] = none

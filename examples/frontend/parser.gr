@@ -1,3 +1,4 @@
+import web "service.gr"
 import tree "tree.gr"
 import expr "expr.gr"
 import decl "declarations.gr"
@@ -7,7 +8,13 @@ import model "../gorafmt/model.gr"
 
 expand(ts, ix, job) => {
     let k = job.kind
-    if k == "Expr" {
+    if k == "String" {
+        ret tree.node(["Value", job.value], [])
+    }
+    if tree.one(k, "Route Static View Response") {
+        ret web.build(ts, ix, job)
+    }
+    if tree.one(k, "Expr EmptyData") {
         ret expr.build(ts, ix, job)
     }
     if k == "Field" {

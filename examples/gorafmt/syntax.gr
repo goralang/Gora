@@ -71,14 +71,8 @@ parse(ts, library, strict) => {
         stack = action.stack
         let x = t.text
         if mark == "line service" {
-            if strict {
-                ret problem("unsupported-service", t)
-            }
             route = true
         } else if mark == "line view" {
-            if strict {
-                ret problem("unsupported-service", t)
-            }
             needsMain = true
         } else if mark == "line main" {
             mainSeen = true

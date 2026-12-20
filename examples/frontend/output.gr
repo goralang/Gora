@@ -38,8 +38,8 @@ pub tokens(items): result[string, model.Diagnostic] => {
 
 quoted(s) => "\"" + replace(replace(s, "\\", "\\\\"), "\"", "\\\"") + "\""
 
-// Only validated JSON string literals occur as module paths. Retain their
-// escaping here so that reading the JSON recovers the decoded path.
+// Import and route paths retain their validated JSON literal. Decoding
+// the output recovers the original path, including escaped delimiters.
 scalar(key, value) => {
     if key == "Path" {
         ret value
@@ -62,7 +62,7 @@ scalar(key, value) => {
     ret quoted(value)
 }
 
-many(edge) => tree.one(edge, "Imports Types Functions Globals Params Fields Statements Arms Elements Args")
+many(edge) => tree.one(edge, "Imports Types Functions Globals Views Routes Statics Origins Params Fields Statements Arms Elements Args")
 
 opening(nodes, i) => {
     let n = nodes[i]
@@ -88,7 +88,7 @@ opening(nodes, i) => {
             }
         }
     }
-    if n.kind == "Parameter" {
+    if tree.one(n.kind, "Parameter String") {
         ret prefix + quoted(n.properties[1])
     }
     ret prefix + "{" + properties(n.properties, 0)
@@ -128,7 +128,7 @@ pub ast(nodes, ts): result[string, model.Diagnostic] => {
                     enter = false
                 }
             } else {
-                if n.kind != "Parameter" {
+                if tree.one(n.kind, "Parameter String") == false {
                     part = "}"
                 }
                 if n.parent >= 0 {

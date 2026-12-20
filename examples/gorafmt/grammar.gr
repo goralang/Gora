@@ -606,17 +606,17 @@ serviceRule(rule, ts, i) => {
         if one(x, "204 205 304") {
             ret ["E008"]
         }
-        ret [""]
+        ret ["status"]
     }
     if rule == "response" {
         if x == "html" {
             if ts[i + 1].kind == "string" {
-                ret ["", "string", "data?"]
+                ret ["HTML", "string", "data?"]
             }
         }
         if x == "view" {
             if name(ts[i + 1]) {
-                ret ["", "name", "data?"]
+                ret ["View", "name", "data?"]
             }
         }
         ret expression(ts, i)

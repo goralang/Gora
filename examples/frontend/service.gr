@@ -1,0 +1,109 @@
+import tree "tree.gr"
+import rules "../gorafmt/service.gr"
+
+// The grammar has already validated the service. Keep source order within
+// each App field even if routes, static mounts and origins are interleaved.
+pub members(ts, ix, lo, hi) => {
+    let~ children = [tree.Job("Port", "Expr", lo + 1, lo + 2)]
+    let~ statics = []
+    let~ origins = []
+    let~ i = lo + 3
+    loop token in ts {
+        if i >= hi - 1 {
+            loop item in statics {
+                children[] = item
+            }
+            loop item in origins {
+                children[] = item
+            }
+            ret children
+        }
+        let next = tree.find(ts, ix, i + 1, hi - 1, "")
+        if ts[i].text == "cors" {
+            origins[] = tree.StringItem("Origins", "String", rules.origin(ts[i + 1].text))
+        } else if ts[i].text == "static" {
+            statics[] = tree.Job("Statics", "Static", i, next)
+        } else {
+            children[] = tree.Job("Routes", "Route", i, next)
+        }
+        i = next
+    }
+    ret children
+}
+
+viewDecl(ts, lo, hi) => {
+    let~ children = [tree.Job("Name", "Expr", lo + 1, lo + 2)]
+    if ts[lo + 2].text == "layout" {
+        children[] = tree.Job("Layout", "Expr", lo + 3, lo + 4)
+    }
+    let~ edge = "HTML"
+    if ts[hi - 2].text == "file" {
+        edge = "File"
+    }
+    children[] = tree.Job(edge, "Expr", hi - 1, hi)
+    ret tree.node(["Kind", ts[lo].text], children)
+}
+
+route(ts, ix, lo, hi) => {
+    let method = ts[lo].text
+    let raw = ts[lo + 1].text
+    let path = rules.literal(raw)
+    let~ children = []
+    let~ segments = []
+    if path == "/" {
+        segments[] = "{$}"
+    } else {
+        loop part in split(path[1..], "/") {
+            if starts_with(part, ":") {
+                let name = part[1..]
+                children[] = tree.StringItem("Params", "String", name)
+                segments[] = "{" + name + "}"
+            } else {
+                segments[] = part
+            }
+        }
+    }
+    let pattern = method + " /" + join(segments, "/")
+    let~ request = ""
+    if ts[lo + 2].text == "(" {
+        request = ts[lo + 3].text
+    }
+    children[] = tree.Job("Body", "Block", ix.open[hi - 1], hi)
+    ret tree.node(["Method", method, "Path", raw, "Pattern", pattern, "Request", request], children)
+}
+
+response(ts, ix, lo, hi) => {
+    let status = rules.status(ts[lo].text)
+    let edge = ix.marks[lo + 1]
+    let~ children = []
+    if tree.one(edge, "View HTML") {
+        let target = lo + 2
+        children[] = tree.Job(edge, "Expr", target, target + 1)
+        if target + 1 == hi {
+            // Without explicit data the Go parser anchors {} at the target.
+            children[] = tree.Job("Value", "EmptyData", target, target + 1)
+        } else {
+            children[] = tree.Job("Value", "Expr", target + 2, hi)
+        }
+    } else {
+        children[] = tree.Job("Value", "Expr", lo + 1, hi)
+    }
+    ret tree.node(["Status", status], children)
+}
+
+pub build(ts, ix, job) => {
+    let lo = job.lo
+    let hi = job.hi
+    if job.kind == "View" {
+        ret viewDecl(ts, lo, hi)
+    }
+    if job.kind == "Static" {
+        let pattern = "GET " + rules.literal(ts[lo + 1].text) + "/{file...}"
+        let dir = ts[lo + 3]
+        ret tree.node(["Pattern", pattern, "Directory", rules.literal(dir.text), "Offset", dir.span.start], [])
+    }
+    if job.kind == "Route" {
+        ret route(ts, ix, lo, hi)
+    }
+    ret response(ts, ix, lo, hi)
+}

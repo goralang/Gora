@@ -15,7 +15,11 @@ statement(ts, ix, job) => {
         at = expr.head(expr.root(ts, ix, lo, hi))
         children[] = tree.Job("Return", "Result", lo, hi)
     } else if x == "ret" {
-        children[] = tree.Job("Return", "Result", lo + 1, hi)
+        if ix.marks[lo + 1] == "status" {
+            children[] = tree.Job("Return", "Response", lo + 1, hi)
+        } else {
+            children[] = tree.Job("Return", "Result", lo + 1, hi)
+        }
     } else if tree.one(x, "print exit") {
         children[] = tree.Job("Effect", "Expr", lo, hi)
     } else if x == "if" {

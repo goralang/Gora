@@ -1,3 +1,4 @@
+import web "service.gr"
 import tree "tree.gr"
 
 // Match the projection of App and Module: grouped by declaration kind,
@@ -7,6 +8,8 @@ pub program(ts, ix) => {
     let~ types = []
     let~ functions = []
     let~ globals = []
+    let~ views = []
+    let~ service = []
     let~ i = 0
     let end = len(ts) - 1
     loop t in ts {
@@ -21,6 +24,12 @@ pub program(ts, ix) => {
             loop job in globals {
                 jobs[] = job
             }
+            loop job in views {
+                jobs[] = job
+            }
+            loop job in service {
+                jobs[] = job
+            }
             ret tree.node([], jobs)
         }
         let next = tree.find(ts, ix, i + 1, end, "")
@@ -30,7 +39,11 @@ pub program(ts, ix) => {
                 name = i + 1
             }
         }
-        if ts[name].text == "type" {
+        if ix.marks[i] == "line service" {
+            service = web.members(ts, ix, i, next)
+        } else if ix.marks[i] == "line view" {
+            views[] = tree.Job("Views", "View", i, next)
+        } else if ts[name].text == "type" {
             types[] = tree.Job("Types", "Type", i, next)
         } else if ts[name + 1].text == "(" {
             functions[] = tree.Job("Functions", "Function", i, next)

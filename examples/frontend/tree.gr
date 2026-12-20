@@ -1,6 +1,9 @@
 // A job describes one node by a half-open range in the validated token stream.
 // Direct children occupy consecutive slots in the breadth-first node table.
 pub type Job { edge: string, kind: string, lo: int, hi: int }
+// Decoded scalar list elements (origins and route parameters) are not
+// independent tokens, so carry their value instead of a token range.
+pub type StringItem { edge: string, kind: string, value: string }
 pub type Node { kind: string, edge: string, parent: int, first: int, count: int, properties }
 
 pub node(properties, children) => ({ properties: properties, children: children })

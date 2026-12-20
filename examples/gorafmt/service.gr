@@ -2,8 +2,8 @@ import model "model.gr"
 import dict "std/dict"
 
 // All valid route and origin characters are printable ASCII. Decode escaped
-// spellings for validation only. The printer retains the original literal.
-literal(raw) => {
+// spellings for validation and for the frontend. The printer retains the original literal.
+pub literal(raw) => {
     if starts_with(raw, "\"") == false {
         ret ""
     }
@@ -189,6 +189,9 @@ number(s, base, maximum) => {
     ret n
 }
 
+// The grammar has already restricted status codes to three decimal digits.
+pub status(s) => number(s, 10, 599)
+
 pub port(s) => {
     if starts_with(s, "0") {
         ret false
@@ -247,6 +250,14 @@ hostname(host) => {
     ret host
 }
 
+hex(n) => {
+    let digits = "0123456789abcdef"
+    if n < 16 {
+        ret digits[n]
+    }
+    ret hex(n / 16) + digits[n % 16]
+}
+
 groups(s, final) => {
     if s == "" {
         ret []
@@ -265,8 +276,8 @@ groups(s, final) => {
             if len(bytes) != 4 {
                 ret none
             }
-            out[] = model.decimal(bytes[0] * 256 + bytes[1])
-            out[] = model.decimal(bytes[2] * 256 + bytes[3])
+            out[] = hex(bytes[0] * 256 + bytes[1])
+            out[] = hex(bytes[2] * 256 + bytes[3])
         } else {
             if len(item) > 4 {
                 ret none
@@ -275,13 +286,37 @@ groups(s, final) => {
             if n < 0 {
                 ret none
             }
-            out[] = model.decimal(n)
+            out[] = hex(n)
         }
     }
     ret out
 }
 
-// An expanded key makes equivalent IPv6 spellings compare equal.
+// Match netip's IPv6 spelling: compress the first longest run of at
+// least two zero groups. Never compress an isolated zero.
+compress(parts) => {
+    let~ start = 0
+    let~ longest = 1
+    let~ run = 0
+    let~ i = 0
+    loop part in parts {
+        if part == "0" {
+            run = run + 1
+            if run > longest {
+                longest = run
+                start = i + 1 - run
+            }
+        } else {
+            run = 0
+        }
+        i = i + 1
+    }
+    if longest == 1 {
+        ret join(parts, ":")
+    }
+    ret join(parts[..start], ":") + "::" + join(parts[start + longest..], ":")
+}
+
 ipv6(host) => {
     if byte_len(host) > 45 {
         ret ""
@@ -314,11 +349,10 @@ ipv6(host) => {
     if len(parts) != 8 {
         ret ""
     }
-    let key = join(parts, ":")
-    if starts_with(key, "0:0:0:0:0:65535:") {
+    if starts_with(join(parts, ":"), "0:0:0:0:0:ffff:") {
         ret ""
     }
-    ret "[" + key + "]"
+    ret "[" + compress(parts) + "]"
 }
 
 pub origin(raw) => {

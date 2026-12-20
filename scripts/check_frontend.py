@@ -29,6 +29,15 @@ def check_frontend(executable):
         check(["--tokens"], "// 中😀\r\n@".encode(), error=b"[E001] input.gr:2:1 [12, 13)\n")
         check(["--ast"], b"main()=>{}",
               {"Functions": [{"Name": "main", "Offset": 0, "Public": False, "Body": {"End": 9}}]})
+        check(["--ast"], b'app 80{cors "HTTPS://Example.com:443" GET "/:id"(r)=>{ret 200 {}}}',
+              {"Port": {"Text": "80", "Offset": 4, "Qualifier": "", "QualifierOffset": 0, "Slice": False, "Member": ""},
+               "Origins": ["https://example.com"],
+               "Routes": [{"Method": "GET", "Path": "/:id", "Pattern": "GET /{id}", "Request": "r", "Params": ["id"],
+                           "Body": {"End": 64, "Statements": [
+                               {"Offset": 54, "Name": "", "Declare": False, "Mutable": False, "Append": False,
+                                "Return": {"Status": 200, "Value": {"Text": "{", "Offset": 62, "Qualifier": "",
+                                           "QualifierOffset": 0, "Slice": False, "Member": "", "Fields": []}}}]}}]})
+        check(["--ast"], b'app 80{GET "/"=>{}GET "/"=>{}}', error=b"[E009] input.gr:1:23 [22, 25)\n")
         check(["--ast", "--library"], b"pub type T{x}",
               {"Types": [{"Name": "T", "Offset": 9, "Public": True,
                           "Fields": [{"Name": "x", "Offset": 11, "Kind": "", "KindOffset": 0}]}]})

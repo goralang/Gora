@@ -6,7 +6,7 @@ from pathlib import Path
 # entries, since a library cannot be checked or built on its own.
 MULTIFILE = {
     "frontend.gr": (
-        "frontend/scan.gr", "frontend/output.gr", "frontend/tree.gr", "frontend/expr.gr",
+        "frontend/scan.gr", "frontend/output.gr", "frontend/tree.gr", "frontend/expr.gr", "frontend/service.gr",
         "frontend/declarations.gr", "frontend/statements.gr", "frontend/parser.gr",
         "gorafmt/lexer.gr", "gorafmt/model.gr", "gorafmt/grammar.gr", "gorafmt/syntax.gr",
         "gorafmt/service.gr",

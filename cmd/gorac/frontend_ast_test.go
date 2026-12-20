@@ -104,20 +104,19 @@ func TestGoraFrontendAST(t *testing.T) {
 			args = append(args, "--library")
 			root, err = parser.ParseLibrary(src, 0)
 		} else {
-			app, e := parser.Parse(src)
-			if e == nil && (app.Port != nil || len(app.Views) > 0) {
-				// Service syntax has its own fixtures until P2.
-				return
-			}
-			root, err = app, e
+			root, err = parser.Parse(src)
 		}
 		args = append(args, "input.gr")
 		if err != nil {
 			ts, lexErr := lexer.Scan(src)
 			if lexErr != nil {
-				check(t, src, 1, lexerDiagnostic(src, lexErr), args...)
+				want := lexerDiagnostic(src, lexErr)
+				check(t, src, 1, want, "--tokens", "input.gr")
+				check(t, src, 1, want, args...)
 				return
 			}
+			// A parser diagnostic must not be reported by the scanner.
+			check(t, src, 0, "", "--tokens", "input.gr")
 			d := err.(*diag.Error)
 			for _, tok := range ts {
 				if tok.Offset == d.Offset {
@@ -151,6 +150,23 @@ func TestGoraFrontendAST(t *testing.T) {
 		`main()=>{foo([1,{x:2}])?{ok(x)=>ret x err(e)=>ret e}}`,
 		`main()=>{let c=chan() go{c<- -1}print(<-c) close(c)}`,
 		`main()=>{(<-c)?{err(e)=>ret e ok(v)=>ret v} [<-c]?{ok(v)=>ret v err(e)=>ret e}}`,
+		`view home=>"x" main()=>{}`,
+		`layout base=>file"missing.html" component nav=>"x" view home layout base=>"中" app 80{GET "/"=>{ret 200 view home} POST "/"=>{ret 201 html "✓",{}}}`,
+		`app 65535{cors "HTTPS://ExAMPle.com:443" static "\u002fcss"=>"web\/css" GET "/css/x"=>{ret 200 html "hi"} cors "http://127.0.0.1:0081" POST "\/u\/:id/p/\u003aslug"(r)=>{ret 599 view item,{p:r.slug}} static "/js"=>"assets"}`,
+		`app 80{cors "http://[::]" cors "https://[2001:0DB8::1]:8443" cors "http://[1:0:0:2:0:0:3:4]" cors "http://[1:2:3:4:5:6:0:8]" cors "http://[::192.0.2.1]" static "/a"=>"b"}`,
+		`html()=>"ok" view(x)=>x app 80{GET "/"=>{if x{ret 200 html()}ret 200 view(x)}}`,
+		`f()=>{ret 1} app 80{GET "/"=>{let c=chan() go{c<-f() close(c)} (<-c)?{ok(x)=>ret 200 x err(e)=>{ret 400 e}}}}`,
+		`app 0{}`, `app 65536{}`, `app 80{cors "http://localhost"}`, `app 80{GET "/"(r=>{}}`,
+		`app 80{GET "/"=>{}GET "/"=>{}}`, `app 80{GET "/x"=>{}GET "\u002fx"=>{}}`,
+		`app 80{GET "/a/:x"=>{}GET "/:y/b"=>{}}`, `app 80{GET "/:x"=>{}GET "/:y"=>{}}`,
+		`app 80{GET "/:json"=>{}}`, `app 80{GET "/:x/:x"=>{}}`, `app 80{GET "/a/"=>{}}`,
+		`app 80{static "/css"=>"../css"}`, `app 80{static "/css"=>"a" GET "/:dir/x"=>{}}`,
+		`app 80{GET "/:dir/x"=>{} static "/css"=>"a"}`, `app 80{static "/css"=>"a" static "/css"=>"b"}`,
+		`app 80{cors "https://host/" GET "/"=>{}}`, `app 80{cors "http://[::ffff:192.0.2.1]" GET "/"=>{}}`,
+		`app 80{cors "HTTP://[::1]:80" GET "/"=>{} cors "http://[0:0:0:0:0:0:0:1]"}`,
+		`app 80{GET "/"=>{ret 204 {}}}`, `app 80{GET "/"=>{ret 205 {}}}`, `app 80{GET "/"=>{ret 304 {}}}`,
+		`app 80{GET "/"=>{ret 200 html "x",{a:1,a:2}}}`, `app 80{GET "/"=>{ret 200 view home,`,
+		`app 80{GET "/"=>{ret 200 "x`, `main()=>{print("中😀") @}`,
 		`main()=>{let x=01}`, `main()=>{let =1 @}`, `main()=>{print("中😀")`, `f(x,x)=>x`, `type T{x,x}`,
 		`main()=>{f()?{ok(x)=>ret x}}`, `main()=>{let x=[1,]}`, `main()=>{a[1..]=2}`,
 		"main()=>{let x=" + strings.Repeat("(", 255) + "1" + strings.Repeat(")", 255) + "}",
@@ -177,6 +193,10 @@ func TestGoraFrontendAST(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	check(t, "app 80{GET \"/\"=>{ret 200 {}}}", 1, "[unsupported-service] input.gr:1:1 [0, 3)\n", "--ast", "input.gr")
-	check(t, `view home=>"x" main()=>{}`, 1, "[unsupported-service] input.gr:1:1 [0, 4)\n", "--ast", "input.gr")
+	// Pin error priority and exclusive end offsets independently of the Go parser.
+	check(t, `main()=>{let =1 @}`, 1, "[E001] input.gr:1:17 [16, 17)\n", "--ast", "input.gr")
+	check(t, `main()=>{print("中😀")`, 1, "[E003] input.gr:1:21 [25, 25)\n", "--ast", "input.gr")
+	check(t, `app 80{GET "/"=>{}GET "/"=>{}}`, 1, "[E009] input.gr:1:23 [22, 25)\n", "--ast", "input.gr")
+	check(t, "main()=>{let x="+strings.Repeat("(", 256)+"1"+strings.Repeat(")", 256)+"}",
+		1, "[E018] input.gr:1:272 [271, 272)\n", "--ast", "input.gr")
 }
