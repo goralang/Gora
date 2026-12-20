@@ -103,6 +103,7 @@ app 8080 {
 - 运行 `./gorac run examples/tree.gr`，查看[声明树](examples/tree.gr)如何用记录数组存储节点、用嵌套数组保存子节点编号。需要 v0.7.0。
 - 运行 `./gorac run examples/symbols/main.gr -- examples/positions/model.gr index.txt`，用 v0.7.0 的[类型索引工具](examples/symbols/main.gr)试用 `std/fs`。成功后会替换当前目录的 `index.txt`。
 - 在源码仓库运行 `go run ./cmd/gorac run examples/source.gr -- --spans examples/main.gr`，用 v0.8.0-dev 的[源码扫描工具](examples/source.gr)查看每个码点的字节范围和行列。稳定版 v0.7.0 仍使用[对应版本的规范](https://github.com/goralang/Gora/tree/v0.7.0/docs/spec)。
+- 在源码仓库运行 `go run ./cmd/gorac run examples/gorafmt/tokens.gr -- examples/main.gr`，用 [Gora 版词法器](examples/gorafmt/lexer.gr)查看词法单元、空白、注释和位置。[示例指南](docs/EXAMPLES.md)介绍了如何逐字节还原输入。需要 v0.8.0-dev。
 - [查看开发路线](ROADMAP.md)，了解 [v0.8.0 用 Gora 编写格式化器的计划](docs/design/gorafmt.md)和长期的[编译器自举与移除 Go 依赖方案](docs/design/bootstrap.md)。
 
 ## 社区与贡献

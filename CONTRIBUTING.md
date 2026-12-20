@@ -6,7 +6,7 @@
 
 从[开发路线](ROADMAP.md)了解当前优先级和验收条件。
 
-- 参与 v0.8.0 时，按[格式化器设计](docs/design/gorafmt.md)推进 P1 词法扫描。先用[源码扫描示例](examples/source.gr)验证字节范围和行列。提交格式化改动时，请附上最小输入与预期输出，分别核对标准输出、标准错误和退出码。用现有 `gorac fmt` 对照结果，并验证再次格式化后内容不变。
+- 参与 v0.8.0 时，按[格式化器设计](docs/design/gorafmt.md)推进 P2 语法判断与排版。用 `go test ./cmd/gorac -run TestGoraLexer -count=1` 核对 Gora 版词法器的原文、位置和诊断。提交格式化改动时，请附上最小输入与预期输出，分别核对标准输出、标准错误和退出码。用现有 `gorac fmt` 对照结果，并验证再次格式化后内容不变。
 - 修改容器和文件处理功能时，按[容器与文件处理设计](docs/design/containers.md)验证[字典](examples/dict.gr)、[声明树](examples/tree.gr)和[类型索引工具](examples/symbols/main.gr)。用相同输入核对编译期求值和生成程序的行为，运行 `go test ./internal/... ./cmd/gorac`。涉及文件写入时，用临时目录验证失败后原文件内容不变。
 - 修改模块加载或跨文件检查时，先运行 `go test ./internal/modules ./cmd/gorac`，再按[本地模块设计](docs/design/modules.md)验证[跨文件类型与结果转发](examples/words.gr)。修改 `std/text` 时同时验证[多文件定位工具](examples/positions/main.gr)和[单文件基线](examples/positions.gr)。新增多文件示例时在[示例清单](https://github.com/goralang/Gora/blob/main/scripts/example_files.py)登记入口与依赖。
 - 修改命名类型或结果检查时，对照[类型与结果设计](docs/design/types-and-results.md)中的旧语法和[字段标注示例](examples/fields.gr)，保留两种构造方式和字符串错误的兼容测试。每项约束都要覆盖编译期已知值和运行时输入。

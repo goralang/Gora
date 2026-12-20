@@ -2,6 +2,8 @@
 
 ## v0.8.0 · 开发中
 
+- 新增[用 Gora 编写的词法器](examples/gorafmt/lexer.gr)和[词法查看工具](examples/gorafmt/tokens.gr)。支持原文还原与错误定位，`gorac fmt` 仍由原有实现负责。
+- `std/text` 新增 `byte_slice(s, start, end)`，按 UTF-8 字节范围取出文本，拒绝切开码点的边界。
 - `loop ch in text` 可以直接按 Unicode 码点遍历字符串，无需先拆分成数组。
 - 新增命令行模块 `std/io`。`write_stdout` 和 `write_stderr` 原样写出字符串，不添加换行。新增[源码扫描示例](examples/source.gr)，验证原文、字节范围和行列。
 

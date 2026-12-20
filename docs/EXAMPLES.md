@@ -2,6 +2,40 @@
 
 先按[快速开始](../README.md)准备 Go 1.22+ 和编译器。下面的命令在解压目录中执行，使用 POSIX shell。从源码构建时将 `./gorac` 换为 `./bin/gorac`。
 
+## 查看词法单元与还原原文（v0.8.0-dev）
+
+在仓库根目录构建[词法查看工具](../examples/gorafmt/tokens.gr)。它用 [Gora 词法器](../examples/gorafmt/lexer.gr)扫描单个 UTF-8 文件，不解析语句，也不加载被扫描文件的依赖。
+
+```sh
+work=$(mktemp -d)
+go run ./cmd/gorac build examples/gorafmt/tokens.gr -o "$work/tokens"
+printf '// 中😀\r\nlet~ a="a // b"' > "$work/input.gr"
+"$work/tokens" "$work/input.gr"
+```
+
+各列依次为种类、起始字节、结束字节（不含）、起始行、起始列和原文。最后一列用竖线标出边界，反斜杠、CR、LF 和制表符以转义形式显示。
+
+```text
+comment 0 11 1 1 |// 中😀\r|
+space 11 12 1 7 |\n|
+word 12 15 2 1 |let|
+symbol 15 16 2 4 |~|
+space 16 17 2 5 | |
+word 17 18 2 6 |a|
+symbol 18 19 2 7 |=|
+string 19 27 2 8 |"a // b"|
+eof 27 27 2 16 ||
+```
+
+`--restore` 按顺序拼回所有片段，保留原始字节。下面的 `cmp` 成功时没有输出。
+
+```sh
+"$work/tokens" --restore examples/gorafmt/lexer.gr > "$work/copy.gr"
+cmp examples/gorafmt/lexer.gr "$work/copy.gr"
+```
+
+两种模式均不修改输入。成功退出 0，参数错误退出 2。读取或扫描失败时退出 1，标准输出为空。词法错误写入标准错误，例如 `[E001] input.gr:1:22 [26, 27)`。原型的资源上限与对照方法见[格式化器设计](design/gorafmt.md)。
+
 ## 原样输出源码和查看码点位置（v0.8.0-dev）
 
 [源码扫描示例](../examples/source.gr)需要开发版。在源码仓库根目录构建编译器后运行以下命令，测试输入放在临时目录。
