@@ -5,6 +5,7 @@ import "github.com/goralang/Gora/internal/ast"
 func (p *parser) function() (ast.Function, error) {
 	fn := ast.Function{Name: p.peek(), Offset: p.tokens[0].Offset}
 	p.take()
+	p.tight()
 	p.take() // opening parenthesis checked by caller
 	seen := map[string]bool{}
 	if p.peek() != ")" {
@@ -53,6 +54,7 @@ func (p *parser) block(route bool, depth int) (ast.Block, error) {
 		return b, err
 	}
 	for p.peek() != "" && p.peek() != "}" {
+		p.line()
 		var err error
 		s := ast.Statement{Offset: p.tokens[0].Offset}
 		switch tok := p.peek(); {
@@ -83,6 +85,7 @@ func (p *parser) block(route bool, depth int) (ast.Block, error) {
 			*s.Go, err = p.block(route, depth+1)
 		case tok == "close":
 			p.take()
+			p.tight()
 			if err = p.expect("("); err != nil {
 				return b, err
 			}
@@ -107,6 +110,7 @@ func (p *parser) block(route bool, depth int) (ast.Block, error) {
 		}
 		b.Statements = append(b.Statements, s)
 	}
+	p.line()
 	b.End = p.tokens[0].Offset
 	return b, p.expect("}")
 }

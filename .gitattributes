@@ -1,0 +1,6 @@
+* text=auto
+*.gr text eol=lf
+*.go text eol=lf
+*.tmpl text eol=lf
+*.sh text eol=lf
+*.py text eol=lf

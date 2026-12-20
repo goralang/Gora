@@ -13,7 +13,42 @@ import (
 	"github.com/goralang/Gora/internal/lexer"
 )
 
-type parser struct{ tokens []lexer.Token }
+// Layout records token roles that cannot be inferred from whitespace alone.
+type Layout struct {
+	Line, Prefix, Tight map[int]bool
+}
+
+type parser struct {
+	tokens []lexer.Token
+	layout *Layout
+}
+
+func (p *parser) line() {
+	if p.layout != nil {
+		p.layout.Line[p.tokens[0].Offset] = true
+	}
+}
+func (p *parser) tight() {
+	if p.layout != nil {
+		p.layout.Tight[p.tokens[0].Offset] = true
+	}
+}
+func (p *parser) prefix() {
+	if p.layout != nil {
+		p.layout.Prefix[p.tokens[0].Offset] = true
+	}
+}
+
+// Formatting parses the same grammar as Parse and retains whitespace hints.
+func Formatting(source string) ([]lexer.Token, *Layout, error) {
+	tokens, err := lexer.Scan(source)
+	if err != nil {
+		return nil, nil, err
+	}
+	layout := &Layout{Line: map[int]bool{}, Prefix: map[int]bool{}, Tight: map[int]bool{}}
+	_, err = parse(tokens, layout)
+	return tokens, layout, err
+}
 
 func (p *parser) peek() string { return p.tokens[0].Text }
 
@@ -62,9 +97,15 @@ func Parse(source string) (*ast.App, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := parser{tokens}
+	return parse(tokens, nil)
+}
+
+func parse(tokens []lexer.Token, layout *Layout) (*ast.App, error) {
+	var err error
+	p := parser{tokens: tokens, layout: layout}
 	app := &ast.App{}
 	for p.peek() == "type" || p.peek() == "let" || ident(p.peek()) {
+		p.line()
 		if p.peek() == "type" {
 			typ, err := p.typeDecl()
 			if err != nil {
@@ -94,6 +135,7 @@ func Parse(source string) (*ast.App, error) {
 			}
 		}
 	}
+	p.line()
 	if err = p.expect("app"); err != nil {
 		return nil, err
 	}
@@ -111,6 +153,7 @@ func Parse(source string) (*ast.App, error) {
 	seen := map[string]bool{}
 	mux := http.NewServeMux()
 	for p.peek() == "GET" || p.peek() == "POST" {
+		p.line()
 		r, err := p.route(seen, mux)
 		if err != nil {
 			return nil, err
@@ -123,6 +166,7 @@ func Parse(source string) (*ast.App, error) {
 	if p.peek() != "" && p.peek() != "}" {
 		return nil, p.fail("E004", p.peek())
 	}
+	p.line()
 	if err = p.expect("}"); err != nil {
 		return nil, err
 	}

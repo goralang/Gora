@@ -1,0 +1,62 @@
+package formatter
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestSource(t *testing.T) {
+	for _, tc := range []struct{ src, want string }{
+		{" \t// 注释\r\n main ( )=>{let~ n= - 2 // hi\r\nprint( \"a // b\", n+1 ) }", `// 注释
+main() => {
+    let~ n = -2 // hi
+    print("a // b", n + 1)
+}`},
+		{`app 80{GET "/:id"(q)=>{if 1< -1{ret 400{}}else{ret 200{id:q . id,ok:true}}}}`, `app 80 {
+    GET "/:id" (q) => {
+        if 1 < -1 {
+            ret 400 {}
+        } else {
+            ret 200 { id: q.id, ok: true }
+        }
+    }
+}`},
+		{`main()=>{let xs=[1,2,3] print(xs [1 .. ],(2- -1)*2)}`, `main() => {
+    let xs = [1, 2, 3]
+    print(xs[1..], (2 - -1) * 2)
+}`},
+		{`app 80{GET "/"=>{let c=chan() go{c<- -1}ret 200{n:<- c}}}`, `app 80 {
+    GET "/" => {
+        let c = chan()
+        go {
+            c <- -1
+        }
+        ret 200 { n: <-c }
+    }
+}`},
+	} {
+		formatted, err := Source(tc.src)
+		if err != nil || formatted != tc.want+"\n" {
+			t.Errorf("got %q, %v; want %q", formatted, err, tc.want)
+		}
+		again, err := Source(formatted)
+		if err != nil || again != formatted {
+			t.Errorf("not idempotent: %q, %v", again, err)
+		}
+	}
+}
+
+func FuzzFormat(f *testing.F) {
+	f.Add("main()=>{print(1)}")
+	f.Add("app 1{GET \"/\"=>{ret 200{a:\"//\"}}} // test")
+	f.Fuzz(func(t *testing.T, s string) {
+		formatted, err := Source(s)
+		if err != nil {
+			return
+		}
+		next, err := Source(formatted)
+		if err != nil || formatted != next || !strings.HasSuffix(next, "\n") {
+			t.Fatalf("%q => %q: %v", formatted, next, err)
+		}
+	})
+}

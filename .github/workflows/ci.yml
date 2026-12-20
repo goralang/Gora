@@ -1,31 +1,36 @@
 name: Go
-on: [push, pull_request]
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+
 permissions:
   contents: read
+
 jobs:
   test:
-    runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         go: ['1.22.x', stable]
+        include:
+          - os: windows-latest
+            go: stable
+          - os: macos-latest
+            go: stable
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
           go-version: ${{ matrix.go }}
           cache: false
-      - run: test -z "$(gofmt -l cmd internal)"
-      - run: go vet ./...
-      - run: go test ./...
-      - run: go run ./cmd/gorac build examples/main.gr -o runner
-      - run: go run ./cmd/gorac check examples/expressions.gr
-      - run: go run ./cmd/gorac build examples/expressions.gr -o expressions
-      - run: go run ./cmd/gorac build examples/functions.gr -o functions
-      - run: go run ./cmd/gorac build examples/results.gr -o results
-      - run: go run ./cmd/gorac build examples/requests.gr -o requests
-      - run: go run ./cmd/gorac build examples/channels.gr -o channels
-      - run: go run ./cmd/gorac build examples/text.gr -o text-server
-      - run: go run ./cmd/gorac build examples/copy.gr -o copy-tool
-      - run: ./copy-tool examples/text.gr copied.txt && cmp examples/text.gr copied.txt
-      - if: matrix.go == 'stable'
-        run: GORA_RACE=1 go test -race ./internal/codegen
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify compiler and examples
+        run: python scripts/check.py ${{ matrix.os == 'ubuntu-latest' && matrix.go == 'stable' && '--race' || '' }}

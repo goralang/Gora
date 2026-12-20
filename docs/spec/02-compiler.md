@@ -8,6 +8,7 @@ Go 模块为 `github.com/goralang/Gora`。编译器读取单个源文件，按�
 | [internal/lexer](../../internal/lexer) | 扫描整个文件，保留每个词法单元的起始字节偏移及 EOF |
 | [internal/parser](../../internal/parser) | 递归下降解析，同时检查端口、路径、状态码和重复项 |
 | [internal/ast](../../internal/ast) | 保存服务、路由、语句及带字节偏移的表达式树 |
+| [internal/formatter](../../internal/formatter) | 利用解析器提供的语句边界与运算符角色调整空白，核对格式化前后的词法单元 |
 | [internal/sema](../../internal/sema) | 按声明顺序解析名称、检查类型与赋值权限，计算端口及响应字段 |
 | [internal/value](../../internal/value) | 编译期和运行时共用的码点索引、切片、字符串与数组操作 |
 | [internal/codegen](../../internal/codegen) | 生成独立 Go 源码并调用 go/format |
@@ -18,6 +19,10 @@ Go 模块为 `github.com/goralang/Gora`。编译器读取单个源文件，按�
 ## 命令行
 
 ```sh
+gorac version
+gorac fmt main.gr
+gorac fmt -w main.gr other.gr
+gorac fmt --check main.gr other.gr
 gorac check main.gr
 gorac emit main.gr
 gorac build main.gr -o server
@@ -26,12 +31,15 @@ gorac run examples/copy.gr -- input.txt output.txt
 gorac --lang=zh emit main.gr
 ```
 
+- `version`、`--version` 和 `-v` 输出编译器版本、提交短哈希、Go 版本及平台。源码构建显示开发版本，找不到提交信息时标记为 unknown。
+- `fmt` 仅要求语法正确，默认接收一个文件并输出格式化源码。`-w` 对每个有变化的普通文件先写同目录临时文件再替换，保留权限位。`--check` 仅列出有差异的路径。两种模式都支持多文件，互斥。各文件独立处理，语法错误的文件保持原样。
+- 格式化使用四个空格缩进和 LF 换行，保留注释、字面量及已有的分行，连续空行压缩为一个。格式化后校验词法单元序列。
 - `check` 完成解析和语义检查后退出，不生成文件，成功时静默。
 - `emit` 仅向标准输出写入 Go 源码。重定向可保存为 `main.go`。
 - `build` 在临时目录编译，默认输出到当前目录的 `server`（服务）或 `program`（命令行）。仅该命令接受 `-o`，可覆盖已有的目标程序。禁止以输入文件或目录为输出。
 - `run` 在临时目录构建并前台运行，退出时清理临时目录。分隔符 `--` 后的参数原样传递给程序。后两条命令要求 PATH 中有 Go 1.22+。
 - `--lang=en` 为默认值，`--lang=zh` 切换源码诊断。命令用法、系统及 Go 工具链消息保留原文。
-- 成功返回 0，源码、文件、构建或服务启动失败返回 1，参数错误返回 2。运行的命令行程序正常结束时，gorac run 透传其退出码。
+- 成功返回 0，源码、文件、构建或服务启动失败返回 1，参数错误返回 2。格式不一致时 `fmt --check` 返回 1。运行的命令行程序正常结束时，gorac run 透传其退出码。
 
 ## 定位与错误码
 

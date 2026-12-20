@@ -1,0 +1,49 @@
+# gorac 发布手册
+
+当前目标版本由 [cmd/gorac/VERSION](../cmd/gorac/VERSION) 指定。源码构建的版本带 `-dev` 后缀。发布流程不会自动创建标签或公开发布。
+
+## 1. 发布前检查
+
+在 Git 工作区根目录运行。打包需要 Git、Go 1.22+ 和 Python 3.9+，Python 脚本仅使用标准库。
+
+```sh
+python3 scripts/check.py --race
+python3 scripts/package.py
+```
+
+第一条命令检查 Go 格式、静态分析、测试、示例格式、编译和文件复制。竞态检测需要本机支持 Go race 和 C 工具链，普通检查可省略 `--race`。第二条命令交叉编译 gorac，核对 Go 构建信息，并解包比对归档内容。工作区有未提交改动时，开发包版本额外带 `-dirty`。
+
+| 平台 | 架构 | 归档 |
+| --- | --- | --- |
+| Linux | amd64、arm64 | tar.gz |
+| macOS（darwin） | amd64、arm64 | tar.gz |
+| Windows | amd64、arm64 | zip |
+
+输出目录为 `dist/<版本>/`。每个归档包含可执行文件、示例、许可证、NOTICE 和说明文档。校验文件 `SHA256SUMS` 与六个归档放在同一目录。交叉编译只验证目标文件和构建元数据。原生测试覆盖 GitHub Actions 实际使用的运行器架构，其他架构需另行冒烟验证。当前包不含系统代码签名或 macOS 公证。
+
+## 2. 确认候选提交
+
+- 核对目标版本和 [CHANGELOG](../CHANGELOG.md)，明确发布内容、兼容性变化及限制。
+- 在拉取请求中确认 Linux 的 Go 1.22 与稳定版、macOS 和 Windows 的稳定版检查通过，确认 DCO 检查通过。
+- 使用目标平台的开发包验证 `gorac version`、`gorac check examples/main.gr` 和 `gorac build examples/copy.gr -o copy-tool`。Windows 使用 `.exe` 后缀。
+- 确认要发布的提交已在远端主分支，并且没有同名发布或标签。
+
+## 3. 生成 GitHub Release 草稿
+
+仅在维护者确认发版后，为已验证的提交创建并推送与 VERSION 完全相同的 Git 标签。以下命令会更新远端，日常开发无需执行。
+
+```sh
+tag=$(cat cmd/gorac/VERSION)
+git tag -a "$tag" -m "Gora $tag"
+git push origin "refs/tags/$tag"
+```
+
+[发布工作流](../.github/workflows/release.yml) 复用 CI。全部通过后，打包脚本校验标签、提交和工作区，生成正式版本包。独立的草稿任务下载产物、复核 SHA-256，并通过 GitHub CLI 创建未公开的草稿。只有该任务具有仓库内容写权限。
+
+本地复核正式包时，在该标签的干净检出上运行 `python3 scripts/package.py --tag "$(cat cmd/gorac/VERSION)"`。脚本不会上传文件。
+
+## 4. 核验与公开
+
+下载草稿附件，在包含所有归档和校验文件的目录运行 `sha256sum -c SHA256SUMS`。macOS 可运行 `shasum -a 256 -c SHA256SUMS`。Windows 可用 `Get-FileHash -Algorithm SHA256` 逐件核对。解压后确认版本号和提交短哈希，补齐草稿中的使用说明与限制，再由维护者手动公开。
+
+若工作流失败，先查看失败步骤和已有草稿，再决定是否重跑。不要移动已经发布的标签。发版后更新下一开发周期的 VERSION 和变更记录。

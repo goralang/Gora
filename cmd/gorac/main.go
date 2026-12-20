@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 
@@ -19,9 +20,14 @@ import (
 )
 
 const usage = `Usage: gorac [--lang=en|zh] <check|emit|build|run> FILE.gr [-o OUTPUT]
+       gorac [--lang=en|zh] fmt [-w|--check] FILE.gr...
+       gorac version
+
+  version show version, revision, Go toolchain and platform
+  fmt     print formatted source, write with -w or list changes with --check
   check   validate syntax and semantics
   emit    write Go source to stdout
-  build   build a server executable (default: server)
+  build   build an executable (default: server or program)
   run     execute the program (append -- ARG... to pass arguments)`
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
@@ -31,11 +37,17 @@ func run(args []string, out, stderr io.Writer) int {
 		fmt.Fprintln(out, usage)
 		return 0
 	}
+	if len(args) == 1 && (args[0] == "version" || args[0] == "--version" || args[0] == "-v") {
+		fmt.Fprintln(out, versionString())
+		return 0
+	}
 	lang, dest := "en", ""
 	var pos, programArgs []string
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		switch {
+		case a == "fmt" && len(pos) == 0 && dest == "":
+			return runFmt(args[i+1:], lang, out, stderr)
 		case a == "--" && len(pos) == 2 && pos[0] == "run":
 			programArgs = args[i+1:]
 			i = len(args)
@@ -106,6 +118,7 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs .
 	if err = os.WriteFile(filepath.Join(dir, "main.go"), code, 0600); err != nil {
 		return err
 	}
+	defaultName := dest == ""
 	if mode == "run" {
 		dest = filepath.Join(dir, "server")
 	} else if dest == "" {
@@ -113,6 +126,9 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs .
 		if tree.Port == nil {
 			dest = "program"
 		}
+	}
+	if defaultName && runtime.GOOS == "windows" {
+		dest += ".exe"
 	}
 	dest, err = filepath.Abs(dest)
 	if err != nil {

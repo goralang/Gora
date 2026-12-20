@@ -15,6 +15,7 @@ func (p *parser) match(route bool, depth int) (*ast.Match, error) {
 	}
 	m := &ast.Match{Value: value}
 	for i := range m.Arms {
+		p.line()
 		tag := p.peek()
 		if tag != "ok" && tag != "err" {
 			missing := "ok"
@@ -29,6 +30,7 @@ func (p *parser) match(route bool, depth int) (*ast.Match, error) {
 			return nil, p.fail("E025", tag)
 		}
 		p.take()
+		p.tight()
 		if err = p.expect("("); err != nil {
 			return nil, err
 		}
@@ -60,5 +62,6 @@ func (p *parser) match(route bool, depth int) (*ast.Match, error) {
 	if p.peek() == "ok" || p.peek() == "err" {
 		return nil, p.fail("E025", p.peek())
 	}
+	p.line()
 	return m, p.expect("}")
 }

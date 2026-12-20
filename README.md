@@ -2,14 +2,17 @@
 
 Gora 是一门以 Go 为转译目标的实验性语言，源文件使用 `.gr` 后缀。第一版编译器 `gorac` 用 Go 编写，生成的服务只依赖 Go 标准库。
 
-**当前进度**　支持单文件命令行工具和 HTTP 服务。服务可包含一个 `app`、GET 和 POST 路由、路径参数、JSON 请求体、变量、表达式、条件分支、函数、结果匹配和 JSON 对象响应。支持数组、循环及请求内并发。
+**v0.1.0 开发中**　当前支持单文件命令行程序与 HTTP 服务。可使用变量、函数、条件分支、命名类型、结果匹配、数组、切片和请求内并发。
+
+[语言规范](docs/spec/01-language.md) · [示例程序](examples/) · [变更记录](CHANGELOG.md) · [发布手册](docs/RELEASING.md)
 
 ## 快速开始
 
-在仓库根目录使用 Go 1.22 或更高版本执行以下命令。
+从源码构建需要 Go 1.22 或更高版本。在仓库根目录执行以下命令。若已解压二进制包，使用包内的 `./gorac` 或 `gorac.exe` 即可。检查、格式化和输出 Go 源码无需另装 Go，构建和运行需要 Go 工具链。
 
 ```sh
 go build -o bin/gorac ./cmd/gorac
+./bin/gorac version
 ./bin/gorac run examples/main.gr
 ```
 
@@ -27,6 +30,21 @@ curl http://127.0.0.1:8080/ping
 ./bin/gorac build examples/main.gr -o bin/server
 ./bin/gorac --lang=zh emit examples/main.gr
 ```
+
+## 命令速查
+
+| 命令 | 用途 |
+| --- | --- |
+| `gorac version` | 查看版本、提交、Go 工具链与目标平台 |
+| `gorac fmt main.gr` | 将格式化结果输出到终端 |
+| `gorac fmt -w main.gr` | 写回源文件 |
+| `gorac fmt --check examples/*.gr` | 列出需要格式化的文件，有差异时退出码为 1 |
+| `gorac check main.gr` | 检查语法和语义 |
+| `gorac emit main.gr` | 输出独立 Go 源码 |
+| `gorac build main.gr -o program` | 构建可执行文件 |
+| `gorac run main.gr -- arg` | 运行程序并传递参数 |
+
+## 示例
 
 ### 变量与计算
 
@@ -124,6 +142,8 @@ gofmt -w cmd internal
 go vet ./...
 go test ./...
 ```
+
+需要完整发布前检查时，运行 `python3 scripts/check.py`。交叉构建开发包可使用 `python3 scripts/package.py`，详见[发布手册](docs/RELEASING.md)。
 
 在支持 Go 竞态检测的环境中，运行 `GORA_RACE=1 go test -race ./...` 可同时检查编译器和生成服务的并发请求。
 

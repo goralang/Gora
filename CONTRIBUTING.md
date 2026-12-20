@@ -43,6 +43,6 @@ git commit --amend --no-edit -s
 ## 提交拉取请求
 
 1. 从最新主分支创建开发分支。修改语法时同步更新 [语言规范](docs/spec/01-language.md)、示例及测试。
-2. Go 代码改动请运行 `gofmt -w cmd internal`、`go vet ./...` 和 `go test ./...`。
+2. 修改的 Gora 文件可用 `gorac fmt -w 文件.gr` 整理，Go 代码请用 `gofmt -w cmd internal` 整理。运行 `python3 scripts/check.py` 可检查格式、静态分析、测试和全部示例。
 3. 说明改动目的、验证方式和兼容性影响。如引入第三方内容，请注明来源和许可证，并保留必要声明。
 4. 查看 DCO 检查结果。检查仅核对提交元数据，贡献者本人负责确认声明内容。

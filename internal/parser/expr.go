@@ -39,6 +39,9 @@ func (p *parser) binding() (ast.Statement, error) {
 }
 
 func (p *parser) arguments(depth int, end string) ([]*ast.Expr, error) {
+	if end == ")" {
+		p.tight()
+	}
 	p.take()
 	args := []*ast.Expr{}
 	if p.peek() != end {
@@ -80,6 +83,7 @@ func (p *parser) expression(minPrec, depth int) (*ast.Expr, error) {
 		lhs = &ast.Expr{Text: s, Offset: p.tokens[0].Offset}
 		lhs.Elements, err = p.arguments(depth, "]")
 	case s == "-" || s == "<-":
+		p.prefix()
 		lhs = p.node()
 		lhs.Right, err = p.expression(4, depth+1)
 	case s == "{":
@@ -109,6 +113,7 @@ func (p *parser) expression(minPrec, depth int) (*ast.Expr, error) {
 	}
 	for p.peek() == "." || p.peek() == "[" {
 		if p.peek() == "[" {
+			p.tight()
 			sub := p.node()
 			sub.Left = lhs
 			if p.peek() != ".." {

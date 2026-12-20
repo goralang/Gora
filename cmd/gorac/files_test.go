@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -32,6 +33,9 @@ func TestCopyTool(t *testing.T) {
 	}
 	call(2, "run", src, "--", "--help")
 	exe := filepath.Join(dir, "copy")
+	if runtime.GOOS == "windows" {
+		exe += ".exe"
+	}
 	call(0, "build", src, "-o", exe)
 	for _, paths := range [][]string{{output + ".missing", output}, {input, dir}} {
 		cmd := exec.Command(exe, paths...)
@@ -54,6 +58,9 @@ func TestNoCompilerIO(t *testing.T) {
 	dir := t.TempDir()
 	src := filepath.Join(dir, "main.gr")
 	exe := filepath.Join(dir, "main")
+	if runtime.GOOS == "windows" {
+		exe += ".exe"
+	}
 	marker := filepath.Join(dir, "marker.txt")
 	source := fmt.Sprintf(`let result=write_file(%q,"started")
  main()=>{result ? {ok(x)=>{print(x==none)} err(e)=>{exit(1)}}}`, marker)
