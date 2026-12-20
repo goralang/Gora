@@ -1,0 +1,5 @@
+app 8080 {
+    GET "/ping" => {
+        ret 200 { status: "ok" }
+    }
+}

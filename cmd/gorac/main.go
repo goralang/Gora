@@ -1,0 +1,130 @@
+// Command gorac translates one Gora source file to Go.
+package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"syscall"
+
+	"github.com/goralang/Gora/internal/codegen"
+	"github.com/goralang/Gora/internal/diag"
+	"github.com/goralang/Gora/internal/parser"
+)
+
+const usage = `Usage: gorac [--lang=en|zh] <emit|build|run> FILE.gr [-o OUTPUT]
+  emit    write Go source to stdout
+  build   build a server executable (default: server)
+  run     build and start the server`
+
+func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
+
+func run(args []string, out, stderr io.Writer) int {
+	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
+		fmt.Fprintln(out, usage)
+		return 0
+	}
+	lang, dest := "en", ""
+	var pos []string
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		switch {
+		case a == "--lang=en" || a == "--lang=zh":
+			lang = strings.TrimPrefix(a, "--lang=")
+		case a == "-o" && dest == "" && i+1 < len(args) && args[i+1] != "" && !strings.HasPrefix(args[i+1], "-"):
+			i++
+			dest = args[i]
+		case strings.HasPrefix(a, "-"):
+			fmt.Fprintln(stderr, usage)
+			return 2
+		default:
+			pos = append(pos, a)
+		}
+	}
+	if len(pos) != 2 || filepath.Ext(pos[1]) != ".gr" {
+		fmt.Fprintln(stderr, usage)
+		return 2
+	}
+	mode := pos[0]
+	if mode != "build" && (dest != "" || (mode != "emit" && mode != "run")) {
+		fmt.Fprintln(stderr, usage)
+		return 2
+	}
+	if err := compile(mode, pos[1], dest, lang, out, stderr); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	return 0
+}
+
+func compile(mode, path, dest, lang string, out, stderr io.Writer) error {
+	src, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	app, err := parser.Parse(string(src))
+	if err != nil {
+		if d, ok := err.(*diag.Error); ok {
+			return fmt.Errorf("%s", d.Render(path, string(src), lang))
+		}
+		return err
+	}
+	code, err := codegen.Generate(app)
+	if err != nil {
+		return err
+	}
+	if mode == "emit" {
+		_, err = out.Write(code)
+		return err
+	}
+
+	dir, err := os.MkdirTemp("", "gorac-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	if err = os.WriteFile(filepath.Join(dir, "main.go"), code, 0600); err != nil {
+		return err
+	}
+	if mode == "run" {
+		dest = filepath.Join(dir, "server")
+	} else if dest == "" {
+		dest = "server"
+	}
+	dest, err = filepath.Abs(dest)
+	if err != nil {
+		return err
+	}
+	if info, err := os.Stat(dest); err == nil {
+		source, err := os.Stat(path)
+		if err != nil {
+			return err
+		}
+		if info.IsDir() || os.SameFile(info, source) {
+			return fmt.Errorf("invalid output path %q", dest)
+		}
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	build := exec.CommandContext(ctx, "go", "build", "-o", dest, "main.go")
+	build.Dir = dir
+	build.Stdout, build.Stderr = out, stderr
+	if err = build.Run(); err != nil {
+		return err
+	}
+	if mode == "build" {
+		return nil
+	}
+	server := exec.CommandContext(ctx, dest)
+	server.Stdout, server.Stderr = out, stderr
+	err = server.Run()
+	if ctx.Err() != nil {
+		return nil
+	}
+	return err
+}

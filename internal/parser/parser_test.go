@@ -1,0 +1,38 @@
+package parser
+
+import (
+	"github.com/goralang/Gora/internal/diag"
+	"testing"
+)
+
+func TestDiagnostics(t *testing.T) {
+	for _, tc := range []struct{ src, code string }{
+		{"@", "E001"},
+		{"app 80 {GET \"/", "E002"},
+		{`app 80 {GET "/" => {ret 200 {}}`, "E003"},
+		{`app 80 {GET "/" => {ret 200 {}}} app`, "E004"},
+		{`app 80 {GET "/" {ret 200 {}}}`, "E005"},
+		{"app 65536", "E006"},
+		{"app 0", "E006"},
+		{`app 80 {GET "/a//b"`, "E007"},
+		{`app 80 {GET "/" => {ret 204 {}}}`, "E008"},
+		{`app 80 {GET "/" => {ret 200 {}} GET "/"`, "E009"},
+		{`app 80 {GET "/" => {ret 200 {x:"a",x:"b"}}}`, "E010"},
+		{`app 80 {GET "/" => {ret 200 {x:null}}}`, "E005"},
+	} {
+		_, err := Parse(tc.src)
+		d, ok := err.(*diag.Error)
+		if !ok || d.Code != tc.code {
+			t.Errorf("%s: got %v, want %s", tc.src, err, tc.code)
+		}
+	}
+}
+
+func FuzzParse(f *testing.F) {
+	f.Add(`app 65535 {GET "/a/b" => {ret 200 {x:"中文"}}}`)
+	f.Fuzz(func(t *testing.T, s string) {
+		if _, err := Parse(s); err != nil {
+			err.(*diag.Error).Render("test.gr", s, "zh")
+		}
+	})
+}

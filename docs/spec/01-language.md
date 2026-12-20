@@ -1,0 +1,107 @@
+# Gora 语言规范 · v0.1.0 修订草案
+
+Gora 面向后端服务，使用简短英文词、无分号语法和显式错误分支。文件扩展名为 `.gr`。第一节规定当前编译器接受的程序，其余章节描述扩展方向。
+
+## 1. 当前可执行子集
+
+```ebnf
+program = "app" number "{" route { route } "}" EOF ;
+route   = "GET" string "=>" "{" "ret" number object "}" ;
+object  = "{" [ field { "," field } ] "}" ;
+field   = ident ":" string ;
+ident   = (letter | "_") { letter | digit | "_" } ;
+number  = nonzero { digit } ;
+```
+
+- 源码使用 UTF-8，区分大小写。letter 表示 ASCII 英文字母，digit 表示 0 至 9，nonzero 表示 1 至 9。数字为十进制，无符号和前导零。
+- 空格、制表符和换行分隔词法单元。字符串外的 `//` 注释延续到行尾。语法表中的分号仅用于结束产生式。
+- string 使用 JSON 双引号及转义规则，不能直接跨行。对象键使用不带引号的标识符，可与语法词同名。键不能重复，不允许尾逗号。值仅支持字符串。
+- 文件中恰有一个服务，端口为 1 至 65535 的整数字面量。至少声明一条路由。
+- 路径为根路径 `/` 或以 `/` 开头的静态路径。每段由 ASCII 字母、数字、下划线或连字符组成，段不能为空。解码后的路径不得重复。
+- 每条路由恰有一个 `ret`。JSON 响应状态码取 200 至 599，排除 204、205、304。返回空对象写作 `ret 200 {}`。空对象仍有响应体。
+
+[可运行示例](../../examples/main.gr)
+
+```gora
+app 8080 {
+    GET "/ping" => {
+        ret 200 { status: "ok" }
+    }
+}
+```
+
+## 2. 扩展设计 · 词汇与符号
+
+下表列出目标语言的 11 个核心词。当前语法仅在相应位置识别 `app`、`GET` 和 `ret`。
+
+| 词 | 设计语义 |
+| --- | --- |
+| `app` | 定义服务，后续允许端口引用编译期可求值的整数绑定 |
+| `let` | 默认不可重新赋值。`let~ count = 0` 允许在同一执行上下文重新赋值 |
+| `if`、`else` | 条件分支，条件无需外层括号 |
+| `loop` | 遍历集合或通道，形如 `loop item in items { ... }` |
+| `ret` | 普通函数用 `ret expr`，路由用 `ret status expr`。在分支中沿用外层函数或路由的规则 |
+| `go` | 启动并发任务 |
+| `ok`、`err` | 构造成功值或字符串错误，也用于匹配相应分支 |
+| `type` | 定义复合类型，例如 `type Token { kind, val }` |
+| `none` | 表示可选值缺失，区别于错误、零和空字符串 |
+
+`in` 仅在循环头充当上下文关键字。路由方法单独计数，目标支持 `GET`、`POST`、`PUT`、`DELETE`。原稿的 `DEL` 改为 `DELETE`。内置函数名不计入关键词。
+
+| 符号 | 用途 |
+| --- | --- |
+| `~` | 紧跟 `let` 声明可变绑定 |
+| `=>` | 引出路由、函数或匹配分支。`add(a, b) => a + b` 隐式返回表达式 |
+| `?` | 对结果值求值一次，要求 `ok` 与 `err` 各出现一次，绑定仅在对应分支可见 |
+| `<-` | 发送 `ch <- value` 或接收 `<-ch` |
+| `:` | 分隔键值，或标记路由参数段 `:id` |
+| `//` | 单行注释 |
+| `..` | 切片区间，含起点、不含终点 |
+
+## 3. 扩展设计 · 容器与自举能力
+
+- 数组 `[1, 2]` 与字符串从 0 开始索引。拟按 Unicode 码点定义字符串的 `len`、索引和切片，保持三者单位一致。越界策略待定。
+- 字典支持 `user["name"]`。仅在能证明字段存在时使用 `user.name`，动态键缺失的返回类型待定。
+- 计划提供 `len`、`push`、`join`、`is_alpha`、`is_digit`、`args`、`read_file`、`write_file`、`exit`、`print`、`chan`。文件操作的失败通过结果值传递。
+- 不可变约束首先作用于绑定。通道可以通过不可变绑定收发消息。容器的原地修改和跨任务所有权规则仍需单独设计。
+
+## 4. 扩展设计 · 目标示例（暂不可编译）
+
+```gora
+let port = 8080
+let log_ch = chan()
+
+go {
+    loop msg in log_ch {
+        print("log:", msg)
+    }
+}
+
+find_user(id) => {
+    if id == "1" {
+        ret ok({ id: "1", name: "Zack", role: "admin" })
+    }
+    ret err("user not found")
+}
+
+app port {
+    GET "/ping" => {
+        ret 200 { status: "ok" }
+    }
+
+    GET "/user/:id" (req) => {
+        let res = find_user(req.id)
+        res ? {
+            ok(u) => {
+                log_ch <- "visited: " + u.name
+                ret 200 u
+            }
+            err(e) => ret 404 { error: e }
+        }
+    }
+
+    POST "/echo" (req) => {
+        ret 201 { received: req.json }
+    }
+}
+```
