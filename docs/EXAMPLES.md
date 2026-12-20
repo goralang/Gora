@@ -56,7 +56,7 @@ cmp "$work/input.txt" "$work/output.txt"
 
 ## 保存并自动重启
 
-v0.4.0-dev 支持 `gorac dev`。从仓库根目录执行下面的命令。若使用已解压的开发包，直接运行 `./gorac --lang=zh dev examples/site.gr`。
+v0.4.0 支持 `gorac dev`。从仓库根目录执行下面的命令。若使用已解压的发布包，直接运行 `./gorac --lang=zh dev examples/site.gr`。
 
 ```sh
 go build -o bin/gorac ./cmd/gorac
@@ -70,9 +70,9 @@ go build -o bin/gorac ./cmd/gorac
 
 ## 在同一个服务提供 HTML、静态资源和 JSON
 
-当前 [site.gr](../examples/site.gr) 需要 v0.4.0-dev。停止其他服务后，从仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。使用 v0.3.0 发布包时，在解压目录运行 `./gorac run examples/site.gr`，示例使用[字符串视图](https://github.com/goralang/Gora/blob/v0.3.0/examples/site.gr)。
+当前 [site.gr](../examples/site.gr) 需要 v0.4.0。停止其他服务后，从仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。在发布包解压目录运行 `./gorac run examples/site.gr`。v0.3.0 包内的旧示例使用[字符串视图](https://github.com/goralang/Gora/blob/v0.3.0/examples/site.gr)。
 
-开发版在 `site.gr` 里声明 `view greeting layout base => file "views/greeting.html"`。编辑 [greeting.html](../examples/views/greeting.html) 中的标题即可同时修改两条路由。不要将模板放进公开的 `assets` 目录。访问 `/views/greeting.html` 会返回 404。
+`site.gr` 声明了 `view greeting layout base => file "views/greeting.html"`。编辑 [greeting.html](../examples/views/greeting.html) 中的标题即可同时修改两条路由。不要将模板放进公开的 `assets` 目录。访问 `/views/greeting.html` 会返回 404。
 
 首页传入固定的 `"Gora"`，问候页传入 `req.name`，两条路由都引用文件顶部的 `greeting`。可先比较 `/` 和 `/hello/Gora` 的响应正文，再试带特殊字符的名字。
 
@@ -86,7 +86,7 @@ curl -i http://127.0.0.1:8080/api/ping
 
 ### 验证布局和组件复用
 
-v0.4.0-dev 的[共享布局](../examples/views/layouts/base.html)使用 `{{content}}` 放入正文，前后分别引用[导航](../examples/views/components/nav.html)和[页脚](../examples/views/components/footer.html)。[列表模板](../examples/views/articles.html)两次引用[卡片组件](../examples/views/components/card.html)，分别传入两组标题和路径字段。两篇文章复用同一个[详情模板](../examples/views/article.html)。
+v0.4.0 的[共享布局](../examples/views/layouts/base.html)使用 `{{content}}` 放入正文，前后分别引用[导航](../examples/views/components/nav.html)和[页脚](../examples/views/components/footer.html)。[列表模板](../examples/views/articles.html)两次引用[卡片组件](../examples/views/components/card.html)，分别传入两组标题和路径字段。两篇文章复用同一个[详情模板](../examples/views/article.html)。
 
 ```sh
 curl -i http://127.0.0.1:8080/articles
@@ -99,7 +99,7 @@ curl -i http://127.0.0.1:8080/articles/missing
 
 ### 预览文章的标签列表
 
-[文章模板](../examples/views/article.html) 根据 `showTags` 决定是否显示标签区。`range` 将每个标签传给 `tag` 组件，空列表使用 `else` 提示。运行开发版站点后，向 `/preview` 发送以下请求即可预览 HTML，服务不会保存文章。
+[文章模板](../examples/views/article.html) 根据 `showTags` 决定是否显示标签区。`range` 将每个标签传给 `tag` 组件，空列表使用 `else` 提示。运行示例站点后，向 `/preview` 发送以下请求即可预览 HTML，服务不会保存文章。
 
 ```sh
 curl -i -H 'Content-Type: application/json' \

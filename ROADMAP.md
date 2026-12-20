@@ -1,19 +1,19 @@
 # Gora 开发路线
 
-当前稳定版 [v0.3.0](https://github.com/goralang/Gora/releases/tag/v0.3.0) 已支持命名视图。[v0.3.0 站点](https://github.com/goralang/Gora/blob/v0.3.0/examples/site.gr) 的首页和问候页共用一份 HTML，样式表随程序部署。开发版语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
+当前稳定版 [v0.4.0](https://github.com/goralang/Gora/releases/tag/v0.4.0) 支持外部 HTML 视图、布局、组件和开发时自动重启。语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
 
-## 下一版 v0.4.0 · 视图工程化
+## v0.4.0 已发布 · 视图工程化
 
-目标是让开发者直接编辑独立的 HTML 文件，构建时检查页面和路由是否匹配，部署时仍然只需一个可执行文件。一个站点继续使用一个 `.gr` 入口，外部视图不引入 Gora 模块系统。
+开发者可以直接编辑独立的 HTML 文件。编译器在构建时检查页面和路由是否匹配，部署时仍然只需一个可执行文件。一个站点继续使用一个 `.gr` 入口，外部视图不引入 Gora 模块系统。
 
 | 优先级 | 范围 | 如何验收 |
 | --- | --- | --- |
-| P0 · 发布必需 | 外部 HTML 声明、相对路径检查、编译期嵌入、跨文件诊断 | 从其他目录构建站点，移走模板和资源后，首页、动态问候页和 CSS 仍可访问。字段检查和转义与 v0.3.0 一致 |
-| P1 · 开发版已实现 | 共享布局、嵌套组件和字段映射 | 修改一处导航，重新构建后首页、文章列表、详情页和文章 404 页同步更新 |
-| P1 · 开发版已实现 | 布尔条件与只读标量列表 | 使用 `POST /preview` 验证标签显示、隐藏、空数组、转义、类型检查和工作量限制 |
-| P2 · 开发版已实现 | `gorac dev` 监听文件变化并重启 | 能追踪模板依赖，处理构建失败，退出时回收子进程 |
+| P0 | 外部 HTML 声明、相对路径检查、编译期嵌入、跨文件诊断 | 从其他目录构建站点，移走模板和资源后，首页、动态问候页和 CSS 仍可访问。字段检查和转义与 v0.3.0 一致 |
+| P1 | 共享布局、嵌套组件和字段映射 | 修改一处导航，重新构建后首页、文章列表、详情页和文章 404 页同步更新 |
+| P1 | 布尔条件与只读标量列表 | 使用 `POST /preview` 验证标签显示、隐藏、空数组、转义、类型检查和工作量限制 |
+| P2 | `gorac dev` 监听文件变化并重启 | 能追踪模板依赖，处理构建失败，退出时回收子进程 |
 
-**开发进度**　v0.4.0-dev 已实现 P0、P1 和 P2。[开发版站点](examples/site.gr) 通过[共享布局](examples/views/layouts/base.html)和[卡片组件](examples/views/components/card.html)展示多页面复用。开发时可用 `gorac dev examples/site.gr` 监听变更。发布前按[外部视图设计](docs/design/external-views.md)和[发布手册](docs/RELEASING.md)完成跨平台验收。
+[示例站点](examples/site.gr) 通过[共享布局](examples/views/layouts/base.html)和[卡片组件](examples/views/components/card.html)展示多页面复用。运行 `gorac dev examples/site.gr` 即可监听变更。详细验收步骤见[外部视图设计](docs/design/external-views.md)。
 
 ## 长期路线 · 用 Gora 编写 gorac
 

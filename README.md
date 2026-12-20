@@ -2,7 +2,7 @@
 
 Gora 是一门面向 HTTP 服务和命令行工具的实验性语言。编译器 `gorac` 将单个 `.gr` 文件转译成只依赖 Go 标准库的 Go 程序。
 
-[下载 v0.3.0](https://github.com/goralang/Gora/releases/tag/v0.3.0) · [示例指南](docs/EXAMPLES.md) · [文档索引](docs/README.md) · [变更记录](CHANGELOG.md) · [开发路线](ROADMAP.md)
+[下载 v0.4.0](https://github.com/goralang/Gora/releases/tag/v0.4.0) · [示例指南](docs/EXAMPLES.md) · [文档索引](docs/README.md) · [变更记录](CHANGELOG.md) · [开发路线](ROADMAP.md)
 
 ## 运行第一个服务
 
@@ -16,7 +16,7 @@ app 8080 {
 }
 ```
 
-`check`、`fmt` 和 `emit` 可以独立使用。`run`、`build` 和开发版的 `dev` 需要在 PATH 中找到 Go 1.22 或更高版本。
+`check`、`fmt` 和 `emit` 可以独立使用。`run`、`build` 和 `dev` 需要在 PATH 中找到 Go 1.22 或更高版本。
 
 **使用发布包**　按系统和架构下载并解压，进入包含 `gorac` 和 `examples` 的目录。Windows PowerShell 下将 `./gorac` 换成 `.\gorac.exe`。
 
@@ -43,9 +43,9 @@ curl http://127.0.0.1:8080/ping
 
 ## 试用站点与命名视图
 
-停止上面的服务后，在 v0.3.0 发布包的解压目录运行 `./gorac run examples/site.gr`，或在源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。打开[首页](http://127.0.0.1:8080/)与[问候页](http://127.0.0.1:8080/hello/Gora)。两个路由通过 `view` 共用同一份页面结构。
+停止上面的服务后，在 v0.4.0 发布包的解压目录运行 `./gorac run examples/site.gr`，或在源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。打开[首页](http://127.0.0.1:8080/)与[问候页](http://127.0.0.1:8080/hello/Gora)。两个路由通过 `view` 共用同一份页面结构。
 
-**v0.4.0-dev** 的[站点源码](examples/site.gr) 使用 `view greeting layout base => file "views/greeting.html"`。首页、[文章列表](http://127.0.0.1:8080/articles)和详情页共享[布局](examples/views/layouts/base.html)。修改[导航组件](examples/views/components/nav.html)后重新构建即可更新所有页面。[文章详情](examples/views/article.html) 使用 `{{if .showTags}}` 和 `{{range .tags}}` 渲染标签，也可通过 `POST /preview` 预览。v0.3.0 请使用发布包自带的示例。下面的字符串写法在两个版本中均可用。
+[站点源码](examples/site.gr) 使用 `view greeting layout base => file "views/greeting.html"`。首页、[文章列表](http://127.0.0.1:8080/articles)和详情页共享[布局](examples/views/layouts/base.html)。修改[导航组件](examples/views/components/nav.html)后重新构建即可更新所有页面。[文章详情](examples/views/article.html) 使用 `{{if .showTags}}` 和 `{{range .tags}}` 渲染标签，也可通过 `POST /preview` 预览。如果只需要一行 HTML，仍可直接使用字符串声明视图。
 
 ```gora
 view greeting => "<h1>你好，{{.name}}</h1>"
@@ -65,11 +65,10 @@ app 8080 {
 
 ## 保存文件后自动重启
 
-在仓库根目录构建 v0.4.0-dev 并启动本地服务。先停止占用 8080 端口的示例。
+先停止占用 8080 端口的示例。在发布包解压目录运行以下命令。若已从源码构建，在仓库根目录将 `./gorac` 换成 `./bin/gorac`。
 
 ```sh
-go build -o bin/gorac ./cmd/gorac
-./bin/gorac dev examples/site.gr
+./gorac dev examples/site.gr
 ```
 
 打开[本地站点](http://127.0.0.1:8080/)，修改并保存[导航组件](examples/views/components/nav.html)。终端再次显示 `serving` 后刷新页面。`dev` 只监听本机，跟踪入口、外部模板和静态资源。构建失败时上一版服务继续运行，修正并保存即可重试。按 Ctrl+C 停止。更多用法见[编译器手册](docs/spec/02-compiler.md)。
@@ -88,7 +87,7 @@ go build -o bin/gorac ./cmd/gorac
 | `gorac emit main.gr` | 输出独立 Go 源码 |
 | `gorac build main.gr -o program` | 构建可执行文件 |
 | `gorac run main.gr -- arg` | 运行程序并传递参数 |
-| `gorac dev examples/site.gr` | 本地监听 HTTP 项目并自动重启，需 v0.4.0-dev |
+| `gorac dev examples/site.gr` | 本地监听 HTTP 项目并自动重启 |
 
 ## 继续学习与开发
 
