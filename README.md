@@ -2,7 +2,7 @@
 
 Gora 是一门面向 HTTP 服务和命令行工具的实验性语言。编译器 `gorac` 将单个 `.gr` 文件转译成只依赖 Go 标准库的 Go 程序。
 
-[下载 v0.1.1](https://github.com/goralang/Gora/releases/tag/v0.1.1) · [示例指南](docs/EXAMPLES.md) · [文档索引](docs/README.md) · [变更记录](CHANGELOG.md) · [开发路线](ROADMAP.md)
+[下载 v0.2.0](https://github.com/goralang/Gora/releases/tag/v0.2.0) · [示例指南](docs/EXAMPLES.md) · [文档索引](docs/README.md) · [变更记录](CHANGELOG.md) · [开发路线](ROADMAP.md)
 
 ## 运行第一个服务
 
@@ -43,7 +43,7 @@ curl http://127.0.0.1:8080/ping
 
 ## 试用 HTML、静态资源和跨域访问
 
-源码开发版 `v0.2.0-dev` 支持在同一个服务中提供 HTML、静态资源和 JSON。已发布的 v0.1.1 尚不支持此语法。停止上面的示例后，在仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`，浏览器打开[站点首页](http://127.0.0.1:8080/)。
+v0.2.0 支持在同一个服务中提供 HTML、静态资源和 JSON。停止上面的示例后，在发布包目录运行 `./gorac run examples/site.gr`，或在源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。用浏览器打开[站点首页](http://127.0.0.1:8080/)。
 
 ```gora
 GET "/hello/:name" (req) => {

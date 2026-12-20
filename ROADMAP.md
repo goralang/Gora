@@ -1,18 +1,6 @@
 # Gora 开发路线
 
-[v0.1.1](https://github.com/goralang/Gora/releases/tag/v0.1.1) 已补齐 JSON 请求回归测试和三系统发布包验证。现有能力见[示例指南](docs/EXAMPLES.md)和[变更记录](CHANGELOG.md)。后续版本按依赖顺序推进。
-
-## v0.2.0 · 一个服务同时提供网页、静态资源和 API
-
-[站点示例](examples/site.gr) 已覆盖 HTML、静态资源、JSON 和可选的跨域访问。下一步对开发包执行跨平台验收，复核发布说明。
-
-| 顺序 | 能力 | 验收条件 |
-| --- | --- | --- |
-| 1 | HTML 响应（开发版已实现） | `GET /` 返回 UTF-8 HTML，动态文本中的 `<` 和 `&` 正确转义。`GET /api/ping` 仍返回 JSON |
-| 2 | 静态资源（开发版已实现） | `GET /assets/site.css` 返回正确 MIME 类型，缺失文件返回 404。路径穿越、编码变体和符号链接均不能读取根目录外的文件 |
-| 3 | 可选跨域访问（开发版已实现） | 默认不发送跨域许可头。显式允许的来源通过 OPTIONS 预检，其他来源拿不到许可头 |
-
-交付物是一份能通过 `gorac build` 构建的站点示例，附资源目录、启动命令和上述正反例测试。此阶段继续使用 Go 标准库，仅支持固定页面和字段插值，暂不引入可编程模板或前端构建工具。
+[v0.2.0](https://github.com/goralang/Gora/releases/tag/v0.2.0) 已发布。[站点示例](examples/site.gr) 在同一服务中提供 HTML、静态资源、JSON 和可选的跨域访问。启动命令和验证步骤见[示例指南](docs/EXAMPLES.md)，版本变化见[变更记录](CHANGELOG.md)。
 
 ## 后续评估
 

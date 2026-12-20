@@ -27,7 +27,7 @@ curl -i -H 'Content-Type: application/json' -d '{}' "$url"
 curl -i -H 'Content-Type: application/json' -d '{"greeting":42}' "$url"
 ```
 
-v0.1.1 依次返回 200、400、500。第一条返回 `{"message":"你好, Gora"}`。第二条读取不到字段。第三条能够读取数字，但数字与字符串拼接时出现运行时类型错误。首次读取 `req.json` 时，单个 JSON 对象连同空白最多为 1 MiB，超限返回 413。
+v0.2.0 依次返回 200、400、500。第一条返回 `{"message":"你好, Gora"}`。第二条读取不到字段。第三条能够读取数字，但数字与字符串拼接时出现运行时类型错误。首次读取 `req.json` 时，单个 JSON 对象连同空白最多为 1 MiB，超限返回 413。
 
 切换到 `examples/channels.gr`，向服务提交一组整数。路由启动请求内任务求和，通过通道取回结果，响应中 `sum` 为 10，`count` 为 3。
 
@@ -56,7 +56,7 @@ cmp "$work/input.txt" "$work/output.txt"
 
 ## 在同一个服务提供 HTML、静态资源和 JSON
 
-[site.gr](../examples/site.gr) 需要 v0.2.0 开发版。停止其他服务后，从源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。使用开发包时可运行 `./gorac run examples/site.gr`。
+[site.gr](../examples/site.gr) 需要 v0.2.0 或更高版本。停止其他服务后，从源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。使用发布包时可运行 `./gorac run examples/site.gr`。
 
 ```sh
 curl -i http://127.0.0.1:8080/

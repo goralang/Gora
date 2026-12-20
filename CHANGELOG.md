@@ -1,6 +1,6 @@
 # 变更记录
 
-## v0.2.0（开发中）
+## [v0.2.0](https://github.com/goralang/Gora/releases/tag/v0.2.0) · 2026-12-20
 
 - 新增可选的 `cors "http://localhost:5173"` 声明。支持多个明确来源、按路由检查 OPTIONS 预检和 JSON POST。默认关闭，E051、E052 分别提示无效和重复的来源。
 - 新增 `static "/assets" => "assets"`。资源随程序构建，支持 GET、HEAD、范围请求和按扩展名设置 MIME 类型。新增 E048 至 E050 诊断目录、文件类型和容量问题。
