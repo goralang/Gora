@@ -20,6 +20,7 @@ func (s scope) validate(block ast.Block) error {
 
 func (s scope) child() scope {
 	next := s.frame(s.checking)
+	next.namespace = s.namespace
 	next.parent = &s
 	next.route, next.worker = s.route, s.worker
 	next.calls = s.calls
@@ -167,10 +168,20 @@ func (s scope) call(e *ast.Expr, depth int) (any, error) {
 	if e.Text == "ok" || e.Text == "err" {
 		return s.construct(e, depth, false)
 	}
-	if _, ok := s.types[e.Text]; ok {
+	target := s.namespace
+	if e.Qualifier != "" {
+		m := s.imports[e.Qualifier]
+		if m == nil || s.lookup(e.Qualifier) != nil {
+			return nil, problem("E082", e.QualifierOffset, e.Qualifier)
+		}
+		target = s.modules[m]
+	} else if s.module.ID == 0 && s.types[e.Text] != nil {
 		return s.record(e, depth)
 	}
-	fn, ok := s.functions[e.Text]
+	fn, ok := target.functions[e.Text]
+	if e.Qualifier != "" && (!ok || !fn.Public) {
+		return nil, problem("E083", e.Offset, e.Qualifier+"."+e.Text)
+	}
 	if !ok {
 		if builtin(e.Text) {
 			return s.builtinCall(e, depth)
@@ -183,7 +194,9 @@ func (s scope) call(e *ast.Expr, depth int) (any, error) {
 	if s.calls >= 128 {
 		return nil, problem("E018", e.Offset, "")
 	}
+	e.Target = target.module.ID
 	frame := s.frame(s.checking)
+	frame.namespace = target
 	frame.returns = fn.Result
 	frame.calls = s.calls + 1
 	for i, arg := range e.Args {

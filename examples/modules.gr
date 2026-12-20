@@ -1,0 +1,5 @@
+import helper "lib/helper.gr"
+
+main() => {
+    print(helper.twice(21))
+}

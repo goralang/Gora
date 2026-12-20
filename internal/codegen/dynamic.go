@@ -16,6 +16,15 @@ import (
 //go:embed runtime.go.tmpl
 var runtimeSource string
 
+// A digit cannot start a source identifier, so module IDs cannot collide
+// with functions or record constructors in the entry file.
+func functionName(id int, name string) string {
+	if id == 0 {
+		return "fn_" + name
+	}
+	return "fn_" + strconv.Itoa(id) + "_" + name
+}
+
 // The prefixes keep source identifiers separate from Go keywords and helpers.
 func expr(e *ast.Expr) string {
 	if e == nil {
@@ -50,7 +59,7 @@ func expr(e *ast.Expr) string {
 		case "err":
 			return "makeError(" + args[0] + ")"
 		}
-		return "c.fn_" + e.Text + "(" + strings.Join(args, ",") + ")"
+		return "c." + functionName(e.Target, e.Text) + "(" + strings.Join(args, ",") + ")"
 	case e.Member != "":
 		return fmt.Sprintf("c.field(%s,%q)", expr(e.Left), e.Member)
 	case e.Fields != nil:
@@ -239,17 +248,19 @@ func (c *request) render(page viewTemplate, fields map[string]any) htmlBody {
 		}
 		b.WriteString("}\n")
 	}
-	for _, fn := range app.Functions {
-		fmt.Fprintf(b, "func(c *request) fn_%s(", fn.Name)
-		for _, name := range fn.Params {
-			fmt.Fprintf(b, "v_%s any,", name)
+	for _, m := range app.Modules() {
+		for _, fn := range m.Functions {
+			fmt.Fprintf(b, "func(c *request) %s(", functionName(m.ID, fn.Name))
+			for _, name := range fn.Params {
+				fmt.Fprintf(b, "v_%s any,", name)
+			}
+			b.WriteString(")any{\nc.enter()\ndefer c.leave()\n")
+			emitBlock(b, fn.Body, fn.Result)
+			if fn.Name == "main" && app.MainFallsThrough {
+				b.WriteString("return None{}\n")
+			}
+			b.WriteString("}\n")
 		}
-		b.WriteString(")any{\nc.enter()\ndefer c.leave()\n")
-		emitBlock(b, fn.Body, fn.Result)
-		if fn.Name == "main" && app.MainFallsThrough {
-			b.WriteString("return None{}\n")
-		}
-		b.WriteString("}\n")
 	}
 }
 

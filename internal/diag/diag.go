@@ -96,6 +96,15 @@ var messages = map[string][2]string{
 	"E073": {"invalid result type %q, use a scalar or record for ok and string or a record for err", "无效的结果类型 %q，ok 需要标量或命名类型，err 需要 string 或命名类型"},
 	"E074": {"expected an ok or err result on return", "函数应返回 ok 或 err 结果"},
 	"E075": {"result branch %q expects %s, got %s", "结果分支 %q 需要 %s，实际为 %s"},
+	"E076": {"invalid declaration %q: libraries allow imports and non-main functions, pub requires a library", "无效声明 %q，库只允许导入和非 main 函数，pub 仅用于库函数"},
+	"E077": {"invalid local module path %q", "无效的本地模块路径 %q"},
+	"E078": {"cannot load local module %q", "无法加载本地模块 %q"},
+	"E079": {"import cycle %q", "循环导入 %q"},
+	"E080": {"duplicate import %q", "重复导入 %q"},
+	"E081": {"module limit exceeded: %q", "模块超出限制：%q"},
+	"E082": {"unknown module alias %q", "未知模块别名 %q"},
+	"E083": {"module does not export function %q", "模块未公开函数 %q"},
+	"E084": {"module not loaded in this mode: %q", "当前模式未加载模块 %q"},
 }
 
 func (e *Error) message(lang string) string {

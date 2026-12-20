@@ -1,4 +1,4 @@
-// Command gorac translates one Gora source file to Go.
+// Command gorac translates a Gora entry file and its dependencies to Go.
 package main
 
 import (
@@ -16,7 +16,7 @@ import (
 
 	"github.com/goralang/Gora/internal/codegen"
 	"github.com/goralang/Gora/internal/diag"
-	"github.com/goralang/Gora/internal/parser"
+	"github.com/goralang/Gora/internal/modules"
 	"github.com/goralang/Gora/internal/sema"
 )
 
@@ -91,17 +91,17 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs .
 		defer stop()
 		return runDev(ctx, path, lang, out, stderr)
 	}
-	src, err := os.ReadFile(path)
-	if err != nil {
-		return err
-	}
-	tree, err := parser.Parse(string(src))
+	build, err := modules.Load(path)
 	var app *sema.Service
 	if err == nil {
-		app, err = sema.CheckDir(tree, filepath.Dir(path))
+		app, err = sema.CheckDir(build.App, filepath.Dir(path))
 	}
 	if err != nil {
-		return sourceError(err, path, string(src), lang)
+		if d, ok := err.(*diag.Error); ok {
+			file, src, local := build.Diagnostic(d)
+			return sourceError(&local, file, src, lang)
+		}
+		return err
 	}
 	if mode == "check" {
 		return nil
@@ -125,7 +125,7 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs .
 		dest = filepath.Join(dir, "server")
 	} else if dest == "" {
 		dest = "server"
-		if tree.Port == nil {
+		if build.App.Port == nil {
 			dest = "program"
 		}
 	}
@@ -137,11 +137,7 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs .
 		return err
 	}
 	if info, err := os.Stat(dest); err == nil {
-		source, err := os.Stat(path)
-		if err != nil {
-			return err
-		}
-		if info.IsDir() || os.SameFile(info, source) || app.IsViewFile(info) {
+		if info.IsDir() || build.IsInput(info) || app.IsViewFile(info) {
 			return fmt.Errorf("invalid output path %q", dest)
 		}
 	}

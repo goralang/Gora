@@ -1,6 +1,8 @@
 // Package ast describes a parsed Gora service before name resolution.
 package ast
 
+import "slices"
+
 type Type struct {
 	Name   string
 	Offset int
@@ -14,12 +16,30 @@ type TypeField struct {
 	KindOffset int
 }
 
+type Import struct {
+	Alias, Path        string
+	Offset, PathOffset int
+	Target             *Module // resolved by the loader
+}
+
+type Module struct {
+	ID        int // 0 for the entry, then dependencies in stable postorder
+	Imports   []Import
+	Functions []Function
+}
+
+// Modules returns each dependency once, before its callers, ending with the entry.
+func (a *App) Modules() []*Module {
+	return append(slices.Clip(a.Libraries), &a.Module)
+}
+
 type App struct {
+	Module
+	Libraries        []*Module
 	MainFallsThrough bool
 	Types            []Type
 	Views            []View
 	Runtime          bool // program uses operations deferred until execution
-	Functions        []Function
 	Globals          []Statement
 	Port             *Expr
 	Routes           []Route
@@ -54,6 +74,7 @@ type ResultType struct {
 }
 
 type Function struct {
+	Public bool
 	Result *ResultType
 	Name   string
 	Offset int
@@ -113,15 +134,18 @@ type Statement struct {
 
 // Expr stores the offset of its token. A selector uses Left and Member.
 type Expr struct {
-	PureBuiltin bool // resolved by sema after collecting functions and types
-	Slice       bool
-	End         *Expr
-	Elements    []*Expr // non-nil for arrays
-	Index       *Expr   // subscript on Left
-	Fields      []Field // non-nil for objects, including {}
-	Member      string
-	Args        []*Expr // non-nil for calls, including zero arguments
-	Text        string
-	Offset      int
-	Left, Right *Expr
+	Qualifier       string // module alias on a qualified call
+	QualifierOffset int
+	Target          int  // resolved module ID for calls
+	PureBuiltin     bool // resolved by sema after collecting functions and types
+	Slice           bool
+	End             *Expr
+	Elements        []*Expr // non-nil for arrays
+	Index           *Expr   // subscript on Left
+	Fields          []Field // non-nil for objects, including {}
+	Member          string
+	Args            []*Expr // non-nil for calls, including zero arguments
+	Text            string
+	Offset          int
+	Left, Right     *Expr
 }

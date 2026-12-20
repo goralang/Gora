@@ -35,7 +35,7 @@ func (s scope) atom(e *ast.Expr) (any, error) {
 		return n, nil
 	default:
 		b, ok := s.lookup(t)[t]
-		if !ok {
+		if !ok && s.module.ID == 0 {
 			b, ok = s.globals[t]
 		}
 		if !ok {

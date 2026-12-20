@@ -39,14 +39,24 @@ func (p *parser) prefix() {
 	}
 }
 
-// Formatting parses the same grammar as Parse and retains whitespace hints.
+// Formatting accepts either an entry or a library without loading dependencies.
 func Formatting(source string) ([]lexer.Token, *Layout, error) {
 	tokens, err := lexer.Scan(source)
 	if err != nil {
 		return nil, nil, err
 	}
-	layout := &Layout{Line: map[int]bool{}, Prefix: map[int]bool{}, Tight: map[int]bool{}}
-	_, err = parse(tokens, layout)
+	hints := func() *Layout { return &Layout{Line: map[int]bool{}, Prefix: map[int]bool{}, Tight: map[int]bool{}} }
+	layout := hints()
+	_, err = parse(tokens, layout, false)
+	if err != nil {
+		lib := hints()
+		_, libErr := parse(tokens, lib, true)
+		// An explicit pub declaration selects the library grammar for errors too.
+		entryErr, _ := err.(*diag.Error)
+		if libErr == nil || (entryErr != nil && entryErr.Code == "E076") {
+			return tokens, lib, libErr
+		}
+	}
 	return tokens, layout, err
 }
 
@@ -97,15 +107,60 @@ func Parse(source string) (*ast.App, error) {
 	if err != nil {
 		return nil, err
 	}
-	return parse(tokens, nil)
+	return parse(tokens, nil, false)
 }
 
-func parse(tokens []lexer.Token, layout *Layout) (*ast.App, error) {
+// ParseLibrary places token positions in the build's disjoint source ranges.
+func ParseLibrary(source string, base int) (*ast.Module, error) {
+	tokens, err := lexer.Scan(source)
+	if err != nil {
+		if d, ok := err.(*diag.Error); ok {
+			d.Offset += base
+		}
+		return nil, err
+	}
+	for i := range tokens {
+		tokens[i].Offset += base
+	}
+	app, err := parse(tokens, nil, true)
+	if err != nil {
+		return nil, err
+	}
+	return &app.Module, nil
+}
+
+func parse(tokens []lexer.Token, layout *Layout, library bool) (*ast.App, error) {
 	var err error
 	p := parser{tokens: tokens, layout: layout}
 	app := &ast.App{}
+	for p.peek() == "import" && p.tokens[1].Text != "(" && p.tokens[1].Text != "=" {
+		p.line()
+		p.take()
+		if !ident(p.peek()) {
+			return nil, p.fail("E005", "module alias")
+		}
+		imp := ast.Import{Alias: p.peek(), Offset: p.tokens[0].Offset}
+		p.take()
+		path, ok := p.literal()
+		if !ok {
+			return nil, p.fail("E005", "module path literal")
+		}
+		imp.Path, imp.PathOffset = path, p.tokens[0].Offset
+		p.take()
+		app.Imports = append(app.Imports, imp)
+	}
 	for p.peek() == "type" || p.peek() == "let" || ident(p.peek()) {
 		p.line()
+		public := p.peek() == "pub" && p.tokens[1].Text != "(" && p.tokens[1].Text != "="
+		if public {
+			if !library {
+				return nil, p.fail("E076", "pub")
+			}
+			p.take()
+		}
+		if library && (!ident(p.peek()) || p.peek() == "main" || p.tokens[1].Text != "(") {
+			return nil, p.fail("E076", p.peek())
+		}
 		if p.peek() == "type" {
 			typ, err := p.typeDecl()
 			if err != nil {
@@ -152,6 +207,7 @@ func parse(tokens []lexer.Token, layout *Layout) (*ast.App, error) {
 			if err != nil {
 				return nil, err
 			}
+			fn.Public = public
 			app.Functions = append(app.Functions, fn)
 		} else {
 			stmt, err := p.binding()
@@ -161,7 +217,13 @@ func parse(tokens []lexer.Token, layout *Layout) (*ast.App, error) {
 			app.Globals = append(app.Globals, stmt)
 		}
 	}
+	if library && p.peek() != "" {
+		return nil, p.fail("E076", p.peek())
+	}
 	if p.peek() == "" {
+		if library {
+			return app, nil
+		}
 		for _, fn := range app.Functions {
 			if fn.Name == "main" {
 				return app, nil

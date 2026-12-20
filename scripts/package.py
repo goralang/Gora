@@ -31,7 +31,8 @@ EXAMPLE_FILES = [
     "examples/views/components/footer.html",
     "examples/views/components/card.html",
 ]
-FILES = [*EXAMPLE_FILES, "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROADMAP.md", "CONTRIBUTING.md"]
+LIBRARIES = ["examples/lib/helper.gr"]
+FILES = [*EXAMPLE_FILES, *LIBRARIES, "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROADMAP.md", "CONTRIBUTING.md"]
 
 
 def output(*args):
@@ -151,16 +152,21 @@ def smoke(folder, version, rev, host):
         if sorted((root / "examples").glob("*.gr")) != [root / f for f in examples]:
             raise SystemExit("archive example list differs from source")
         css = Path("examples/assets/site.css")
-        for item in EXAMPLE_FILES:
+        for item in [*EXAMPLE_FILES, *LIBRARIES]:
             if (root / item).read_bytes() != Path(item).read_bytes():
                 raise SystemExit(f"archive file differs from source: {item}")
-        run("fmt", "--check", *examples)
+        run("fmt", "--check", *examples, *LIBRARIES)
         for example in examples:
             run("check", example)
 
         # Build beside the packaged sources, then run outside the unpacked tree.
         deploy = Path(temp) / "deploy"
         deploy.mkdir()
+        output = subprocess.check_output(
+            [gorac, "run", root / "examples/modules.gr"], cwd=deploy, text=True, timeout=180,
+        )
+        if output != "42\n":
+            raise SystemExit(f"unexpected module output: {output!r}")
         for name in ("main", "site"):
             with socket.socket() as sock:
                 sock.bind(("127.0.0.1", 0))

@@ -94,6 +94,12 @@ func (p *parser) expression(minPrec, depth int) (*ast.Expr, error) {
 		if !ident(s) && p.peek() != "(" {
 			return nil, p.fail("E005", "(")
 		}
+		if p.peek() == "." && len(p.tokens) > 2 && ident(p.tokens[1].Text) && p.tokens[2].Text == "(" {
+			p.take()
+			name := p.node()
+			name.Qualifier, name.QualifierOffset = lhs.Text, lhs.Offset
+			lhs = name
+		}
 		if p.peek() == "(" {
 			lhs.Args, err = p.arguments(depth, ")")
 		} else if p.peek() == "{" && len(p.tokens) > 2 && p.tokens[2].Text == ":" {

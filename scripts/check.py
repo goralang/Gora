@@ -37,10 +37,12 @@ def main():
         run("go", "build", "-o", gorac, "./cmd/gorac")
         run(gorac, "version")
         examples = sorted(Path("examples").glob("*.gr"))
-        run(gorac, "fmt", "--check", *examples)
+        run(gorac, "fmt", "--check", *sorted(Path("examples").rglob("*.gr")))
         for example in examples:
             run(gorac, "check", example)
             run(gorac, "build", example, "-o", dest / (example.stem + SUFFIX))
+        if subprocess.check_output([dest / ("modules" + SUFFIX)], cwd=dest, text=True) != "42\n":
+            raise SystemExit("modules.gr produced unexpected output")
         source = Path("examples/text.gr")
         copy = dest / "copied.txt"
         run(dest / ("copy" + SUFFIX), source, copy)

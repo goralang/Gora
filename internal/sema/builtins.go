@@ -90,7 +90,7 @@ func (s scope) builtinCall(e *ast.Expr, depth int) (any, error) {
 
 func (s scope) record(e *ast.Expr, depth int) (any, error) {
 	typ, ok := s.types[e.Text]
-	if !ok {
+	if !ok || s.module.ID != 0 {
 		return nil, problem("E040", e.Offset, e.Text)
 	}
 	obj := *e

@@ -39,12 +39,19 @@ type program struct {
 	views         map[string]*ast.Expr
 	templates     map[*ast.Expr]*pageTemplate
 	types         map[string]*recordType
-	functions     map[string]ast.Function
+	modules       map[*ast.Module]*namespace
 	globals       map[string]binding
 	budget, steps int
 }
 
+type namespace struct {
+	module    *ast.Module
+	imports   map[string]*ast.Module
+	functions map[string]ast.Function
+}
+
 type scope struct {
+	*namespace
 	returns *ast.ResultType
 	route   *ast.Route
 	worker  bool
@@ -68,7 +75,7 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 		views:     make(map[string]*ast.Expr, len(app.Views)),
 		templates: make(map[*ast.Expr]*pageTemplate),
 		types:     make(map[string]*recordType),
-		functions: make(map[string]ast.Function),
+		modules:   make(map[*ast.Module]*namespace),
 		globals:   make(map[string]binding),
 		budget:    16 << 20,
 		steps:     1000000,
@@ -80,49 +87,39 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 	if err := p.resolveTypes(); err != nil {
 		return nil, err
 	}
-	for _, fn := range app.Functions {
-		if _, exists := p.types[fn.Name]; exists || reservedBuiltin(fn.Name) {
-			return nil, problem("E012", fn.Offset, fn.Name)
+	modules := app.Modules()
+	for _, m := range modules {
+		if err := p.declare(m); err != nil {
+			return nil, err
 		}
-		if app.Port == nil && fn.Name == "main" && len(fn.Params) != 0 {
-			return nil, problem("E043", fn.Offset, "")
-		}
-		if _, ok := p.functions[fn.Name]; ok {
-			return nil, problem("E012", fn.Offset, fn.Name)
-		}
-		if sig := fn.Result; sig != nil {
-			if p.placeholder(sig.OK) == nil {
-				return nil, problem("E073", sig.OKOffset, sig.OK)
-			}
-			if sig.Err != "string" && (fieldPlaceholder(sig.Err) != nil || p.types[sig.Err] == nil) {
-				return nil, problem("E073", sig.ErrOffset, sig.Err)
-			}
-		}
-		p.functions[fn.Name] = fn
 	}
 	// Validate function bodies before executing any initializer that might call them.
-	file := scope{program: p, local: p.globals, checking: true}
+	file := p.frame(true)
+	file.local = p.globals
 	for _, stmt := range app.Globals {
 		if err := file.assign(stmt); err != nil {
 			return nil, err
 		}
 	}
-	for _, fn := range app.Functions {
-		frame := p.frame(true)
-		frame.returns = fn.Result
-		for _, name := range fn.Params {
-			frame.local[name] = binding{}
-		}
-		if app.Port == nil && fn.Name == "main" && fn.Result == nil {
-			out, err := frame.execute(fn.Body)
-			app.MainFallsThrough = out == nil
-			if err != nil {
+	for _, m := range modules {
+		for _, fn := range m.Functions {
+			frame := p.frame(true)
+			frame.namespace = p.modules[m]
+			frame.returns = fn.Result
+			for _, name := range fn.Params {
+				frame.local[name] = binding{}
+			}
+			if app.Port == nil && fn.Name == "main" && fn.Result == nil {
+				out, err := frame.execute(fn.Body)
+				app.MainFallsThrough = out == nil
+				if err != nil {
+					return nil, err
+				}
+				continue
+			}
+			if err := frame.validate(fn.Body); err != nil {
 				return nil, err
 			}
-			continue
-		}
-		if err := frame.validate(fn.Body); err != nil {
-			return nil, err
 		}
 	}
 	if app.Port == nil {
@@ -192,7 +189,7 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 }
 
 func (p *program) frame(checking bool) scope {
-	return scope{program: p, local: map[string]binding{}, checking: checking}
+	return scope{namespace: p.modules[&p.app.Module], program: p, local: map[string]binding{}, checking: checking}
 }
 
 func (s scope) lookup(name string) map[string]binding {
@@ -217,7 +214,7 @@ func (s scope) assign(stmt ast.Statement) error {
 	} else {
 		vars = s.lookup(name)
 		if vars == nil {
-			if _, global := s.globals[name]; global {
+			if _, global := s.globals[name]; global && s.module.ID == 0 {
 				return problem("E017", stmt.Offset, name)
 			}
 			return problem("E011", stmt.Offset, name)
@@ -255,6 +252,55 @@ func (s scope) assign(stmt ast.Statement) error {
 	if !s.checking || stmt.Declare {
 		b.value = v
 		vars[name] = b
+	}
+	return nil
+}
+
+func (p *program) declare(m *ast.Module) error {
+	n := &namespace{module: m, imports: make(map[string]*ast.Module), functions: make(map[string]ast.Function)}
+	p.modules[m] = n
+	for _, imp := range m.Imports {
+		if imp.Target == nil {
+			return problem("E084", imp.PathOffset, imp.Path)
+		}
+		n.imports[imp.Alias] = imp.Target
+	}
+	if m.ID == 0 {
+		for _, t := range p.app.Types {
+			if n.imports[t.Name] != nil {
+				return problem("E012", t.Offset, t.Name)
+			}
+		}
+		for _, stmt := range p.app.Globals {
+			if n.imports[stmt.Name] != nil {
+				return problem("E012", stmt.Offset, stmt.Name)
+			}
+		}
+		for _, v := range p.app.Views {
+			if n.imports[v.Name.Text] != nil {
+				return problem("E012", v.Name.Offset, v.Name.Text)
+			}
+		}
+	}
+	for _, fn := range m.Functions {
+		if (m.ID == 0 && p.types[fn.Name] != nil) || reservedBuiltin(fn.Name) || n.imports[fn.Name] != nil {
+			return problem("E012", fn.Offset, fn.Name)
+		}
+		if p.app.Port == nil && fn.Name == "main" && len(fn.Params) != 0 {
+			return problem("E043", fn.Offset, "")
+		}
+		if _, ok := n.functions[fn.Name]; ok {
+			return problem("E012", fn.Offset, fn.Name)
+		}
+		if sig := fn.Result; sig != nil {
+			if fieldPlaceholder(sig.OK) == nil && (m.ID != 0 || p.types[sig.OK] == nil) {
+				return problem("E073", sig.OKOffset, sig.OK)
+			}
+			if sig.Err != "string" && (m.ID != 0 || fieldPlaceholder(sig.Err) != nil || p.types[sig.Err] == nil) {
+				return problem("E073", sig.ErrOffset, sig.Err)
+			}
+		}
+		n.functions[fn.Name] = fn
 	}
 	return nil
 }
