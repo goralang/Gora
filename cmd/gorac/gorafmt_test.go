@@ -10,6 +10,7 @@ import (
 
 	"github.com/goralang/Gora/internal/diag"
 	"github.com/goralang/Gora/internal/formatter"
+	"github.com/goralang/Gora/internal/formatter/testcases"
 )
 
 func TestGoraFormatter(t *testing.T) {
@@ -55,7 +56,7 @@ func TestGoraFormatter(t *testing.T) {
 		}
 	}
 
-	for _, src := range []string{
+	cases := []string{
 		"", "\n", " \t// 中😀 \t\r\n\n \n // last  ", "//\u3000\t\r\n",
 		"// 中文😀\r\nmain()=>{let~ n= - 2 // 数值\r\nprint(\"a // b\",n+1)}",
 		"main()=>{let x=[1,\n\n\n// hi\n 2]//tail\nprint(x [ 0 ])}",
@@ -72,7 +73,11 @@ func TestGoraFormatter(t *testing.T) {
 		`a(x)=>x b(x)=>x main()=>{print({x:{x:1},y:2})}`,
 		`app 1{static "/assets"=>"www" GET "/assets/favicon"=>{ret 200 {}}}`,
 		`main()=>{let x=` + strings.Repeat("(", 255) + "1" + strings.Repeat(")", 255) + "}",
-	} {
+	}
+	for _, tc := range testcases.Cases {
+		cases = append(cases, tc.Source)
+	}
+	for _, src := range cases {
 		want, err := formatter.Source(src)
 		if err != nil {
 			t.Fatalf("invalid fixture %q: %v", src, err)
@@ -117,10 +122,62 @@ func TestGoraFormatter(t *testing.T) {
 			}
 		}
 	}
+	// The first scan fits. Adding indentation and line breaks pushes the
+	// second scan past 131072 tokens, even without retaining those tokens.
+	write("main()=>{" + strings.Repeat("print(1)", 26213) + "}")
+	expect(1, "", "[E018] test.gr:26214:13 [340780, 340781)\n", name)
+
 	write(string([]byte{0xff}))
 	expect(1, "", "test.gr: invalid UTF-8\n", name)
 	expect(1, "", "missing.gr: expected a regular file\n", "--check", "missing.gr")
 	for _, args := range [][]string{nil, {"--check"}, {"-w", name}, {name, name}, {"--check", name, name}, {"test.txt"}, {"--bad.gr"}} {
 		expect(2, "", "usage: gorafmt [--check] FILE.gr\n", args...)
+	}
+}
+
+// Exercise the second pass with changes a correct renderer will never emit.
+func TestGoraFormatterVerify(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"lexer.gr", "model.gr"} {
+		data, err := os.ReadFile(filepath.Join("..", "..", "examples", "gorafmt", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		moduleFile(t, dir, name, string(data))
+	}
+	entry := moduleFile(t, dir, "main.gr", `import lexer "lexer.gr"
+main() => {
+    lexer.scan(args()[0]) ? {
+        err(d) => {exit(1)}
+        ok(tokens) => {
+            lexer.verify(args()[1], tokens) ? {
+                err(d) => {print(d.code, d.span.start, d.span.end)}
+                ok(matches) => {print(matches)}
+            }
+        }
+    }
+}`)
+	exe := filepath.Join(dir, "verify.exe")
+	var log bytes.Buffer
+	if run([]string{"build", entry, "-o", exe}, &log, &log) != 0 {
+		t.Fatal(log.String())
+	}
+	for _, tc := range []struct{ before, after, want string }{
+		{"", "\n", "true"},
+		{" a // 中😀 \t\r\n b ", "a// 中😀\nb", "true"},
+		{"a // first\nb", "a b // first", "false"},
+		{"// a\n// b", "// b\n// a", "false"},
+		{"// x\u3000", "// x", "false"},
+		{`"\u0041"`, `"A"`, "false"},
+		{"< -", "<-", "false"},
+		{"a b", "a", "false"},
+		{"a", "a b", "false"},
+		{"a", "a @", "E001 2 3"},
+		{"a", "a \"", "E002 2 3"},
+	} {
+		cmd := exec.Command(exe, tc.before, tc.after)
+		if out, err := cmd.CombinedOutput(); err != nil || string(out) != tc.want+"\n" {
+			t.Errorf("verify %q -> %q: got %q, %v, want %s", tc.before, tc.after, out, err, tc.want)
+		}
 	}
 }

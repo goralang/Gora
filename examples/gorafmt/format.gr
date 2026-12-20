@@ -1,7 +1,6 @@
 import lexer "lexer.gr"
 import model "model.gr"
 import syntax "syntax.gr"
-import text "std/text"
 
 spaced(prev, x, mark, prefix) => {
     if mark == "tight" {
@@ -36,26 +35,6 @@ spaced(prev, x, mark, prefix) => {
     ret true
 }
 
-// Do not strip Unicode spaces from the comment itself.
-comment(raw) => {
-    if ends_with(raw, " ") == false {
-        if ends_with(raw, "\t") == false {
-            if ends_with(raw, "\r") == false {
-                ret raw
-            }
-        }
-    }
-    let~ end = 0
-    let~ n = 0
-    loop ch in raw {
-        n = n + text.byte_len(ch)
-        if contains(" \t\r", ch) == false {
-            end = n
-        }
-    }
-    ret text.byte_slice(raw, 0, end)
-}
-
 render(tokens, marks) => {
     let~ parts = []
     let~ indents = [""]
@@ -74,7 +53,7 @@ render(tokens, marks) => {
             let~ space = true
             let~ breaks = t.span.line - line
             if t.kind == "comment" {
-                x = comment(x)
+                x = lexer.comment(x)
             } else {
                 let mark = marks[index]
                 index = index + 1
@@ -123,34 +102,6 @@ render(tokens, marks) => {
     ret ""
 }
 
-// Skipping only space tokens makes moving a comment across a token detectable.
-same(before, after) => {
-    let~ i = 0
-    loop t in after {
-        if t.kind != "space" {
-            if i >= len(before) {
-                ret false
-            }
-            if before[i].kind == "space" {
-                i = i + 1
-            }
-            let original = before[i]
-            if t.kind != original.kind {
-                ret false
-            }
-            if t.kind == "comment" {
-                if comment(original.text) != t.text {
-                    ret false
-                }
-            } else if original.text != t.text {
-                ret false
-            }
-            i = i + 1
-        }
-    }
-    ret i == len(before)
-}
-
 failure(code, t): result[string, model.Diagnostic] => err(model.Diagnostic(code, t.text, t.span))
 
 formatTokens(tokens, size) => {
@@ -162,11 +113,11 @@ formatTokens(tokens, size) => {
             if size + len(output) > 16777216 {
                 ret failure("E018", tokens[0])
             }
-            let checked = lexer.scan(output)
+            let checked = lexer.verify(output, tokens)
             checked ? {
                 err(d) => ret checked
-                ok(after) => {
-                    if same(tokens, after) == false {
+                ok(matches) => {
+                    if matches == false {
                         ret failure("E004", tokens[0])
                     }
                     ret ok(output)

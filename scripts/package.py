@@ -18,6 +18,7 @@ import tempfile
 import time
 import zipfile
 
+from check_gorafmt import check_gorafmt
 from check_source import check_source
 from check_symbols import check_symbols
 from example_files import example_files
@@ -221,11 +222,15 @@ def smoke(folder, version, rev, host):
                                   capture_output=True, check=True, timeout=30)
         if restored.stderr or restored.stdout != scanner.read_bytes():
             raise SystemExit("Gora lexer did not restore its own source")
+        formatter = deploy / ("gorafmt" + suffix)
+        subprocess.run([gorac, "build", root / "examples/gorafmt/main.gr", "-o", formatter],
+                       cwd=deploy, env=offline, check=True, timeout=180)
+        check_gorafmt(gorac, formatter, root, sources)
         symbols = deploy / ("symbols" + suffix)
         subprocess.run([gorac, "build", root / "examples/symbols/main.gr", "-o", symbols],
                        cwd=deploy, env=offline, check=True, timeout=180)
         check_symbols(symbols, root / "examples/positions/model.gr")
-        print(f"Verified {reported}, {len(examples)} examples, /ping, standalone site, copy, positions, source, tokens and symbols")
+        print(f"Verified {reported}, {len(examples)} examples, /ping, standalone site, copy, positions, source, tokens, gorafmt and symbols")
 
 
 def main():
