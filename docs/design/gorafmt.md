@@ -1,4 +1,4 @@
-# v0.8.0 开发设计 · 用 Gora 编写 gorafmt
+# v0.8.0 设计与验收 · 用 Gora 编写 gorafmt
 
 **P0 至 P3 已实现。** 目前可以运行[词法查看工具](../../examples/gorafmt/tokens.gr)和[独立格式化器](../../examples/gorafmt/main.gr)。
 
@@ -6,9 +6,9 @@
 
 现有 `gorac fmt` 继续随编译器发布。构建 `gorafmt` 仍需 Go，生成的程序也包含 Go 运行时。工具运行时无需调用 `gorac fmt`、Go 解析器或外部格式化器。v0.9.0 再把可复用的扫描模块用于[实验性自举](bootstrap.md)，验证编译器前端和抽象语法树。
 
-## 开发版用法
+## 从源码构建
 
-在仓库根目录使用 Go 1.22 或更高版本构建工具。当前稳定版 v0.7.0 尚未包含这些源码。
+在仓库根目录使用 Go 1.22 或更高版本构建工具。也可以直接在 [v0.8.0 发布包](https://github.com/goralang/Gora/releases/tag/v0.8.0)中使用附带的编译器和源码，命令见[示例指南](../EXAMPLES.md)。
 
 ```sh
 go run ./cmd/gorac build examples/gorafmt/main.gr -o bin/gorafmt
@@ -133,7 +133,7 @@ Linux amd64、Go 1.27.5，使用 P3 的两组输入。分别用 v0.7.0 的 `loop
 
 - `go test ./cmd/gorac ./internal/formatter -run 'Test(GoraFormatter|Source)' -count=1` 让两个实现共用 [v0.7.0 的 11 组排版样例](https://github.com/goralang/Gora/blob/main/internal/formatter/testcases/cases.go)。另外直接向复核函数传入被改动的输出，确认它能识别注释移位、转义改写、运算符合并、增词和漏词。
 - `python3 scripts/check.py` 执行[命令行对照](https://github.com/goralang/Gora/blob/main/scripts/check_gorafmt.py)。本轮覆盖 35 份源码，包括 v0.7.0 的 26 份、`source.gr` 和 `gorafmt` 的 8 份。全部输出与 `gorac fmt` 逐字节一致，再次格式化内容不变。另用上面的 CRLF 输入和四组定位样例，核对两种模式的标准输出、标准错误、退出码与输入文件内容，覆盖非法 UTF-8、缺失文件和参数错误。
-- `python3 scripts/package.py --native` 解压本机包，使用包内的 `gorac` 和示例源码在包外离线构建工具。运行时切换到另一个临时目录，清空 `PATH`，对解压出来的源码和上述正反例重复同一套检查。Linux amd64 已通过。完整流程见[发布手册](../RELEASING.md)。
+- `python3 scripts/package.py --native` 解压本机包，使用包内的 `gorac` 和示例源码在包外离线构建工具。运行时切换到另一个临时目录，清空 `PATH`，对解压出来的源码和上述正反例重复同一套检查。Linux、macOS 和 Windows 的本机检查均已通过。完整流程见[发布手册](../RELEASING.md)。
 
 ### 开销与复测
 

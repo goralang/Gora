@@ -1,9 +1,9 @@
 # 变更记录
 
-## v0.8.0 · 开发中
+## [v0.8.0](https://github.com/goralang/Gora/releases/tag/v0.8.0) · 2026-12-20
 
 - 新增[用 Gora 编写的独立格式化器](examples/gorafmt/main.gr)，支持单文件输出和 `--check`。输出前逐个复核词法单元与注释顺序，无需保存第二份片段数组。两种模式都不修改输入文件。
-- 开发包附带 `gorafmt` 源码，支持用包内编译器和本机 Go 工具链离线构建。示例与解压检查均逐字节对照 `gorac fmt`，验证重复格式化结果。见[验收与测量记录](docs/design/gorafmt.md)。
+- 发布包附带 `gorafmt` 源码，支持用包内编译器和本机 Go 工具链离线构建。示例与解压检查均逐字节对照 `gorac fmt`，验证重复格式化结果。见[验收与测量记录](docs/design/gorafmt.md)。
 - 新增[用 Gora 编写的词法器](examples/gorafmt/lexer.gr)和[词法查看工具](examples/gorafmt/tokens.gr)。支持原文还原与错误定位，`gorac fmt` 仍由原有实现负责。
 - `std/text` 新增 `byte_slice(s, start, end)`，按 UTF-8 字节范围取出文本，拒绝切开码点的边界。
 - `loop ch in text` 可以直接按 Unicode 码点遍历字符串，无需先拆分成数组。

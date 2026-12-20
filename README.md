@@ -4,7 +4,7 @@ Gora 是一门面向 HTTP 服务和命令行工具的实验性语言。当前版
 
 **Gora 的最终目标是彻底摆脱对 Go 的依赖。** 按照[开发路线](ROADMAP.md)，我们会先用 Gora 编写能编译自身的 `gorac`，再替换 Go 后端、标准库和运行时，最终让编译器和应用都能在没有 Go 的环境中构建和运行。
 
-[下载 v0.7.0](https://github.com/goralang/Gora/releases/tag/v0.7.0) · [示例指南](docs/EXAMPLES.md) · [文档索引](docs/README.md) · [变更记录](CHANGELOG.md) · [开发路线](ROADMAP.md)
+[下载 v0.8.0](https://github.com/goralang/Gora/releases/tag/v0.8.0) · [示例指南](docs/EXAMPLES.md) · [文档索引](docs/README.md) · [变更记录](CHANGELOG.md) · [开发路线](ROADMAP.md)
 
 ## 运行第一个服务
 
@@ -45,7 +45,7 @@ curl http://127.0.0.1:8080/ping
 
 ## 试用站点与命名视图
 
-停止上面的服务后，在 v0.7.0 发布包的解压目录运行 `./gorac run examples/site.gr`，或在源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。打开[首页](http://127.0.0.1:8080/)与[问候页](http://127.0.0.1:8080/hello/Gora)。两个路由通过 `view` 共用同一份页面结构。
+停止上面的服务后，在 v0.8.0 发布包的解压目录运行 `./gorac run examples/site.gr`，或在源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。打开[首页](http://127.0.0.1:8080/)与[问候页](http://127.0.0.1:8080/hello/Gora)。两个路由通过 `view` 共用同一份页面结构。
 
 [站点源码](examples/site.gr) 使用 `view greeting layout base => file "views/greeting.html"`。首页、[文章列表](http://127.0.0.1:8080/articles)和详情页共享[布局](examples/views/layouts/base.html)。修改[导航组件](examples/views/components/nav.html)后重新构建即可更新所有页面。[文章详情](examples/views/article.html) 使用 `{{if .showTags}}` 和 `{{range .tags}}` 渲染标签，也可通过 `POST /preview` 预览。如果只需要一行 HTML，仍可直接使用字符串声明视图。
 
@@ -100,11 +100,11 @@ app 8080 {
 - 用[源码定位示例](examples/positions.gr)读取短文本，比较 UTF-8 字节偏移和码点列号。v0.6.0 还提供使用 `std/text` 的[多文件版本](examples/positions/main.gr)。输入和输出见[示例指南](docs/EXAMPLES.md)。
 - 在发布包解压目录运行 `./gorac run examples/modules.gr`，试用 v0.6.0 的[本地模块](docs/design/modules.md)。程序输出 `42`。再运行 `./gorac run examples/words.gr`，查看[跨模块的成功值和错误值](examples/words.gr)。
 - 在发布包解压目录运行 `./gorac run examples/dict.gr`，试用 v0.7.0 的[有序字典](examples/dict.gr)。
-- 运行 `./gorac run examples/tree.gr`，查看[声明树](examples/tree.gr)如何用记录数组存储节点、用嵌套数组保存子节点编号。需要 v0.7.0。
+- 运行 `./gorac run examples/tree.gr`，查看[声明树](examples/tree.gr)如何用记录数组存储节点、用嵌套数组保存子节点编号。
 - 运行 `./gorac run examples/symbols/main.gr -- examples/positions/model.gr index.txt`，用 v0.7.0 的[类型索引工具](examples/symbols/main.gr)试用 `std/fs`。成功后会替换当前目录的 `index.txt`。
-- 在源码仓库运行 `go run ./cmd/gorac run examples/source.gr -- --spans examples/main.gr`，用 v0.8.0-dev 的[源码扫描工具](examples/source.gr)查看每个码点的字节范围和行列。稳定版 v0.7.0 仍使用[对应版本的规范](https://github.com/goralang/Gora/tree/v0.7.0/docs/spec)。
-- 在源码仓库运行 `go run ./cmd/gorac run examples/gorafmt/tokens.gr -- examples/main.gr`，用 [Gora 版词法器](examples/gorafmt/lexer.gr)查看词法单元、空白、注释和位置。[示例指南](docs/EXAMPLES.md)介绍了如何逐字节还原输入。需要 v0.8.0-dev。
-- 用 `go run ./cmd/gorac build examples/gorafmt/main.gr -o bin/gorafmt` 构建 [Gora 版格式化器](examples/gorafmt/main.gr)。运行 `./bin/gorafmt --check examples/gorafmt/main.gr` 检查它自己的入口。v0.8.0-dev 开发包也附带源码，支持[离线构建后独立运行](docs/EXAMPLES.md)。
+- 在发布包解压目录运行 `./gorac run examples/source.gr -- --spans examples/main.gr`，用 v0.8.0 的[源码扫描工具](examples/source.gr)查看每个码点的字节范围和行列。
+- 运行 `./gorac run examples/gorafmt/tokens.gr -- examples/main.gr`，用 [Gora 版词法器](examples/gorafmt/lexer.gr)查看词法单元、空白、注释和位置。[示例指南](docs/EXAMPLES.md)介绍了如何逐字节还原输入。
+- 用 `./gorac build examples/gorafmt/main.gr -o gorafmt` 构建 [Gora 版格式化器](examples/gorafmt/main.gr)。运行 `./gorafmt --check examples/gorafmt/main.gr` 检查它自己的入口。发布包附带源码，支持[离线构建后独立运行](docs/EXAMPLES.md)。
 - [查看开发路线](ROADMAP.md)，了解 [v0.8.0 格式化器设计](docs/design/gorafmt.md)和长期的[编译器自举与移除 Go 依赖方案](docs/design/bootstrap.md)。
 
 ## 社区与贡献

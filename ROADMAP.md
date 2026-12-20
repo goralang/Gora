@@ -2,20 +2,20 @@
 
 **最终目标是彻底摆脱对 Go 的依赖。** Gora 要能独立构建自己的编译器、标准库和运行时，完成测试与发布，并让用户在没有 Go 的环境中开发、构建和运行应用。Go 转译是过渡方案。
 
-当前稳定版 [v0.7.0](https://github.com/goralang/Gora/releases/tag/v0.7.0) 支持有序字典、嵌套容器、数组更新和按行读写。语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
+当前稳定版 [v0.8.0](https://github.com/goralang/Gora/releases/tag/v0.8.0) 支持字符串按码点遍历、UTF-8 字节切片和原样输出，附带用 Gora 编写的格式化器源码。语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
 
-## v0.8.0 开发方向 · 用 Gora 编写 gorafmt
+## v0.8.0 已发布 · 用 Gora 编写 gorafmt
 
-**[gorafmt](examples/gorafmt/main.gr) 已能格式化自身源码，结果与 `gorac fmt` 逐字节一致。** 开发版提供多文件 Gora 示例，支持单文件输出和 `--check`。现有 `gorac fmt` 继续负责日常格式化和原地写回。命令、样例和测量方法见[格式化器设计](docs/design/gorafmt.md)。
+**[gorafmt](examples/gorafmt/main.gr) 已能格式化自身源码，结果与 `gorac fmt` 逐字节一致。** 发布包提供多文件 Gora 示例，支持单文件输出和 `--check`。现有 `gorac fmt` 继续负责日常格式化和原地写回。命令、样例和测量方法见[格式化器设计](docs/design/gorafmt.md)。
 
 | 顺序 | 开发任务 | 验收条件 |
 | --- | --- | --- |
 | P0 已实现 | [文本扫描、输出和源码定位](examples/source.gr) | 字符串按码点遍历，`std/io` 分离源码和诊断。已验证中文、表情、CRLF、EOF 和 16 MiB 文件原样输出 |
 | P1 已实现 | [用 Gora 实现可复用的词法器](examples/gorafmt/lexer.gr) | 已对照 Go 版核对词法单元、源码范围和首个错误。30 个示例源码文件均可逐字节还原 |
 | P2 已实现 | [识别语句边界、排版并校验输出](examples/gorafmt/format.gr) | 已对照入口和库文件，覆盖注释、转义、运算符及诊断。35 个示例源码文件通过两版格式检查 |
-| P3 已实现 | [对照测试、性能验证和分发](docs/design/gorafmt.md) | 35 份源码与 `gorac fmt` 输出一致，重复格式化结果不变。已测量耗时与峰值内存，通过 Linux amd64 开发包离线构建与运行检查 |
+| P3 已实现 | [对照测试、性能验证和分发](docs/design/gorafmt.md) | 35 份源码与 `gorac fmt` 输出一致，重复格式化结果不变。已测量耗时与峰值内存，通过 Linux、macOS 和 Windows 的离线构建与运行检查 |
 
-v0.7.0 的[多文件类型索引工具](examples/symbols/main.gr)已验证有序字典、记录数组和文件处理，详见[验收记录](docs/design/containers.md)。v0.8.0-dev 已能[查看词法单元、还原原文和格式化单文件](docs/EXAMPLES.md)。`gorafmt` 复核输出时逐个比较片段，16,384 行程序的峰值内存从约 163 MiB 降到 140 MiB。编译器和发布流程仍使用 Go，完整的语法树对照留到 v0.9.0。
+v0.7.0 的[多文件类型索引工具](examples/symbols/main.gr)已验证有序字典、记录数组和文件处理，详见[验收记录](docs/design/containers.md)。v0.8.0 已能[查看词法单元、还原原文和格式化单文件](docs/EXAMPLES.md)。`gorafmt` 复核输出时逐个比较片段，16,384 行程序的峰值内存从约 163 MiB 降到 140 MiB。编译器和发布流程仍使用 Go，完整的语法树对照留到 v0.9.0。
 
 ## 第一阶段 · 用 Gora 实现编译器自举
 
