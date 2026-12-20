@@ -116,7 +116,10 @@ var standardModules = map[string]map[string]string{
 	"std/io":   {"write_stdout": "std/io.write_stdout", "write_stderr": "std/io.write_stderr"},
 	"std/fs":   {"read_lines": "std/fs.read_lines", "write_lines": "std/fs.write_lines"},
 	"std/dict": {"new": "std/dict.new", "has": "std/dict.has", "keys": "std/dict.keys"},
-	"std/text": {"byte_len": "byte_len", "rune_count": "std/text.rune_count", "split": "split"},
+	"std/text": {
+		"byte_len": "byte_len", "rune_count": "std/text.rune_count",
+		"split": "split", "byte_slice": "std/text.byte_slice",
+	},
 }
 
 func (l *loader) register(rel string, lib *ast.Module, height int) dependency {

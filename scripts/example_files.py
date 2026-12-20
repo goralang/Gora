@@ -5,6 +5,7 @@ from pathlib import Path
 # Top-level examples are entries. Only explicitly listed nested files can be
 # entries, since a library cannot be checked or built on its own.
 MULTIFILE = {
+    "gorafmt/tokens.gr": ("gorafmt/model.gr", "gorafmt/lexer.gr"),
     "tree.gr": ("lib/node.gr",),
     "modules.gr": ("lib/helper.gr",),
     "words.gr": ("lib/model.gr", "lib/scan.gr"),

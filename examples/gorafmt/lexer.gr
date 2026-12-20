@@ -1,0 +1,204 @@
+import model "model.gr"
+import text "std/text"
+
+letter(ch) => contains("_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ", ch)
+digit(ch) => contains("0123456789", ch)
+space(ch) => contains(" \t\r\n", ch)
+
+// Unescaped U+0000 through U+001F are forbidden inside JSON strings.
+control(ch) => contains("\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f", ch)
+
+first(ch) => {
+    if letter(ch) {
+        ret "word"
+    }
+    if digit(ch) {
+        ret "number"
+    }
+    if space(ch) {
+        ret "space"
+    }
+    if ch == "\"" {
+        ret "open"
+    }
+    // Remember a possible two-character prefix until the next character.
+    if contains(".<=!>/", ch) {
+        ret ch
+    }
+    if contains("{}[]:,()?~+-*%", ch) {
+        ret "symbol"
+    }
+    ret "unknown"
+}
+
+// An empty transition ends the previous token before ch.
+extend(state, ch) => {
+    if state == "word" {
+        if letter(ch) {
+            ret state
+        }
+        if digit(ch) {
+            ret state
+        }
+    } else if state == "number" {
+        if digit(ch) {
+            ret state
+        }
+    } else if state == "space" {
+        if space(ch) {
+            ret state
+        }
+    } else if state == "comment" {
+        if ch != "\n" {
+            ret state
+        }
+    } else if state == "/" {
+        if ch == "/" {
+            ret "comment"
+        }
+    } else if state == "." {
+        if ch == "." {
+            ret "symbol"
+        }
+    } else if state == "<" {
+        if contains("-=", ch) {
+            ret "symbol"
+        }
+    } else if state == "=" {
+        if contains("=>", ch) {
+            ret "symbol"
+        }
+    } else if state == "!" {
+        if ch == "=" {
+            ret "symbol"
+        }
+    } else if state == ">" {
+        if ch == "=" {
+            ret "symbol"
+        }
+    }
+    ret ""
+}
+
+finish(source, state, span, count): result[model.Token, model.Diagnostic] => {
+    let raw = text.byte_slice(source, span.start, span.end)
+    if state == "unknown" {
+        ret err(model.Diagnostic("E001", raw, span))
+    }
+    if state == "!" {
+        ret err(model.Diagnostic("E001", raw, span))
+    }
+    if state == "open" {
+        ret err(model.Diagnostic("E002", raw, span))
+    }
+    if state == "invalid" {
+        ret err(model.Diagnostic("E004", raw, span))
+    }
+    // Bound the retained records on dense input. Escaped listings may double
+    // a single lexeme's byte length within the 16 MiB replacement budget.
+    if count >= 131072 {
+        ret err(model.Diagnostic("E018", raw, span))
+    }
+    if text.byte_len(raw) > 8388608 {
+        ret err(model.Diagnostic("E018", raw, span))
+    }
+    if len(state) == 1 {
+        ret ok(model.Token("symbol", raw, span))
+    }
+    ret ok(model.Token(state, raw, span))
+}
+
+// Keep words intact. Only the parser can tell a keyword from an object key.
+pub scan(source) => {
+    let~ tokens = []
+    let~ offset = 0
+    let~ line = 1
+    let~ column = 1
+    let~ start = 0
+    let~ row = 1
+    let~ col = 1
+    let~ state = ""
+    let~ escaped = false
+    let~ hex = 0
+    let~ invalid = false
+    loop ch in source {
+        let~ next = ""
+        if state == "open" {
+            // Report an unclosed string before any invalid escape it contains.
+            if contains("\r\n", ch) == false {
+                next = "open"
+                if hex > 0 {
+                    if contains("0123456789abcdefABCDEF", ch) {
+                        hex = hex - 1
+                    } else {
+                        invalid = true
+                        hex = 0
+                    }
+                }
+                if escaped {
+                    escaped = false
+                    if ch == "u" {
+                        hex = 4
+                    } else if contains("\"\\/bfnrt", ch) == false {
+                        invalid = true
+                    }
+                } else if ch == "\\" {
+                    escaped = true
+                } else if ch == "\"" {
+                    if invalid {
+                        next = "invalid"
+                    } else {
+                        next = "string"
+                    }
+                } else if control(ch) {
+                    invalid = true
+                }
+            }
+        } else {
+            next = extend(state, ch)
+        }
+        if next == "" {
+            if state != "" {
+                let done = finish(source, state, model.Span(start, offset, row, col), len(tokens))
+                done ? {
+                    ok(token) => {
+                        tokens[] = token
+                    }
+                    err(problem) => ret done
+                }
+            }
+            state = first(ch)
+            start = offset
+            row = line
+            col = column
+        } else {
+            state = next
+        }
+        offset = offset + text.byte_len(ch)
+        if ch == "\n" {
+            line = line + 1
+            column = 1
+        } else {
+            column = column + 1
+        }
+    }
+    if state != "" {
+        let last = finish(source, state, model.Span(start, offset, row, col), len(tokens))
+        last ? {
+            ok(token) => {
+                tokens[] = token
+            }
+            err(problem) => ret last
+        }
+    }
+    tokens[] = model.Token("eof", "", model.Span(offset, offset, line, column))
+    ret ok(tokens)
+}
+
+pub restore(tokens) => {
+    let~ parts = []
+    loop token in tokens {
+        parts[] = token.text
+    }
+    ret join(parts, "")
+}

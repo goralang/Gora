@@ -213,11 +213,19 @@ def smoke(folder, version, rev, host):
         subprocess.run([gorac, "build", root / "examples/source.gr", "-o", source_tool],
                        cwd=deploy, env=offline, check=True, timeout=180)
         check_source(source_tool)
+        tokens = deploy / ("tokens" + suffix)
+        scanner = root / "examples/gorafmt/lexer.gr"
+        subprocess.run([gorac, "build", root / "examples/gorafmt/tokens.gr", "-o", tokens],
+                       cwd=deploy, env=offline, check=True, timeout=180)
+        restored = subprocess.run([tokens, "--restore", scanner], cwd=deploy, env=dict(offline, PATH=""),
+                                  capture_output=True, check=True, timeout=30)
+        if restored.stderr or restored.stdout != scanner.read_bytes():
+            raise SystemExit("Gora lexer did not restore its own source")
         symbols = deploy / ("symbols" + suffix)
         subprocess.run([gorac, "build", root / "examples/symbols/main.gr", "-o", symbols],
                        cwd=deploy, env=offline, check=True, timeout=180)
         check_symbols(symbols, root / "examples/positions/model.gr")
-        print(f"Verified {reported}, {len(examples)} examples, /ping, standalone site, copy, positions, source and symbols")
+        print(f"Verified {reported}, {len(examples)} examples, /ping, standalone site, copy, positions, source, tokens and symbols")
 
 
 def main():

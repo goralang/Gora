@@ -133,3 +133,27 @@ func TestNestedJSONSize(t *testing.T) {
 		t.Fatal("mutated source record")
 	}
 }
+
+func TestByteSlice(t *testing.T) {
+	const op = "std/text.byte_slice"
+	const s = "中😀e\u0301"
+	for _, tc := range []struct {
+		start, end int64
+		want       string
+	}{
+		{0, 0, ""}, {0, 3, "中"}, {3, 7, "😀"}, {7, 10, "e\u0301"}, {8, 10, "\u0301"}, {10, 10, ""}, {0, 10, s},
+	} {
+		got, code := Apply(op, []any{s, tc.start, tc.end}, false, 1024)
+		if code != "" || got != tc.want {
+			t.Errorf("[%d,%d): %q %s", tc.start, tc.end, got, code)
+		}
+	}
+	for _, pair := range [][2]int64{{-1, 0}, {0, -1}, {3, 2}, {3, 1 << 62}, {1, 3}, {3, 5}, {4, 4}, {8, 9}, {11, 11}} {
+		if _, code := Apply(op, []any{s, pair[0], pair[1]}, false, 1024); code != "E034" {
+			t.Errorf("invalid range %v gave %s", pair, code)
+		}
+	}
+	if v, code := Apply(op, []any{nil, nil, int64(7)}, true, 0); code != "" || v != "" {
+		t.Fatalf("dynamic validation: %v %s", v, code)
+	}
+}

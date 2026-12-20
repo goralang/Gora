@@ -19,15 +19,17 @@ pub count(s) => u.byte_len(s) + byte_len(1).n`)
 import helper "lib/count.gr"
 byte_len(s) => 99
 rune_count(s) => 88
+byte_slice() => 77
 main() => {
     let s=args()[0]
+    print(t.byte_slice(s,3,7),byte_slice())
     print(t.byte_len(s),t.rune_count(s),join(t.split(s,""),"|"))
     print(byte_len(s),rune_count(s),helper.count(s),len([1,2]))
     print(t.byte_len(""),t.rune_count(""),len(t.split("","")))
     print(join(t.split("a::b::","::"),"+"))
 }`)
 	var out bytes.Buffer
-	want := "10 4 中|😀|e|\u0301\n99 88 11 2\n0 0 0\na+b+\n"
+	want := "😀 77\n10 4 中|😀|e|\u0301\n99 88 11 2\n0 0 0\na+b+\n"
 	if run([]string{"run", entry, "--", "中😀e\u0301"}, &out, &out) != 0 || out.String() != want {
 		t.Fatalf("got %q, expected %q", out.String(), want)
 	}
@@ -39,6 +41,11 @@ func TestTextLibraryDiagnostics(t *testing.T) {
 		{`import t "std/text" import duplicate "std/text" main()=>{}`, "E080", "std/text"},
 		{`import t "std/text" main()=>{print(t.upper("abc"))}`, "E083", "t.upper"},
 		{`import t "std/text" main()=>{print(rune_count("a"))}`, "E021", "rune_count"},
+		{`import t "std/text" main()=>{print(t.byte_slice("x",0))}`, "E022", "t.byte_slice"},
+		{`import t "std/text" main()=>{print(t.byte_slice(1,0,1))}`, "E014", "t.byte_slice"},
+		{`import t "std/text" main()=>{print(t.byte_slice("x",true,1))}`, "E014", "t.byte_slice"},
+		{`import t "std/text" main()=>{print(t.byte_slice("x",0,"1"))}`, "E014", "t.byte_slice"},
+		{`import t "std/text" app 80 {GET "/" => {ret 200 {s:t.byte_slice("中",0,1)}}}`, "E034", "E034"},
 		{`import t "std/text" main()=>{print(t.byte_len())}`, "E022", "t.byte_len"},
 		{`import t "std/text" main()=>{print(t.rune_count("a",1))}`, "E022", "t.rune_count"},
 		{`import t "std/text" main()=>{print(t.split("a"))}`, "E022", "t.split"},
@@ -68,11 +75,12 @@ count(s)=>t.rune_count(s)
 app 80 {
     GET "/static" => {
         let s="中😀"
-        ret 200 {bytes:t.byte_len(s),points:count(s),parts:t.split(s,"")}
+        ret 200 {bytes:t.byte_len(s),points:count(s),last:t.byte_slice(s,3,7),parts:t.split(s,"")}
     }
     GET "/dynamic/:s" (r) => {
-        ret 200 {bytes:t.byte_len(r.s),points:count(r.s),parts:t.split(r.s,"")}
+        ret 200 {bytes:t.byte_len(r.s),points:count(r.s),last:t.byte_slice(r.s,3,7),parts:t.split(r.s,"")}
     }
+    GET "/cut/:s" (r) => {ret 200 {short:t.byte_slice(r.s,0,1)}}
     GET "/invalid" (r) => {ret 200 {n:count([1,2])}}
 }`)
 	var out bytes.Buffer
@@ -84,15 +92,15 @@ app 80 {
 import ("testing";"net/http/httptest";"encoding/json")
 func TestHTTP(t *testing.T) {
     mux:=routes()
-    for _,path:=range []string{"/static","/dynamic/中😀","/invalid"} {
+    for _,path:=range []string{"/static","/dynamic/中😀","/invalid","/cut/中"} {
         w:=httptest.NewRecorder()
         mux.ServeHTTP(w,httptest.NewRequest("GET",path,nil))
-        if path=="/invalid" {
+        if path=="/invalid" || path=="/cut/中" {
             if w.Code!=500 {t.Fatalf("expected runtime type error, got %d %s",w.Code,w.Body)}
             continue
         }
-        var b struct{Bytes,Points int; Parts []string}
-        if w.Code!=200 || json.Unmarshal(w.Body.Bytes(),&b)!=nil || b.Bytes!=7 || b.Points!=2 || len(b.Parts)!=2 || b.Parts[0]!="中" || b.Parts[1]!="😀" {
+        var b struct{Bytes,Points int; Parts []string; Last string}
+        if w.Code!=200 || json.Unmarshal(w.Body.Bytes(),&b)!=nil || b.Bytes!=7 || b.Last!="😀" || b.Points!=2 || len(b.Parts)!=2 || b.Parts[0]!="中" || b.Parts[1]!="😀" {
             t.Fatalf("%s: %d %s",path,w.Code,w.Body)
         }
     }

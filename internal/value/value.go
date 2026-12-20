@@ -307,8 +307,8 @@ var Arity = map[string]int{
 	"push": 2, "join": 2, "split": 2, "trim": 1, "lower": 1, "upper": 1,
 	"contains": 2, "starts_with": 2, "ends_with": 2, "replace": 3,
 	"is_alpha": 1, "is_digit": 1, "len": 1, "byte_len": 1,
-	// A qualified key keeps rune_count available as a user-defined name.
-	"std/text.rune_count": 1,
+	// Qualified keys leave rune_count and byte_slice available to users.
+	"std/text.rune_count": 1, "std/text.byte_slice": 3,
 }
 
 // Apply returns an error code so both callers can supply their own diagnostics.
@@ -348,6 +348,27 @@ func Apply(name string, args []any, checking bool, limit int) (any, string) {
 			return nil, "E018"
 		}
 		return append([]any{}, d.keys...), ""
+	}
+	if name == "std/text.byte_slice" {
+		s, isString := first.(string)
+		start, hasStart := args[1].(int64)
+		end, hasEnd := args[2].(int64)
+		if !isString && !(checking && first == nil) ||
+			!hasStart && !(checking && args[1] == nil) ||
+			!hasEnd && !(checking && args[2] == nil) {
+			return nil, "E014"
+		}
+		// Validation uses placeholder values for dynamic arguments.
+		if checking {
+			return "", ""
+		}
+		boundary := func(i int64) bool {
+			return i == int64(len(s)) || utf8.RuneStart(s[i])
+		}
+		if start < 0 || end < start || end > int64(len(s)) || !boundary(start) || !boundary(end) {
+			return nil, "E034"
+		}
+		return s[start:end], ""
 	}
 	if name == "len" {
 		switch v := first.(type) {

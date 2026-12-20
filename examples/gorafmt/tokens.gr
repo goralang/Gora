@@ -1,0 +1,71 @@
+// gorac run examples/gorafmt/tokens.gr -- [--restore] INPUT
+import lexer "lexer.gr"
+import io "std/io"
+
+decimal(n) => {
+    let digits = "0123456789"
+    if n < 10 {
+        ret digits[n]
+    }
+    ret decimal(n / 10) + digits[n % 10]
+}
+
+fail(message, code) => {
+    let reported = io.write_stderr(message + "\n")
+    exit(code)
+}
+
+show(tokens) => {
+    loop token in tokens {
+        let s = token.span
+        let raw = replace(token.text, "\\", "\\\\")
+        let line = replace(replace(replace(raw, "\r", "\\r"), "\n", "\\n"), "\t", "\\t")
+        print(token.kind, s.start, s.end, s.line, s.column, "|" + line + "|")
+    }
+    ret 0
+}
+
+run(path, source, restore) => {
+    lexer.scan(source) ? {
+        ok(tokens) => {
+            if restore {
+                io.write_stdout(lexer.restore(tokens)) ? {
+                    ok(done) => ret 0
+                    err(reason) => ret fail(reason, 1)
+                }
+            }
+            ret show(tokens)
+        }
+        err(d) => {
+            let where = path + ":" + decimal(d.span.line) + ":" + decimal(d.span.column)
+            let range = "[" + decimal(d.span.start) + ", " + decimal(d.span.end) + ")"
+            ret fail("[" + d.code + "] " + where + " " + range, 1)
+        }
+    }
+}
+
+main() => {
+    let paths = args()
+    let usage = "usage: tokens [--restore] INPUT"
+    if len(paths) == 0 {
+        ret fail(usage, 2)
+    }
+    let restore = paths[0] == "--restore"
+    if restore {
+        if len(paths) != 2 {
+            ret fail(usage, 2)
+        }
+    } else {
+        if len(paths) != 1 {
+            ret fail(usage, 2)
+        }
+    }
+    let path = paths[len(paths) - 1]
+    if starts_with(path, "-") {
+        ret fail(usage, 2)
+    }
+    read_file(path) ? {
+        ok(source) => ret run(path, source, restore)
+        err(reason) => ret fail(path + ": " + reason, 1)
+    }
+}
