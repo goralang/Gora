@@ -4,14 +4,19 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log"
 	"math/big"
 	"net/http"
+	"os"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -57,7 +62,7 @@ func (c *request) handleFailure() {
 func sendJSON(w http.ResponseWriter, status int, value any) {
 	var data []byte
 	switch value.(type) {
-	case map[string]any, inputJSON:
+	case map[string]any, inputJSON, Record:
 		var err error
 		data, err = json.Marshal(value)
 		if err != nil {
@@ -98,6 +103,9 @@ func (c *request) readJSON() inputJSON {
 }
 
 func (c *request) field(value any, key string) any {
+	if rec, ok := value.(Record); ok {
+		value = rec.Fields
+	}
 	switch obj := value.(type) {
 	case *request:
 		if key == "json" {
@@ -168,7 +176,7 @@ func (c *request) charge(n int) {
 
 func (c *request) item(v any) any {
 	switch x := v.(type) {
-	case int64, bool:
+	case int64, bool, None:
 	case string:
 		c.charge(len(x))
 	case []any:
@@ -203,7 +211,7 @@ func (c *request) enter() {
 func (c *request) leave() { c.depth-- }
 
 func assign(old, v any) any {
-	if reflect.TypeOf(old) != reflect.TypeOf(v) {
+	if reflect.TypeOf(old) != reflect.TypeOf(v) || !SameKind(old, v) {
 		panic(failure(500))
 	}
 	return v
@@ -230,6 +238,17 @@ func makeError(v any) result {
 }
 
 func (c *request) binary(op string, x, y any) any {
+	_, xn := x.(None)
+	_, yn := y.(None)
+	if xn || yn {
+		if op == "==" {
+			return xn == yn
+		}
+		if op == "!=" {
+			return xn != yn
+		}
+		panic(failure(500))
+	}
 	if reflect.TypeOf(x) != reflect.TypeOf(y) {
 		panic(failure(500))
 	}
@@ -295,7 +314,7 @@ func (c *request) array(items ...any) []any {
 	c.charge(len(items) * 16)
 	for _, v := range items {
 		switch x := v.(type) {
-		case int64, bool:
+		case int64, bool, None:
 		case string:
 			c.charge(len(x))
 		default:
@@ -304,19 +323,35 @@ func (c *request) array(items ...any) []any {
 	}
 	return items
 }
-func length(value any) int64 {
-	items, ok := value.([]any)
-	if !ok {
+func (c *request) access(base, lo, hi any, slice bool) any {
+	if obj, ok := base.(inputJSON); ok && !slice {
+		key, ok := lo.(string)
+		if !ok {
+			panic(failure(500))
+		}
+		if obj[key] == nil {
+			return None{}
+		}
+		return c.field(obj, key)
+	}
+	v, code := Access(base, lo, hi, slice, false)
+	if code != "" {
 		panic(failure(500))
 	}
-	return int64(len(items))
+	return v
 }
-func element(value, index any) any {
-	i, ok := index.(int64)
-	if !ok || i < 0 || i >= length(value) {
+func (c *request) apply(name string, args []any) any {
+	v, code := Apply(name, args, false, 16<<20)
+	if code != "" {
 		panic(failure(500))
 	}
-	return value.([]any)[i]
+	switch x := v.(type) {
+	case string:
+		c.charge(len(x))
+	case []any:
+		c.array(x...)
+	}
+	return v
 }
 
 // A separate close signal avoids racing a native channel close with a sender.
@@ -476,4 +511,93 @@ func (c *request) iterator(value any) func() (any, bool) {
 		}
 		return c.next(asChannel(value))
 	}
+}
+
+func args() []any {
+	out := make([]any, len(os.Args)-1)
+	for i, s := range os.Args[1:] {
+		out[i] = s
+	}
+	return out
+}
+
+type programExit int
+
+func exitCode(v any) programExit {
+	n, ok := v.(int64)
+	if !ok || n < 0 || n > 255 {
+		panic(failure(500))
+	}
+	return programExit(n)
+}
+func finishCLI() {
+	if v := recover(); v != nil {
+		switch err := v.(type) {
+		case programExit:
+			os.Exit(int(err))
+		case failure:
+			fmt.Fprintln(os.Stderr, "Gora runtime error: invalid value or resource limit exceeded")
+			os.Exit(1)
+		default:
+			panic(v)
+		}
+	}
+}
+
+const maxFile = 16 << 20
+
+func read_file(path any) result {
+	name, ok := path.(string)
+	if !ok {
+		return makeError("expected a file path")
+	}
+	if info, err := os.Stat(name); err != nil || !info.Mode().IsRegular() {
+		return makeError("expected a regular file")
+	}
+	f, err := os.Open(name)
+	if err != nil {
+		return makeError("cannot open file")
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || !info.Mode().IsRegular() {
+		return makeError("expected a regular file")
+	}
+	data, err := io.ReadAll(io.LimitReader(f, maxFile+1))
+	if err != nil {
+		return makeError("cannot read file")
+	}
+	if len(data) > maxFile {
+		return makeError("file too large")
+	}
+	if !utf8.Valid(data) {
+		return makeError("invalid UTF-8")
+	}
+	return result{true, string(data)}
+}
+
+// Publish complete text only after a successful write and close.
+func write_file(path, text any) result {
+	name, ok := path.(string)
+	data, valid := text.(string)
+	if !ok || !valid {
+		return makeError("expected a file path and text")
+	}
+	if len(data) > maxFile {
+		return makeError("file too large")
+	}
+	if info, err := os.Lstat(name); err == nil && !info.Mode().IsRegular() {
+		return makeError("expected a regular file")
+	}
+	f, err := os.CreateTemp(filepath.Dir(name), ".gora-*")
+	if err != nil {
+		return makeError("cannot create file")
+	}
+	defer os.Remove(f.Name())
+	_, writeErr := io.WriteString(f, data)
+	closeErr := f.Close()
+	if writeErr != nil || closeErr != nil || os.Rename(f.Name(), name) != nil {
+		return makeError("cannot write file")
+	}
+	return result{true, None{}}
 }

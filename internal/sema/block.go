@@ -1,6 +1,9 @@
 package sema
 
-import "github.com/goralang/Gora/internal/ast"
+import (
+	"github.com/goralang/Gora/internal/ast"
+	"github.com/goralang/Gora/internal/value"
+)
 
 // During validation a non-nil result denotes a guaranteed return, even if
 // the expression's type depends on parameters that are not yet known.
@@ -31,6 +34,11 @@ func (s scope) execute(block ast.Block) (any, error) {
 		}
 		var err error
 		switch {
+		case stmt.Effect != nil:
+			_, err = s.builtinCall(stmt.Effect, 0)
+			if stmt.Effect.Text == "exit" {
+				result = true
+			}
 		case stmt.Loop != nil:
 			result, err = s.loop(stmt)
 		case stmt.Go != nil || stmt.Send != nil || stmt.Close != nil:
@@ -97,6 +105,9 @@ func (s scope) ret(r *ast.Return) (any, error) {
 		}
 		return v, nil
 	}
+	if record, ok := v.(value.Record); ok {
+		v = record.Fields
+	}
 	body, ok := v.(map[string]any)
 	if !ok && v != nil {
 		return nil, problem("E028", r.Value.Offset, "")
@@ -121,6 +132,12 @@ func (s scope) ret(r *ast.Return) (any, error) {
 func (s scope) call(e *ast.Expr, depth int) (any, error) {
 	if e.Text == "ok" || e.Text == "err" {
 		return s.construct(e, depth)
+	}
+	if builtin(e.Text) {
+		return s.builtinCall(e, depth)
+	}
+	if _, ok := s.types[e.Text]; ok {
+		return s.record(e, depth)
 	}
 	fn, ok := s.functions[e.Text]
 	if !ok {

@@ -25,7 +25,21 @@ func TestRequests(t *testing.T) {
 	if !ok {
 		t.Fatal("missing channels app")
 	}
-	source := helpers + strings.TrimSuffix(strings.TrimSpace(string(src)), "}") + `
+	texts, err := os.ReadFile("../../examples/text.gr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	types, textRoutes, ok := strings.Cut(string(texts), "app 8080 {")
+	if !ok {
+		t.Fatal("missing text app")
+	}
+	source := types + helpers + strings.TrimSuffix(strings.TrimSpace(string(src)), "}") + `
+ POST "/slice" (r) => {
+ let s=r.json.text
+ let xs=split("a,b,c",",")
+ let t=Token {val:none,kind:"word"}
+ ret 200 {absent:r.json["unknown"]==none, blank:t.val, count:len(s), prefix:s[..2], last:s[2], seq:join(push(xs[1..],"d"),"-")}
+ }
  GET "/user/me" => {ret 200 {name:"me"}}
  GET "/pair/:team/:member" (ctx) => {ret 200 {team:ctx.team,member:ctx.member}}
  POST "/user/:id" (q) => {
@@ -48,7 +62,7 @@ func TestRequests(t *testing.T) {
  ret 200 {sum:sum}
  }
  POST "/first" (q) => {ret 200 {first:q.json.items[0]}}
- ` + routes
+ ` + strings.TrimSuffix(strings.TrimSpace(textRoutes), "}") + routes
 	tree, err := parser.Parse(source)
 	if err != nil {
 		t.Fatal(err)

@@ -56,6 +56,12 @@ func (p *parser) block(route bool, depth int) (ast.Block, error) {
 		var err error
 		s := ast.Statement{Offset: p.tokens[0].Offset}
 		switch tok := p.peek(); {
+		case tok == "print" || tok == "exit":
+			s.Effect = p.node()
+			if p.peek() != "(" {
+				return b, p.fail("E005", "(")
+			}
+			s.Effect.Args, err = p.arguments(0, ")")
 		case tok == "loop":
 			p.take()
 			if !ident(p.peek()) {

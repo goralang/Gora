@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/goralang/Gora/internal/ast"
+	"github.com/goralang/Gora/internal/value"
 )
 
 //go:embed runtime.go.tmpl
@@ -16,6 +17,9 @@ var runtimeSource string
 
 // The prefixes keep source identifiers separate from Go keywords and helpers.
 func expr(e *ast.Expr) string {
+	if e == nil {
+		return "nil"
+	}
 	switch {
 	case e.Elements != nil:
 		items := make([]string, len(e.Elements))
@@ -23,8 +27,8 @@ func expr(e *ast.Expr) string {
 			items[i] = expr(v)
 		}
 		return "c.array(" + strings.Join(items, ",") + ")"
-	case e.Index != nil:
-		return "element(" + expr(e.Left) + "," + expr(e.Index) + ")"
+	case e.Index != nil || e.Slice:
+		return fmt.Sprintf("c.access(%s,%s,%s,%t)", expr(e.Left), expr(e.Index), expr(e.End), e.Slice)
 	case e.Text == "<-":
 		return "c.receive(" + expr(e.Right) + ")"
 	case e.Args != nil:
@@ -32,11 +36,14 @@ func expr(e *ast.Expr) string {
 		for i, a := range e.Args {
 			args[i] = expr(a)
 		}
+		if _, ok := value.Arity[e.Text]; ok {
+			return fmt.Sprintf("c.apply(%q,[]any{%s})", e.Text, strings.Join(args, ","))
+		}
 		switch e.Text {
 		case "chan":
 			return "newChannel()"
-		case "len":
-			return "length(" + args[0] + ")"
+		case "read_file", "write_file", "args":
+			return e.Text + "(" + strings.Join(args, ",") + ")"
 		case "ok":
 			return "result{true," + args[0] + "}"
 		case "err":
@@ -50,7 +57,13 @@ func expr(e *ast.Expr) string {
 		for _, f := range e.Fields {
 			fields = append(fields, fmt.Sprintf("%q:c.item(%s)", f.Key, expr(f.Value)))
 		}
-		return "map[string]any{" + strings.Join(fields, ",") + "}"
+		object := "map[string]any{" + strings.Join(fields, ",") + "}"
+		if e.Text != "{" {
+			return fmt.Sprintf("Record{%q,%s}", e.Text, object)
+		}
+		return object
+	case e.Text == "none":
+		return "None{}"
 	case e.Right != nil:
 		left := "int64(0)"
 		if e.Left != nil {
@@ -76,6 +89,16 @@ func expr(e *ast.Expr) string {
 func emitBlock(b *bytes.Buffer, block ast.Block) {
 	for _, stmt := range block.Statements {
 		switch {
+		case stmt.Effect != nil:
+			if stmt.Effect.Text == "exit" {
+				fmt.Fprintf(b, "panic(exitCode(%s))\n", expr(stmt.Effect.Args[0]))
+			} else {
+				args := []string{}
+				for _, arg := range stmt.Effect.Args {
+					args = append(args, expr(arg))
+				}
+				fmt.Fprintf(b, "fmt.Println(%s)\n", strings.Join(args, ","))
+			}
 		case stmt.Loop != nil:
 			fmt.Fprintf(b, "{next:=c.iterator(%s)\n for { item,more:=next(); if !more{break}; var v_%s any=item; _=v_%s\n", expr(stmt.Value), stmt.Name, stmt.Name)
 			emitBlock(b, *stmt.Loop)
@@ -129,13 +152,25 @@ func emitBlock(b *bytes.Buffer, block ast.Block) {
 
 func emitRuntime(b *bytes.Buffer, app *ast.App) {
 	b.WriteString(runtimeSource)
+	b.WriteString(value.Source())
+	for _, typ := range app.Types {
+		fmt.Fprintf(b, "func(c *request) fn_%s(", typ.Name)
+		for _, key := range typ.Fields {
+			fmt.Fprintf(b, "v_%s any,", key)
+		}
+		fmt.Fprintf(b, ")any{return Record{%q,map[string]any{", typ.Name)
+		for _, key := range typ.Fields {
+			fmt.Fprintf(b, "%q:c.item(v_%s),", key, key)
+		}
+		b.WriteString("}}}\n")
+	}
 	for _, s := range app.Globals {
 		if s.Declare {
 			fmt.Fprintf(b, "var v_%s any\n", s.Name)
 		}
 	}
 	if len(app.Globals) > 0 {
-		b.WriteString("func init(){\nc:=new(request)\n_ = c\n")
+		b.WriteString("func initialize(){\nc:=new(request)\n_ = c\n")
 		for _, s := range app.Globals {
 			fmt.Fprintf(b, "v_%s=%s\n", s.Name, expr(s.Value))
 		}
@@ -148,6 +183,9 @@ func emitRuntime(b *bytes.Buffer, app *ast.App) {
 		}
 		b.WriteString(")any{\nc.enter()\ndefer c.leave()\n")
 		emitBlock(b, fn.Body)
+		if fn.Name == "main" && app.MainFallsThrough {
+			b.WriteString("return None{}\n")
+		}
 		b.WriteString("}\n")
 	}
 }

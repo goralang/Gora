@@ -1,0 +1,24 @@
+// gorac run examples/copy.gr -- input.txt output.txt
+main() => {
+    let paths = args()
+    if len(paths) != 2 {
+        print("usage: copy INPUT OUTPUT")
+        exit(2)
+    }
+
+    read_file(paths[0]) ? {
+        ok(text) => {
+            write_file(paths[1], text) ? {
+                ok(done) => { print("copied", len(text), "code points") }
+                err(reason) => {
+                    print(reason)
+                    exit(1)
+                }
+            }
+        }
+        err(reason) => {
+            print(reason)
+            exit(1)
+        }
+    }
+}

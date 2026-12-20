@@ -33,6 +33,7 @@ func FuzzParse(f *testing.F) {
 	f.Add(`abs(x)=>{if x<0 {ret -x} else {ret x}} app 80 {GET "/" => {ret 200 {n:abs(-1)}}}`)
 	f.Add(`app 80 {GET "/" => {ok({n:0}) ? {ok(u)=>ret 200 u err(e)=>ret 404 {error:e}}}}`)
 	f.Add(`app 80 {GET "/" => {let c=chan() go {loop x in [1,2] {c <- x} close(c)} ret 200 {n:<-c}}}`)
+	f.Add(`type Text {v} main()=>{let t=Text{v:"中文😀"} print(t.v[1..],none)}`)
 	f.Fuzz(func(t *testing.T, s string) {
 		if _, err := Parse(s); err != nil {
 			err.(*diag.Error).Render("test.gr", s, "zh")

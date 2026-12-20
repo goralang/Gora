@@ -1,0 +1,24 @@
+type Token { kind, val }
+
+tokenize(text) => {
+    let word = trim(text)
+    if len(word) == 0 {
+        ret Token("empty", none)
+    }
+    if is_alpha(word[0]) {
+        ret Token { kind: "word", val: upper(word) }
+    }
+    ret Token("other", word)
+}
+
+app 8080 {
+    GET "/sample" => {
+        let words = split("one,two,three", ",")
+        let tail = push(words[1..], "four")
+        ret 200 { joined: join(tail, "/"), prefix: "你好Gora"[..2] }
+    }
+
+    POST "/token" (req) => {
+        ret 200 tokenize(req.json.text)
+    }
+}

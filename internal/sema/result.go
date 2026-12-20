@@ -1,6 +1,9 @@
 package sema
 
-import "github.com/goralang/Gora/internal/ast"
+import (
+	"github.com/goralang/Gora/internal/ast"
+	"github.com/goralang/Gora/internal/value"
+)
 
 type result struct {
 	success bool
@@ -8,13 +11,7 @@ type result struct {
 }
 
 // A nil placeholder means the type is not known yet during validation.
-func scalar(v any) bool {
-	switch v.(type) {
-	case nil, int64, bool, string:
-		return true
-	}
-	return false
-}
+func scalar(v any) bool { return value.IsScalar(v) }
 
 func (s scope) object(e *ast.Expr, depth int) (any, error) {
 	body := make(map[string]any, len(e.Fields))

@@ -6,6 +6,7 @@ import (
 
 	"github.com/goralang/Gora/internal/ast"
 	"github.com/goralang/Gora/internal/diag"
+	"github.com/goralang/Gora/internal/value"
 )
 
 type requestFields map[string]bool
@@ -29,6 +30,8 @@ type binding struct {
 }
 
 type program struct {
+	app           *ast.App
+	types         map[string]ast.Type
 	functions     map[string]ast.Function
 	globals       map[string]binding
 	budget, steps int
@@ -49,8 +52,20 @@ func problem(code string, offset int, arg string) error {
 }
 
 func Check(app *ast.App) (*Service, error) {
-	p := &program{functions: map[string]ast.Function{}, globals: map[string]binding{}, budget: 16 << 20, steps: 1000000}
+	p := &program{app: app, types: map[string]ast.Type{}, functions: map[string]ast.Function{}, globals: map[string]binding{}, budget: 16 << 20, steps: 1000000}
+	for _, typ := range app.Types {
+		if _, exists := p.types[typ.Name]; exists || builtin(typ.Name) {
+			return nil, problem("E012", typ.Offset, typ.Name)
+		}
+		p.types[typ.Name] = typ
+	}
 	for _, fn := range app.Functions {
+		if _, exists := p.types[fn.Name]; exists || builtin(fn.Name) {
+			return nil, problem("E012", fn.Offset, fn.Name)
+		}
+		if app.Port == nil && fn.Name == "main" && len(fn.Params) != 0 {
+			return nil, problem("E043", fn.Offset, "")
+		}
 		if _, ok := p.functions[fn.Name]; ok {
 			return nil, problem("E012", fn.Offset, fn.Name)
 		}
@@ -68,9 +83,20 @@ func Check(app *ast.App) (*Service, error) {
 		for _, name := range fn.Params {
 			frame.local[name] = binding{}
 		}
+		if app.Port == nil && fn.Name == "main" {
+			out, err := frame.execute(fn.Body)
+			app.MainFallsThrough = out == nil
+			if err != nil {
+				return nil, err
+			}
+			continue
+		}
 		if err := frame.validate(fn.Body); err != nil {
 			return nil, err
 		}
+	}
+	if app.Port == nil {
+		return &Service{Source: app}, nil
 	}
 	clear(p.globals)
 	file.checking = false
@@ -102,7 +128,7 @@ func Check(app *ast.App) (*Service, error) {
 		if err := handler.validate(route.Body); err != nil {
 			return nil, err
 		}
-		if route.Request != "" || route.Concurrent {
+		if app.Runtime || route.Request != "" || route.Concurrent {
 			service.Routes = append(service.Routes, Route{Path: route.Path})
 			continue
 		}
@@ -160,7 +186,7 @@ func (s scope) assign(stmt ast.Statement) error {
 	if err != nil {
 		return err
 	}
-	if !stmt.Declare && b.value != nil && v != nil && reflect.TypeOf(b.value) != reflect.TypeOf(v) {
+	if !stmt.Declare && b.value != nil && v != nil && (reflect.TypeOf(b.value) != reflect.TypeOf(v) || !value.SameKind(b.value, v)) {
 		return problem("E014", stmt.Offset, name)
 	}
 	// Reassignment can change an object's fields or a result's payload.

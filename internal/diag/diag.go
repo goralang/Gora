@@ -47,12 +47,18 @@ var messages = map[string][2]string{
 	"E031": {"conflicting route %q", "路由模式冲突 %q"},
 	"E032": {"unknown request field %q", "请求没有字段 %q"},
 	"E033": {"expected an array or channel", "loop 需要数组或通道"},
-	"E034": {"array index out of bounds", "数组索引越界"},
+	"E034": {"index or slice out of bounds", "索引或切片越界"},
 	"E035": {"expected a channel", "需要通道值"},
 	"E036": {"concurrency is only supported inside a route", "并发操作仅支持在路由内使用"},
 	"E037": {"cannot capture mutable variable %q in go", "go 块不能捕获外层可变变量 %q"},
 	"E038": {"go blocks cannot return or launch nested tasks", "go 块不能返回或启动嵌套任务"},
 	"E039": {"read the request body before starting a task", "请在启动任务前读取请求体"},
+	"E040": {"undefined type %q", "未定义的类型 %q"},
+	"E041": {"missing required field %q", "缺少必需字段 %q"},
+	"E042": {"unknown constructor field %q", "构造时存在未知字段 %q"},
+	"E043": {"main must have no parameters", "main 不能声明参数"},
+	"E044": {"runtime operation %q is not allowed here", "此处不能使用运行时操作 %q"},
+	"E045": {"HTTP file operations require a literal path", "HTTP 程序的文件路径必须为字符串字面量"},
 }
 
 func (e *Error) message(lang string) string {

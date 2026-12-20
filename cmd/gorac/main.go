@@ -22,7 +22,7 @@ const usage = `Usage: gorac [--lang=en|zh] <check|emit|build|run> FILE.gr [-o OU
   check   validate syntax and semantics
   emit    write Go source to stdout
   build   build a server executable (default: server)
-  run     build and start the server`
+  run     execute the program (append -- ARG... to pass arguments)`
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
@@ -32,10 +32,13 @@ func run(args []string, out, stderr io.Writer) int {
 		return 0
 	}
 	lang, dest := "en", ""
-	var pos []string
+	var pos, programArgs []string
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		switch {
+		case a == "--" && len(pos) == 2 && pos[0] == "run":
+			programArgs = args[i+1:]
+			i = len(args)
 		case a == "--lang=en" || a == "--lang=zh":
 			lang = strings.TrimPrefix(a, "--lang=")
 		case a == "-o" && dest == "" && i+1 < len(args) && args[i+1] != "" && !strings.HasPrefix(args[i+1], "-"):
@@ -57,14 +60,17 @@ func run(args []string, out, stderr io.Writer) int {
 		fmt.Fprintln(stderr, usage)
 		return 2
 	}
-	if err := compile(mode, pos[1], dest, lang, out, stderr); err != nil {
+	if err := compile(mode, pos[1], dest, lang, out, stderr, programArgs...); err != nil {
+		if exit, ok := err.(*exec.ExitError); ok && exit.ExitCode() >= 0 {
+			return exit.ExitCode()
+		}
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
 	return 0
 }
 
-func compile(mode, path, dest, lang string, out, stderr io.Writer) error {
+func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs ...string) error {
 	src, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -104,6 +110,9 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer) error {
 		dest = filepath.Join(dir, "server")
 	} else if dest == "" {
 		dest = "server"
+		if tree.Port == nil {
+			dest = "program"
+		}
 	}
 	dest, err = filepath.Abs(dest)
 	if err != nil {
@@ -124,12 +133,12 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer) error {
 	build.Dir = dir
 	build.Stdout, build.Stderr = out, stderr
 	if err = build.Run(); err != nil {
-		return err
+		return fmt.Errorf("go build: %w", err)
 	}
 	if mode == "build" {
 		return nil
 	}
-	server := exec.CommandContext(ctx, dest)
+	server := exec.CommandContext(ctx, dest, programArgs...)
 	server.Stdout, server.Stderr = out, stderr
 	err = server.Run()
 	if ctx.Err() != nil {

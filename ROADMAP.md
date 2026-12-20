@@ -11,6 +11,8 @@
 | 结果与匹配 | [用户查询](examples/results.gr) 验证 ok / err 构造、分支绑定与穷尽性检查 | 已实现 |
 | 请求数据 | [请求示例](examples/requests.gr) 支持路径参数、POST 和 JSON，覆盖非法输入和大小限制 | 已实现 |
 | 数组和请求内并发 | [数组、loop、go、通道](examples/channels.gr)，验证取消和竞态行为 | 已实现 |
+| 类型与文本 | [命名类型、none、切片与 Unicode 操作](examples/text.gr) | 已实现 |
+| 命令行与文件 | [复制工具](examples/copy.gr) 支持参数、错误分支和退出码 | 已实现 |
 | 服务生命周期 | 设计常驻任务、服务停止和资源回收 | 规划 |
 | 工具链 | 格式化、编辑器支持、跨平台发布 | 规划 |
 

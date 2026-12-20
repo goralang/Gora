@@ -31,7 +31,7 @@ func Scan(s string) ([]Token, error) {
 				i++
 			}
 			continue
-		case strings.HasPrefix(s[i:], "<-"), strings.HasPrefix(s[i:], "=>"), strings.HasPrefix(s[i:], "=="),
+		case strings.HasPrefix(s[i:], ".."), strings.HasPrefix(s[i:], "<-"), strings.HasPrefix(s[i:], "=>"), strings.HasPrefix(s[i:], "=="),
 			strings.HasPrefix(s[i:], "!="), strings.HasPrefix(s[i:], "<="), strings.HasPrefix(s[i:], ">="):
 			i += 2
 		case strings.ContainsRune("{}[]:,()?.~=+-*/%<>", rune(c)):

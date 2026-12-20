@@ -21,6 +21,11 @@ func TestRequests(t *testing.T) {
 			t.Errorf("%s %s: got %d %.200s, want %d %s", method, path, w.Code, w.Body.String(), status, want)
 		}
 	}
+	check("GET", "/sample", "", 200, `{"joined":"two/three/four","prefix":"你好"}`)
+	check("POST", "/token", `{"text":"   "}`, 200, `{"kind":"empty","val":null}`)
+	check("POST", "/token", `{"text":" 中文a "}`, 200, `{"kind":"word","val":"中文A"}`)
+	check("POST", "/slice", `{"text":"你好😀"}`, 200, `{"absent":true,"blank":null,"count":3,"last":"😀","prefix":"你好","seq":"b-c-d"}`)
+	check("POST", "/slice", `{"text":"a"}`, 500, "")
 	check("GET", "/ping", "", 200, `{"status":"ok"}`)
 	check("GET", "/user/1", "", 200, `{"id":"1","name":"Zack","role":"admin"}`)
 	check("GET", "/user/2", "", 404, `{"error":"user not found"}`)

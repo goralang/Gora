@@ -1,6 +1,9 @@
 package sema
 
-import "github.com/goralang/Gora/internal/ast"
+import (
+	"github.com/goralang/Gora/internal/ast"
+	"github.com/goralang/Gora/internal/value"
+)
 
 type channel struct{}
 
@@ -36,39 +39,22 @@ func (s scope) array(e *ast.Expr, depth int) (any, error) {
 }
 
 func (s scope) access(e *ast.Expr, depth int) (any, error) {
-	base := e.Left
-	if e.Index == nil {
-		if len(e.Args) != 1 {
-			return nil, problem("E022", e.Offset, "len")
+	var args [3]any
+	for i, x := range []*ast.Expr{e.Left, e.Index, e.End} {
+		if x == nil {
+			continue
 		}
-		base = e.Args[0]
+		v, err := s.eval(x, depth+1)
+		if err != nil {
+			return nil, err
+		}
+		args[i] = v
 	}
-	v, err := s.eval(base, depth+1)
-	if err != nil {
-		return nil, err
+	result, code := value.Access(args[0], args[1], args[2], e.Slice, s.checking)
+	if code != "" {
+		return nil, problem(code, e.Offset, "[]")
 	}
-	items, ok := v.([]any)
-	if !ok && v != nil {
-		return nil, problem("E014", e.Offset, e.Text)
-	}
-	if e.Index == nil {
-		return int64(len(items)), nil
-	}
-	index, err := s.eval(e.Index, depth+1)
-	if err != nil {
-		return nil, err
-	}
-	n, ok := index.(int64)
-	if !ok && index != nil {
-		return nil, problem("E014", e.Offset, "[]")
-	}
-	if s.checking {
-		return nil, nil
-	}
-	if n < 0 || n >= int64(len(items)) {
-		return nil, problem("E034", e.Offset, "")
-	}
-	return items[n], nil
+	return result, nil
 }
 
 func (s scope) loop(stmt ast.Statement) (any, error) {

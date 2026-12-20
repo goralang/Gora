@@ -4,7 +4,7 @@ import "github.com/goralang/Gora/internal/ast"
 
 func ident(s string) bool {
 	switch s {
-	case "loop", "go", "chan", "close", "len", "ok", "err", "if", "else", "app", "let", "ret", "true", "false", "null":
+	case "type", "none", "print", "exit", "loop", "go", "chan", "close", "len", "ok", "err", "if", "else", "app", "let", "ret", "true", "false", "null":
 		return false
 	}
 	return keyPattern.MatchString(s)
@@ -92,8 +92,11 @@ func (p *parser) expression(minPrec, depth int) (*ast.Expr, error) {
 		}
 		if p.peek() == "(" {
 			lhs.Args, err = p.arguments(depth, ")")
+		} else if p.peek() == "{" && len(p.tokens) > 2 && p.tokens[2].Text == ":" {
+			p.take()
+			err = p.object(lhs, depth)
 		}
-	case s == "true" || s == "false" || len(s) > 0 && (s[0] == '"' || s[0] >= '0' && s[0] <= '9'):
+	case s == "none" || s == "true" || s == "false" || len(s) > 0 && (s[0] == '"' || s[0] >= '0' && s[0] <= '9'):
 		if len(s) > 1 && s[0] == '0' {
 			return nil, p.fail("E004", s)
 		}
@@ -108,9 +111,21 @@ func (p *parser) expression(minPrec, depth int) (*ast.Expr, error) {
 		if p.peek() == "[" {
 			sub := p.node()
 			sub.Left = lhs
-			sub.Index, err = p.expression(1, depth+1)
-			if err != nil {
-				return nil, err
+			if p.peek() != ".." {
+				sub.Index, err = p.expression(1, depth+1)
+				if err != nil {
+					return nil, err
+				}
+			}
+			if p.peek() == ".." {
+				p.take()
+				sub.Slice = true
+				if p.peek() != "]" {
+					sub.End, err = p.expression(1, depth+1)
+					if err != nil {
+						return nil, err
+					}
+				}
 			}
 			if err = p.expect("]"); err != nil {
 				return nil, err

@@ -7,11 +7,14 @@ import (
 	"strconv"
 
 	"github.com/goralang/Gora/internal/ast"
+	"github.com/goralang/Gora/internal/value"
 )
 
 func (s scope) atom(e *ast.Expr) (any, error) {
 	t := e.Text
 	switch {
+	case t == "none":
+		return value.None{}, nil
 	case t[0] == '"':
 		var str string
 		if err := json.Unmarshal([]byte(t), &str); err != nil {
@@ -49,7 +52,7 @@ func (s scope) eval(e *ast.Expr, depth int) (any, error) {
 	switch {
 	case e.Elements != nil:
 		return s.array(e, depth)
-	case e.Index != nil || e.Text == "len" && e.Args != nil:
+	case e.Index != nil || e.Slice:
 		return s.access(e, depth)
 	case e.Text == "chan" && e.Args != nil:
 		if len(e.Args) != 0 {
@@ -63,14 +66,17 @@ func (s scope) eval(e *ast.Expr, depth int) (any, error) {
 		return nil, s.checkChannel(e.Right, depth+1)
 	}
 	if e.Fields != nil {
+		if e.Text != "{" {
+			return s.record(e, depth)
+		}
 		return s.object(e, depth)
 	}
 	if e.Member != "" {
-		value, err := s.eval(e.Left, depth+1)
-		if err != nil || value == nil {
+		base, err := s.eval(e.Left, depth+1)
+		if err != nil || base == nil {
 			return nil, err
 		}
-		if fields, ok := value.(requestFields); ok {
+		if fields, ok := base.(requestFields); ok {
 			if !fields[e.Member] {
 				return nil, problem("E032", e.Offset, e.Member)
 			}
@@ -82,7 +88,10 @@ func (s scope) eval(e *ast.Expr, depth int) (any, error) {
 			}
 			return "", nil
 		}
-		obj, ok := value.(map[string]any)
+		if r, ok := base.(value.Record); ok {
+			base = r.Fields
+		}
+		obj, ok := base.(map[string]any)
 		if !ok {
 			return nil, problem("E014", e.Offset, ".")
 		}
@@ -115,6 +124,17 @@ func (s scope) eval(e *ast.Expr, depth int) (any, error) {
 	right, err := s.eval(e.Right, depth+1)
 	if err != nil {
 		return nil, err
+	}
+	_, ln := left.(value.None)
+	_, rn := right.(value.None)
+	if ln || rn {
+		if e.Text == "==" {
+			return ln == rn, nil
+		}
+		if e.Text == "!=" {
+			return ln != rn, nil
+		}
+		return nil, problem("E014", e.Offset, e.Text)
 	}
 	if !scalar(left) || !scalar(right) {
 		return nil, problem("E014", e.Offset, e.Text)

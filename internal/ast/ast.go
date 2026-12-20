@@ -1,11 +1,20 @@
 // Package ast describes a parsed Gora service before name resolution.
 package ast
 
+type Type struct {
+	Name   string
+	Offset int
+	Fields []string
+}
+
 type App struct {
-	Functions []Function
-	Globals   []Statement
-	Port      *Expr
-	Routes    []Route
+	MainFallsThrough bool
+	Types            []Type
+	Runtime          bool // program uses operations deferred until execution
+	Functions        []Function
+	Globals          []Statement
+	Port             *Expr
+	Routes           []Route
 }
 
 type Route struct {
@@ -56,6 +65,7 @@ type Field struct {
 
 // Statements without a control-flow node are bindings or assignments.
 type Statement struct {
+	Effect           *Expr
 	Loop             *Block // Name iterates over Value
 	Go               *Block
 	Send             *Expr // channel receiving Value
@@ -71,6 +81,8 @@ type Statement struct {
 
 // Expr stores the offset of its token. A selector uses Left and Member.
 type Expr struct {
+	Slice       bool
+	End         *Expr
 	Elements    []*Expr // non-nil for arrays
 	Index       *Expr   // subscript on Left
 	Fields      []Field // non-nil for objects, including {}

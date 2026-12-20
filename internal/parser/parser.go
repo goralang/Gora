@@ -64,7 +64,15 @@ func Parse(source string) (*ast.App, error) {
 	}
 	p := parser{tokens}
 	app := &ast.App{}
-	for p.peek() == "let" || ident(p.peek()) {
+	for p.peek() == "type" || p.peek() == "let" || ident(p.peek()) {
+		if p.peek() == "type" {
+			typ, err := p.typeDecl()
+			if err != nil {
+				return nil, err
+			}
+			app.Types = append(app.Types, typ)
+			continue
+		}
 		if ident(p.peek()) && p.tokens[1].Text == "(" {
 			fn, err := p.function()
 			if err != nil {
@@ -77,6 +85,13 @@ func Parse(source string) (*ast.App, error) {
 				return nil, err
 			}
 			app.Globals = append(app.Globals, stmt)
+		}
+	}
+	if p.peek() == "" {
+		for _, fn := range app.Functions {
+			if fn.Name == "main" {
+				return app, nil
+			}
 		}
 	}
 	if err = p.expect("app"); err != nil {
@@ -234,4 +249,34 @@ func (p *parser) object(r *ast.Expr, depth int) error {
 		}
 	}
 	return p.expect("}")
+}
+
+func (p *parser) typeDecl() (ast.Type, error) {
+	p.take()
+	typ := ast.Type{Name: p.peek(), Offset: p.tokens[0].Offset}
+	if !ident(typ.Name) {
+		return typ, p.fail("E005", "identifier")
+	}
+	p.take()
+	if err := p.expect("{"); err != nil {
+		return typ, err
+	}
+	seen := map[string]bool{}
+	for {
+		key := p.peek()
+		if !keyPattern.MatchString(key) {
+			return typ, p.fail("E005", "identifier")
+		}
+		if seen[key] {
+			return typ, p.fail("E010", key)
+		}
+		seen[key] = true
+		typ.Fields = append(typ.Fields, key)
+		p.take()
+		if p.peek() != "," {
+			break
+		}
+		p.take()
+	}
+	return typ, p.expect("}")
 }

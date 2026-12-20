@@ -24,5 +24,8 @@ jobs:
       - run: go run ./cmd/gorac build examples/results.gr -o results
       - run: go run ./cmd/gorac build examples/requests.gr -o requests
       - run: go run ./cmd/gorac build examples/channels.gr -o channels
+      - run: go run ./cmd/gorac build examples/text.gr -o text-server
+      - run: go run ./cmd/gorac build examples/copy.gr -o copy-tool
+      - run: ./copy-tool examples/text.gr copied.txt && cmp examples/text.gr copied.txt
       - if: matrix.go == 'stable'
         run: GORA_RACE=1 go test -race ./internal/codegen
