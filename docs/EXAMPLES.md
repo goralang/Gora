@@ -66,7 +66,33 @@ abc 11 14
 empty 缺少单词 11 11
 ```
 
-在副本中将 `t.text` 改为 `t.message`，运行 `check` 会得到 E029。将 `read_word` 的错误类型单独改为 `string`，它转发的错误与声明不符，检查会报告 E075。示例中的位置是固定输入，尚未实现自动计算字节范围。
+在副本中将 `t.text` 改为 `t.message`，运行 `check` 会得到 E029。将 `read_word` 的错误类型单独改为 `string`，它转发的错误与声明不符，检查会报告 E075。这里使用固定位置。下面的例子从文本中计算位置。
+
+## 从文件计算 UTF-8 字节范围
+
+[positions.gr](../examples/positions.gr) 需要 v0.5.0-dev。从仓库根目录构建后运行。
+
+```sh
+work=$(mktemp -d)
+go build -o "$work/gorac" ./cmd/gorac
+"$work/gorac" build examples/positions.gr -o "$work/positions"
+printf '// 中😀\nabc' > "$work/input.txt"
+"$work/positions" "$work/input.txt"
+# word abc 11 14 2 1
+```
+
+末尾四个数字依次是起始字节、结束字节（不含）、起始行和起始列。注释连同换行占 11 个字节，`abc` 的字节范围是 `[11, 14)`。行列从 1 开始，列按码点计算。下面两个例子都返回退出码 1。
+
+```sh
+printf '// 中😀\n  @' > "$work/input.txt"
+"$work/positions" "$work/input.txt"
+# unexpected @ 13 14 2 3
+printf '// 中😀\n' > "$work/input.txt"
+"$work/positions" "$work/input.txt"
+# eof 11 11 2 1
+```
+
+程序接受一个不超过 64 KiB 的 UTF-8 文件。它跳过空格、制表符、回车、换行和 `//` 行注释，读取第一个 ASCII 标识符后停止。首字符必须为英文字母或下划线，后续还可包含数字。只检查这一种词法单元，数字开头、标点和引号等字符都按 `unexpected` 报告。找到标识符返回 0，遇到意外字符、文件结尾、输入过大或读取失败返回 1，参数数量错误返回 2。
 
 ## 运行命令行工具
 

@@ -312,6 +312,7 @@ let item = Item("abc", true, none)
 | 操作 | 语义 |
 | --- | --- |
 | `len(x)`、`x[i]` | 数组按元素、字符串按 Unicode 码点计数，索引从零开始，字符串索引返回单码点字符串 |
+| `byte_len(text)` | 返回字符串的 UTF-8 字节数，结果为整数。只接受一个字符串参数 |
 | `x[a..b]` | 半开区间，要求 0 ≤ a ≤ b ≤ len(x)。省略起点、终点或两者分别写作 `x[..b]`、`x[a..]`、`x[..]` |
 | `push(xs, item)` | 返回追加了元素的新数组，原数组不变 |
 | `split(text, sep)`、`join(xs, sep)` | 拆分和拼接字符串，空分隔符按码点拆分，join 要求字符串数组 |
@@ -319,6 +320,10 @@ let item = Item("abc", true, none)
 | `contains(s, part)`、`starts_with(s, prefix)`、`ends_with(s, suffix)` | 判断包含关系、前缀和后缀 |
 | `replace(s, old, new)` | 替换全部不重叠的匹配项 |
 | `is_alpha(ch)`、`is_digit(ch)` | 仅当输入恰好是一个 Unicode 字母或十进制数字时相应谓词为真 |
+
+`byte_len("中😀")` 返回 7，`len("中😀")` 返回 2。对字符串 `s`，码点索引 `i` 对应的起始字节是 `byte_len(s[..i])`。不要直接用字节偏移切片。示例见 [positions.gr](../../examples/positions.gr)。
+
+`byte_len` 不是保留字。如果同一文件声明了同名函数或命名类型，所有 `byte_len(...)` 调用都使用该声明，包括声明前的调用。参数不匹配时报告原声明的错误。同名变量不影响函数调用。
 
 例如 `"你好😀"[1..]` 得到 `"好😀"`。组合字符可能含多个码点。越界和逆序切片在编译时触发 E034，运行时触发程序错误。参见[文本示例](../../examples/text.gr)。
 

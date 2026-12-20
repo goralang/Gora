@@ -1,6 +1,6 @@
 # v0.5.0 · 类型约束与结构化错误
 
-**v0.5.0-dev 已实现 P0 和两项 P1。** 第一节的对照程序也可以在 [v0.4.0](https://github.com/goralang/Gora/releases/tag/v0.4.0) 运行。[字段标注示例](../../examples/fields.gr)和[诊断示例](../../examples/diagnostics.gr)需要开发版。P2 仍是设计提案。当前行为以[语言规范](../spec/01-language.md)为准。
+**v0.5.0-dev 已实现 P0、两项 P1 和 P2。** 第一节的对照程序也可以在 [v0.4.0](https://github.com/goralang/Gora/releases/tag/v0.4.0) 运行。[字段标注](../../examples/fields.gr)、[诊断](../../examples/diagnostics.gr)和[自动定位](../../examples/positions.gr)三个示例需要开发版。当前行为以[语言规范](../spec/01-language.md)为准。
 
 本版用读取单词的例子检验类型系统。成功时返回带源码范围的 `Token`，失败时返回同样带范围的 `Diagnostic`。另一个函数转发结果后，调用者仍能读取起止位置。若把诊断字段写到成功分支，`gorac check` 应在运行前指出错误。
 
@@ -100,9 +100,9 @@ main() => {
 - 匹配时只执行一次调用。直接匹配或先用 `let` 绑定结果，编译器分别检查 `t` 和 `d` 的类型。即使样例只走失败分支，`t.code` 和 `d.text` 也都应在检查阶段报错。若经过未标注的函数转发或可能被重新赋值的 `let~` 绑定，无法证明类型时推迟到运行时检查，不能假定所有错误值都是字符串。
 - 新增的命名错误值先限于有相应结果标注的返回位置。无标注代码的 `err(message)`、文件操作的字符串错误、空字符串失败和 `ok(false)` 继续可用。`?` 仍需两个分支，结果值不能直接写进 JSON。
 
-## P2 · 核对 UTF-8 源码位置（提案）
+## P2 · 核对 UTF-8 源码位置（已实现）
 
-用单文件命令行示例读取短文本，跳过行注释，识别一个 ASCII 单词或报告首个非法字符。记录从 0 开始的 UTF-8 字节半开区间 `[start, end)`。行列从 1 开始，以换行符分行，列按 Unicode 码点计算。下表的 `\n` 表示实际换行。
+[positions.gr](../../examples/positions.gr) 读取不超过 64 KiB 的 UTF-8 文件，跳过空白和行注释，识别首个 ASCII 标识符或报告意外字符。运行步骤见[示例指南](../EXAMPLES.md)。记录从 0 开始的 UTF-8 字节半开区间 `[start, end)`。行列从 1 开始，以换行符分行，列按 Unicode 码点计算。下表的 `\n` 表示实际换行。
 
 | 输入 | 预期结果 | 字节范围 | 起始行、列 |
 | --- | --- | --- | --- |
@@ -112,11 +112,11 @@ main() => {
 | `😀` | 非法字符 `😀` | `[0, 4)` | 1 行 1 列 |
 | `// 中😀\n` | 文件结尾 | `[11, 11)` | 2 行 1 列 |
 
-用 [Go 版词法器](https://github.com/goralang/Gora/blob/v0.4.0/internal/lexer/lexer.go)核对起点和原文，按原文的 UTF-8 长度计算终点。用[诊断定位](https://github.com/goralang/Gora/blob/v0.4.0/internal/diag/diag.go)核对行列。文件结尾本身是零宽位置，示例可以在此报告缺少单词。
+[对照测试](https://github.com/goralang/Gora/blob/main/cmd/gorac/positions_test.go)调用 [Go 版词法器](https://github.com/goralang/Gora/blob/main/internal/lexer/lexer.go)核对起点和原文，按原文的 UTF-8 长度计算终点，再用[诊断输出](https://github.com/goralang/Gora/blob/main/internal/diag/diag.go)核对行列。文件结尾的起点和终点均为输入字节数。测试还覆盖空文件、CRLF、制表符、组合字符和文件大小边界。
 
 另用 Go 版诊断单独验证同一行的多字节字符。对于 `"中😀"@`，`@` 的字节偏移是 9，显示位置是第 1 行第 5 列。这个用例无需示例程序解析字符串字面量。
 
-可评估 `byte_len(text)` 获取 UTF-8 字节数。加入前先解决旧程序中同名函数和构造器的兼容问题，并验证静态与动态计算一致。保留 `len`、索引和切片的码点语义。如果暂缓此操作，P1 使用表中固定范围，不声称已经实现自动定位。
+`byte_len(text)` 获取 UTF-8 字节数，`len`、索引和切片保留码点语义。静态与动态求值共用实现，同名函数或构造器优先。示例按 LF 分行，每跳过一行就累计该行的字节数和 LF 的一个字节。当前行的缩进按码点数计算列号，再用 `byte_len` 计算前缀占用的字节数。
 
 ## 实现顺序与验收
 
