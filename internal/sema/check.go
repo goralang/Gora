@@ -13,11 +13,12 @@ type requestFields map[string]bool
 
 // Service keeps validated syntax for runtime generation and precomputed static responses.
 type Service struct {
-	Source  *ast.App
-	Port    int
-	Routes  []Route
-	Statics []Mount
-	Pages   []*ast.Expr // validated literals needed by runtime routes
+	Source    *ast.App
+	Port      int
+	Routes    []Route
+	Statics   []Mount
+	viewFiles []viewFile
+	Pages     []*ast.Expr // validated literals needed by runtime routes
 }
 type Route struct {
 	Path   string
@@ -59,7 +60,7 @@ func problem(code string, offset int, arg string) error {
 
 func Check(app *ast.App) (*Service, error) { return CheckDir(app, ".") }
 
-// CheckDir resolves static assets relative to the directory containing the .gr file.
+// CheckDir resolves external views and static assets relative to the directory containing the .gr file.
 func CheckDir(app *ast.App, dir string) (*Service, error) {
 	p := &program{
 		app:       app,
@@ -71,6 +72,7 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 		budget:    16 << 20,
 		steps:     1000000,
 	}
+	files := viewLoader{dir: dir, remaining: 16 << 20, byPath: make(map[string]*ast.Expr)}
 	for _, decl := range app.Views {
 		name := decl.Name
 		if app.Port == nil {
@@ -78,6 +80,14 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 		}
 		if p.views[name.Text] != nil {
 			return nil, problem("E012", name.Offset, name.Text)
+		}
+		if decl.File != nil {
+			html, err := files.load(decl.File, app.Statics, p)
+			if err != nil {
+				return nil, err
+			}
+			p.views[name.Text] = html
+			continue
 		}
 		p.views[name.Text] = decl.HTML
 		// Validate even unused declarations, before resolving any references.
@@ -145,7 +155,7 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 	if !ok || port < 1 || port > 65535 {
 		return nil, problem("E006", app.Port.Offset, "")
 	}
-	service := &Service{Port: int(port), Source: app}
+	service := &Service{Port: int(port), Source: app, viewFiles: files.inputs}
 	// A later print or file operation defers every route to runtime.
 	// Validate all routes before deciding which ones to fold.
 	pages := make([][]*ast.Expr, len(app.Routes))
@@ -189,7 +199,7 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 		r.Path = route.Path
 		service.Routes = append(service.Routes, r)
 	}
-	service.Statics, err = loadAssets(dir, app.Statics)
+	service.Statics, err = loadAssets(dir, app.Statics, files.inputs)
 	return service, err
 }
 

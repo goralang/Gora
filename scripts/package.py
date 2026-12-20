@@ -21,7 +21,8 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = [(system, arch) for system in ("linux", "darwin", "windows")
            for arch in ("amd64", "arm64")]
-FILES = ["examples/assets/site.css", "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROADMAP.md", "CONTRIBUTING.md"]
+EXAMPLE_FILES = ["examples/assets/site.css", "examples/views/greeting.html"]
+FILES = [*EXAMPLE_FILES, "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROADMAP.md", "CONTRIBUTING.md"]
 
 
 def output(*args):
@@ -132,8 +133,9 @@ def smoke(folder, version, rev, host):
         if sorted((root / "examples").glob("*.gr")) != [root / f for f in examples]:
             raise SystemExit("archive example list differs from source")
         css = Path("examples/assets/site.css")
-        if (root / css).read_bytes() != css.read_bytes():
-            raise SystemExit("archive stylesheet differs from source")
+        for item in EXAMPLE_FILES:
+            if (root / item).read_bytes() != Path(item).read_bytes():
+                raise SystemExit(f"archive file differs from source: {item}")
         run("fmt", "--check", *examples)
         for example in examples:
             run("check", example)
@@ -152,7 +154,10 @@ def smoke(folder, version, rev, host):
             probe = example.with_name("probe.gr")
             probe.write_text(source.replace("app 8080 {", f"app {port} {{"), encoding="utf-8")
             server = deploy / (name + suffix)
-            run("build", probe, "-o", server)
+            subprocess.run([gorac, "build", probe, "-o", server], cwd=deploy, check=True, timeout=180)
+            if name == "site":
+                for item in EXAMPLE_FILES:
+                    (root / item).unlink()
             check_server(server, port, css.read_bytes() if name == "site" else None)
 
         run("run", "examples/copy.gr", "--", "examples/text.gr", "copy.txt")

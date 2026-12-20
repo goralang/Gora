@@ -139,7 +139,7 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs .
 		if err != nil {
 			return err
 		}
-		if info.IsDir() || os.SameFile(info, source) {
+		if info.IsDir() || os.SameFile(info, source) || app.IsViewFile(info) {
 			return fmt.Errorf("invalid output path %q", dest)
 		}
 	}

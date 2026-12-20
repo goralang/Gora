@@ -1,4 +1,4 @@
-view greeting => "<!doctype html><html lang=\"zh\"><meta charset=\"utf-8\"><title>Gora</title><link rel=\"stylesheet\" href=\"/assets/site.css\"><h1>你好，{{.name}}</h1></html>"
+view greeting => file "views/greeting.html"
 
 app 8080 {
     cors "http://localhost:5173"

@@ -22,7 +22,16 @@ app 80 {GET "/" => {ret 200 view greeting, {name: "Gora"}}}`
 		ret.Value.Fields[0].Offset != strings.Index(src, "name:") {
 		t.Fatalf("bad source positions: %+v %+v", decl, ret)
 	}
+	external := strings.Replace(src, `"<b>{{.name}}</b>"`, `file "views/main.html"`, 1)
+	app, err = Parse(external)
+	if err != nil || len(app.Views) != 1 || app.Views[0].HTML != nil || app.Views[0].File == nil ||
+		app.Views[0].File.Offset != strings.Index(external, `"views/main.html"`) {
+		t.Fatalf("external declaration: %+v %v", app, err)
+	}
 	for _, bad := range []string{
+		`view hello => file path app 1 {GET "/" => {ret 200 view hello}}`,
+		`view hello => file "a"+"b" app 1 {GET "/" => {ret 200 view hello}}`,
+		`view hello => file() app 1 {GET "/" => {ret 200 view hello}}`,
 		`view hello => user app 1 {GET "/" => {ret 200 view hello}}`,
 		`view hello => "a"+"b" app 1 {GET "/" => {ret 200 view hello}}`,
 		`app 1 {GET "/" => {ret 200 view "hello"}}`,

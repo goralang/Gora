@@ -2,6 +2,9 @@ package codegen
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -24,7 +27,7 @@ app 8080 {
 }
 
 func TestNamedGreeting(t *testing.T) {
-	testService(t, `
+	const source = `
 view greeting => "<h1>你好，{{.name}}</h1>"
 view() => ({ ok: true })
 app 8080 {
@@ -33,12 +36,19 @@ app 8080 {
     GET "/hi/:name" (req) => { ret 201 view greeting, { name: req.name } }
     GET "/function" => { ret 200 view() }
     GET "/variable" => { let view = { ok: true } ret 200 view }
-}`, "greeting_test.go")
+}`
+	testService(t, source, "greeting_test.go")
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "hello.html"), []byte("<h1>你好，{{.name}}</h1>"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	external := strings.Replace(source, `"<h1>你好，{{.name}}</h1>"`, `file "hello.html"`, 1)
+	testServiceDir(t, external, "greeting_test.go", dir)
 }
 
 func TestViewLimits(t *testing.T) {
-	testService(t, `
-view repeat => "`+strings.Repeat("{{.x}}", 300)+`"
+	source := `
+view repeat => "` + strings.Repeat("{{.x}}", 300) + `"
 view link => "<a href=\"{{.x}}\">{{.x}}</a>"
 view fixed => "<!--original-->"
 app 8080 {
@@ -49,7 +59,21 @@ app 8080 {
         ret 200 view link, { x: <-ch }
     }
     GET "/fixed" (req) => { ret 202 view fixed }
-}`, "view_limits_test.go")
+}`
+	testService(t, source, "view_limits_test.go")
+
+	dir := t.TempDir()
+	for _, file := range []struct{ name, text string }{
+		{"repeat.html", strings.Repeat("{{.x}}", 300)},
+		{"link.html", `<a href="{{.x}}">{{.x}}</a>`},
+		{"fixed.html", "<!--original-->"},
+	} {
+		if err := os.WriteFile(filepath.Join(dir, file.name), []byte(file.text), 0600); err != nil {
+			t.Fatal(err)
+		}
+		source = strings.Replace(source, strconv.Quote(file.text), "file "+strconv.Quote(file.name), 1)
+	}
+	testServiceDir(t, source, "view_limits_test.go", dir)
 }
 
 func TestStaticViewNeedsNoRuntime(t *testing.T) {

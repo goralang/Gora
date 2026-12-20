@@ -43,7 +43,7 @@ func TestAssets(t *testing.T) {
 	if w := request("POST", "/assets/site.css"); w.Code != 405 {
 		t.Fatalf("POST: %v", w)
 	}
-	for _, path := range []string{"/assets/", "/assets/missing.css", "/assets/%2e%2e/site.gr", "/assets/..%2fsite.gr", "/assets/%252e%252e%252fsite.gr", "/assets/..%5Csite.gr", "/assets/.env", "/assets2/site.css"} {
+	for _, path := range []string{"/views/greeting.html", "/assets/", "/assets/missing.css", "/assets/%2e%2e/site.gr", "/assets/..%2fsite.gr", "/assets/%252e%252e%252fsite.gr", "/assets/..%5Csite.gr", "/assets/.env", "/assets2/site.css"} {
 		if w := request("GET", path); w.Code != 404 {
 			t.Errorf("%s: got %d", path, w.Code)
 		}

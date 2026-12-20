@@ -76,11 +76,16 @@ func TestSite(t *testing.T) {
 
 func testService(t *testing.T, source, testFile string) {
 	t.Helper()
+	testServiceDir(t, source, testFile, "../../examples")
+}
+
+func testServiceDir(t *testing.T, source, testFile, root string) {
+	t.Helper()
 	tree, err := parser.Parse(source)
 	if err != nil {
 		t.Fatal(err)
 	}
-	service, err := sema.CheckDir(tree, "../../examples")
+	service, err := sema.CheckDir(tree, root)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -124,10 +124,20 @@ func parse(tokens []lexer.Token, layout *Layout) (*ast.App, error) {
 			if err := p.expect("=>"); err != nil {
 				return nil, err
 			}
-			if !strings.HasPrefix(p.peek(), `"`) {
-				return nil, p.fail("E005", "HTML string literal")
+			decl := ast.View{Name: name}
+			if p.peek() == "file" {
+				p.take()
+				if !strings.HasPrefix(p.peek(), `"`) {
+					return nil, p.fail("E005", "view file path literal")
+				}
+				decl.File = p.node()
+			} else {
+				if !strings.HasPrefix(p.peek(), `"`) {
+					return nil, p.fail("E005", "HTML string literal")
+				}
+				decl.HTML = p.node()
 			}
-			app.Views = append(app.Views, ast.View{Name: name, HTML: p.node()})
+			app.Views = append(app.Views, decl)
 			continue
 		}
 		if ident(p.peek()) && p.tokens[1].Text == "(" {

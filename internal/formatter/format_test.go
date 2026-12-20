@@ -12,6 +12,13 @@ main() => {
     let~ n = -2 // hi
     print("a // b", n + 1)
 }`},
+		{`view hello=>file"missing.html"
+app 80{GET "/"=>{ret 200 view hello}}`, `view hello => file "missing.html"
+app 80 {
+    GET "/" => {
+        ret 200 view hello
+    }
+}`},
 		{`view hello=>"<p>{{.name}}</p>" // heading
 app 80{GET "/:name"(r)=>{ret 200 view hello,{name:r.name}}}`, `view hello => "<p>{{.name}}</p>" // heading
 app 80 {

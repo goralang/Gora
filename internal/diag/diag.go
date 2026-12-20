@@ -8,9 +8,15 @@ import (
 )
 
 type Error struct {
-	Code   string
-	Offset int // zero-based UTF-8 byte offset
-	Arg    string
+	Code     string
+	Offset   int // zero-based UTF-8 byte offset
+	Arg      string
+	Template *TemplateLocation // Offset still points to the path in the .gr source
+}
+
+type TemplateLocation struct {
+	Path, Source string
+	Offset       int // byte offset within the HTML file
 }
 
 var messages = map[string][2]string{
@@ -68,6 +74,11 @@ var messages = map[string][2]string{
 	"E052": {"duplicate CORS origin %q", "重复的跨域来源 %q"},
 	"E053": {"undefined view %q", "未定义的视图 %q"},
 	"E054": {"view %q requires an app", "视图 %q 需要 app 服务入口"},
+	"E055": {"expected a relative .html view path, got %q", "视图路径必须是相对的 .html 文件路径，收到 %q"},
+	"E056": {"cannot read view %q; check file existence, permissions, type and symbolic links", "无法读取视图 %q，请检查文件是否存在、权限、类型和符号链接"},
+	"E057": {"view %q is not valid UTF-8", "视图 %q 不是有效的 UTF-8 文件"},
+	"E058": {"view files exceed the 16 MiB limit at %q", "读取 %q 时视图文件总大小超过 16 MiB 限制"},
+	"E059": {"view %q overlaps a public static directory", "视图 %q 与公开静态资源目录重叠"},
 }
 
 func (e *Error) message(lang string) string {
@@ -85,11 +96,21 @@ func (e *Error) message(lang string) string {
 func (e *Error) Error() string { return e.Code + " " + e.message("en") }
 
 func (e *Error) Render(path, source, lang string) string {
-	before := source[:e.Offset]
-	line := 1 + strings.Count(before, "\n")
+	offset := e.Offset
+	note := ""
+	if loc := e.Template; loc != nil {
+		where := "view declared at"
+		if lang == "zh" {
+			where = "视图声明于"
+		}
+		line, col := position(source, offset)
+		note = fmt.Sprintf("\n%s %s:%d:%d", where, path, line, col)
+		path, source, offset = loc.Path, loc.Source, loc.Offset
+	}
+	before := source[:offset]
+	line, col := position(source, offset)
 	start := strings.LastIndexByte(before, '\n') + 1
 	prefix := before[start:]
-	col := 1 + utf8.RuneCountInString(prefix)
 	snippet, _, _ := strings.Cut(source[start:], "\n")
 	pad := strings.Map(func(r rune) rune {
 		if r == '\t' {
@@ -97,5 +118,10 @@ func (e *Error) Render(path, source, lang string) string {
 		}
 		return ' '
 	}, prefix)
-	return fmt.Sprintf("[%s] %s:%d:%d  %s\n%3d | %s\n%*s | %s^", e.Code, path, line, col, e.message(lang), line, strings.TrimSuffix(snippet, "\r"), max(3, len(fmt.Sprint(line))), "", pad)
+	return fmt.Sprintf("[%s] %s:%d:%d  %s\n%3d | %s\n%*s | %s^", e.Code, path, line, col, e.message(lang), line, strings.TrimSuffix(snippet, "\r"), max(3, len(fmt.Sprint(line))), "", pad) + note
+}
+
+func position(source string, offset int) (int, int) {
+	before := source[:offset]
+	return 1 + strings.Count(before, "\n"), 1 + utf8.RuneCountInString(before[strings.LastIndexByte(before, '\n')+1:])
 }

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/goralang/Gora/internal/ast"
+	"github.com/goralang/Gora/internal/diag"
 	"github.com/goralang/Gora/internal/value"
 )
 
@@ -29,17 +30,29 @@ func (p *program) preparePage(literal *ast.Expr) (*pageTemplate, error) {
 	if err != nil {
 		return nil, err
 	}
+	return p.compilePage(literal, text, "")
+}
+
+func (p *program) compilePage(literal *ast.Expr, text, path string) (*pageTemplate, error) {
 	page := &pageTemplate{text: text, used: make(map[string]bool)}
-	invalid := problem("E046", literal.Offset, "")
+	invalid := func(pos int) error {
+		d := &diag.Error{Code: "E046", Offset: literal.Offset}
+		if path != "" {
+			d.Template = &diag.TemplateLocation{Path: path, Source: text, Offset: pos}
+		}
+		return d
+	}
+	last := 0
 	rest := page.text
 	for {
 		_, tail, ok := strings.Cut(rest, "{{")
 		if !ok {
 			break
 		}
+		last = len(text) - len(tail) - 2
 		match := placeholder.FindStringSubmatch(tail)
 		if match == nil {
-			return nil, invalid
+			return nil, invalid(last)
 		}
 		key := match[1]
 		if !page.used[key] {
@@ -49,17 +62,27 @@ func (p *program) preparePage(literal *ast.Expr) (*pageTemplate, error) {
 		rest = tail[len(match[0]):]
 	}
 	if len(page.keys) > 0 {
+		var err error
 		page.tmpl, err = template.New("page").Option("missingkey=error").Parse(page.text)
 		if err != nil {
-			return nil, invalid
+			return nil, invalid(last)
 		}
 		// Force contextual escaping checks without evaluating any application code.
 		dummy := make(map[string]string, len(page.keys))
 		for _, key := range page.keys {
 			dummy[key] = ""
 		}
-		if page.tmpl.Execute(io.Discard, dummy) != nil {
-			return nil, invalid
+		if err := page.tmpl.Execute(io.Discard, dummy); err != nil {
+			if e, ok := err.(*template.Error); ok {
+				if e.Node != nil {
+					if pos := int(e.Node.Position()); pos >= 0 && pos <= len(text) {
+						last = pos
+					}
+				} else if e.ErrorCode == template.ErrEndContext {
+					last = len(text)
+				}
+			}
+			return nil, invalid(last)
 		}
 	}
 	p.templates[literal] = page

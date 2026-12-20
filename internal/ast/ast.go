@@ -22,7 +22,8 @@ type App struct {
 
 type View struct {
 	Name *Expr
-	HTML *Expr
+	HTML *Expr // inline HTML literal
+	File *Expr // alternative path literal, resolved during checking
 }
 
 type Static struct {
