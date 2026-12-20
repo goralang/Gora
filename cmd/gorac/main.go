@@ -97,11 +97,7 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs .
 		app, err = sema.CheckDir(build.App, filepath.Dir(path))
 	}
 	if err != nil {
-		if d, ok := err.(*diag.Error); ok {
-			file, src, local := build.Diagnostic(d)
-			return sourceError(&local, file, src, lang)
-		}
-		return err
+		return buildError(err, build, lang)
 	}
 	if mode == "check" {
 		return nil
@@ -154,6 +150,14 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs .
 	err = server.Run()
 	if ctx.Err() != nil {
 		return nil
+	}
+	return err
+}
+
+func buildError(err error, build *modules.Build, lang string) error {
+	if d, ok := err.(*diag.Error); ok {
+		file, src, local := build.Diagnostic(d)
+		return sourceError(&local, file, src, lang)
 	}
 	return err
 }

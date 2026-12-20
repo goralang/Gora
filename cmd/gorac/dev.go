@@ -14,7 +14,7 @@ import (
 
 	"github.com/goralang/Gora/internal/ast"
 	"github.com/goralang/Gora/internal/codegen"
-	"github.com/goralang/Gora/internal/parser"
+	"github.com/goralang/Gora/internal/modules"
 	"github.com/goralang/Gora/internal/sema"
 )
 
@@ -108,15 +108,17 @@ func runDev(ctx context.Context, path, lang string, out, stderr io.Writer) error
 }
 
 func (d *devSession) reload(ctx context.Context, src string, readErr error, first bool) error {
-	var tree *ast.App
+	build := &modules.Build{}
 	err := readErr
 	if err == nil {
-		tree, err = parser.Parse(src)
+		build, err = modules.LoadSource(d.path, src)
 	}
+	tree := build.App
 	d.inputs = inputsFor(d.path, tree)
-	snapshot := d.inputs.snapshot(src, readErr)
+	d.inputs.libraries = build.Inputs
+	snapshot := d.inputs.withLibraries(src, readErr, build.Inputs.Loaded)
 	d.built = &snapshot
-	if err == nil && tree.Port == nil {
+	if tree != nil && tree.Port == nil {
 		err = errors.New("gorac dev requires an HTTP app")
 		if first {
 			return err
@@ -127,7 +129,7 @@ func (d *devSession) reload(ctx context.Context, src string, readErr error, firs
 		err = d.rebuild(ctx, tree)
 	}
 	if err != nil && ctx.Err() == nil {
-		fmt.Fprintln(d.stderr, sourceError(err, d.path, src, d.lang))
+		fmt.Fprintln(d.stderr, buildError(err, build, d.lang))
 		if d.active != nil {
 			fmt.Fprintln(d.stderr, "gorac dev: keeping previous server, waiting for changes")
 		} else {

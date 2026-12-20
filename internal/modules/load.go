@@ -2,7 +2,10 @@
 package modules
 
 import (
+	"crypto/sha256"
+	"errors"
 	"fmt"
+	"hash"
 	"io"
 	"os"
 	"path"
@@ -30,13 +33,14 @@ type source struct {
 
 // Build retains source ranges even when loading or parsing a library fails.
 type Build struct {
-	App   *ast.App
-	files []source
+	App    *ast.App
+	files  []source
+	Inputs Inputs
 }
 
 func (b *Build) IsInput(info os.FileInfo) bool {
 	for _, f := range b.files {
-		if os.SameFile(info, f.info) {
+		if f.info != nil && os.SameFile(info, f.info) {
 			return true
 		}
 	}
@@ -66,6 +70,7 @@ type loader struct {
 	stack     []string
 	loaded    map[string]dependency
 	remaining int64
+	digest    hash.Hash
 }
 
 // Load returns a partial build on source errors so callers can render diagnostics.
@@ -78,13 +83,30 @@ func Load(entry string) (*Build, error) {
 	if err != nil {
 		return nil, err
 	}
-	b := &Build{files: []source{{path: entry, text: string(data), info: info}}}
-	b.App, err = parser.Parse(b.files[0].text)
+	return load(entry, string(data), info, nil)
+}
+
+// LoadSource builds from the entry bytes sampled by the development watcher.
+func LoadSource(entry, text string) (*Build, error) {
+	return load(entry, text, nil, sha256.New())
+}
+
+func load(entry, text string, info os.FileInfo, digest hash.Hash) (*Build, error) {
+	b := &Build{files: []source{{path: entry, text: text, info: info}}}
+	var err error
+	b.App, err = parser.Parse(text)
 	if err != nil || len(b.App.Imports) == 0 {
 		return b, err
 	}
 	l := loader{Build: b, root: filepath.Dir(entry), loaded: make(map[string]dependency), remaining: maxBytes}
+	if digest != nil {
+		b.Inputs.root = l.root
+		l.digest = digest
+	}
 	_, err = l.visit(filepath.Base(entry), &b.App.Module)
+	if l.digest != nil {
+		copy(b.Inputs.Loaded[:], l.digest.Sum(nil))
+	}
 	return b, err
 }
 
@@ -125,6 +147,7 @@ func (l *loader) visit(name string, m *ast.Module) (int, error) {
 			if err != nil {
 				return 0, err
 			}
+			lib.Path = rel
 			lib.ID = len(l.App.Libraries) + 1
 			l.App.Libraries = append(l.App.Libraries, lib)
 			dep = dependency{lib, h}
@@ -176,44 +199,104 @@ func exactName(dir, name string) bool {
 	}
 }
 
-func (l *loader) read(rel string, imp *ast.Import) (*ast.Module, error) {
-	if len(l.files)-1 >= maxFiles {
-		return nil, limit(imp, fmt.Sprintf("%d files", maxFiles))
+// Inputs tracks attempted reads, including a missing file that prevented a
+// build. Loaded fingerprints exactly the bytes passed to the parser.
+type Inputs struct {
+	root   string
+	paths  []string
+	Loaded [sha256.Size]byte
+}
+
+func (in Inputs) Current() (sum [sha256.Size]byte) {
+	if in.root == "" {
+		return sum
 	}
-	fail := &diag.Error{Code: "E078", Offset: imp.PathOffset, Arg: imp.Path}
-	file := l.root
-	var info os.FileInfo
-	var err error
+	h := sha256.New()
+	remaining := int64(maxBytes)
+	for _, rel := range in.paths {
+		if _, err := readLocal(in.root, rel, &remaining, nil, h); err != nil {
+			break
+		}
+	}
+	copy(sum[:], h.Sum(nil))
+	return sum
+}
+
+var (
+	unavailable = errors.New("unavailable module")
+	oversized   = errors.New("module exceeds byte limit")
+)
+
+// Both compilation and polling use the same traversal and aggregate budget.
+// Hash a failed attempt as well, so creating an empty file counts as a change.
+func readLocal(root, rel string, remaining *int64, dst io.Writer, digest hash.Hash) (info os.FileInfo, err error) {
+	if digest != nil {
+		fmt.Fprintf(digest, "%q ", rel)
+		defer func() { fmt.Fprintf(digest, " %v\n", err) }()
+	}
+	file := root
 	parts := strings.Split(rel, "/")
 	for i, part := range parts {
 		dir := file
 		file = filepath.Join(dir, part)
 		info, err = os.Lstat(file)
 		if err != nil || info.Mode()&os.ModeSymlink != 0 || (i < len(parts)-1 && !info.IsDir()) || !exactName(dir, part) {
-			return nil, fail
+			return nil, unavailable
 		}
 	}
 	if !info.Mode().IsRegular() {
-		return nil, fail
+		return nil, unavailable
 	}
-	if info.Size() > l.remaining {
-		return nil, limit(imp, fmt.Sprintf("%d MiB", maxBytes>>20))
+	if digest != nil {
+		fmt.Fprintf(digest, "%d %d ", info.Size(), info.ModTime().UnixNano())
+	}
+	if info.Size() > *remaining {
+		return nil, oversized
 	}
 	f, err := os.Open(file)
 	if err != nil {
-		return nil, fail
+		return nil, unavailable
 	}
 	defer f.Close()
-	data, err := io.ReadAll(io.LimitReader(f, l.remaining+1))
-	if err != nil {
-		return nil, fail
+	opened, err := f.Stat()
+	if err != nil || !os.SameFile(info, opened) {
+		return nil, unavailable
 	}
-	l.remaining -= int64(len(data))
-	if l.remaining < 0 {
+	if digest != nil {
+		if dst == nil {
+			dst = digest
+		} else {
+			dst = io.MultiWriter(dst, digest)
+		}
+	}
+	n, err := io.Copy(dst, io.LimitReader(f, *remaining+1))
+	if err != nil {
+		return nil, unavailable
+	}
+	*remaining -= n
+	if *remaining < 0 {
+		return nil, oversized
+	}
+	return info, nil
+}
+
+func (l *loader) read(rel string, imp *ast.Import) (*ast.Module, error) {
+	if len(l.files)-1 >= maxFiles {
+		return nil, limit(imp, fmt.Sprintf("%d files", maxFiles))
+	}
+	if l.digest != nil {
+		l.Inputs.paths = append(l.Inputs.paths, rel)
+	}
+	var text strings.Builder
+	info, err := readLocal(l.root, rel, &l.remaining, &text, l.digest)
+	if err == oversized {
 		return nil, limit(imp, fmt.Sprintf("%d MiB", maxBytes>>20))
 	}
+	if err != nil {
+		return nil, &diag.Error{Code: "E078", Offset: imp.PathOffset, Arg: imp.Path}
+	}
 	prev := l.files[len(l.files)-1]
-	src := source{file, string(data), info, prev.base + len(prev.text) + 1}
+	src := source{filepath.Join(l.root, rel), text.String(), info, prev.base + len(prev.text) + 1}
 	l.files = append(l.files, src)
 	return parser.ParseLibrary(src.text, src.base)
 }

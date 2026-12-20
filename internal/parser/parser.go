@@ -158,7 +158,7 @@ func parse(tokens []lexer.Token, layout *Layout, library bool) (*ast.App, error)
 			}
 			p.take()
 		}
-		if library && (!ident(p.peek()) || p.peek() == "main" || p.tokens[1].Text != "(") {
+		if library && p.peek() != "type" && (!ident(p.peek()) || p.peek() == "main" || p.tokens[1].Text != "(") {
 			return nil, p.fail("E076", p.peek())
 		}
 		if p.peek() == "type" {
@@ -166,6 +166,7 @@ func parse(tokens []lexer.Token, layout *Layout, library bool) (*ast.App, error)
 			if err != nil {
 				return nil, err
 			}
+			typ.Public = public
 			app.Types = append(app.Types, typ)
 			continue
 		}
@@ -501,11 +502,11 @@ func (p *parser) typeDecl() (ast.Type, error) {
 		p.take()
 		if p.peek() == ":" {
 			p.take()
-			if !keyPattern.MatchString(p.peek()) {
-				return typ, p.fail("E005", "identifier")
+			kind, at, err := p.typeName("identifier")
+			if err != nil {
+				return typ, err
 			}
-			field.Kind, field.KindOffset = p.peek(), p.tokens[0].Offset
-			p.take()
+			field.Kind, field.KindOffset = kind, at
 		}
 		typ.Fields = append(typ.Fields, field)
 		if p.peek() != "," {

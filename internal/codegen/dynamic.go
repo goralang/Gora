@@ -18,11 +18,11 @@ var runtimeSource string
 
 // A digit cannot start a source identifier, so module IDs cannot collide
 // with functions or record constructors in the entry file.
-func functionName(id int, name string) string {
+func symbolName(id int, name string) string {
 	if id == 0 {
-		return "fn_" + name
+		return name
 	}
-	return "fn_" + strconv.Itoa(id) + "_" + name
+	return strconv.Itoa(id) + "_" + name
 }
 
 // The prefixes keep source identifiers separate from Go keywords and helpers.
@@ -59,7 +59,7 @@ func expr(e *ast.Expr) string {
 		case "err":
 			return "makeError(" + args[0] + ")"
 		}
-		return "c." + functionName(e.Target, e.Text) + "(" + strings.Join(args, ",") + ")"
+		return "c.fn_" + symbolName(e.Target, e.Text) + "(" + strings.Join(args, ",") + ")"
 	case e.Member != "":
 		return fmt.Sprintf("c.field(%s,%q)", expr(e.Left), e.Member)
 	case e.Fields != nil:
@@ -73,7 +73,7 @@ func expr(e *ast.Expr) string {
 		}
 		object := "map[string]any{" + strings.Join(fields, ",") + "}"
 		if e.Text != "{" {
-			return fmt.Sprintf("c.record_%s(%s)", e.Text, object)
+			return fmt.Sprintf("c.record_%s(%s)", symbolName(e.Target, e.Text), object)
 		}
 		return object
 	case e.Text == "none":
@@ -212,29 +212,32 @@ func (c *request) render(page viewTemplate, fields map[string]any) htmlBody {
 `)
 	}
 	b.WriteString(value.Source())
-	for _, typ := range app.Types {
-		// Both constructor forms reach the same check after their arguments
-		// have been evaluated once in source order.
-		fmt.Fprintf(b, "func(c *request) record_%s(fields map[string]any) Record {\n", typ.Name)
-		for _, field := range typ.Fields {
-			if field.Kind != "" {
-				fmt.Fprintf(b, "if !MatchesType(fields[%q],%q) {panic(failure(500))}\n", field.Name, field.Kind)
+	for _, m := range app.Modules() {
+		for _, typ := range m.Types {
+			name := symbolName(m.ID, typ.Name)
+			// Both constructor forms reach the same check after their arguments
+			// have been evaluated once in source order.
+			fmt.Fprintf(b, "func(c *request) record_%s(fields map[string]any) Record {\n", name)
+			for _, field := range typ.Fields {
+				if field.Resolved != "" {
+					fmt.Fprintf(b, "if !MatchesType(fields[%q],%q) {panic(failure(500))}\n", field.Name, field.Resolved)
+				}
+				switch field.Resolved {
+				case "", "int", "string", "bool":
+					fmt.Fprintf(b, "c.item(fields[%q])\n", field.Name)
+				}
 			}
-			switch field.Kind {
-			case "", "int", "string", "bool":
-				fmt.Fprintf(b, "c.item(fields[%q])\n", field.Name)
+			fmt.Fprintf(b, "return Record{%q,fields}\n}\n", m.TypeName(typ.Name))
+			fmt.Fprintf(b, "func(c *request) fn_%s(", name)
+			for _, field := range typ.Fields {
+				fmt.Fprintf(b, "v_%s any,", field.Name)
 			}
+			fmt.Fprintf(b, ")any{return c.record_%s(map[string]any{", name)
+			for _, field := range typ.Fields {
+				fmt.Fprintf(b, "%q:v_%s,", field.Name, field.Name)
+			}
+			b.WriteString("})}\n")
 		}
-		fmt.Fprintf(b, "return Record{%q,fields}\n}\n", typ.Name)
-		fmt.Fprintf(b, "func(c *request) fn_%s(", typ.Name)
-		for _, field := range typ.Fields {
-			fmt.Fprintf(b, "v_%s any,", field.Name)
-		}
-		fmt.Fprintf(b, ")any{return c.record_%s(map[string]any{", typ.Name)
-		for _, field := range typ.Fields {
-			fmt.Fprintf(b, "%q:v_%s,", field.Name, field.Name)
-		}
-		b.WriteString("})}\n")
 	}
 	for _, s := range app.Globals {
 		if s.Declare {
@@ -250,12 +253,12 @@ func (c *request) render(page viewTemplate, fields map[string]any) htmlBody {
 	}
 	for _, m := range app.Modules() {
 		for _, fn := range m.Functions {
-			fmt.Fprintf(b, "func(c *request) %s(", functionName(m.ID, fn.Name))
+			fmt.Fprintf(b, "func(c *request) fn_%s(", symbolName(m.ID, fn.Name))
 			for _, name := range fn.Params {
 				fmt.Fprintf(b, "v_%s any,", name)
 			}
 			b.WriteString(")any{\nc.enter()\ndefer c.leave()\n")
-			emitBlock(b, fn.Body, fn.Result)
+			emitBlock(b, fn.Body, fn.Signature)
 			if fn.Name == "main" && app.MainFallsThrough {
 				b.WriteString("return None{}\n")
 			}

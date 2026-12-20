@@ -4,6 +4,7 @@ package ast
 import "slices"
 
 type Type struct {
+	Public bool
 	Name   string
 	Offset int
 	Fields []TypeField
@@ -14,6 +15,7 @@ type TypeField struct {
 	Offset     int
 	Kind       string // empty for an unannotated field
 	KindOffset int
+	Resolved   string // canonical identity after type checking
 }
 
 type Import struct {
@@ -22,7 +24,18 @@ type Import struct {
 	Target             *Module // resolved by the loader
 }
 
+// TypeName is independent of import aliases and the working directory.
+// Entry types retain their single-file names.
+func (m *Module) TypeName(name string) string {
+	if m.Path == "" {
+		return name
+	}
+	return m.Path + "." + name
+}
+
 type Module struct {
+	Path      string // normalized path relative to the entry directory
+	Types     []Type
 	ID        int // 0 for the entry, then dependencies in stable postorder
 	Imports   []Import
 	Functions []Function
@@ -37,7 +50,6 @@ type App struct {
 	Module
 	Libraries        []*Module
 	MainFallsThrough bool
-	Types            []Type
 	Views            []View
 	Runtime          bool // program uses operations deferred until execution
 	Globals          []Statement
@@ -74,12 +86,13 @@ type ResultType struct {
 }
 
 type Function struct {
-	Public bool
-	Result *ResultType
-	Name   string
-	Offset int
-	Params []string
-	Body   Block
+	Public    bool
+	Result    *ResultType // as written
+	Signature *ResultType // resolved types for evaluation and code generation
+	Name      string
+	Offset    int
+	Params    []string
+	Body      Block
 }
 
 type Block struct {

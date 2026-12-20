@@ -48,6 +48,7 @@ type namespace struct {
 	module    *ast.Module
 	imports   map[string]*ast.Module
 	functions map[string]ast.Function
+	records   map[string]*recordType
 }
 
 type scope struct {
@@ -84,9 +85,6 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 	if err := p.resolveViews(&files); err != nil {
 		return nil, err
 	}
-	if err := p.resolveTypes(); err != nil {
-		return nil, err
-	}
 	modules := app.Modules()
 	for _, m := range modules {
 		if err := p.declare(m); err != nil {
@@ -105,11 +103,11 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 		for _, fn := range m.Functions {
 			frame := p.frame(true)
 			frame.namespace = p.modules[m]
-			frame.returns = fn.Result
+			frame.returns = fn.Signature
 			for _, name := range fn.Params {
 				frame.local[name] = binding{}
 			}
-			if app.Port == nil && fn.Name == "main" && fn.Result == nil {
+			if app.Port == nil && fn.Name == "main" && fn.Signature == nil {
 				out, err := frame.execute(fn.Body)
 				app.MainFallsThrough = out == nil
 				if err != nil {
@@ -257,7 +255,10 @@ func (s scope) assign(stmt ast.Statement) error {
 }
 
 func (p *program) declare(m *ast.Module) error {
-	n := &namespace{module: m, imports: make(map[string]*ast.Module), functions: make(map[string]ast.Function)}
+	n := &namespace{
+		module: m, imports: make(map[string]*ast.Module),
+		functions: make(map[string]ast.Function), records: make(map[string]*recordType),
+	}
 	p.modules[m] = n
 	for _, imp := range m.Imports {
 		if imp.Target == nil {
@@ -265,12 +266,10 @@ func (p *program) declare(m *ast.Module) error {
 		}
 		n.imports[imp.Alias] = imp.Target
 	}
+	if err := p.resolveTypes(n); err != nil {
+		return err
+	}
 	if m.ID == 0 {
-		for _, t := range p.app.Types {
-			if n.imports[t.Name] != nil {
-				return problem("E012", t.Offset, t.Name)
-			}
-		}
 		for _, stmt := range p.app.Globals {
 			if n.imports[stmt.Name] != nil {
 				return problem("E012", stmt.Offset, stmt.Name)
@@ -282,8 +281,9 @@ func (p *program) declare(m *ast.Module) error {
 			}
 		}
 	}
-	for _, fn := range m.Functions {
-		if (m.ID == 0 && p.types[fn.Name] != nil) || reservedBuiltin(fn.Name) || n.imports[fn.Name] != nil {
+	for i := range m.Functions {
+		fn := &m.Functions[i]
+		if n.records[fn.Name] != nil || reservedBuiltin(fn.Name) || n.imports[fn.Name] != nil {
 			return problem("E012", fn.Offset, fn.Name)
 		}
 		if p.app.Port == nil && fn.Name == "main" && len(fn.Params) != 0 {
@@ -292,15 +292,10 @@ func (p *program) declare(m *ast.Module) error {
 		if _, ok := n.functions[fn.Name]; ok {
 			return problem("E012", fn.Offset, fn.Name)
 		}
-		if sig := fn.Result; sig != nil {
-			if fieldPlaceholder(sig.OK) == nil && (m.ID != 0 || p.types[sig.OK] == nil) {
-				return problem("E073", sig.OKOffset, sig.OK)
-			}
-			if sig.Err != "string" && (m.ID != 0 || fieldPlaceholder(sig.Err) != nil || p.types[sig.Err] == nil) {
-				return problem("E073", sig.ErrOffset, sig.Err)
-			}
+		if err := p.signature(n, fn); err != nil {
+			return err
 		}
-		n.functions[fn.Name] = fn
+		n.functions[fn.Name] = *fn
 	}
 	return nil
 }

@@ -1,0 +1,17 @@
+import scan "lib/scan.gr"
+import model "lib/model.gr"
+
+read_word(raw): result[model.Token, model.Diagnostic] => scan.word(raw)
+
+main() => {
+    loop raw in ["中😀", ""] {
+        read_word(raw) ? {
+            ok(t) => {
+                print(t.text, t.span.end)
+            }
+            err(d) => {
+                print(d.code, d.span.end)
+            }
+        }
+    }
+}

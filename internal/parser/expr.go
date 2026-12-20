@@ -1,6 +1,13 @@
 package parser
 
-import "github.com/goralang/Gora/internal/ast"
+import (
+	"github.com/goralang/Gora/internal/ast"
+	"github.com/goralang/Gora/internal/lexer"
+)
+
+func namedObject(tokens []lexer.Token) bool {
+	return len(tokens) > 2 && tokens[0].Text == "{" && tokens[2].Text == ":"
+}
 
 func ident(s string) bool {
 	switch s {
@@ -94,7 +101,8 @@ func (p *parser) expression(minPrec, depth int) (*ast.Expr, error) {
 		if !ident(s) && p.peek() != "(" {
 			return nil, p.fail("E005", "(")
 		}
-		if p.peek() == "." && len(p.tokens) > 2 && ident(p.tokens[1].Text) && p.tokens[2].Text == "(" {
+		if p.peek() == "." && len(p.tokens) > 2 && ident(p.tokens[1].Text) &&
+			(p.tokens[2].Text == "(" || namedObject(p.tokens[2:])) {
 			p.take()
 			name := p.node()
 			name.Qualifier, name.QualifierOffset = lhs.Text, lhs.Offset
@@ -102,7 +110,7 @@ func (p *parser) expression(minPrec, depth int) (*ast.Expr, error) {
 		}
 		if p.peek() == "(" {
 			lhs.Args, err = p.arguments(depth, ")")
-		} else if p.peek() == "{" && len(p.tokens) > 2 && p.tokens[2].Text == ":" {
+		} else if namedObject(p.tokens) {
 			p.take()
 			err = p.object(lhs, depth)
 		}

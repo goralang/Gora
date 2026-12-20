@@ -31,7 +31,7 @@ EXAMPLE_FILES = [
     "examples/views/components/footer.html",
     "examples/views/components/card.html",
 ]
-LIBRARIES = ["examples/lib/helper.gr"]
+LIBRARIES = ["examples/lib/helper.gr", "examples/lib/model.gr", "examples/lib/scan.gr"]
 FILES = [*EXAMPLE_FILES, *LIBRARIES, "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROADMAP.md", "CONTRIBUTING.md"]
 
 
@@ -162,11 +162,12 @@ def smoke(folder, version, rev, host):
         # Build beside the packaged sources, then run outside the unpacked tree.
         deploy = Path(temp) / "deploy"
         deploy.mkdir()
-        output = subprocess.check_output(
-            [gorac, "run", root / "examples/modules.gr"], cwd=deploy, text=True, timeout=180,
-        )
-        if output != "42\n":
-            raise SystemExit(f"unexpected module output: {output!r}")
+        for name, expected in [("modules", "42\n"), ("words", "中😀 7\nempty 0\n")]:
+            output = subprocess.check_output(
+                [gorac, "run", root / f"examples/{name}.gr"], cwd=deploy, encoding="utf-8", timeout=180,
+            )
+            if output != expected:
+                raise SystemExit(f"unexpected {name} output: {output!r}")
         for name in ("main", "site"):
             with socket.socket() as sock:
                 sock.bind(("127.0.0.1", 0))

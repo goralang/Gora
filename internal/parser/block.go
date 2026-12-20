@@ -61,20 +61,35 @@ func (p *parser) resultType() (*ast.ResultType, error) {
 	if err := p.expect("["); err != nil {
 		return nil, err
 	}
-	if !keyPattern.MatchString(p.peek()) {
-		return nil, p.fail("E005", "success type")
+	ok, offset, err := p.typeName("success type")
+	if err != nil {
+		return nil, err
 	}
-	sig := &ast.ResultType{OK: p.peek(), OKOffset: p.tokens[0].Offset}
-	p.take()
 	if err := p.expect(","); err != nil {
 		return nil, err
 	}
-	if !keyPattern.MatchString(p.peek()) {
-		return nil, p.fail("E005", "error type")
+	failure, at, err := p.typeName("error type")
+	if err != nil {
+		return nil, err
 	}
-	sig.Err, sig.ErrOffset = p.peek(), p.tokens[0].Offset
+	return &ast.ResultType{OK: ok, OKOffset: offset, Err: failure, ErrOffset: at}, p.expect("]")
+}
+
+func (p *parser) typeName(expected string) (string, int, error) {
+	if !keyPattern.MatchString(p.peek()) {
+		return "", 0, p.fail("E005", expected)
+	}
+	name, offset := p.peek(), p.tokens[0].Offset
 	p.take()
-	return sig, p.expect("]")
+	if p.peek() == "." {
+		p.take()
+		if !ident(p.peek()) {
+			return "", 0, p.fail("E005", "type name")
+		}
+		name += "." + p.peek()
+		p.take()
+	}
+	return name, offset, nil
 }
 
 func (p *parser) block(route bool, depth int) (ast.Block, error) {

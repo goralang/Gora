@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/goralang/Gora/internal/modules"
 	"github.com/goralang/Gora/internal/parser"
 )
 
@@ -259,10 +260,85 @@ app %d {
 	wait("serving http://", 5)
 	addr = fmt.Sprintf("127.0.0.1:%d", port)
 	check("/", "new")
+
+	// Keep the last healthy process while an indirect library is missing,
+	// malformed or invalid. Recovery must not require touching the entry.
+	helper := filepath.Join(dir, "lib", "helper.gr")
+	model := filepath.Join(dir, "lib", "model.gr")
+	writeInput(t, helper, `import m "model.gr"
+pub label(s)=>m.Label(s).text`)
+	writeInput(t, src, fmt.Sprintf(`import h "lib/helper.gr"
+app %d { GET "/:name" (r) => { ret 200 {label:h.label(r.name)} } }`, port))
+	wait("[E078] "+helper+":1:", 1)
+	check("/", "new")
+	writeInput(t, model, `pub type Label{text:string}`)
+	wait("serving http://", 6)
+	check("/Gora", `{"label":"Gora"}`)
+	writeInput(t, model, "// 中😀\npub type Label{text:string}\nbad()=>undefined")
+	wait("[E011] "+model+":3:8", 1)
+	check("/Gora", `{"label":"Gora"}`)
+	writeInput(t, model, `pub type Label{text:string} @`)
+	wait("[E001] "+model+":1:", 1)
+	check("/Gora", `{"label":"Gora"}`)
+	writeInput(t, model, `pub type Label{text:string}`)
+	wait("serving http://", 7)
+	if err := os.Remove(model); err != nil {
+		t.Fatal(err)
+	}
+	wait("[E078] "+helper+":1:", 2)
+	check("/Gora", `{"label":"Gora"}`)
+	writeInput(t, model, `pub type Label{text:string} pub prefix()=>"v1 "`)
+	wait("serving http://", 8)
+	writeInput(t, helper, `import m "model.gr"
+pub label(s)=>m.prefix()+m.Label(s).text`)
+	wait("serving http://", 9)
+	check("/Gora", `{"label":"v1 Gora"}`)
+	writeInput(t, model, `pub type Label{text:string} pub prefix()=>"v2 "`)
+	wait("serving http://", 10)
+	check("/Gora", `{"label":"v2 Gora"}`)
+	writeInput(t, helper, `pub label(s)=> "hi "+s`)
+	wait("serving http://", 11)
+	check("/Gora", `{"label":"hi Gora"}`)
 	stop()
 	free, err := net.Listen("tcp4", addr)
 	if err != nil {
 		t.Fatal("server still listening after cancellation:", err)
 	}
 	free.Close()
+}
+
+func TestDevLibrarySnapshots(t *testing.T) {
+	root := t.TempDir()
+	const src = `import a "a.gr" app 80 { GET "/" => { ret 200 {} } }`
+	entry := moduleFile(t, root, "main.gr", src)
+	direct := moduleFile(t, root, "a.gr", `import b "lib/b.gr"`)
+	indirect := moduleFile(t, root, "lib/b.gr", `pub f()=>1`)
+	load := func() modules.Inputs {
+		b, err := modules.LoadSource(entry, src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if b.Inputs.Loaded != b.Inputs.Current() {
+			t.Fatal("fresh build should match disk")
+		}
+		return b.Inputs
+	}
+	libs := load()
+	info, err := os.Stat(indirect)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeInput(t, indirect, `pub f()=>2`)
+	if err := os.Chtimes(indirect, info.ModTime(), info.ModTime()); err != nil {
+		t.Fatal(err)
+	}
+	if libs.Loaded == libs.Current() {
+		t.Fatal("missed same-size edit with identical timestamp")
+	}
+	writeInput(t, direct, `pub f()=>0`)
+	libs = load()
+	writeInput(t, indirect, `@`)
+	if libs.Loaded != libs.Current() {
+		t.Fatal("still watching removed dependency")
+	}
 }

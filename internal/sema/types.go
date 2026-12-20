@@ -14,14 +14,66 @@ type recordType struct {
 	shape value.Record
 }
 
+// References are resolved in the declaring file, not the caller. Imports have
+// already been checked, while local declarations can still point forward.
+func (p *program) resolveKind(n *namespace, name string, at int, public bool, unknown string) (string, error) {
+	if name == "" || fieldPlaceholder(name) != nil {
+		return name, nil
+	}
+	alias, member, qualified := strings.Cut(name, ".")
+	if qualified {
+		n = p.modules[n.imports[alias]]
+		if n == nil {
+			return "", problem("E082", at, alias)
+		}
+		name = member
+	}
+	typ := n.records[name]
+	if qualified && (typ == nil || !typ.Public) {
+		return "", problem("E085", at, alias+"."+member)
+	}
+	if typ == nil {
+		return "", problem(unknown, at, name)
+	}
+	if public && !typ.Public {
+		return "", problem("E086", at, name)
+	}
+	return typ.shape.Name, nil
+}
+
+func (p *program) signature(n *namespace, fn *ast.Function) error {
+	if fn.Result == nil {
+		return nil
+	}
+	sig := *fn.Result
+	var err error
+	sig.OK, err = p.resolveKind(n, sig.OK, sig.OKOffset, fn.Public, "E073")
+	if err != nil {
+		return err
+	}
+	if sig.Err != "string" && fieldPlaceholder(sig.Err) != nil {
+		return problem("E073", sig.ErrOffset, sig.Err)
+	}
+	sig.Err, err = p.resolveKind(n, sig.Err, sig.ErrOffset, fn.Public, "E073")
+	if err != nil {
+		return err
+	}
+	fn.Signature = &sig
+	return nil
+}
+
 // Resolve in declaration order for stable diagnostics. A type's shape shares
 // its children's immutable maps, even when many fields have the same type.
-func (p *program) resolveTypes() error {
-	for _, typ := range p.app.Types {
-		if _, exists := p.types[typ.Name]; exists || reservedBuiltin(typ.Name) {
+func (p *program) resolveTypes(n *namespace) error {
+	m := n.module
+	for _, typ := range m.Types {
+		id := m.TypeName(typ.Name)
+		if p.types[id] != nil || reservedBuiltin(typ.Name) || n.imports[typ.Name] != nil {
 			return problem("E012", typ.Offset, typ.Name)
 		}
-		p.types[typ.Name] = &recordType{Type: typ, kinds: make(map[string]string, len(typ.Fields))}
+		record := &recordType{Type: typ, kinds: make(map[string]string, len(typ.Fields)), shape: value.Record{Name: id}}
+		n.records[typ.Name] = record
+		p.types[id] = record
 	}
 	active := map[string]int{}
 	var path []string
@@ -30,19 +82,23 @@ func (p *program) resolveTypes() error {
 		if t.shape.Fields != nil {
 			return nil
 		}
-		active[t.Name] = len(path)
-		path = append(path, t.Name)
+		id := t.shape.Name
+		active[id] = len(path)
+		path = append(path, id)
 		fields := make(map[string]any, len(t.Fields))
-		for _, f := range t.Fields {
-			t.kinds[f.Name] = f.Kind
-			v := fieldPlaceholder(f.Kind)
-			if f.Kind != "" && v == nil {
-				child := p.types[f.Kind]
-				if child == nil {
-					return problem("E070", f.KindOffset, f.Kind)
-				}
-				if start, ok := active[f.Kind]; ok {
-					return problem("E072", f.KindOffset, strings.Join(append(path[start:], f.Kind), " -> "))
+		for i := range t.Fields {
+			f := &t.Fields[i]
+			kind, err := p.resolveKind(n, f.Kind, f.KindOffset, t.Public, "E070")
+			if err != nil {
+				return err
+			}
+			f.Resolved = kind
+			t.kinds[f.Name] = kind
+			v := fieldPlaceholder(kind)
+			if kind != "" && v == nil {
+				child := p.types[kind]
+				if start, ok := active[kind]; ok {
+					return problem("E072", f.KindOffset, strings.Join(append(path[start:], kind), " -> "))
 				}
 				if err := visit(child); err != nil {
 					return err
@@ -51,13 +107,13 @@ func (p *program) resolveTypes() error {
 			}
 			fields[f.Name] = v
 		}
-		delete(active, t.Name)
+		delete(active, id)
 		path = path[:len(path)-1]
-		t.shape = value.Record{Name: t.Name, Fields: fields}
+		t.shape.Fields = fields
 		return nil
 	}
-	for _, typ := range p.app.Types {
-		if err := visit(p.types[typ.Name]); err != nil {
+	for _, typ := range m.Types {
+		if err := visit(n.records[typ.Name]); err != nil {
 			return err
 		}
 	}

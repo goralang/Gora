@@ -175,8 +175,19 @@ func (s scope) call(e *ast.Expr, depth int) (any, error) {
 			return nil, problem("E082", e.QualifierOffset, e.Qualifier)
 		}
 		target = s.modules[m]
-	} else if s.module.ID == 0 && s.types[e.Text] != nil {
-		return s.record(e, depth)
+	}
+	if typ := target.records[e.Text]; typ != nil {
+		if e.Qualifier != "" && !typ.Public {
+			return nil, problem("E085", e.Offset, e.Qualifier+"."+e.Text)
+		}
+		e.Target = target.module.ID
+		return s.record(e, typ, depth)
+	}
+	if e.Fields != nil {
+		if e.Qualifier != "" {
+			return nil, problem("E085", e.Offset, e.Qualifier+"."+e.Text)
+		}
+		return nil, problem("E040", e.Offset, e.Text)
 	}
 	fn, ok := target.functions[e.Text]
 	if e.Qualifier != "" && (!ok || !fn.Public) {
@@ -197,7 +208,7 @@ func (s scope) call(e *ast.Expr, depth int) (any, error) {
 	e.Target = target.module.ID
 	frame := s.frame(s.checking)
 	frame.namespace = target
-	frame.returns = fn.Result
+	frame.returns = fn.Signature
 	frame.calls = s.calls + 1
 	for i, arg := range e.Args {
 		v, err := s.eval(arg, depth+1)
@@ -208,8 +219,8 @@ func (s scope) call(e *ast.Expr, depth int) (any, error) {
 	}
 	// Function bodies are validated once, independently of their callers.
 	if s.checking {
-		if fn.Result != nil {
-			return result{signature: fn.Result}, nil
+		if fn.Signature != nil {
+			return result{signature: fn.Signature}, nil
 		}
 		return nil, nil
 	}

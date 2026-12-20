@@ -1,0 +1,9 @@
+import m "model.gr"
+
+pub word(raw): result[m.Token, m.Diagnostic] => {
+    let span = m.Span { start: 0, end: byte_len(raw) }
+    if raw == "" {
+        ret err(m.Diagnostic("empty", span))
+    }
+    ret ok(m.Token(raw, span))
+}

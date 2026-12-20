@@ -10,12 +10,14 @@ import (
 	"strings"
 
 	"github.com/goralang/Gora/internal/ast"
+	"github.com/goralang/Gora/internal/modules"
 	"github.com/goralang/Gora/internal/sema"
 )
 
 // Discover inputs before checking them. An absent or malformed template must
 // remain observable so fixing it alone can recover a failed build.
 type devInputs struct {
+	libraries   modules.Inputs
 	entry       string
 	views, dirs []string
 }
@@ -57,6 +59,7 @@ func readEntry(path string) (string, error) {
 }
 
 type devState struct {
+	libraries         [sha256.Size]byte
 	source, readError string
 	deps              [sha256.Size]byte
 }
@@ -69,7 +72,11 @@ func (w devInputs) current() devState {
 // to ignored dotfiles into spurious rebuilds. Include file content to catch
 // in-place writes on filesystems with coarse timestamp resolution.
 func (w devInputs) snapshot(source string, readErr error) devState {
-	state := devState{source: source}
+	return w.withLibraries(source, readErr, w.libraries.Current())
+}
+
+func (w devInputs) withLibraries(source string, readErr error, libs [sha256.Size]byte) devState {
+	state := devState{source: source, libraries: libs}
 	if readErr != nil {
 		state.readError = readErr.Error()
 	}

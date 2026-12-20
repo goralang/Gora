@@ -71,7 +71,7 @@ func (s scope) eval(e *ast.Expr, depth int) (any, error) {
 	}
 	if e.Fields != nil {
 		if e.Text != "{" {
-			return s.record(e, depth)
+			return s.call(e, depth)
 		}
 		return s.object(e, depth, nil)
 	}

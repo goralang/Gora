@@ -41,8 +41,10 @@ def main():
         for example in examples:
             run(gorac, "check", example)
             run(gorac, "build", example, "-o", dest / (example.stem + SUFFIX))
-        if subprocess.check_output([dest / ("modules" + SUFFIX)], cwd=dest, text=True) != "42\n":
-            raise SystemExit("modules.gr produced unexpected output")
+        for name, expected in [("modules", "42\n"), ("words", "中😀 7\nempty 0\n")]:
+            actual = subprocess.check_output([dest / (name + SUFFIX)], cwd=dest, encoding="utf-8")
+            if actual != expected:
+                raise SystemExit(f"{name}.gr produced unexpected output: {actual!r}")
         source = Path("examples/text.gr")
         copy = dest / "copied.txt"
         run(dest / ("copy" + SUFFIX), source, copy)

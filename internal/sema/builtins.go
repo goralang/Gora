@@ -88,11 +88,7 @@ func (s scope) builtinCall(e *ast.Expr, depth int) (any, error) {
 	return v, nil
 }
 
-func (s scope) record(e *ast.Expr, depth int) (any, error) {
-	typ, ok := s.types[e.Text]
-	if !ok || s.module.ID != 0 {
-		return nil, problem("E040", e.Offset, e.Text)
-	}
+func (s scope) record(e *ast.Expr, typ *recordType, depth int) (any, error) {
 	obj := *e
 	if e.Args != nil {
 		if len(e.Args) != len(typ.Fields) {
@@ -119,5 +115,5 @@ func (s scope) record(e *ast.Expr, depth int) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return value.Record{Name: typ.Name, Fields: fields}, nil
+	return value.Record{Name: typ.shape.Name, Fields: fields}, nil
 }
