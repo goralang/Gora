@@ -2,7 +2,7 @@
 
 ## 使用 Gora
 
-下列规范和示例对应 v0.7.0-dev，已支持[字符串键字典](../examples/dict.gr)、[嵌套容器与数组更新](../examples/tree.gr)和[按行读写文件](../examples/symbols/main.gr)。使用稳定版 [v0.6.0](https://github.com/goralang/Gora/releases/tag/v0.6.0) 时，请查阅[对应版本文档](https://github.com/goralang/Gora/tree/v0.6.0/docs)。
+下列规范和示例对应稳定版 [v0.7.0](https://github.com/goralang/Gora/releases/tag/v0.7.0)，已支持[字符串键字典](../examples/dict.gr)、[嵌套容器与数组更新](../examples/tree.gr)和[按行读写文件](../examples/symbols/main.gr)。使用 [v0.6.0](https://github.com/goralang/Gora/releases/tag/v0.6.0) 时，请查阅[对应版本文档](https://github.com/goralang/Gora/tree/v0.6.0/docs)。
 
 | 你想做什么 | 从这里开始 |
 | --- | --- |

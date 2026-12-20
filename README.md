@@ -2,7 +2,7 @@
 
 Gora 是一门面向 HTTP 服务和命令行工具的实验性语言。编译器 `gorac` 从一个 `.gr` 入口生成只依赖 Go 标准库的 Go 程序。
 
-[下载 v0.6.0](https://github.com/goralang/Gora/releases/tag/v0.6.0) · [示例指南](docs/EXAMPLES.md) · [文档索引](docs/README.md) · [变更记录](CHANGELOG.md) · [开发路线](ROADMAP.md)
+[下载 v0.7.0](https://github.com/goralang/Gora/releases/tag/v0.7.0) · [示例指南](docs/EXAMPLES.md) · [文档索引](docs/README.md) · [变更记录](CHANGELOG.md) · [开发路线](ROADMAP.md)
 
 ## 运行第一个服务
 
@@ -43,7 +43,7 @@ curl http://127.0.0.1:8080/ping
 
 ## 试用站点与命名视图
 
-停止上面的服务后，在 v0.6.0 发布包的解压目录运行 `./gorac run examples/site.gr`，或在源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。打开[首页](http://127.0.0.1:8080/)与[问候页](http://127.0.0.1:8080/hello/Gora)。两个路由通过 `view` 共用同一份页面结构。
+停止上面的服务后，在 v0.7.0 发布包的解压目录运行 `./gorac run examples/site.gr`，或在源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。打开[首页](http://127.0.0.1:8080/)与[问候页](http://127.0.0.1:8080/hello/Gora)。两个路由通过 `view` 共用同一份页面结构。
 
 [站点源码](examples/site.gr) 使用 `view greeting layout base => file "views/greeting.html"`。首页、[文章列表](http://127.0.0.1:8080/articles)和详情页共享[布局](examples/views/layouts/base.html)。修改[导航组件](examples/views/components/nav.html)后重新构建即可更新所有页面。[文章详情](examples/views/article.html) 使用 `{{if .showTags}}` 和 `{{range .tags}}` 渲染标签，也可通过 `POST /preview` 预览。如果只需要一行 HTML，仍可直接使用字符串声明视图。
 
@@ -97,9 +97,9 @@ app 8080 {
 - 运行 `./gorac run examples/diagnostics.gr`，查看[成功值和结构化错误](examples/diagnostics.gr)如何共享源码范围。
 - 用[源码定位示例](examples/positions.gr)读取短文本，比较 UTF-8 字节偏移和码点列号。v0.6.0 还提供使用 `std/text` 的[多文件版本](examples/positions/main.gr)。输入和输出见[示例指南](docs/EXAMPLES.md)。
 - 在发布包解压目录运行 `./gorac run examples/modules.gr`，试用 v0.6.0 的[本地模块](docs/design/modules.md)。程序输出 `42`。再运行 `./gorac run examples/words.gr`，查看[跨模块的成功值和错误值](examples/words.gr)。
-- 在源码仓库根目录运行 `go run ./cmd/gorac run examples/dict.gr`，试用 v0.7.0-dev 的[有序字典](examples/dict.gr)。v0.6.0 发布包不含 `std/dict`。
-- 运行 `go run ./cmd/gorac run examples/tree.gr`，查看[声明树](examples/tree.gr)如何用记录数组存储节点、用嵌套数组保存子节点编号。需要 v0.7.0-dev。
-- 运行 `go run ./cmd/gorac run examples/symbols/main.gr -- examples/positions/model.gr index.txt`，用 v0.7.0-dev 的[类型索引工具](examples/symbols/main.gr)试用 `std/fs`。成功后会替换当前目录的 `index.txt`。
+- 在发布包解压目录运行 `./gorac run examples/dict.gr`，试用 v0.7.0 的[有序字典](examples/dict.gr)。
+- 运行 `./gorac run examples/tree.gr`，查看[声明树](examples/tree.gr)如何用记录数组存储节点、用嵌套数组保存子节点编号。需要 v0.7.0。
+- 运行 `./gorac run examples/symbols/main.gr -- examples/positions/model.gr index.txt`，用 v0.7.0 的[类型索引工具](examples/symbols/main.gr)试用 `std/fs`。成功后会替换当前目录的 `index.txt`。
 - [查看开发路线](ROADMAP.md)，了解 [v0.7.0 容器与文件处理设计](docs/design/containers.md)和长期的[编译器自举方案](docs/design/bootstrap.md)。
 
 ## 社区与贡献

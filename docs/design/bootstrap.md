@@ -6,7 +6,7 @@
 
 ## 从现有能力到编译器需要的能力
 
-v0.6.0 的[多文件定位工具](../../examples/positions/main.gr)已能从文件读取源码，在[扫描模块](../../examples/positions/scan.gr)中使用 `std/text`，跨模块传递带位置的词法单元和诊断。v0.7.0-dev 的[类型索引工具](../../examples/symbols/main.gr)用 `std/fs` 读取这个程序的类型声明，保存一批节点，按名称查重，并按源码顺序写出结果。
+v0.6.0 的[多文件定位工具](../../examples/positions/main.gr)已能从文件读取源码，在[扫描模块](../../examples/positions/scan.gr)中使用 `std/text`，跨模块传递带位置的词法单元和诊断。v0.7.0 的[类型索引工具](../../examples/symbols/main.gr)用 `std/fs` 读取这个程序的类型声明，保存一批节点，按名称查重，并按源码顺序写出结果。
 
 | 编译器任务 | 当前限制 | 验证方式 |
 | --- | --- | --- |

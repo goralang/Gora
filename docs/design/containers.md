@@ -1,14 +1,14 @@
 # v0.7.0 容器与文件处理
 
-**v0.7.0-dev 已实现 P0、P1 和 P2。** 稳定版 [v0.6.0](https://github.com/goralang/Gora/blob/v0.6.0/docs/spec/01-language.md) 支持一维只读数组、`push` 和整文件读写。开发版增加 `std/dict`、嵌套容器、局部数组更新和 `std/fs`。实现进度见[开发路线](../../ROADMAP.md)。
+**v0.7.0 已实现 P0、P1 和 P2。** 上一版 [v0.6.0](https://github.com/goralang/Gora/blob/v0.6.0/docs/spec/01-language.md) 支持一维只读数组、`push` 和整文件读写。本版增加 `std/dict`、嵌套容器、局部数组更新和 `std/fs`。实现进度见[开发路线](../../ROADMAP.md)。
 
 ## 用一份真实输入验收
 
 [多文件类型索引工具](../../examples/symbols/main.gr)读取一份源文件，把类型名和字段名按声明顺序写到索引文件中。输入直接使用[定位工具的 model.gr](../../examples/positions/model.gr)，便于在仓库和发布包里复现。
 
 ```sh
-# 在源码仓库根目录执行，成功时替换 index.txt
-go run ./cmd/gorac run examples/symbols/main.gr -- examples/positions/model.gr index.txt
+# 在发布包解压目录执行，成功时替换 index.txt
+./gorac run examples/symbols/main.gr -- examples/positions/model.gr index.txt
 ```
 
 预期退出码为 0，`index.txt` 使用 UTF-8，名称之间一个空格，每行以 LF 结束。
@@ -25,7 +25,7 @@ Diagnostic code text span
 
 ## P0 已实现 · 最小符号表
 
-在仓库根目录运行 `go run ./cmd/gorac run examples/dict.gr`。[示例](../../examples/dict.gr)把类型名映射到声明行号，验证覆盖、快照、缺键和显式空值。
+在发布包解压目录运行 `./gorac run examples/dict.gr`。[示例](../../examples/dict.gr)把类型名映射到声明行号，验证覆盖、快照、缺键和显式空值。
 
 ```gora
 import dict "std/dict"
@@ -75,7 +75,7 @@ main() => {
 }
 ```
 
-预期依次打印 `text` 和 `span`。在源码仓库根目录运行 `go run ./cmd/gorac run examples/tree.gr`，可验证[跨模块版本](../../examples/tree.gr)能按节点编号拼出 `Token text span`。在完整工具中，字典把类型名映射到根节点编号，`children[i]` 保存第 i 个节点的直接子节点编号。输出时按根节点插入顺序和字段源码顺序遍历。另测空子表、跨模块节点、数组中的字典、字典中的数组，以及相同字段名出现在不同类型中的情况。
+预期依次打印 `text` 和 `span`。在发布包解压目录运行 `./gorac run examples/tree.gr`，可验证[跨模块版本](../../examples/tree.gr)能按节点编号拼出 `Token text span`。在完整工具中，字典把类型名映射到根节点编号，`children[i]` 保存第 i 个节点的直接子节点编号。输出时按根节点插入顺序和字段源码顺序遍历。另测空子表、跨模块节点、数组中的字典、字典中的数组，以及相同字段名出现在不同类型中的情况。
 
 ## P1 已实现 · 更新数组与追加输出
 

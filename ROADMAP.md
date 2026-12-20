@@ -1,12 +1,12 @@
 # Gora 开发路线
 
-当前稳定版 [v0.6.0](https://github.com/goralang/Gora/releases/tag/v0.6.0) 支持本地模块、多文件构建、跨模块类型与结果转发，并提供文本标准库 `std/text`。语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
+当前稳定版 [v0.7.0](https://github.com/goralang/Gora/releases/tag/v0.7.0) 支持有序字典、嵌套容器、数组更新和按行读写。语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
 
-## 下一版 v0.7.0 · 容器与文件处理
+## v0.7.0 已发布 · 容器与文件处理
 
-**目标是用 Gora 写一个类型索引工具。** 读入[定位示例的类型声明](examples/positions/model.gr)，用字典查重，用嵌套数组保存声明和字段的关系，最后按源码顺序把索引写入文件。这样可以用同一份输入验证编译器需要的符号表、语法树和输出缓冲区。
+[类型索引工具](examples/symbols/main.gr)用 Gora 编写。它读入[定位示例的类型声明](examples/positions/model.gr)，用字典查重，用嵌套数组保存声明和字段的关系，最后按源码顺序把索引写入文件。这样可以用同一份输入验证编译器需要的符号表、语法树和输出缓冲区。
 
-v0.7.0-dev 已实现 P0、P1 和 P2，尚未发布。语法、预期输出和测试方法见[容器与文件处理设计](docs/design/containers.md)。
+语法、预期输出和测试方法见[容器与文件处理设计](docs/design/containers.md)。
 
 | 顺序 | 开发任务 | 验收条件 |
 | --- | --- | --- |
@@ -15,9 +15,7 @@ v0.7.0-dev 已实现 P0、P1 和 P2，尚未发布。语法、预期输出和测
 | P1 已实现 | 数组更新和追加 | 切片、循环和函数参数保留原值，`push` 行为兼容。连续追加无需每次复制整个数组 |
 | P2 已实现 | 按行读写、交付多文件类型索引工具 | 发布包能离线生成逐字节一致的索引。重复声明能定位，失败保留已有输出。记录耗时和峰值内存 |
 
-在源码仓库运行 `go run ./cmd/gorac run examples/dict.gr`，可验证[最小符号表](examples/dict.gr)的写入、查找和有序取键。再运行 `go run ./cmd/gorac run examples/tree.gr`，查看[声明树](examples/tree.gr)如何通过节点编号找到每个字段。[类型索引工具](examples/symbols/main.gr)使用 `std/fs` 按行读写。运行方法和输出见[示例指南](docs/EXAMPLES.md)。
-
-发布前按[发布手册](docs/RELEASING.md)检查各平台归档，确认离线构建、索引输出和失败时保留原文件的行为。
+在发布包解压目录运行 `./gorac run examples/symbols/main.gr -- examples/positions/model.gr index.txt`，可生成三行类型索引。成功后会替换当前目录下的 `index.txt`。预期结果和错误示例见[示例指南](docs/EXAMPLES.md)。
 
 类型索引工具只处理示例所需的单行类型声明。完整词法器和解析器按[自举方案](docs/design/bootstrap.md)推进，发布仍使用 Go 版 gorac。
 

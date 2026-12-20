@@ -2,13 +2,13 @@
 
 先按[快速开始](../README.md)准备 Go 1.22+ 和编译器。下面的命令在解压目录中执行，使用 POSIX shell。从源码构建时将 `./gorac` 换为 `./bin/gorac`。
 
-## 从源码生成类型索引（v0.7.0-dev）
+## 从源码生成类型索引（v0.7.0）
 
-在仓库根目录执行以下命令。请选择可替换的输出文件，示例会在成功时覆盖 `index.txt`。
+在 v0.7.0 发布包解压目录执行以下命令。请选择可替换的输出文件，示例会在成功时覆盖 `index.txt`。
 
 ```sh
-go run ./cmd/gorac check examples/symbols/main.gr
-go run ./cmd/gorac run examples/symbols/main.gr -- examples/positions/model.gr index.txt
+./gorac check examples/symbols/main.gr
+./gorac run examples/symbols/main.gr -- examples/positions/model.gr index.txt
 cat index.txt
 ```
 
@@ -24,14 +24,14 @@ Diagnostic code text span
 
 在输入副本第四行重复第一行，会打印 `duplicate type Span 4 10`。行列从 1 开始，列按 Unicode 码点计。参数数量错误退出 2，文件或声明错误退出 1，成功退出 0。失败后原有索引保持不变，空输入成功生成空文件。
 
-## 按写入顺序读取字典（v0.7.0-dev）
+## 按写入顺序读取字典（v0.7.0）
 
-[dict.gr](../examples/dict.gr) 需要开发版。在源码仓库根目录执行以下命令。
+在 v0.7.0 发布包解压目录运行[字典示例](../examples/dict.gr)。
 
 ```sh
-go run ./cmd/gorac fmt --check examples/dict.gr
-go run ./cmd/gorac check examples/dict.gr
-go run ./cmd/gorac run examples/dict.gr
+./gorac fmt --check examples/dict.gr
+./gorac check examples/dict.gr
+./gorac run examples/dict.gr
 ```
 
 ```text
@@ -41,14 +41,14 @@ true false true
 
 `Token` 的行号从 2 改为 4，先前保存的字典仍读到 2。覆盖不会把 `Token` 移到 `Span` 后面。`Span` 显式存了 `none`，`Other` 从未写入，只有前者通过 `dict.has` 检查。
 
-## 按节点编号遍历声明树（v0.7.0-dev）
+## 按节点编号遍历声明树（v0.7.0）
 
 [tree.gr](../examples/tree.gr) 从[节点库](../examples/lib/node.gr)读取两个字段节点。`fields[] = len(nodes)` 先记下下一个节点的编号，`nodes[] = node` 再加入节点。`fields` 是子列表的局部副本，完成后用 `children[0] = fields` 写回。
 
 ```sh
-go run ./cmd/gorac fmt --check examples/tree.gr examples/lib/node.gr
-go run ./cmd/gorac check examples/tree.gr
-go run ./cmd/gorac run examples/tree.gr
+./gorac fmt --check examples/tree.gr examples/lib/node.gr
+./gorac check examples/tree.gr
+./gorac run examples/tree.gr
 ```
 
 输出应为 `Token text span`。把 `fields` 改成只读的 `let` 后，追加语句会报 E013。数组追加、替换和快照规则见[语言规范](spec/01-language.md)。
