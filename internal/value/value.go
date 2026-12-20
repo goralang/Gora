@@ -25,6 +25,55 @@ func (b *pageBuffer) Write(data []byte) (int, error) {
 	return b.body.Write(data)
 }
 
+// PageField records constraints inferred from all uses, including inactive
+// branches. A positive weight denotes a list and bounds work per element.
+type PageField struct {
+	Name    string
+	Boolean bool
+	Weight  int
+}
+
+func (f PageField) Accepts(v any) bool {
+	if f.Weight == 0 {
+		if f.Boolean {
+			_, ok := v.(bool)
+			return ok
+		}
+		return IsScalar(v)
+	}
+	items, ok := v.([]any)
+	if !ok {
+		return false
+	}
+	for _, item := range items {
+		if f.Boolean {
+			if _, ok := item.(bool); !ok && item != nil {
+				return false
+			}
+		} else if !IsScalar(item) {
+			return false
+		}
+	}
+	return true
+}
+
+// Charge all possible loops up front, including loops producing no bytes.
+// Divide before multiplying so the check also works on 32-bit targets.
+func WithinPageBudget(rules []PageField, fields map[string]any) bool {
+	left := 1000000
+	for _, rule := range rules {
+		if rule.Weight == 0 {
+			continue
+		}
+		items, ok := fields[rule.Name].([]any)
+		if !ok || len(items) > left/rule.Weight {
+			return false
+		}
+		left -= len(items) * rule.Weight
+	}
+	return true
+}
+
 // RenderPage accepts a precompiled html/template without requiring that
 // package in services that only serve JSON.
 func RenderPage(page interface{ Execute(io.Writer, any) error }, fields map[string]any, limit int) (string, error) {

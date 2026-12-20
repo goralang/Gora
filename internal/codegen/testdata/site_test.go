@@ -53,6 +53,24 @@ func TestSite(t *testing.T) {
 	}
 }
 
+func TestArticlePreview(t *testing.T) {
+	mux := routes()
+	for _, tc := range []struct{ show, tags, want string }{
+		{"true", `["<x>","HTML"]`, `<li>&lt;x&gt;</li><li>HTML</li>`},
+		{"true", "[]", "<li>暂无标签</li>"},
+		{"false", `["hidden"]`, ""},
+	} {
+		input := `{"title":"<Title>", "body":"A & B", "showTags":` + tc.show + `,"tags":` + tc.tags + `}`
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("POST", "/preview", strings.NewReader(input)))
+		body := w.Body.String()
+		if w.Code != 200 || !strings.Contains(body, "<title>&lt;Title&gt;</title>") || !strings.Contains(body, "A &amp; B") ||
+			!strings.Contains(body, tc.want) || strings.Contains(body, `class="tags"`) != (tc.show == "true") || strings.Contains(body, "hidden") {
+			t.Errorf("preview %s: %d %s", input, w.Code, body)
+		}
+	}
+}
+
 func TestAssets(t *testing.T) {
 	mux := routes()
 	request := func(method, path string) *httptest.ResponseRecorder {

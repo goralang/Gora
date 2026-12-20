@@ -66,6 +66,22 @@ h1 {
     border-color: var(--accent);
 }
 
+ul.tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.tags li {
+    padding: 0.125rem 0.75rem;
+    color: var(--accent);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    font-size: 0.875rem;
+}
+
 footer {
     border-top: 1px solid var(--line);
     padding: 1.5rem 0;

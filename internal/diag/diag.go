@@ -86,6 +86,9 @@ var messages = map[string][2]string{
 	"E064": {"invalid component reference or field binding %q", "无效的组件引用或字段映射 %q"},
 	"E065": {"missing or unused binding for component field %q", "组件字段 %q 的映射缺失或未使用"},
 	"E066": {"view composition exceeds depth, reference or size limit", "视图组合超过嵌套深度、引用次数或大小限制"},
+	"E067": {"invalid if/range block; check else, end and the 32-level nesting limit", "模板条件或列表块无效，请检查 else、end 和 32 层嵌套限制"},
+	"E068": {"invalid list scope; use {{.}} in a range body and do not nest ranges", "列表作用域无效，请在 range 正文中使用 {{.}}，禁止嵌套 range"},
+	"E069": {"a template field cannot be both a list and a scalar", "同一模板字段不能同时用作列表和标量"},
 }
 
 func (e *Error) message(lang string) string {

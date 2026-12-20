@@ -78,7 +78,7 @@ app 80 {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(svc.Pages) != 1 || svc.Pages[0] != svc.Source.Views[0].HTML {
+	if len(svc.Pages) != 1 || svc.Pages[0].Literal != svc.Source.Views[0].HTML {
 		t.Fatalf("expected one shared template: %v", svc.Pages)
 	}
 	for i, want := range []string{`<p title="&lt;&amp;">&lt;&amp;</p>`, ""} {

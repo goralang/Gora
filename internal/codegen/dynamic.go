@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/goralang/Gora/internal/ast"
+	"github.com/goralang/Gora/internal/sema"
 	"github.com/goralang/Gora/internal/value"
 )
 
@@ -158,21 +159,27 @@ func emitBlock(b *bytes.Buffer, block ast.Block) {
 	}
 }
 
-func emitRuntime(b *bytes.Buffer, app *ast.App, pages []*ast.Expr) {
+func emitRuntime(b *bytes.Buffer, app *ast.App, pages []sema.RuntimePage) {
 	if len(pages) > 0 {
 		b.WriteString("import \"html/template\"\n")
 	}
 	b.WriteString(strings.TrimPrefix(runtimeSource, "package main"))
 	if len(pages) > 0 {
+		b.WriteString("type viewTemplate struct { tmpl *template.Template; fields []PageField }\n")
 		for _, page := range pages {
-			fmt.Fprintf(b, "var page%d = template.Must(template.New(\"page\").Option(\"missingkey=error\").Parse(%s))\n", page.Offset, expr(page))
+			fmt.Fprintf(b, "var page%d = viewTemplate{template.Must(template.New(\"page\").Option(\"missingkey=error\").Parse(%q)), []PageField{", page.Literal.Offset, page.Pattern)
+			for _, field := range page.Fields {
+				fmt.Fprintf(b, "{Name:%q,Boolean:%t,Weight:%d},", field.Name, field.Boolean, field.Weight)
+			}
+			b.WriteString("}}\n")
 		}
 		b.WriteString(`
-func (c *request) render(page *template.Template, fields map[string]any) htmlBody {
-    for _,field := range fields {
-        if !IsScalar(field) { panic(failure(500)) }
+func (c *request) render(page viewTemplate, fields map[string]any) htmlBody {
+    for _,field := range page.fields {
+        if !field.Accepts(fields[field.Name]) { panic(failure(500)) }
     }
-    body,err:=RenderPage(page,fields,16<<20)
+    if !WithinPageBudget(page.fields, fields) { panic(failure(500)) }
+    body,err:=RenderPage(page.tmpl,fields,16<<20)
     if err!=nil { panic(failure(500)) }
     return htmlBody(body)
 }

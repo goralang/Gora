@@ -1,5 +1,10 @@
 <article>
     <h1>{{.title}}</h1>
+    {{if .showTags}}
+    <ul class="tags">
+        {{range .tags}}{{component tag label=.}}{{else}}<li>暂无标签</li>{{end}}
+    </ul>
+    {{end}}
     <p>{{.body}}</p>
 </article>
 <a href="/articles">← 返回文章列表</a>

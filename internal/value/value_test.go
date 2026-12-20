@@ -5,6 +5,26 @@ import (
 	"testing"
 )
 
+func TestPageFieldsAndBudget(t *testing.T) {
+	flag := PageField{Name: "enabled", Boolean: true}
+	list := PageField{Name: "items", Weight: 2}
+	bits := PageField{Name: "flags", Weight: 3, Boolean: true}
+	if !flag.Accepts(false) || flag.Accepts(int64(0)) || !list.Accepts([]any{"x", int64(1), None{}}) ||
+		list.Accepts([]any{[]any{1}}) || !bits.Accepts([]any{true, false}) || bits.Accepts([]any{"false"}) {
+		t.Fatal("incorrect template types")
+	}
+	values := map[string]any{"items": []any{true, false}, "flags": []any{true}}
+	list.Weight = 499999
+	bits.Weight = 2
+	if !WithinPageBudget([]PageField{list, bits}, values) {
+		t.Fatal("rejected exact budget")
+	}
+	bits.Weight++
+	if WithinPageBudget([]PageField{list, bits}, values) {
+		t.Fatal("accepted excess work")
+	}
+}
+
 func TestBuiltins(t *testing.T) {
 	for _, tc := range []struct {
 		name string

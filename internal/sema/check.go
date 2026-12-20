@@ -18,7 +18,7 @@ type Service struct {
 	Routes    []Route
 	Statics   []Mount
 	viewFiles []viewFile
-	Pages     []*ast.Expr // validated literals needed by runtime routes
+	Pages     []RuntimePage // validated templates needed by runtime routes
 }
 type Route struct {
 	Path   string
@@ -165,7 +165,7 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 		if app.Runtime || route.Request != "" || route.Concurrent {
 			for _, literal := range pages[i] {
 				if !emitted[literal] {
-					service.Pages = append(service.Pages, literal)
+					service.Pages = append(service.Pages, p.templates[literal].RuntimePage)
 					emitted[literal] = true
 				}
 			}

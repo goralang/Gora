@@ -103,7 +103,7 @@ func (c *composer) page(p *program, f, layout *fragment) (*ast.Expr, error) {
 	text := src.text
 	literal := f.decl.HTML
 	// Plain views keep their original literal and do not spend the expansion budget.
-	invalid := func(pos int) error { return src.problem("E046", pos, "") }
+	invalid := func(pos int, code string) error { return src.problem(code, pos, "") }
 	composed := strings.Contains(text, "{{component") || strings.Contains(text, "{{content")
 	if layout != nil || f.decl.Kind != "view" || composed {
 		out := expansion{composer: c}
@@ -127,7 +127,7 @@ func (c *composer) page(p *program, f, layout *fragment) (*ast.Expr, error) {
 		}
 		literal = &ast.Expr{Text: string(quoted), Offset: src.offset}
 	}
-	if _, err := p.compilePage(literal, text, invalid); err != nil {
+	if _, err := p.compilePage(literal, text, true, invalid); err != nil {
 		return nil, err
 	}
 	return literal, nil
@@ -146,14 +146,14 @@ type expansion struct {
 	spans []sourceSpan
 }
 
-func (e *expansion) invalid(pos int) error {
+func (e *expansion) invalid(pos int, code string) error {
 	for i := len(e.spans) - 1; i >= 0; i-- {
 		s := e.spans[i]
 		if pos >= s.start {
-			return s.src.problem("E046", min(len(s.src.text), s.offset+pos-s.start), "")
+			return s.src.problem(code, min(len(s.src.text), s.offset+pos-s.start), "")
 		}
 	}
-	return problem("E046", 0, "")
+	return problem(code, 0, "")
 }
 
 func (e *expansion) write(src *viewSource, at int, text string) error {
@@ -193,12 +193,16 @@ func (b *bindings) resolve(name string) (string, error) {
 			return "", b.caller.problem("E065", b.at, b.target.decl.Name.Text+"."+name)
 		}
 		b.used[name] = true
+		// An empty target denotes the caller's current list item.
+		if next == "" {
+			return "", nil
+		}
 		name = next
 	}
 	return name, nil
 }
 
-func (e *expansion) component(src *viewSource, at int, words []string, args *bindings, depth int) error {
+func (e *expansion) component(src *viewSource, at int, words []string, args *bindings, depth int, inList bool) error {
 	if len(words) < 2 || !partName.MatchString(words[1]) {
 		return src.problem("E064", at, "component")
 	}
@@ -220,8 +224,12 @@ func (e *expansion) component(src *viewSource, at int, words []string, args *bin
 	b := &bindings{parent: args, target: child, caller: src, at: at, names: map[string]string{}, used: map[string]bool{}}
 	for _, pair := range words[2:] {
 		key, val, ok := strings.Cut(pair, "=.")
-		if !ok || !partName.MatchString(key) || !partName.MatchString(val) || b.names[key] != "" {
+		_, duplicate := b.names[key]
+		if !ok || !partName.MatchString(key) || (val != "" && !partName.MatchString(val)) || duplicate {
 			return src.problem("E064", at, pair)
+		}
+		if val == "" && !inList {
+			return src.problem("E068", at, "")
 		}
 		b.names[key] = val
 	}
@@ -244,6 +252,7 @@ func (e *expansion) expand(f, body *fragment, args *bindings, depth int) error {
 	defer func() { f.active = false }()
 	src := f.src
 	text := src.text
+	var blocks viewBlocks
 	slot := false
 	start := 0
 	for pos := 0; pos < len(text); {
@@ -257,21 +266,31 @@ func (e *expansion) expand(f, body *fragment, args *bindings, depth int) error {
 			return src.problem("E046", at, "")
 		}
 		pos = at + len(action) + 4
-		if strings.HasPrefix(action, ".") && partName.MatchString(action[1:]) {
-			if args == nil {
+		if op, name, valid := viewAction(action); valid {
+			inList := blocks.item()
+			if code := blocks.step(op, at); code != "" {
+				return src.problem(code, at, "")
+			}
+			if op == "else" || op == "end" {
 				continue
 			}
-			key, err := args.resolve(action[1:])
+			if name == "" && !inList {
+				return src.problem("E068", at, "")
+			}
+			if args == nil || name == "" {
+				continue
+			}
+			key, err := args.resolve(name)
 			if err != nil {
 				return err
 			}
-			if key == action[1:] {
+			if key == name {
 				continue
 			}
 			if err := e.write(src, start, text[start:at]); err != nil {
 				return err
 			}
-			if err := e.write(src, at, "{{."+key+"}}"); err != nil {
+			if err := e.write(src, at, "{{"+action[:len(action)-len(name)]+key+"}}"); err != nil {
 				return err
 			}
 			start = pos
@@ -292,13 +311,16 @@ func (e *expansion) expand(f, body *fragment, args *bindings, depth int) error {
 				}
 			}
 		case action == "component" || strings.HasPrefix(action, "component "):
-			if err := e.component(src, at, strings.Fields(action), args, depth); err != nil {
+			if err := e.component(src, at, strings.Fields(action), args, depth, blocks.item()); err != nil {
 				return err
 			}
 		default:
 			return src.problem("E046", at, "")
 		}
 		start = pos
+	}
+	if n := len(blocks.stack); n > 0 {
+		return src.problem("E067", blocks.stack[n-1].at, "")
 	}
 	if f.decl.Kind == "layout" && !slot {
 		return src.problem("E062", len(text), "")

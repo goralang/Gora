@@ -86,6 +86,22 @@ view link layout anchor => "{{component field value=.x}}"`, 1)
 	testServiceDir(t, source, "view_limits_test.go", dir)
 }
 
+func TestTemplateBlocks(t *testing.T) {
+	testService(t, `
+layout frame => "{{if .enabled}}<ul>{{content}}</ul>{{else}}off{{end}}"
+component row => "<li>{{.prefix}}:<a href=\"{{.label}}\">{{.label}}</a></li>"
+component list => "{{range .values}}{{component row label=. prefix=.heading}}{{else}}{{.heading}} empty{{end}}"
+view listing layout frame => "{{component list values=.items heading=.title}}"
+component bit => "{{if .flag}}Y{{else}}N{{end}}"
+view flags => "{{range .items}}{{component bit flag=.}}{{end}}"
+view limit => "ok`+strings.Repeat("{{range .items}}{{end}}", 101)+`"
+app 1 {
+ POST "/list" (req) => {ret 200 view listing,{enabled:req.json.show,items:req.json.items,title:req.json.title}}
+ POST "/flags" (req) => {ret 200 view flags,{items:req.json.values}}
+ POST "/limit" (req) => {ret 200 view limit,{items:req.json.items}}
+}`, "blocks_test.go")
+}
+
 func TestStaticViewNeedsNoRuntime(t *testing.T) {
 	tree, err := parser.Parse(`
 view page => "<p>{{.x}}</p>"

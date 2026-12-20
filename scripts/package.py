@@ -112,7 +112,10 @@ def check_server(server, port, css=None):
             articles = get(port, "/articles")
             if not all(link in articles for link in (b'/articles/layouts', b'/articles/components')):
                 raise SystemExit("article cards missing")
-            for page in (home, articles, get(port, "/articles/layouts"), get(port, "/articles/missing", 404)):
+            detail = get(port, "/articles/layouts")
+            if b'<ul class="tags">' not in detail or b"<li>HTML</li>" not in detail:
+                raise SystemExit("article tag list missing")
+            for page in (home, articles, detail, get(port, "/articles/missing", 404)):
                 if not all(page.count(part) == 1 for part in (b"<nav ", b"<footer>", b"/assets/site.css")):
                     raise SystemExit("shared layout is missing or repeated")
             if get(port, "/assets/site.css") != css:

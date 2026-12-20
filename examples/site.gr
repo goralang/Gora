@@ -2,6 +2,7 @@ layout base => file "views/layouts/base.html"
 component nav => file "views/components/nav.html"
 component footer => file "views/components/footer.html"
 component card => file "views/components/card.html"
+component tag => "<li>{{.label}}</li>"
 
 view greeting layout base => file "views/greeting.html"
 view articles layout base => file "views/articles.html"
@@ -26,12 +27,17 @@ app 8080 {
 
     GET "/articles/:slug" (req) => {
         if req.slug == "layouts" {
-            ret 200 view article, { title: "共享布局", body: "打开 views/layouts/base.html，在正文前加一行站点公告。重新构建后，首页和所有文章都会显示这条公告。" }
+            ret 200 view article, { title: "共享布局", body: "打开 views/layouts/base.html，在正文前加一行站点公告。重新构建后，首页和所有文章都会显示这条公告。", showTags: true, tags: ["布局", "HTML"] }
         }
         if req.slug == "components" {
-            ret 200 view article, { title: "复用组件", body: "文章列表两次使用同一张卡片。修改 views/components/card.html，重新构建后，两张卡片都会更新。" }
+            ret 200 view article, { title: "复用组件", body: "文章列表两次使用同一张卡片。修改 views/components/card.html，重新构建后，两张卡片都会更新。", showTags: true, tags: ["组件", "字段映射"] }
         }
         ret 404 view missing, { title: "文章不存在" }
+    }
+
+    POST "/preview" (req) => {
+        let data = req.json
+        ret 200 view article, { title: data.title, body: data.body, showTags: data.showTags, tags: data.tags }
     }
 
     POST "/api/echo" (req) => {
