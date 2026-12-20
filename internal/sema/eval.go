@@ -43,6 +43,27 @@ func (s scope) eval(e *ast.Expr, depth int) (any, error) {
 	if depth >= 256 || s.steps < 0 {
 		return nil, problem("E018", e.Offset, "")
 	}
+	if e.Fields != nil {
+		return s.object(e, depth)
+	}
+	if e.Member != "" {
+		value, err := s.eval(e.Left, depth+1)
+		if err != nil || value == nil {
+			return nil, err
+		}
+		obj, ok := value.(map[string]any)
+		if !ok {
+			return nil, problem("E014", e.Offset, ".")
+		}
+		if s.checking && obj == nil {
+			return nil, nil
+		}
+		member, ok := obj[e.Member]
+		if !ok {
+			return nil, problem("E029", e.Offset, e.Member)
+		}
+		return member, nil
+	}
 	if e.Args != nil {
 		return s.call(e, depth)
 	}
@@ -63,6 +84,9 @@ func (s scope) eval(e *ast.Expr, depth int) (any, error) {
 	right, err := s.eval(e.Right, depth+1)
 	if err != nil {
 		return nil, err
+	}
+	if !scalar(left) || !scalar(right) {
+		return nil, problem("E014", e.Offset, e.Text)
 	}
 	if s.checking {
 		return operatorType(e, left, right)

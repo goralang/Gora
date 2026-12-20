@@ -138,16 +138,26 @@ func (p *parser) route(seen map[string]bool) (ast.Route, error) {
 	return r, err
 }
 
-func (p *parser) response(r *ast.Return) error {
-	r.Status = p.number()
-	switch n := r.Status; {
-	case n < 200, n > 599, n == 204, n == 205, n == 304:
-		return p.fail("E008", "")
+func (p *parser) parseReturn(route bool) (*ast.Return, error) {
+	if err := p.expect("ret"); err != nil {
+		return nil, err
 	}
-	p.take()
-	if err := p.expect("{"); err != nil {
-		return err
+	r := &ast.Return{}
+	if route {
+		r.Status = p.number()
+		switch n := r.Status; {
+		case n < 200, n > 599, n == 204, n == 205, n == 304:
+			return nil, p.fail("E008", "")
+		}
+		p.take()
 	}
+	var err error
+	r.Value, err = p.expression(1, 0)
+	return r, err
+}
+
+func (p *parser) object(r *ast.Expr, depth int) error {
+	r.Fields = []ast.Field{}
 	seen := map[string]bool{}
 	if p.peek() != "}" {
 		for {
@@ -162,7 +172,7 @@ func (p *parser) response(r *ast.Return) error {
 			if err := p.expect(":"); err != nil {
 				return err
 			}
-			val, err := p.expression(1, 0)
+			val, err := p.expression(1, depth+1)
 			if err != nil {
 				return err
 			}
@@ -174,5 +184,5 @@ func (p *parser) response(r *ast.Return) error {
 			p.take()
 		}
 	}
-	return p.expect("}") // response object
+	return p.expect("}")
 }

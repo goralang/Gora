@@ -21,3 +21,4 @@ jobs:
       - run: go run ./cmd/gorac check examples/expressions.gr
       - run: go run ./cmd/gorac build examples/expressions.gr -o expressions
       - run: go run ./cmd/gorac build examples/functions.gr -o functions
+      - run: go run ./cmd/gorac build examples/results.gr -o results

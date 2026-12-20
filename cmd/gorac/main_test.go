@@ -49,6 +49,7 @@ func TestGeneratedServer(t *testing.T) {
  app 1 {
  GET "/" => {ret 200 {}}
  GET "/sum" => {let n=add(10,20) if valid(n) {ret 200 {result:n,ok:true}} ret 400 {}}
+ GET "/failure" => {err("missing") ? {ok(x)=>ret 200 {} err(e)=>ret 404 {error:e}}}
  GET "/a/b" => {ret 201 {msg:"中文", quote:"\""}}
  }`)
 	var out, stderr bytes.Buffer
@@ -61,11 +62,15 @@ func TestGeneratedServer(t *testing.T) {
  func TestHTTP(t *testing.T){
  mux:=routes()
  for _,tc:=range []struct{method,path string;code int}{
- {"GET","/",200},{"GET","/sum",200},{"GET","/a/b",201},{"GET","/missing",404},{"POST","/a/b",405},{"HEAD","/a/b",201},
+ {"GET","/",200},{"GET","/sum",200},{"GET","/a/b",201},{"GET","/missing",404},{"GET","/failure",404},{"POST","/a/b",405},{"HEAD","/a/b",201},
  }{
  w:=httptest.NewRecorder()
  mux.ServeHTTP(w,httptest.NewRequest(tc.method,tc.path,nil))
  if w.Code!=tc.code{t.Fatalf("%v: %d",tc,w.Code)}
+ if tc.path=="/failure"{
+ var body map[string]string
+ if json.Unmarshal(w.Body.Bytes(),&body)!=nil||body["error"]!="missing"{t.Fatal(w)}
+ }
  if tc.path=="/sum"{
  var sum struct{Result int;Ok bool}
  if json.Unmarshal(w.Body.Bytes(),&sum)!=nil||sum.Result!=30||!sum.Ok{t.Fatal(w)}

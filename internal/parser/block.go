@@ -55,19 +55,15 @@ func (p *parser) block(route bool, depth int) (ast.Block, error) {
 	for p.peek() != "" && p.peek() != "}" {
 		var err error
 		s := ast.Statement{Offset: p.tokens[0].Offset}
-		switch p.peek() {
-		case "if":
+		switch tok := p.peek(); {
+		case tok == "if":
 			s.Branch, err = p.branch(route, depth+1)
-		case "ret":
-			p.take()
-			s.Return = &ast.Return{}
-			if route {
-				err = p.response(s.Return)
-			} else {
-				s.Return.Value, err = p.expression(1, 0)
-			}
-		default:
+		case tok == "ret":
+			s.Return, err = p.parseReturn(route)
+		case tok == "let" || ident(tok) && p.tokens[1].Text == "=":
 			s, err = p.binding()
+		default:
+			s.Match, err = p.match(route, depth+1)
 		}
 		if err != nil {
 			return b, err

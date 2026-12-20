@@ -4,7 +4,7 @@ import "github.com/goralang/Gora/internal/ast"
 
 func ident(s string) bool {
 	switch s {
-	case "if", "else", "app", "let", "ret", "true", "false", "null":
+	case "ok", "err", "if", "else", "app", "let", "ret", "true", "false", "null":
 		return false
 	}
 	return keyPattern.MatchString(s)
@@ -79,8 +79,14 @@ func (p *parser) expression(minPrec, depth int) (*ast.Expr, error) {
 	case s == "-":
 		lhs = p.node()
 		lhs.Right, err = p.expression(4, depth+1)
-	case ident(s):
+	case s == "{":
 		lhs = p.node()
+		err = p.object(lhs, depth)
+	case ident(s) || s == "ok" || s == "err":
+		lhs = p.node()
+		if (s == "ok" || s == "err") && p.peek() != "(" {
+			return nil, p.fail("E005", "(")
+		}
 		if p.peek() == "(" {
 			lhs.Args, err = p.arguments(depth)
 		}
@@ -94,6 +100,16 @@ func (p *parser) expression(minPrec, depth int) (*ast.Expr, error) {
 	}
 	if err != nil {
 		return nil, err
+	}
+	if p.peek() == "." {
+		p.take()
+		if !keyPattern.MatchString(p.peek()) {
+			return nil, p.fail("E005", "identifier")
+		}
+		member := p.node()
+		member.Left = lhs
+		member.Member = member.Text
+		lhs = member
 	}
 	for precedence[p.peek()] >= minPrec {
 		op := p.node()

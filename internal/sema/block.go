@@ -30,6 +30,8 @@ func (s scope) execute(block ast.Block) (any, error) {
 		}
 		var err error
 		switch {
+		case stmt.Match != nil:
+			result, err = s.match(stmt.Match)
 		case stmt.Branch != nil:
 			result, err = s.branch(stmt.Branch)
 		case stmt.Return != nil:
@@ -77,31 +79,38 @@ func (s scope) branch(b *ast.Branch) (any, error) {
 }
 
 func (s scope) ret(r *ast.Return) (any, error) {
-	if r.Value != nil {
-		v, err := s.eval(r.Value, 0)
-		if s.checking {
-			return true, err
-		}
-		return v, err
+	v, err := s.eval(r.Value, 0)
+	if err != nil {
+		return nil, err
 	}
-	body := map[string]any{}
-	for _, field := range r.Fields {
-		value, err := s.eval(field.Value, 0)
-		if err != nil {
-			return nil, err
+	if r.Status == 0 {
+		if s.checking {
+			return true, nil
 		}
-		if text, ok := value.(string); ok && !s.checking {
-			s.budget -= len(text)
+		return v, nil
+	}
+	body, ok := v.(map[string]any)
+	if !ok && v != nil {
+		return nil, problem("E028", r.Value.Offset, "")
+	}
+	if !s.checking {
+		for key, value := range body {
+			s.budget -= len(key)
+			if text, ok := value.(string); ok {
+				s.budget -= len(text)
+			}
 			if s.budget < 0 {
-				return nil, problem("E018", field.Value.Offset, "")
+				return nil, problem("E018", r.Value.Offset, "")
 			}
 		}
-		body[field.Key] = value
 	}
 	return Route{Status: r.Status, Body: body}, nil
 }
 
 func (s scope) call(e *ast.Expr, depth int) (any, error) {
+	if e.Text == "ok" || e.Text == "err" {
+		return s.construct(e, depth)
+	}
 	fn, ok := s.functions[e.Text]
 	if !ok {
 		return nil, problem("E021", e.Offset, e.Text)

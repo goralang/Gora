@@ -20,7 +20,7 @@ type Route struct {
 }
 
 type binding struct {
-	value   any // int64, bool or string
+	value   any
 	mutable bool
 }
 
@@ -138,6 +138,16 @@ func (s scope) assign(stmt ast.Statement) error {
 	}
 	if !stmt.Declare && b.value != nil && v != nil && reflect.TypeOf(b.value) != reflect.TypeOf(v) {
 		return problem("E014", stmt.Offset, name)
+	}
+	// Reassignment can change an object's fields or a result's payload.
+	// Keep the outer type during validation and resolve the contents on execution.
+	if s.checking && stmt.Mutable {
+		switch v.(type) {
+		case map[string]any:
+			v = map[string]any(nil)
+		case result:
+			v = result{}
+		}
 	}
 	if !s.checking || stmt.Declare {
 		b.value = v

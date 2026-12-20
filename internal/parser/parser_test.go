@@ -31,6 +31,7 @@ func TestDiagnostics(t *testing.T) {
 func FuzzParse(f *testing.F) {
 	f.Add(`app 65535 {GET "/a/b" => {ret 200 {x:"中文"}}}`)
 	f.Add(`abs(x)=>{if x<0 {ret -x} else {ret x}} app 80 {GET "/" => {ret 200 {n:abs(-1)}}}`)
+	f.Add(`app 80 {GET "/" => {ok({n:0}) ? {ok(u)=>ret 200 u err(e)=>ret 404 {error:e}}}}`)
 	f.Fuzz(func(t *testing.T, s string) {
 		if _, err := Parse(s); err != nil {
 			err.(*diag.Error).Render("test.gr", s, "zh")

@@ -1,0 +1,33 @@
+find_user(id) => {
+    if id == "1" {
+        ret ok({ id: id, name: "Zack", role: "admin" })
+    }
+    ret err("user not found")
+}
+
+display_name(id) => {
+    find_user(id) ? {
+        ok(user) => ret user.name
+        err(reason) => ret "guest"
+    }
+}
+
+app 8080 {
+    GET "/user/1" => {
+        let res = find_user("1")
+        res ? {
+            ok(user) => ret 200 user
+            err(reason) => ret 404 { error: reason }
+        }
+    }
+
+    GET "/user/2" => {
+        find_user("2") ? {
+            ok(user) => ret 200 user
+            err(reason) => {
+                let fallback = display_name("2")
+                ret 404 { error: reason, name: fallback }
+            }
+        }
+    }
+}

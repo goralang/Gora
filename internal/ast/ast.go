@@ -30,10 +30,20 @@ type Branch struct {
 	Then, Else Block
 }
 
+type Match struct {
+	Value *Expr
+	Arms  [2]Arm // in source order
+}
+
+type Arm struct {
+	Success bool
+	Name    string
+	Body    Block
+}
+
 type Return struct {
-	Value  *Expr // function result
-	Status int   // HTTP response
-	Fields []Field
+	Value  *Expr
+	Status int // zero for an ordinary function return
 }
 
 type Field struct {
@@ -41,8 +51,9 @@ type Field struct {
 	Value *Expr
 }
 
-// A statement with neither Branch nor Return is a binding or assignment.
+// Statements without a control-flow node are bindings or assignments.
 type Statement struct {
+	Match            *Match
 	Branch           *Branch
 	Return           *Return
 	Offset           int
@@ -51,9 +62,10 @@ type Statement struct {
 	Value            *Expr
 }
 
-// Expr is a literal or name (no children), unary operator (right child),
-// or binary operator. Offset points at the token, including for operators.
+// Expr stores the offset of its token. A selector uses Left and Member.
 type Expr struct {
+	Fields      []Field // non-nil for objects, including {}
+	Member      string
 	Args        []*Expr // non-nil for calls, including zero arguments
 	Text        string
 	Offset      int

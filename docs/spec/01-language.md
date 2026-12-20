@@ -8,17 +8,21 @@ Gora 面向后端服务，使用简短英文词、无分号语法和显式错误
 program = { binding | function } "app" (number | name) "{" route { route } "}" EOF ;
 function = name "(" [ name { "," name } ] ")" "=>" (expr | block) ;
 route   = "GET" string "=>" block ;
-block   = "{" { binding | branch | return } "}" ;
+block   = "{" { binding | branch | match | return } "}" ;
 branch  = "if" expr block [ "else" (branch | block) ] ;
-return  = "ret" (expr | number object) ;
+match   = expr "?" "{" arm arm "}" ;
+arm     = ("ok" | "err") "(" name ")" "=>" (return | block) ;
+return  = "ret" (expr | number expr) ;
 binding = [ "let" [ "~" ] ] name "=" expr ;
 object  = "{" [ field { "," field } ] "}" ;
 field   = ident ":" expr ;
 expr    = sum { ("==" | "!=" | "<" | "<=" | ">" | ">=") sum } ;
 sum     = product { ("+" | "-") product } ;
 product = unary { ("*" | "/" | "%") unary } ;
-unary   = "-" unary | "(" expr ")" | name [ "(" [ expr { "," expr } ] ")" ] | number | string | "true" | "false" ;
-name    = ident - ("if" | "else" | "let" | "app" | "ret" | "true" | "false" | "null") ;
+unary   = "-" unary | primary [ "." ident ] ;
+primary = "(" expr ")" | name [ "(" [ expr { "," expr } ] ")" ] | number | string
+        | "true" | "false" | object | ("ok" | "err") "(" expr ")" ;
+name    = ident - ("ok" | "err" | "if" | "else" | "let" | "app" | "ret" | "true" | "false" | "null") ;
 ident   = (letter | "_") { letter | digit | "_" } ;
 number  = "0" | nonzero { digit } ;
 ```
@@ -28,7 +32,7 @@ number  = "0" | nonzero { digit } ;
 - string 使用 JSON 双引号及转义规则，不能直接跨行。对象键使用不带引号的标识符，可与语法词同名。键不能重复，不允许尾逗号。字段表达式支持字符串、整数和布尔值。
 - 文件中恰有一个服务，端口为 1 至 65535 的整数，可直接填写或引用文件级变量。至少声明一条路由。
 - 路径为根路径 `/` 或以 `/` 开头的静态路径。每段由 ASCII 字母、数字、下划线或连字符组成，段不能为空。解码后的路径不得重复。
-- 每条路由的所有执行路径均须以 `ret number object` 返回。JSON 响应状态码取 200 至 599，排除 204、205、304。返回空对象写作 `ret 200 {}`。空对象仍有响应体。
+- 每条路由的所有执行路径均须以 `ret number expr` 返回，表达式须产生对象。JSON 响应状态码取 200 至 599，排除 204、205、304。返回空对象写作 `ret 200 {}`。空对象仍有响应体。
 
 ### 变量与表达式
 
@@ -36,7 +40,7 @@ number  = "0" | nonzero { digit } ;
 - 文件级语句按顺序执行。每条路由拥有独立作用域，能读取文件级变量，不能给它们赋值。局部同名声明可遮蔽外层变量，初始化表达式先读取外层值。
 - 优先级从高到低为括号、一元负号、乘除与取余、加减、比较。二元运算同级左结合。整数使用有符号 64 位，除法向零截断，余数与被除数同号或为零。求值时发生溢出和除零均为编译错误。
 - `+` 也可以拼接两个字符串。`==` 和 `!=` 要求两侧类型相同，大小比较仅支持整数。比较结果为布尔值。无隐式类型转换。
-- 当前没有请求相关的输入，程序在编译时求值。表达式和条件块嵌套上限为 256 层，函数调用栈最多 128 层。单文件检查与求值合计最多访问 100 万个表达式节点，单文件字符串拼接结果与响应字符串值累计不超过 16 MiB。
+- 当前没有请求相关的输入，程序在编译时求值。表达式和条件块嵌套上限为 256 层，函数调用栈最多 128 层。单文件检查与求值合计最多访问 100 万个表达式节点，单文件字符串拼接结果与响应键名、字符串值累计不超过 16 MiB。
 
 [变量和计算示例](../../examples/expressions.gr) · [基础示例](../../examples/main.gr)
 
@@ -51,7 +55,7 @@ app 8080 {
 ### 函数与条件分支
 
 - 函数定义写在 `app` 之前。函数名与变量名分别解析，函数可先调用后定义。全局变量按源码顺序初始化，调用函数时只能读取已初始化的全局变量。
-- 表达式函数如 `add(a, b) => a + b` 隐式返回表达式。块函数如 `abs(x) => { if x < 0 { ret -x } ret x }` 使用 `ret expr`。当前返回值为整数、字符串或布尔值。
+- 表达式函数如 `add(a, b) => a + b` 隐式返回表达式。块函数如 `abs(x) => { if x < 0 { ret -x } ret x }` 使用 `ret expr`。可返回整数、字符串、布尔值、对象或结果值。
 - 实参从左到右求值。参数不可重名或重新赋值。函数可读取文件级变量，不能修改它们，也不能访问调用者的局部变量。
 - 每个条件必须为布尔值。分支引入局部作用域，可以遮蔽外层同名变量或修改外层可变局部变量。`ret` 立即退出整个函数或路由。
 - 所有路径必须返回。即使条件恒真，缺少 `else` 的 `if` 后仍需有返回路径。无条件返回后的语句会触发诊断。
@@ -59,9 +63,26 @@ app 8080 {
 
 参见[评分示例](../../examples/functions.gr)。
 
+### 结果值和匹配
+
+```gora
+find_user("1") ? {
+    ok(user) => ret 200 user
+    err(reason) => ret 404 { error: reason }
+}
+```
+
+- `ok(value)` 和 `err(message)` 各接受一个参数，错误消息必须是字符串。空字符串仍表示失败，成功值可以是零或 `false`。
+- `?` 是匹配语句。左侧表达式只求值一次，必须产生结果值。`ok` 和 `err` 分支各写一次，顺序不限。绑定只在所属分支内可见，不可重新赋值。
+- 分支可以直接写 `ret` 或使用语句块。只有两个分支都保证返回时，整个匹配才保证返回。未返回的分支执行完后继续下一条语句。
+- `let user = { id: "1", name: "Zack" }` 创建扁平对象。`user.name` 读取字段，字段缺失时报错。字段值只支持整数、布尔值和字符串。返回对象的单行函数需写作 `user() => ({ name: "Zack" })`，避免与函数块混淆。
+- 对象与结果值均不能直接参与算术或比较。路由可用 `ret 200 user` 返回对象。结果值须先匹配，不能直接写入 JSON。可变绑定保持外层类型，赋新值时允许改变对象字段或成功值类型。
+
+参见[用户查询示例](../../examples/results.gr)。当前两个路径分别声明，动态路径仍在规划中。
+
 ## 2. 扩展设计 · 词汇与符号
 
-下表列出目标语言的 11 个核心词。已实现 `app`、`let`、`if`、`else` 和 `ret`。
+下表列出目标语言的 11 个核心词。已实现 `app`、`let`、`if`、`else`、`ret`、`ok` 和 `err`。
 
 | 词 | 设计语义 |
 | --- | --- |

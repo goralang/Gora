@@ -37,6 +37,12 @@ var messages = map[string][2]string{
 	"E021": {"undefined function %q", "未定义的函数 %q"},
 	"E022": {"wrong argument count for %q", "函数 %q 的参数数量不匹配"},
 	"E023": {"unreachable statement", "无法执行的语句"},
+	"E024": {"missing match arm %q", "缺少匹配分支 %q"},
+	"E025": {"duplicate match arm %q", "重复的匹配分支 %q"},
+	"E026": {"expected an ok or err result before ?", "? 前需要 ok 或 err 结果值"},
+	"E027": {"err requires a string", "err 的参数必须为字符串"},
+	"E028": {"expected a JSON object after status code", "状态码后需要 JSON 对象"},
+	"E029": {"unknown object field %q", "对象没有字段 %q"},
 }
 
 func (e *Error) message(lang string) string {
