@@ -1,8 +1,8 @@
 # Gora 文档索引
 
-## 使用稳定版 v0.2.0
+## 使用 Gora
 
-[v0.2.0](https://github.com/goralang/Gora/releases/tag/v0.2.0) 新增 HTML 响应、静态资源服务和可选的 CORS 跨域访问。使用上一版本时请查阅 [v0.1.1 文档](https://github.com/goralang/Gora/tree/v0.1.1/docs)。
+本目录对应 **v0.3.0 开发版**，包含命名视图。使用 [v0.2.0 发布包](https://github.com/goralang/Gora/releases/tag/v0.2.0) 时，请查阅[稳定版文档](https://github.com/goralang/Gora/tree/v0.2.0/docs)。
 
 | 你想做什么 | 从这里开始 |
 | --- | --- |
@@ -13,14 +13,12 @@
 | 理解静态响应和运行时代码如何生成 | [Go 转译映射](spec/03-go.md) |
 | 确认版本变化与迁移限制 | [变更记录](../CHANGELOG.md) |
 
-发布包包含文档和示例。需要查看编译器源码时，请使用对应的 [v0.2.0 源码](https://github.com/goralang/Gora/tree/v0.2.0)。
-
 ## 参与 v0.3.0 开发
 
 | 你想做什么 | 从这里开始 |
 | --- | --- |
-| 确认版本范围、首个任务与发布条件 | [开发路线](../ROADMAP.md) |
-| 评审服务端视图，比较现有写法和拟议语法 | [命名视图草案](design/views.md) |
+| 确认版本范围、实现进度与发布条件 | [开发路线](../ROADMAP.md) |
+| 比较内联与命名视图，查看测试矩阵 | [命名视图设计](design/views.md) |
 | 运行测试和签署 DCO | [贡献指南](../CONTRIBUTING.md) |
 | 验证归档和发布版本 | [发布手册](RELEASING.md) |
 

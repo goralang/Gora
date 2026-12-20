@@ -41,19 +41,27 @@ curl http://127.0.0.1:8080/ping
 # {"status":"ok"}
 ```
 
-## 试用 HTML、静态资源和跨域访问
+## 试用站点与命名视图
 
-v0.2.0 支持在同一个服务中提供 HTML、静态资源和 JSON。停止上面的示例后，在发布包目录运行 `./gorac run examples/site.gr`，或在源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。用浏览器打开[站点首页](http://127.0.0.1:8080/)。
+停止上面的服务后，使用 v0.2.0 发布包的读者可在解压目录运行 `./gorac run examples/site.gr`。[稳定版示例](https://github.com/goralang/Gora/blob/v0.2.0/examples/site.gr) 使用内联 HTML。
+
+当前源码为 **v0.3.0-dev**。从仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`，打开[首页](http://127.0.0.1:8080/)与[问候页](http://127.0.0.1:8080/hello/Gora)。两个路由通过 `view` 共用同一份页面结构。
 
 ```gora
-GET "/hello/:name" (req) => {
-    ret 200 html "<h1>你好，{{.name}}</h1>", { name: req.name }
+view greeting => "<h1>你好，{{.name}}</h1>"
+
+app 8080 {
+    GET "/" => {
+        ret 200 view greeting, { name: "Gora" }
+    }
+
+    GET "/hello/:name" (req) => {
+        ret 200 view greeting, { name: req.name }
+    }
 }
 ```
 
-页面结构来自源码字面量，动态值按所在上下文转义。在 `app` 中声明 `static "/assets" => "assets"`，编译器会把源码旁的资源目录打进程序。修改 CSS 后需要重新构建。完整程序见 [site.gr](examples/site.gr)，验证方法见[示例指南](docs/EXAMPLES.md)。
-
-CORS 默认关闭。[站点示例](examples/site.gr) 在 `app` 中声明 `cors "http://localhost:5173"`，允许这个来源的前端读取服务响应。可按[示例指南](docs/EXAMPLES.md)验证 JSON POST 预检和拒绝结果。
+首页在编译时生成，问候页按请求填入名字并转义。[完整站点](examples/site.gr) 还提供静态资源、JSON API 和可选的 CORS。验证步骤见[示例指南](docs/EXAMPLES.md)。
 
 ## 命令速查
 
@@ -70,15 +78,11 @@ CORS 默认关闭。[站点示例](examples/site.gr) 在 `app` 中声明 `cors "
 | `gorac build main.gr -o program` | 构建可执行文件 |
 | `gorac run main.gr -- arg` | 运行程序并传递参数 |
 
-## v0.3.0 开发方向
-
-下一版计划引入**命名视图**，让首页和动态问候页复用同一份 HTML。路由传入数据，服务端沿用现有转义规则生成页面。`view` 仍是[设计草案](docs/design/views.md)，当前发布版请使用上面的 `ret 200 html`。
-
 ## 继续学习与开发
 
 - [运行示例](docs/EXAMPLES.md)，从函数和结果匹配到 JSON 请求、通道和文件复制。
 - [查阅语言规范](docs/spec/01-language.md)，了解当前语法、作用域和运行时限制。
-- [查看开发路线](ROADMAP.md)，了解首个开发任务、实现顺序和发布验收条件。
+- [查看开发路线](ROADMAP.md)，了解命名视图的实现范围和发布验收条件。
 
 ## 社区与贡献
 

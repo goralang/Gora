@@ -1,11 +1,12 @@
-# Gora 语言规范 · v0.2.0
+# Gora 语言规范 · v0.3.0 开发版
 
 Gora 面向后端服务和命令行工具，使用简短英文词、无分号语法和显式错误分支。文件扩展名为 `.gr`。第一节说明可执行语法与运行时限制，第二节汇总词汇与符号。示例见[运行指南](../EXAMPLES.md)。
 
 ## 1. 当前可执行子集
 
 ```ebnf
-program = { binding | function | typeDecl } [ service ] EOF ;
+program = { binding | function | typeDecl | viewDecl } [ service ] EOF ;
+viewDecl = "view" name "=>" string ;
 typeDecl = "type" name "{" ident { "," ident } "}" ;
 service = "app" (number | name) "{" { cors } (route | mount) { route | mount | cors } "}" ;
 cors    = "cors" string ;
@@ -21,7 +22,8 @@ close   = "close" "(" expr ")" ;
 branch  = "if" expr block [ "else" (branch | block) ] ;
 match   = expr "?" "{" arm arm "}" ;
 arm     = ("ok" | "err") "(" name ")" "=>" (return | block) ;
-return  = "ret" (expr | number (expr | "html" string [ "," object ])) ;
+return  = "ret" (expr | number (expr | page)) ;
+page    = ("html" string | "view" name) [ "," object ] ;
 binding = [ "let" [ "~" ] ] name "=" expr ;
 object  = "{" [ field { "," field } ] "}" ;
 field   = ident ":" expr ;
@@ -89,6 +91,32 @@ ret 201 html "<p>{{.name}} 创建了 {{.count}} 项</p>", { name: req.name, coun
 - 动态内容写成 `{{.字段名}}`，字段名遵循 ident 规则，占位符内部不留空格。逗号后直接写对象字面量，每个占位符必须有对应字段，每个字段至少使用一次。重复引用只求值一次。字段接受字符串、整数、布尔值和 `none`，不接受数组和对象。
 - 标记结构只能来自源码。字段由 Go 标准库 `html/template` 按文本、属性、URL 等上下文转义。字段内容不会再次被解析为占位符。禁止在占位符中执行函数、管道、循环或分支。条件判断可用 Gora 的 `if` 选择不同的返回语句。
 - 同一路由的不同分支可以分别返回 HTML 和 JSON。转义后的页面计入 16 MiB 预算。请求处理失败时沿用 JSON 错误响应。
+
+### 命名视图
+
+```gora
+view greeting => "<h1>你好，{{.name}}</h1>"
+view missing => "<h1>页面不存在</h1>"
+
+app 8080 {
+    GET "/" => {
+        ret 200 view greeting, { name: "Gora" }
+    }
+
+    GET "/hello/:name" (req) => {
+        ret 200 view greeting, { name: req.name }
+    }
+
+    GET "/missing" => {
+        ret 404 view missing
+    }
+}
+```
+
+- 在 `app` 之前用 `view 名称 => 字符串字面量` 声明完整页面。名称遵循 `name` 规则，在视图中独立查找，不能重复声明同名视图。命令行入口不支持视图声明。未使用的声明也要通过占位符和上下文检查。
+- 在路由及其条件、结果匹配分支内使用 `ret 状态码 view 名称`。名称必须在编译时确定。视图只能读取调用点传入的字段，不能捕获变量或直接读取请求。普通函数可参与字段计算，不能直接返回视图。
+- 传值、响应类型、转义和预算与内联 HTML 相同。占位符决定必需字段，每个字段表达式只计算一次。没有占位符时可省略字段对象。缺少字段时诊断指向引用名，传入多余字段时指向多余的键。
+- `view` 为上下文关键字。已有的 `view()`、`let view = ...` 和 `ret 200 view` 保留原义。内联 HTML 和命名视图可在同一服务中使用。两种写法的完整对照见[命名视图设计](../design/views.md)。
 
 ### 变量与表达式
 

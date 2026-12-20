@@ -4,7 +4,7 @@
 
 ## 选择任务与验证
 
-从[开发路线](ROADMAP.md)了解当前优先级和验收条件。v0.3.0 的[命名视图草案](docs/design/views.md)附有可运行的对照程序和测试矩阵。尚在讨论的语法放在设计草案中，实现并通过测试后再更新[当前规范](docs/spec/01-language.md)。
+从[开发路线](ROADMAP.md)了解当前优先级和验收条件。v0.3.0 的[命名视图设计](docs/design/views.md)附有可运行的对照程序和测试矩阵。尚在讨论的语法放在设计草案中，实现并通过测试后再更新[当前规范](docs/spec/01-language.md)。
 
 在源码仓库根目录运行 `python3 scripts/check.py`。涉及并发时，在支持竞态检测的环境中运行 `python3 scripts/check.py --race`，同时检查编译器和生成服务。集成测试用 `httptest` 验证路由，无需占用固定端口。打包和发布见[发布手册](docs/RELEASING.md)。
 

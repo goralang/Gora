@@ -56,7 +56,9 @@ cmp "$work/input.txt" "$work/output.txt"
 
 ## 在同一个服务提供 HTML、静态资源和 JSON
 
-[site.gr](../examples/site.gr) 需要 v0.2.0 或更高版本。停止其他服务后，从源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。使用发布包时可运行 `./gorac run examples/site.gr`。
+当前 [site.gr](../examples/site.gr) 使用 v0.3.0 的命名视图。停止其他服务后，从源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`，或在开发包目录运行 `./gorac run examples/site.gr`。使用 v0.2.0 的读者请使用[该版本的内联 HTML 示例](https://github.com/goralang/Gora/blob/v0.2.0/examples/site.gr)及其[验证方法](https://github.com/goralang/Gora/blob/v0.2.0/docs/EXAMPLES.md)。
+
+首页传入固定的 `"Gora"`，问候页传入 `req.name`，两条路由都引用文件顶部的 `greeting`。可先比较 `/` 和 `/hello/Gora` 的响应正文，再试带特殊字符的名字。
 
 ```sh
 curl -i http://127.0.0.1:8080/
@@ -64,9 +66,9 @@ curl -i 'http://127.0.0.1:8080/hello/%3Cb%3E%26'
 curl -i http://127.0.0.1:8080/api/ping
 ```
 
-前两个响应的类型均为 `text/html; charset=utf-8`。首页显示“你好，Gora”。第二个请求把 `<b>&` 作为名字传入，返回源码为 `<h1>你好，&lt;b&gt;&amp;</h1>`，浏览器会显示名字中的尖括号。第三个响应仍为 JSON，内容是 `{"status":"ok"}`。
+前两个响应的类型均为 `text/html; charset=utf-8`。首页显示“你好，Gora”。第二个请求把 `<b>&` 作为名字传入，页面包含 `<h1>你好，&lt;b&gt;&amp;</h1>`，浏览器会显示名字中的尖括号。第三个响应仍为 JSON，内容是 `{"status":"ok"}`。
 
-首页通过 `/assets/site.css` 加载[样式表](../examples/assets/site.css)。`static "/assets" => "assets"` 左边是 URL 前缀，右边是相对于 `site.gr` 的目录。下面三次请求应分别返回 200 和 CSS 正文、200 和响应头、404。
+首页和问候页都通过 `/assets/site.css` 加载[样式表](../examples/assets/site.css)。`static "/assets" => "assets"` 左边是 URL 前缀，右边是相对于 `site.gr` 的目录。下面三次请求应分别返回 200 和 CSS 正文、200 和响应头、404。
 
 ```sh
 curl -i http://127.0.0.1:8080/assets/site.css
