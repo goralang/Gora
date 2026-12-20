@@ -6,7 +6,7 @@ Gora 面向后端服务和命令行工具，使用简短英文词、无分号语
 
 ```ebnf
 program = { binding | function | typeDecl | viewDecl } [ service ] EOF ;
-viewDecl = "view" name "=>" [ "file" ] string ;
+viewDecl = ( "view" name [ "layout" name ] | "layout" name | "component" name ) "=>" [ "file" ] string ;
 typeDecl = "type" name "{" ident { "," ident } "}" ;
 service = "app" (number | name) "{" { cors } (route | mount) { route | mount | cors } "}" ;
 cors    = "cors" string ;
@@ -124,12 +124,35 @@ app 8080 {
 view greeting => file "views/greeting.html"
 ```
 
-- [站点示例](../../examples/site.gr) 从入口所在目录读取 [views/greeting.html](../../examples/views/greeting.html)。`file` 仅在视图声明的 `=>` 后有特殊含义。路径必须是字符串字面量，不能由变量、请求或表达式决定。
+- [站点示例](../../examples/site.gr) 从入口所在目录读取 [views/greeting.html](../../examples/views/greeting.html)。`file` 仅在视图、布局或组件声明的 `=>` 后有特殊含义。路径必须是字符串字面量，不能由变量、请求或表达式决定。
 - 使用 `/` 分隔路径段，文件名以小写 `.html` 结尾。禁止绝对路径、反斜线、冒号、控制字符、空路径段、`.`、`..` 和以空格或点结尾的路径段。只允许本地路径。目录与文件均不能是符号链接。
 - 文件必须是 UTF-8 普通文件。所有外部视图的原始内容合计不超过 16 MiB，独立于静态资源和渲染预算。每次编译按解码后的相对路径去重，即使声明未使用也会检查。
 - 外部文件直接书写 HTML，无需转义双引号。占位符、字段、上下文转义和状态码规则与字符串视图相同。保留文件中的换行，不自动添加或删除末尾换行。
 - 模板不能放在 `static` 公开目录内，也不能通过硬链接作为静态资源发布。声明不会注册 URL。模板内容可能进入生成的 Go 源码和可执行文件，请勿写入密钥。
 - `check`、`emit`、`build` 和 `run` 读取模板，`fmt` 只格式化 `.gr`。修改 HTML 后需重新构建或重新执行 `run`。部署只需可执行文件。
+
+### 共享布局与可复用组件
+
+```gora
+layout base => "<title>{{.title}}</title><main>{{content}}</main>"
+component item => "<li>{{.label}}</li>"
+view list layout base => "<ul>{{component item label=.first}}{{component item label=.second}}</ul>"
+
+app 8080 {
+    GET "/" => {
+        ret 200 view list, { title: "文章", first: "共享布局", second: "复用组件" }
+    }
+}
+```
+
+上例返回 `<title>文章</title><main><ul><li>共享布局</li><li>复用组件</li></ul></main>`。
+
+- `layout`、`component` 和 `view` 共享一组名称，允许先引用后声明。名称按 `name` 解析。三者都可使用字符串或 `file`，外部文件共用路径检查和读取预算。`layout()`、`component()` 和同名变量仍然可用。
+- `view 名称 layout 布局名 => ...` 为当前视图选定一个布局。布局必须包含且只包含一个 `{{content}}` 正文插槽。布局不能继承其他布局。只有 `view` 可以供路由返回。
+- 布局、视图、组件都可以用 `{{component 名称}}` 插入组件。组件可嵌套，禁止直接或间接循环。`ret 200 html` 继续只接受普通标量占位符。
+- 默认按同名字段传值。`{{component item label=.first}}` 把当前作用域中的 `first` 传给组件的 `label`。一旦使用映射，需逐一列出组件所需的所有字段，包括嵌套引用所需的字段。多项映射用空格分隔，例如 `{{component card label=.title slug=.id}}`。不允许重复、遗漏、多余字段、常量或表达式。
+- 路由一次性提供布局、正文与所有组件需要的字段。重复使用的字段只求值一次，按最终所在的文本、属性或 URL 上下文分别转义。用户输入中的 `{{content}}` 或组件指令按数据处理。
+- 每次编译允许最多 32 层组件嵌套、10 万次组件引用展开。参与组合的模板展开后合计最多 16 MiB，包括独立检查的未引用片段。相同外部正文与同一布局的组合只计一次。原始文件读取和响应渲染仍各自受预算约束。
 
 ### 变量与表达式
 

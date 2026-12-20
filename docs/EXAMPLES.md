@@ -58,7 +58,7 @@ cmp "$work/input.txt" "$work/output.txt"
 
 当前 [site.gr](../examples/site.gr) 需要 v0.4.0-dev。停止其他服务后，从仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。使用 v0.3.0 发布包时，在解压目录运行 `./gorac run examples/site.gr`，示例使用[字符串视图](https://github.com/goralang/Gora/blob/v0.3.0/examples/site.gr)。
 
-开发版在 `site.gr` 里声明 `view greeting => file "views/greeting.html"`。编辑 [greeting.html](../examples/views/greeting.html) 中的标题即可同时修改两条路由。不要将模板放进公开的 `assets` 目录。访问 `/views/greeting.html` 会返回 404。
+开发版在 `site.gr` 里声明 `view greeting layout base => file "views/greeting.html"`。编辑 [greeting.html](../examples/views/greeting.html) 中的标题即可同时修改两条路由。不要将模板放进公开的 `assets` 目录。访问 `/views/greeting.html` 会返回 404。
 
 首页传入固定的 `"Gora"`，问候页传入 `req.name`，两条路由都引用文件顶部的 `greeting`。可先比较 `/` 和 `/hello/Gora` 的响应正文，再试带特殊字符的名字。
 
@@ -69,6 +69,21 @@ curl -i http://127.0.0.1:8080/api/ping
 ```
 
 前两个响应的类型均为 `text/html; charset=utf-8`。首页显示“你好，Gora”。第二个请求把 `<b>&` 作为名字传入，页面包含 `<h1>你好，&lt;b&gt;&amp;</h1>`，浏览器会显示名字中的尖括号。第三个响应仍为 JSON，内容是 `{"status":"ok"}`。
+
+### 验证布局和组件复用
+
+v0.4.0-dev 的[共享布局](../examples/views/layouts/base.html)使用 `{{content}}` 放入正文，前后分别引用[导航](../examples/views/components/nav.html)和[页脚](../examples/views/components/footer.html)。[列表模板](../examples/views/articles.html)两次引用[卡片组件](../examples/views/components/card.html)，分别传入两组标题和路径字段。两篇文章复用同一个[详情模板](../examples/views/article.html)。
+
+```sh
+curl -i http://127.0.0.1:8080/articles
+curl -i http://127.0.0.1:8080/articles/layouts
+curl -i http://127.0.0.1:8080/articles/components
+curl -i http://127.0.0.1:8080/articles/missing
+```
+
+前三个请求返回 200，最后一个返回带导航和页脚的 404 页面。将 `nav.html` 中的“文章”改成“站点文章”，停止并重新运行服务。确认首页与以上四个页面的导航同步更新。
+
+### 静态资源与独立部署
 
 首页和问候页都通过 `/assets/site.css` 加载[样式表](../examples/assets/site.css)。`static "/assets" => "assets"` 左边是 URL 前缀，右边是相对于 `site.gr` 的目录。下面三次请求应分别返回 200 和 CSS 正文、200 和响应头、404。
 

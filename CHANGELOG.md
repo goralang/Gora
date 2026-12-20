@@ -2,6 +2,8 @@
 
 ## v0.4.0 · 开发中
 
+- 新增 `layout`、`component` 和 `view 名称 layout 布局名`。支持模板嵌套和字段映射，按完整页面的上下文转义。新增 E060 至 E066 诊断引用、正文插槽、字段映射、循环和展开上限。
+- [多页示例](examples/site.gr) 在首页、文章列表、详情页和文章 404 页共享导航和页脚，列表使用同一个组件渲染两张卡片。
 - 支持 `view greeting => file "views/greeting.html"`，按入口文件所在目录加载 UTF-8 模板。路由传值、转义和静态预渲染与字符串视图一致。原有语法继续可用。
 - 新增 E055 至 E059 检查路径、文件、编码、16 MiB 总量和静态目录重叠。外部模板中的 E046 同时显示 HTML 位置和声明来源。
 - [站点](examples/site.gr) 直接引用 [greeting.html](examples/views/greeting.html)。打包测试从解压目录外构建，删除解压副本中的模板和样式表后验证独立部署。
