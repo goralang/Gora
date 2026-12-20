@@ -1,0 +1,3 @@
+pub type Node { kind: string, name: string }
+
+pub fields() => [Node("field", "text"), Node("field", "span")]

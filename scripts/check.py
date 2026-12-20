@@ -47,6 +47,7 @@ def main():
         for name, expected in [
             ("modules", "42\n"),
             ("words", "中😀 7\nempty 0\n"),
+            ("tree", "Token text span\n"),
             ("dict", "2 4 Token,Span\ntrue false true\n"),
         ]:
             actual = subprocess.check_output([dest / (name + SUFFIX)], cwd=dest, encoding="utf-8")

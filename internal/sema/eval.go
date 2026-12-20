@@ -53,9 +53,15 @@ func (s scope) eval(e *ast.Expr, depth int) (any, error) {
 	if depth >= 256 || s.steps < 0 {
 		return nil, problem("E018", e.Offset, "")
 	}
-	switch {
-	case e.Elements != nil:
+	if e.Elements != nil {
+		s.literalDepth++
+		if s.literalDepth > value.MaxContainerDepth {
+			return nil, problem("E018", e.Offset, "")
+		}
 		return s.array(e, depth)
+	}
+	s.literalDepth = 0
+	switch {
 	case e.Index != nil || e.Slice:
 		return s.access(e, depth)
 	case e.Text == "chan" && e.Args != nil:

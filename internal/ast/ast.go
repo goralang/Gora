@@ -144,6 +144,7 @@ type Statement struct {
 	Name             string
 	Declare, Mutable bool
 	Index            *Expr // key in name[key] = value
+	Append           bool  // name[] = value
 	Value            *Expr
 }
 

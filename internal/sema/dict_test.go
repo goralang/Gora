@@ -15,10 +15,10 @@ func TestDictionaryErrors(t *testing.T) {
 		{`missing["a"]=1`, "E011"},
 		{`let~ x=d.new() go { x["a"]=1 }`, "E037"},
 		{`let~ x=d.new() x[1]=1`, "E014"},
-		{`let~ x=d.new() x["a"]=[1]`, "E014"},
-		{`let~ x=d.new() x["a"]=d.new()`, "E014"},
+		{`let~ x=d.new() x["a"]=ok(1)`, "E014"},
+		{`let~ x=d.new() x[]=1`, "E014"},
 		{`let~ x={a:1} x["a"]=1`, "E014"},
-		{`let~ x=[1] x[0]=2`, "E014"},
+		{`let~ x=[1] x["a"]=2`, "E014"},
 		{`let x=d.new()[false]`, "E014"},
 		{`let x=d.new()[..]`, "E014"},
 		{`let x=d.new().field`, "E014"},
@@ -30,6 +30,7 @@ func TestDictionaryErrors(t *testing.T) {
 		{`let x=d.remove(d.new(),"a")`, "E083"},
 		{`let x=new()`, "E021"},
 		{`let x={name:d.new()}`, "E014"},
+		{`let x={name:[[d.new()]]}`, "E014"},
 		{`let~ x=d.new() loop k in split("` + strings.Repeat("k", 1024) + `","") {x[k]="` + strings.Repeat("v", 16384) + `"}`, "E018"},
 	} {
 		src := `import d "std/dict" let~ global=d.new() app 80 { GET "/" => {` + tc.body + ` ret 200 {}} }`

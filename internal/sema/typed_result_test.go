@@ -116,7 +116,7 @@ func TestTypedResultBoundaries(t *testing.T) {
 		{`bad():result[int,string]=>{if true {ret ok(1)}}`, "E020"},
 		{`bad()=>({s:Span(0,1)})`, "E014"},
 		{`type Old{s} bad()=>Old(Span(0,1))`, "E014"},
-		{`bad()=>[Span(0,1)]`, "E014"},
+		{`bad()=>[ok(Span(0,1))]`, "E014"},
 		{`bad():result[int,string]=>ok(none)`, "E075"},
 	} {
 		if _, err := analyze(wordTypes + tc.src + ` main()=>{}`); err == nil || err.(*diag.Error).Code != tc.code {

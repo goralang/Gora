@@ -175,13 +175,17 @@ func (c *request) charge(n int) {
 	}
 }
 
-func (c *request) item(v any) any {
+func (c *request) item(v any, record bool) any {
 	switch x := v.(type) {
 	case int64, bool, None:
 	case string:
 		c.charge(len(x))
 	case []any:
-		c.array(x...)
+		if !FieldArray(x, record) {
+			panic(failure(500))
+		}
+		c.chargeArray(x)
+		return Snapshot(x)
 	case inputJSON:
 		if c.group != nil {
 			c.charge(int(c.group.bodySize.Load()))
@@ -320,21 +324,47 @@ func (c *request) binary(op string, x, y any) any {
 	return a.Int64()
 }
 
+// A CLI loop can build a small graph with a very large printed expansion.
+// Account for each occurrence before fmt constructs the complete line.
+func (c *request) print(args ...any) {
+	remaining := 16 << 20
+	for _, arg := range args {
+		for {
+			r, ok := arg.(result)
+			if !ok {
+				break
+			}
+			arg = r.value
+		}
+		switch arg.(type) {
+		case []any, *Dictionary:
+			n, code := nestedCost(arg, 0, remaining)
+			if code != "" {
+				panic(failure(500))
+			}
+			remaining -= n
+			c.charge(n)
+		}
+	}
+	fmt.Println(args...)
+}
+
 func (c *request) array(items ...any) []any {
 	if items == nil {
 		return []any{}
 	}
-	c.charge(len(items) * 16)
-	for _, v := range items {
-		switch x := v.(type) {
-		case int64, bool, None:
-		case string:
-			c.charge(len(x))
-		default:
-			panic(failure(500))
-		}
+	for i, v := range items {
+		items[i] = Snapshot(v)
 	}
+	c.chargeArray(items)
 	return items
+}
+func (c *request) chargeArray(items []any) {
+	cost, code := ArrayCost(items, 16<<20)
+	if code != "" {
+		panic(failure(500))
+	}
+	c.charge(cost)
 }
 func (c *request) setIndex(base, key, item any) any {
 	out, cost, code := SetIndex(base, key, item, false, 16<<20)
@@ -370,7 +400,7 @@ func (c *request) apply(name string, args []any) any {
 	case string:
 		c.charge(len(x))
 	case []any:
-		c.array(x...)
+		c.chargeArray(x)
 	}
 	return v
 }

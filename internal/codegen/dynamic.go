@@ -67,7 +67,7 @@ func expr(e *ast.Expr) string {
 		for _, f := range e.Fields {
 			v := expr(f.Value)
 			if e.Text == "{" {
-				v = "c.item(" + v + ")"
+				v = "c.item(" + v + ",false)"
 			}
 			fields = append(fields, fmt.Sprintf("%q:%s", f.Key, v))
 		}
@@ -124,7 +124,7 @@ func emitBlock(b *bytes.Buffer, block ast.Block, sig *ast.ResultType) {
 				for _, arg := range stmt.Effect.Args {
 					args = append(args, expr(arg))
 				}
-				fmt.Fprintf(b, "fmt.Println(%s)\n", strings.Join(args, ","))
+				fmt.Fprintf(b, "c.print(%s)\n", strings.Join(args, ","))
 			}
 		case stmt.Loop != nil:
 			fmt.Fprintf(b, "{next:=c.iterator(%s)\n for { item,more:=next(); if !more{break}; var v_%s any=item; _=v_%s\n", expr(stmt.Value), stmt.Name, stmt.Name)
@@ -177,6 +177,8 @@ func emitBlock(b *bytes.Buffer, block ast.Block, sig *ast.ResultType) {
 				emitBlock(b, arm.Body, sig)
 			}
 			b.WriteString("}\n")
+		case stmt.Append:
+			fmt.Fprintf(b, "v_%s=c.setIndex(v_%s,AppendIndex{},%s)\n", stmt.Name, stmt.Name, expr(stmt.Value))
 		case stmt.Index != nil:
 			fmt.Fprintf(b, "v_%s=c.setIndex(v_%s,%s,%s)\n", stmt.Name, stmt.Name, expr(stmt.Index), expr(stmt.Value))
 		case stmt.Declare:
@@ -226,7 +228,7 @@ func (c *request) render(page viewTemplate, fields map[string]any) htmlBody {
 				}
 				switch field.Resolved {
 				case "", "int", "string", "bool":
-					fmt.Fprintf(b, "c.item(fields[%q])\n", field.Name)
+					fmt.Fprintf(b, "fields[%q]=c.item(fields[%q],true)\n", field.Name, field.Name)
 				}
 			}
 			fmt.Fprintf(b, "return Record{%q,fields}\n}\n", m.TypeName(typ.Name))

@@ -26,7 +26,8 @@ func TestDictionary(t *testing.T) {
 	check("/channel", "", 200, `{"sum":4,"value":2}`)
 	const failed = `{"error":"internal server error"}`
 	check("/key", `{"key":1}`, 500, failed)
-	check("/value", `{"value":[1]}`, 500, failed)
+	check("/value", `{"value":[1]}`, 200, `{"value":[1]}`)
+	check("/value", `{"value":{}}`, 500, failed)
 	check("/object", `{"a":2}`, 500, failed)
 	check("/limit", `{"value":"`+strings.Repeat("a", 16384)+`","keys":"`+strings.Repeat("k", 1024)+`"}`, 500, failed)
 	check("/value", `{"value":"ok"}`, 200, `{"value":"ok"}`)

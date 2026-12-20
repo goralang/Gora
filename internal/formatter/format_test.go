@@ -7,6 +7,11 @@ import (
 
 func TestSource(t *testing.T) {
 	for _, tc := range []struct{ src, want string }{
+		{`main()=>{let~ a=[ [ ] ] a [ ]=[1,2] a[0]=a[1]}`, `main() => {
+    let~ a = [[]]
+    a[] = [1, 2]
+    a[0] = a[1]
+}`},
 		{`import d "std/dict"
 main()=>{let~ x=d.new() x [ "a"+ "b" ]=1 print(x["ab"])}`, `import d "std/dict"
 main() => {

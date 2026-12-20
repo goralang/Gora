@@ -7,14 +7,13 @@ import (
 
 type channel struct{}
 
-func arrayCost(items []any) int {
-	cost := len(items) * 16
-	for _, v := range items {
-		if str, ok := v.(string); ok {
-			cost += len(str)
-		}
+func (s scope) chargeArray(items []any, offset int) error {
+	n, code := value.ArrayCost(items, s.budget)
+	if code != "" {
+		return problem(code, offset, "[]")
 	}
-	return cost
+	s.budget -= n
+	return nil
 }
 
 func (s scope) array(e *ast.Expr, depth int) (any, error) {
@@ -24,15 +23,14 @@ func (s scope) array(e *ast.Expr, depth int) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !scalar(v) {
+		if !value.IsElement(v) {
 			return nil, problem("E014", elem.Offset, "[]")
 		}
-		items[i] = v
+		items[i] = value.Snapshot(v)
 	}
 	if !s.checking {
-		s.budget -= arrayCost(items)
-		if s.budget < 0 {
-			return nil, problem("E018", e.Offset, "")
+		if err := s.chargeArray(items, e.Offset); err != nil {
+			return nil, err
 		}
 	}
 	return items, nil

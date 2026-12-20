@@ -143,6 +143,16 @@ func (p *parser) block(route bool, depth int) (ast.Block, error) {
 			s.Send = p.node()
 			p.take()
 			s.Value, err = p.expression(1, 0)
+		case ident(tok) && len(p.tokens) > 2 && p.tokens[1].Text == "[" && p.tokens[2].Text == "]":
+			s.Name, s.Append = tok, true
+			p.take()
+			p.tight()
+			p.take()
+			p.take()
+			if err = p.expect("="); err != nil {
+				return b, err
+			}
+			s.Value, err = p.expression(1, 0)
 		case tok == "if":
 			s.Branch, err = p.branch(route, depth+1)
 		case tok == "ret":

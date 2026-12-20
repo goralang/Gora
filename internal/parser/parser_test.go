@@ -8,7 +8,11 @@ import (
 func TestDiagnostics(t *testing.T) {
 	for _, tc := range []struct{ src, code string }{
 		{"@", "E001"},
-		{`main()=>{d[] = 1}`, "E005"},
+		{`main()=>{let n=d[]}`, "E005"},
+		{`main()=>{d[] ? {}}`, "E005"},
+		{`main()=>{d[][]=2}`, "E005"},
+		{`main()=>{d[1][]=2}`, "E005"},
+		{`main()=>{let~ d[]=1}`, "E005"},
 		{`main()=>{d[a][b] = 1}`, "E005"},
 		{`main()=>{d[a..b] = 1}`, "E005"},
 		{`main()=>{d()[a] = 1}`, "E005"},

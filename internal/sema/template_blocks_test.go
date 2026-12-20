@@ -59,6 +59,7 @@ func TestTemplateBlockErrors(t *testing.T) {
 		{"E014", "{{if .x}}yes{{end}}", "x:none"},
 		{"E014", "{{range .xs}}{{.}}{{end}}", "xs:3"},
 		{"E014", "{{range .xs}}{{if .}}yes{{end}}{{end}}", "xs:[true,1]"},
+		{"E014", "{{range .xs}}{{.}}{{end}}", "xs:[[1]]"},
 	} {
 		src := `view page=>` + strconv.Quote(tc.body) + ` app 1 {GET "/" => {ret 200 view page,{` + tc.fields + `}}}`
 		if _, err := analyze(src); err == nil || !strings.HasPrefix(err.Error(), tc.code+" ") {

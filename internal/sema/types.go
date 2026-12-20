@@ -177,7 +177,12 @@ func (s scope) object(e *ast.Expr, depth int, kinds map[string]string) (map[stri
 			} else if !value.MatchesType(v, kind) {
 				return nil, &diag.Error{Code: "E071", Offset: field.Value.Offset, Arg: e.Text + "." + field.Key, Expected: kind, Actual: fieldType(v)}
 			}
-		} else if _, array := v.([]any); !array && !scalar(v) {
+		} else if items, array := v.([]any); array {
+			if !value.FieldArray(items, kinds != nil) {
+				return nil, problem("E014", field.Value.Offset, field.Key)
+			}
+			v = value.Snapshot(items)
+		} else if !scalar(v) {
 			return nil, problem("E014", field.Value.Offset, field.Key)
 		}
 		body[field.Key] = v

@@ -211,10 +211,20 @@ type Dictionary struct {
 // Snapshot makes the next writer detach. Concurrent readers can independently
 // retain a dictionary received through a channel or an immutable capture.
 func Snapshot(v any) any {
-	if d, ok := v.(*Dictionary); ok {
-		d.frozen.Store(true)
+	switch x := v.(type) {
+	case *Dictionary:
+		x.frozen.Store(true)
+	case []any:
+		// Only the original binding can append in its spare capacity.
+		return x[:len(x):len(x)]
 	}
 	return v
+}
+
+// Nested dictionaries are encoded only for display. FieldArray rejects them
+// at the response boundary, just as it rejects a direct dictionary field.
+func (d *Dictionary) MarshalJSON() ([]byte, error) {
+	return []byte(d.String()), nil
 }
 
 func (d *Dictionary) String() string {
@@ -243,24 +253,36 @@ func dictKey(key any, checking bool) (string, bool) {
 // SetIndex returns the replacement binding and its budget charge. Check the
 // full cost before detaching a snapshot, even for an overwrite.
 func SetIndex(base, key, item any, checking bool, limit int) (any, int, string) {
-	d, valid := base.(*Dictionary)
-	if !valid && !(checking && base == nil) {
+	if !IsElement(item) || item == nil && !checking {
 		return nil, 0, "E014"
 	}
+	if xs, ok := base.([]any); ok {
+		return writeArray(xs, key, item, checking, limit)
+	}
+	if checking && base == nil {
+		switch key.(type) {
+		case nil, int64, string, AppendIndex:
+			return nil, 0, ""
+		}
+	}
+	d, valid := base.(*Dictionary)
 	k, ok := dictKey(key, checking)
-	if !ok || !IsScalar(item) || item == nil && !checking {
+	if !valid || !ok {
 		return nil, 0, "E014"
 	}
 	if checking {
 		return base, 0, ""
 	}
-	// A key, a value and a slot in the ordered key list.
-	const entry = 48
-	text, _ := item.(string)
-	cost := entry + len(k) + len(text)
+	size, code := nestedCost(item, 1, limit)
+	if code != "" {
+		return nil, 0, code
+	}
+	// Freeze before testing ownership: the item can be the dictionary itself.
+	item = Snapshot(item)
+	cost := dictSlot + len(k) + size
 	detach := d.frozen.Load()
 	if detach {
-		cost += len(d.keys) * entry
+		cost += len(d.keys) * dictSlot
 	}
 	if cost > limit {
 		return nil, 0, "E018"
@@ -346,7 +368,7 @@ func Apply(name string, args []any, checking bool, limit int) (any, string) {
 			return nil, "E014"
 		}
 		if name == "push" {
-			if !IsScalar(args[1]) {
+			if !IsElement(args[1]) {
 				return nil, "E014"
 			}
 			if checking {
@@ -357,7 +379,7 @@ func Apply(name string, args []any, checking bool, limit int) (any, string) {
 			}
 			out := make([]any, len(xs)+1)
 			copy(out, xs)
-			out[len(xs)] = args[1]
+			out[len(xs)] = Snapshot(args[1])
 			return out, ""
 		}
 		sep, ok := args[1].(string)

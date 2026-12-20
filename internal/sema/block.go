@@ -148,7 +148,9 @@ func (s scope) ret(r *ast.Return) (any, error) {
 		for key, value := range body {
 			s.budget -= len(key)
 			if items, ok := value.([]any); ok {
-				s.budget -= arrayCost(items)
+				if err := s.chargeArray(items, r.Value.Offset); err != nil {
+					return nil, err
+				}
 			}
 			if text, ok := value.(string); ok {
 				s.budget -= len(text)

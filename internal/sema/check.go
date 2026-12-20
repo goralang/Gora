@@ -57,10 +57,11 @@ type scope struct {
 	route   *ast.Route
 	worker  bool
 	*program
-	local    map[string]binding
-	parent   *scope
-	checking bool // validate both paths with type placeholders instead of computing values
-	calls    int
+	local        map[string]binding
+	parent       *scope
+	checking     bool // validate both paths with type placeholders instead of computing values
+	calls        int
+	literalDepth int // consecutive array literals, including in deferred code
 }
 
 func problem(code string, offset int, arg string) error {
@@ -225,10 +226,16 @@ func (s scope) assign(stmt ast.Statement) error {
 			return problem("E013", stmt.Offset, name)
 		}
 	}
-	if stmt.Index != nil {
-		key, err := s.eval(stmt.Index, 0)
-		if err != nil {
-			return err
+	if stmt.Index != nil || stmt.Append {
+		var key any = value.AppendIndex{}
+		at := stmt.Offset
+		if stmt.Index != nil {
+			var err error
+			key, err = s.eval(stmt.Index, 0)
+			if err != nil {
+				return err
+			}
+			at = stmt.Index.Offset
 		}
 		item, err := s.eval(stmt.Value, 0)
 		if err != nil {
@@ -236,8 +243,7 @@ func (s scope) assign(stmt ast.Statement) error {
 		}
 		out, cost, code := value.SetIndex(b.value, key, item, s.checking, s.budget)
 		if code != "" {
-			at := stmt.Index.Offset
-			if !scalar(item) {
+			if !value.IsElement(item) {
 				at = stmt.Value.Offset
 			}
 			return problem(code, at, "[]")
@@ -260,6 +266,9 @@ func (s scope) assign(stmt ast.Statement) error {
 	// Keep the outer type during validation and resolve the contents on execution.
 	if s.checking && stmt.Mutable {
 		switch rec := v.(type) {
+		case []any:
+			// Replacement or append can change the element types.
+			v = []any{}
 		case string:
 			// A mutable string used as a field key may change after this point.
 			v = ""

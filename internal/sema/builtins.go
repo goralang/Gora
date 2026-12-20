@@ -83,7 +83,9 @@ func (s scope) builtinCall(e *ast.Expr, op string, depth int) (any, error) {
 		case string:
 			s.budget -= len(out)
 		case []any:
-			s.budget -= arrayCost(out)
+			if err := s.chargeArray(out, e.Offset); err != nil {
+				return nil, err
+			}
 		}
 		if s.budget < 0 {
 			return nil, problem("E018", e.Offset, "")
