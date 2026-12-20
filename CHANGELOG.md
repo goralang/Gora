@@ -1,6 +1,6 @@
 # 变更记录
 
-## v0.6.0 · 开发中
+## [v0.6.0](https://github.com/goralang/Gora/releases/tag/v0.6.0) · 2026-12-20
 
 - `check`、`emit`、`build` 和 `run` 支持显式导入本地 `.gr` 文件，通过别名调用 `pub` 函数。`fmt` 可单独格式化库。见[双文件示例](examples/modules.gr)。
 - 缺失文件、重复或循环导入、私有函数访问等错误能定位到对应源码。`build -o` 会保护所有已加载的源码。

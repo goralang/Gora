@@ -1,12 +1,12 @@
 # Gora 开发路线
 
-当前稳定版 [v0.5.0](https://github.com/goralang/Gora/releases/tag/v0.5.0) 支持字段标注、嵌套命名类型、结构化错误和 UTF-8 字节计数。语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
+当前稳定版 [v0.6.0](https://github.com/goralang/Gora/releases/tag/v0.6.0) 支持本地模块、多文件构建、跨模块类型与结果转发，并提供文本标准库 `std/text`。语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
 
-## 下一版 v0.6.0 · 本地模块与多文件构建
+## v0.6.0 已发布 · 本地模块与多文件构建
 
-**v0.6.0-dev 已完成 P0、P1 和 P2。** [多文件定位工具](examples/positions/main.gr)将命令行入口、源码扫描和类型声明拆到不同文件，用随编译器提供的 `std/text` 处理 UTF-8。它与 v0.5.0 的[单文件版本](examples/positions.gr)共用位置和退出码测试。
+[多文件定位工具](examples/positions/main.gr)将命令行入口、源码扫描和类型声明拆到不同文件，用随编译器提供的 `std/text` 处理 UTF-8。它与 v0.5.0 的[单文件版本](examples/positions.gr)共用位置和退出码测试。
 
-下一步按[发布手册](docs/RELEASING.md)核对候选提交、跨平台 CI 和开发包。当前稳定版仍为 v0.5.0。语法、测试输入和实现入口见[本地模块设计](docs/design/modules.md)。
+语法、测试输入和实现入口见[本地模块设计](docs/design/modules.md)。
 
 | 顺序 | 开发任务 | 验收条件 |
 | --- | --- | --- |
@@ -14,7 +14,7 @@
 | P1 已实现 | 跨文件使用命名类型与 `result`，统一命令行工具对依赖的处理 | 多条路径导入同一类型时能转发结果，其他文件里的同名类型不能混用。`fmt` 能单独格式化库文件，`dev` 能在依赖修复后重新构建 |
 | P2 已实现 | 随编译器提供 `std/text`，交付多文件定位示例 | 解压发布包后可离线构建示例。对照单文件版本和 Go 版词法器，核对中文、表情、换行、非法字符和文件结尾的位置 |
 
-在仓库根目录运行 `go run ./cmd/gorac run examples/modules.gr`，可验证[双文件示例](examples/modules.gr)输出 `42`。先限定为本地文件，暂不引入远程依赖、包管理器或版本解析。Go 版 gorac 继续负责发布，词法器迁移按[自举方案](docs/design/bootstrap.md)推进。
+在发布包解压目录运行 `./gorac run examples/modules.gr`，可验证[双文件示例](examples/modules.gr)输出 `42`。本版支持本地文件和内置标准库，暂不引入远程依赖、包管理器或版本解析。Go 版 gorac 继续负责发布，词法器迁移按[自举方案](docs/design/bootstrap.md)推进。
 
 ## 长期路线 · 用 Gora 编写 gorac
 

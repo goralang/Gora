@@ -4,23 +4,23 @@
 
 ## 在两个文件之间调用函数
 
-[modules.gr](../examples/modules.gr) 通过 `import helper "lib/helper.gr"` 加载[库文件](../examples/lib/helper.gr)，调用 `helper.twice(21)` 并打印 `42`。这个示例需要 v0.6.0-dev。在源码仓库根目录运行。
+[modules.gr](../examples/modules.gr) 通过 `import helper "lib/helper.gr"` 加载[库文件](../examples/lib/helper.gr)，调用 `helper.twice(21)` 并打印 `42`。这个示例需要 v0.6.0。在发布包解压目录运行。
 
 ```sh
-go run ./cmd/gorac fmt --check examples/modules.gr examples/lib/helper.gr
-go run ./cmd/gorac check examples/modules.gr
-go run ./cmd/gorac run examples/modules.gr
+./gorac fmt --check examples/modules.gr examples/lib/helper.gr
+./gorac check examples/modules.gr
+./gorac run examples/modules.gr
 ```
 
 编译时只传入口文件。库中的 `pub twice(n) => n + n` 去掉 `pub` 后，入口的 `twice` 调用处会报告 E083。导入路径和限制见[语言规范](spec/01-language.md)。
 
 ## 跨模块转发成功值和错误值
 
-在仓库根目录用 v0.6.0-dev 运行[三文件示例](../examples/words.gr)。[扫描模块](../examples/lib/scan.gr)和入口分别用 `m` 和 `model` 导入[同一个类型库](../examples/lib/model.gr)。`read_word` 直接转发 `scan.word` 的结果，入口再读取成功值或错误值的 `span.end`。
+在 v0.6.0 发布包解压目录运行[三文件示例](../examples/words.gr)。[扫描模块](../examples/lib/scan.gr)和入口分别用 `m` 和 `model` 导入[同一个类型库](../examples/lib/model.gr)。`read_word` 直接转发 `scan.word` 的结果，入口再读取成功值或错误值的 `span.end`。
 
 ```sh
-go run ./cmd/gorac check examples/words.gr
-go run ./cmd/gorac run examples/words.gr
+./gorac check examples/words.gr
+./gorac run examples/words.gr
 ```
 
 ```text
@@ -32,7 +32,7 @@ empty 0
 
 ### 试用多文件服务的自动重启
 
-在仓库根目录新建 `preview.gr`，写入下面的服务。示例需要 v0.6.0-dev 和空闲的 8080 端口。
+在发布包解压目录新建 `preview.gr`，写入下面的服务。示例需要 v0.6.0 和空闲的 8080 端口。
 
 ```gora
 import scan "examples/lib/scan.gr"
@@ -47,7 +47,7 @@ app 8080 {
 }
 ```
 
-运行 `go run ./cmd/gorac --lang=zh dev preview.gr`，看到 `serving` 后访问 [http://127.0.0.1:8080/abc](http://127.0.0.1:8080/abc)。响应中 `span.end` 为 `3`。在 `examples/lib/model.gr` 中把 `Span` 暂时改为私有类型，保存后会出现 E086，已有服务仍然可用。恢复 `pub type Span` 并保存，等待新的 `serving` 提示。无需修改 `preview.gr`。按 Ctrl+C 停止服务。
+运行 `./gorac --lang=zh dev preview.gr`，看到 `serving` 后访问 [http://127.0.0.1:8080/abc](http://127.0.0.1:8080/abc)。响应中 `span.end` 为 `3`。在 `examples/lib/model.gr` 中把 `Span` 暂时改为私有类型，保存后会出现 E086，已有服务仍然可用。恢复 `pub type Span` 并保存，等待新的 `serving` 提示。无需修改 `preview.gr`。按 Ctrl+C 停止服务。
 
 ## 从一条路由到并发请求
 
@@ -90,7 +90,7 @@ curl -i -H 'Content-Type: application/json' -d '{"text":" "}' http://127.0.0.1:8
 
 ## 试用字段标注
 
-[fields.gr](../examples/fields.gr) 需要 v0.5.0。在发布包解压目录运行。
+[fields.gr](../examples/fields.gr) 需要 v0.5.0 或更高版本。在发布包解压目录运行。
 
 ```sh
 ./gorac check examples/fields.gr
@@ -101,7 +101,7 @@ curl -i -H 'Content-Type: application/json' -d '{"text":" "}' http://127.0.0.1:8
 
 ## 传递带位置的诊断
 
-[diagnostics.gr](../examples/diagnostics.gr) 需要 v0.5.0。它通过 `read_word` 转发 `word` 的结果。成功值 `Token` 和错误值 `Diagnostic` 都包含一个 `Span`，用于保存调用者提供的字节范围。
+[diagnostics.gr](../examples/diagnostics.gr) 需要 v0.5.0 或更高版本。它通过 `read_word` 转发 `word` 的结果。成功值 `Token` 和错误值 `Diagnostic` 都包含一个 `Span`，用于保存调用者提供的字节范围。
 
 ```sh
 ./gorac check examples/diagnostics.gr
@@ -117,7 +117,7 @@ empty 缺少单词 11 11
 
 ## 从文件计算 UTF-8 字节范围
 
-[positions.gr](../examples/positions.gr) 需要 v0.5.0。在发布包解压目录构建后运行。
+[positions.gr](../examples/positions.gr) 需要 v0.5.0 或更高版本。在发布包解压目录构建后运行。
 
 ```sh
 work=$(mktemp -d)
@@ -140,11 +140,11 @@ printf '// 中😀\n' > "$work/input.txt"
 
 ### 用多文件版本复现同一结果
 
-在 v0.6.0-dev 源码仓库根目录运行下列命令。[入口](../examples/positions/main.gr)读取文件并设置退出码，[扫描模块](../examples/positions/scan.gr)导入 `std/text` 并返回 `result[model.Token, model.Diagnostic]`，[类型模块](../examples/positions/model.gr)定义两种结果共用的 `Span`。
+在 v0.6.0 发布包解压目录运行下列命令。[入口](../examples/positions/main.gr)读取文件并设置退出码，[扫描模块](../examples/positions/scan.gr)导入 `std/text` 并返回 `result[model.Token, model.Diagnostic]`，[类型模块](../examples/positions/model.gr)定义两种结果共用的 `Span`。
 
 ```sh
 work=$(mktemp -d)
-go run ./cmd/gorac build examples/positions/main.gr -o "$work/positions"
+./gorac build examples/positions/main.gr -o "$work/positions"
 printf '// 中😀
 abc' > "$work/input.txt"
 "$work/positions" "$work/input.txt"

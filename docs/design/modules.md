@@ -1,12 +1,12 @@
 # v0.6.0 本地模块与多文件构建
 
-**v0.6.0-dev 已实现 P0、P1 和 P2。** 可运行[双文件函数调用](../../examples/modules.gr)和[三文件结果转发](../../examples/words.gr)，也可以[试用多文件服务的自动重启](../EXAMPLES.md)。[多文件定位工具](../../examples/positions/main.gr)使用随编译器分发的 `std/text`。v0.5.0 只能编译单个 Gora 源文件。
+**v0.6.0 已实现 P0、P1 和 P2。** 可运行[双文件函数调用](../../examples/modules.gr)和[三文件结果转发](../../examples/words.gr)，也可以[试用多文件服务的自动重启](../EXAMPLES.md)。[多文件定位工具](../../examples/positions/main.gr)使用随编译器分发的 `std/text`。v0.5.0 只能编译单个 Gora 源文件。
 
 本版把定位工具的入口、扫描逻辑和数据类型拆开。使用者仍只需把入口路径交给 gorac。编译出的程序应与单文件版行为一致，编译错误应准确定位到出错的文件。完整词法器的迁移留到[实验性自举](bootstrap.md)。
 
 ## P0 · 从两个文件开始
 
-[命令行测试](https://github.com/goralang/Gora/blob/main/cmd/gorac/modules_test.go)在临时目录里创建以下两个文件。
+[命令行测试](https://github.com/goralang/Gora/blob/v0.6.0/cmd/gorac/modules_test.go)在临时目录里创建以下两个文件。
 
 `main.gr` 只负责调用公开函数。
 
@@ -38,7 +38,7 @@ pub twice(n) => n + n
 ### 找到文件并生成稳定的代码
 
 1. **解析路径。** 以入口文件所在目录为根，按写下导入语句的文件所在目录解析相对路径。使用 `/` 和显式的 `.gr` 后缀。允许根内的 `./` 和 `../`，拒绝越过根目录、绝对路径、反斜杠、符号链接和非常规文件。文件名大小写须与磁盘一致。以 `std/` 开头的导入路径保留给标准库。
-2. **遍历依赖。** 用相对根目录的规范路径标识本地模块。按源码中的导入顺序深度优先遍历。遇到遍历中的文件时报出闭环，遇到已完成的文件时复用结果。只读显式依赖，不扫描相邻目录中的源码。当前上限为 32 层导入、128 个依赖文件和 8 MiB 依赖源码，入口不计入。文件数和字节数按模块去重，共享子树的深度按最长路径计算。见[边界测试](https://github.com/goralang/Gora/blob/main/internal/modules/load_test.go)。
+2. **遍历依赖。** 用相对根目录的规范路径标识本地模块。按源码中的导入顺序深度优先遍历。遇到遍历中的文件时报出闭环，遇到已完成的文件时复用结果。只读显式依赖，不扫描相邻目录中的源码。当前上限为 32 层导入、128 个依赖文件和 8 MiB 依赖源码，入口不计入。文件数和字节数按模块去重，共享子树的深度按最长路径计算。见[边界测试](https://github.com/goralang/Gora/blob/v0.6.0/internal/modules/load_test.go)。
 3. **生成代码。** 按依赖先于调用者的顺序合并为一份 Go 源码。给不同模块的同名声明分配互不冲突且顺序稳定的 Go 名称。生成结果不写入绝对路径、时间戳或随机标识。把整棵目录复制到新位置，再次比较 `emit` 输出。
 4. **报告错误。** 每个源码位置保留文件标识和文件内的字节偏移。缺失文件定位到导入路径，循环导入定位到闭环的那条边，并列出如 `a.gr → lib/b.gr → a.gr` 的路径。依赖中的语法或类型错误使用该文件的源码渲染。中英文诊断共用错误码和位置，字节偏移从 0 开始，行与码点列从 1 开始。
 
@@ -90,7 +90,7 @@ main() => {
 }
 ```
 
-依次输出 `中😀 7` 和 `empty 0`。[跨模块类型测试](https://github.com/goralang/Gora/blob/main/cmd/gorac/module_types_test.go)覆盖下列反例。
+依次输出 `中😀 7` 和 `empty 0`。[跨模块类型测试](https://github.com/goralang/Gora/blob/v0.6.0/cmd/gorac/module_types_test.go)覆盖下列反例。
 
 | 改动 | 预期 |
 | --- | --- |
@@ -101,7 +101,7 @@ main() => {
 
 ### 命令行与开发模式
 
-[普通编译](https://github.com/goralang/Gora/blob/main/cmd/gorac/main.go)和[开发模式](https://github.com/goralang/Gora/blob/main/cmd/gorac/dev.go)共用依赖加载流程。开发模式记录解析器实际读取的内容以及加载失败的路径。每次构建都会重新发现依赖，完成后再次核对文件，避免启动保存过程中的旧版本。
+[普通编译](https://github.com/goralang/Gora/blob/v0.6.0/cmd/gorac/main.go)和[开发模式](https://github.com/goralang/Gora/blob/v0.6.0/cmd/gorac/dev.go)共用依赖加载流程。开发模式记录解析器实际读取的内容以及加载失败的路径。每次构建都会重新发现依赖，完成后再次核对文件，避免启动保存过程中的旧版本。
 
 | 命令 | 回归测试 |
 | --- | --- |
@@ -119,7 +119,7 @@ main() => {
 | `text.rune_count(s)` | 一个字符串，返回 Unicode 码点数 | `text.rune_count("中😀")` 为 `2` |
 | `text.split(s, sep)` | 两个字符串，返回字符串数组。空分隔符按码点拆分 | `text.split("中😀", "")` 为 `["中", "😀"]` |
 
-[标准库测试](https://github.com/goralang/Gora/blob/main/cmd/gorac/text_test.go)覆盖未知模块、未知成员、参数数量和类型错误。即使入口另有 `byte_len` 函数，`text.byte_len` 仍调用标准库。标准库模块不占用本地源码预算，也不加入 `dev` 的文件监听清单。
+[标准库测试](https://github.com/goralang/Gora/blob/v0.6.0/cmd/gorac/text_test.go)覆盖未知模块、未知成员、参数数量和类型错误。即使入口另有 `byte_len` 函数，`text.byte_len` 仍调用标准库。标准库模块不占用本地源码预算，也不加入 `dev` 的文件监听清单。
 
 ### 可在 v0.5.0 上复现的基线
 
@@ -143,7 +143,7 @@ rm -f "$input"
 ### 验收方法
 
 - [入口](../../examples/positions/main.gr)处理文件与退出码，[扫描模块](../../examples/positions/scan.gr)使用 `std/text`，[类型模块](../../examples/positions/model.gr)保留原示例的全部字段。扫描规则仍只识别跳过空白和行注释后的首个 ASCII 标识符。
-- 在仓库根目录运行 `go test ./cmd/gorac -run TestPositionExample -count=1`。两个版本共享[位置对照测试](https://github.com/goralang/Gora/blob/main/cmd/gorac/positions_test.go)，对照 Go 词法器和诊断渲染结果，覆盖 CRLF、组合字符、空文件、参数错误和 65,536 字节边界。
-- `python3 scripts/check.py --race` 与 `python3 scripts/package.py --native` 共用[入口和依赖清单](https://github.com/goralang/Gora/blob/main/scripts/example_files.py)。仅对入口执行 `check`，对所有源码执行 `fmt --check`。解压测试在包外目录关闭 Go 模块下载，分别构建两个版本并核对上述三组输出和退出码。详见[发布手册](../RELEASING.md)。
+- 在仓库根目录运行 `go test ./cmd/gorac -run TestPositionExample -count=1`。两个版本共享[位置对照测试](https://github.com/goralang/Gora/blob/v0.6.0/cmd/gorac/positions_test.go)，对照 Go 词法器和诊断渲染结果，覆盖 CRLF、组合字符、空文件、参数错误和 65,536 字节边界。
+- `python3 scripts/check.py --race` 与 `python3 scripts/package.py --native` 共用[入口和依赖清单](https://github.com/goralang/Gora/blob/v0.6.0/scripts/example_files.py)。仅对入口执行 `check`，对所有源码执行 `fmt --check`。解压测试在包外目录关闭 Go 模块下载，分别构建两个版本并核对上述三组输出和退出码。详见[发布手册](../RELEASING.md)。
 
 远程依赖、版本选择和第三方包分发暂不排期。字典、嵌套容器与可变数组仍按[路线图](../../ROADMAP.md)留到 v0.7.0。
