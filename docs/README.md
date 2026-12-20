@@ -2,7 +2,7 @@
 
 ## 使用 Gora
 
-下列规范和示例对应稳定版 [v0.7.0](https://github.com/goralang/Gora/releases/tag/v0.7.0)，已支持[字符串键字典](../examples/dict.gr)、[嵌套容器与数组更新](../examples/tree.gr)和[按行读写文件](../examples/symbols/main.gr)。使用 [v0.6.0](https://github.com/goralang/Gora/releases/tag/v0.6.0) 时，请查阅[对应版本文档](https://github.com/goralang/Gora/tree/v0.6.0/docs)。
+下列规范和示例对应 v0.8.0-dev，已支持[源码扫描与原样输出](../examples/source.gr)。使用稳定版 [v0.7.0](https://github.com/goralang/Gora/releases/tag/v0.7.0) 时，请查阅[对应版本文档](https://github.com/goralang/Gora/tree/v0.7.0/docs)。
 
 | 你想做什么 | 从这里开始 |
 | --- | --- |
@@ -18,7 +18,7 @@
 | 你想做什么 | 从这里开始 |
 | --- | --- |
 | 确认版本范围、实现进度与发布条件 | [开发路线](../ROADMAP.md) |
-| 了解 v0.8.0 的开发范围、阶段任务和格式化对照样例 | [用 Gora 编写 gorafmt（提案）](design/gorafmt.md) |
+| 了解 v0.8.0 的开发范围、阶段任务和格式化对照样例 | [用 Gora 编写 gorafmt（P0 已实现）](design/gorafmt.md) |
 | 查看 v0.7.0 容器和文件读写示例、类型索引验收与性能测试 | [容器与文件处理设计](design/containers.md) |
 | 了解 v0.6.0 的模块、导入、多文件构建和文本标准库 | [本地模块设计与验收用例](design/modules.md) |
 | 了解 v0.5.0 的字段约束、嵌套类型、结构化错误与 UTF-8 定位 | [类型与结果设计](design/types-and-results.md) |

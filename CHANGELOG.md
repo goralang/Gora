@@ -1,5 +1,10 @@
 # 变更记录
 
+## v0.8.0 · 开发中
+
+- `loop ch in text` 可以直接按 Unicode 码点遍历字符串，无需先拆分成数组。
+- 新增命令行模块 `std/io`。`write_stdout` 和 `write_stderr` 原样写出字符串，不添加换行。新增[源码扫描示例](examples/source.gr)，验证原文、字节范围和行列。
+
 ## [v0.7.0](https://github.com/goralang/Gora/releases/tag/v0.7.0) · 2026-12-20
 
 - 新增内置模块 `std/dict`，可创建字符串键字典、检查键是否存在，并按首次写入顺序取键。缺键读取返回 `none`，可用 `dict.has` 区分缺键和显式存入的 `none`。

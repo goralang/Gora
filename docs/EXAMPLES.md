@@ -2,6 +2,32 @@
 
 先按[快速开始](../README.md)准备 Go 1.22+ 和编译器。下面的命令在解压目录中执行，使用 POSIX shell。从源码构建时将 `./gorac` 换为 `./bin/gorac`。
 
+## 原样输出源码和查看码点位置（v0.8.0-dev）
+
+[源码扫描示例](../examples/source.gr)需要开发版。在源码仓库根目录构建编译器后运行以下命令，测试输入放在临时目录。
+
+```sh
+go build -o bin/gorac ./cmd/gorac
+work=$(mktemp -d)
+printf '中😀\r\nx' > "$work/input.gr"
+./bin/gorac run examples/source.gr -- "$work/input.gr" > "$work/copy.gr"
+cmp "$work/input.gr" "$work/copy.gr"
+./bin/gorac run examples/source.gr -- --spans "$work/input.gr"
+```
+
+默认模式保留 CRLF 和末尾无换行的状态，`cmp` 成功时没有输出。`--spans` 模式按顺序输出每个码点的起始字节、结束字节（不含）、行和列，最后显示 EOF。
+
+```text
+char 0 3 1 1
+char 3 7 1 2
+char 7 8 1 3
+char 8 9 1 4
+char 9 10 2 1
+eof 10 10 2 2
+```
+
+输入必须是最多 16 MiB 的 UTF-8 普通文件。读取失败时标准输出为空，原因写入标准错误，退出码为 1。参数数量错误退出 2。此示例只验证文本和位置，尚不判断语法或调整格式。
+
 ## 从源码生成类型索引（v0.7.0）
 
 在 v0.7.0 发布包解压目录执行以下命令。请选择可替换的输出文件，示例会在成功时覆盖 `index.txt`。
