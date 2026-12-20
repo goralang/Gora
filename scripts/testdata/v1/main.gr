@@ -1,0 +1,46 @@
+import m "model.gr"
+import text "std/text"
+import dict "std/dict"
+import io "std/io"
+
+import(x) => x + 2 * 3
+pub(x) => 10 - x - 1
+scan(s): result[m.Token, m.Problem] => m.scan(s)
+
+inspect(s) => {
+    let~ chars = []
+    loop ch in s {
+        chars[] = ch
+    }
+    let saved = chars
+    chars[0] = "A"
+    let~ index = dict.new()
+    index["b"] = saved
+    index["a"] = none
+    let old = index
+    index["b"] = chars
+    print(join(old["b"], ""), join(index["b"], ""), join(dict.keys(index), ","), dict.has(index, "a"), index["missing"] == none)
+    print(s[1..], text.byte_slice(s, 3, 7), text.rune_count(s), text.byte_len(s), join(text.split(s, ""), "|"))
+    ret 0
+}
+
+main() => {
+    if len(args()) == 1 {
+        print(text.byte_slice(args()[0], 0, 1))
+        ret 0
+    }
+    print(import(1), pub(3))
+    loop s in args() {
+        scan(s) ? {
+            ok(t) => {
+                print(t.raw, t.span.end)
+                let n = inspect(t.raw)
+            }
+            err(e) => {
+                let reported = io.write_stderr(e.reason)
+            }
+        }
+    }
+    let done = io.write_stdout("done")
+    exit(7)
+}

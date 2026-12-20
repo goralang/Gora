@@ -41,9 +41,13 @@ python3 scripts/package.py
 
 ## 2. 确认候选提交
 
+向 `release/<版本>` 分支推送候选提交（例如 `release/v1.0.0`），版本必须与 `cmd/gorac/VERSION` 一致。[候选归档工作流](https://github.com/goralang/Gora/blob/main/.github/workflows/candidate.yml)只有仓库读取权限。它在 Linux amd64 构建六个开发包，核对 SHA-256 并测试本机包。其余五个运行器分别检查 Go 宿主平台，下载同一批归档并运行 `--verify`。产物保留 7 天，不创建标签或发布草稿。
+
+源码检查和解压测试都运行 [1.x 兼容回归](spec/04-compatibility.md)，包括多文件命令行程序、运行时错误和中英文首个诊断。
+
 - 核对目标版本和 [CHANGELOG](../CHANGELOG.md)，明确发布内容、兼容性变化及限制。
 - 在拉取请求中确认 Linux 的 Go 1.22 与稳定版、macOS 和 Windows 的稳定版检查通过，确认 DCO 检查通过。
-- 确认三个系统的稳定版 Go 任务均通过本机解压测试。
+- 确认三个系统的稳定版 Go 任务均通过本机解压测试，并核对同一候选提交的六个归档均已在对应平台通过测试。
 - 确认要发布的提交已在远端主分支，并且没有同名发布或标签。
 
 ## 3. 生成 GitHub Release 草稿

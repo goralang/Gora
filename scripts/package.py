@@ -18,6 +18,7 @@ import tempfile
 import time
 import zipfile
 
+from check_compat import check_compat
 from check_frontend import check_frontend
 from check_gorafmt import check_gorafmt
 from check_source import check_source
@@ -154,6 +155,7 @@ def smoke(folder, version, rev, host):
         if not (reported.startswith(f"gorac {version} ({rev[:12]},")
                 and reported.endswith(f", {system}/{arch})")):
             raise SystemExit(f"unexpected version: {reported}")
+        check_compat(gorac)
         examples, sources = example_files()
         if sorted((root / "examples").rglob("*.gr")) != [root / f for f in sources]:
             raise SystemExit("archive example list differs from source")

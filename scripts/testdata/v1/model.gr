@@ -1,0 +1,10 @@
+pub type Span { start: int, end: int }
+pub type Token { raw: string, span: Span }
+pub type Problem { reason: string }
+
+pub scan(s): result[Token, Problem] => {
+    if s == "" {
+        ret err(Problem("empty"))
+    }
+    ret ok(Token { raw: s, span: Span(0, byte_len(s)) })
+}

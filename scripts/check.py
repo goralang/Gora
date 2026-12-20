@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from check_compat import check_compat
 from check_frontend import check_frontend
 from check_gorafmt import check_gorafmt
 from check_source import check_source
@@ -42,6 +43,7 @@ def main():
         gorac = dest / ("gorac" + SUFFIX)
         run("go", "build", "-o", gorac, "./cmd/gorac")
         run(gorac, "version")
+        check_compat(gorac)
         examples, sources = example_files()
         run(gorac, "fmt", "--check", *sources)
         for example in examples:
