@@ -25,6 +25,9 @@ func TestContainers(t *testing.T) {
 	check("/dynamic/中", "", 200, want)
 	check("/channel", "", 200, `{"a":[1,2,3,4],"b":[9,2,3,5]}`)
 	const failed = `{"error":"internal server error"}`
+	check("/chars", `{"s":"中😀e\u0301"}`, 200, "{\"chars\":[\"中\",\"😀\",\"e\",\"\u0301\"]}")
+	check("/chars", `{"s":""}`, 200, `{"chars":[]}`)
+	check("/chars", `{"s":false}`, 500, failed)
 	check("/bounds", `{"n":-1}`, 500, failed)
 	check("/bounds", `{"n":1}`, 500, failed)
 	check("/bounds", `{"n":"x"}`, 500, failed)
@@ -34,4 +37,24 @@ func TestContainers(t *testing.T) {
 	check("/limit", "", 500, failed)
 	check("/list", `{"items":[[1]]}`, 400, `{"error":"invalid JSON object or field"}`)
 	check("/list", `{"items":[1,2]}`, 200, `{"items":[1,2,3]}`)
+}
+
+func TestStringIterationLimits(t *testing.T) {
+	for name, c := range map[string]*request{
+		"CLI":  {cliChars: maxFile - 1},
+		"HTTP": {r: httptest.NewRequest("GET", "/", nil), iterations: 999999},
+	} {
+		t.Run(name, func(t *testing.T) {
+			next := c.iterator("😀a")
+			if ch, ok := next(); !ok || ch != "😀" {
+				t.Fatalf("last allowed character: %q, %v", ch, ok)
+			}
+			defer func() {
+				if got := recover(); got != failure(500) {
+					t.Fatalf("expected iteration limit, got %v", got)
+				}
+			}()
+			next()
+		})
+	}
 }

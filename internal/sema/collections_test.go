@@ -27,6 +27,26 @@ func TestArrays(t *testing.T) {
 	}
 }
 
+func TestStringLoop(t *testing.T) {
+	service, err := analyze(`
+ first(s)=>{loop ch in s {ret ch} ret "empty"}
+ app 80 {
+ GET "/" => {
+  let~ s="中😀e\u0301"
+  let~ parts=[]
+  loop ch in s {parts[]=ch s=""}
+  ret 200 {parts:parts,first:first("😀x"),empty:first("")}
+ }
+ }`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{"parts": []any{"中", "😀", "e", "\u0301"}, "first": "😀", "empty": "empty"}
+	if !reflect.DeepEqual(service.Routes[0].Body, want) {
+		t.Fatalf("unexpected string loop result: %#v", service.Routes[0].Body)
+	}
+}
+
 func TestCollectionErrors(t *testing.T) {
 	for _, tc := range []struct{ src, code string }{
 		{`let x=[1,2`, "E003"},
@@ -36,6 +56,8 @@ func TestCollectionErrors(t *testing.T) {
 		{`let x=len(1)`, "E014"},
 		{`let x=len()`, "E022"},
 		{`loop n in 1 {}`, "E033"},
+		{`loop ch in "" {let x=ch+1}`, "E014"},
+		{`loop ch in "" {let x=missing}`, "E011"},
 		{`loop n in [] {let x=missing}`, "E011"},
 		{`loop n in [1] {} let x=n`, "E011"},
 		{`let x=1 x <- 2`, "E035"},

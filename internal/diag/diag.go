@@ -53,7 +53,7 @@ var messages = map[string][2]string{
 	"E030": {"invalid, reserved or duplicate path parameter %q", "路径参数 %q 无效、重复或为保留名称"},
 	"E031": {"conflicting route %q", "路由模式冲突 %q"},
 	"E032": {"unknown request field %q", "请求没有字段 %q"},
-	"E033": {"expected an array or channel", "loop 需要数组或通道"},
+	"E033": {"expected an array, string or channel", "loop 需要数组、字符串或通道"},
 	"E034": {"index or slice out of bounds", "索引或切片越界"},
 	"E035": {"expected a channel", "需要通道值"},
 	"E036": {"concurrency is only supported inside a route", "并发操作仅支持在路由内使用"},

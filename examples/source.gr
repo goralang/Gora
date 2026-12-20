@@ -1,0 +1,66 @@
+// gorac run examples/source.gr -- [--spans] INPUT
+import io "std/io"
+import text "std/text"
+
+fail(message, code) => {
+    let reported = io.write_stderr(message + "\n")
+    exit(code)
+}
+
+scan(source, spans) => {
+    let~ offset = 0
+    let~ line = 1
+    let~ column = 1
+    let~ parts = []
+    let~ chunks = []
+    loop ch in source {
+        let end = offset + text.byte_len(ch)
+        if spans {
+            print("char", offset, end, line, column)
+        } else {
+            parts[] = ch
+            if len(parts) == 4096 {
+                chunks[] = join(parts, "")
+                parts = []
+            }
+        }
+        offset = end
+        if ch == "\n" {
+            line = line + 1
+            column = 1
+        } else {
+            column = column + 1
+        }
+    }
+    if spans {
+        print("eof", offset, offset, line, column)
+        ret 0
+    }
+    chunks[] = join(parts, "")
+    io.write_stdout(join(chunks, "")) ? {
+        ok(done) => ret 0
+        err(reason) => ret fail(reason, 1)
+    }
+}
+
+main() => {
+    let paths = args()
+    let usage = "usage: source [--spans] INPUT"
+    if len(paths) == 0 {
+        ret fail(usage, 2)
+    }
+    let spans = paths[0] == "--spans"
+    if spans {
+        if len(paths) != 2 {
+            ret fail(usage, 2)
+        }
+    } else {
+        if len(paths) != 1 {
+            ret fail(usage, 2)
+        }
+    }
+    read_file(paths[len(paths) - 1]) ? {
+        ok(source) => ret scan(source, spans)
+        err(reason) => ret fail(reason, 1)
+    }
+}

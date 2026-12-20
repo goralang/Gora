@@ -70,14 +70,25 @@ func (s scope) loop(stmt ast.Statement) (any, error) {
 	}
 	items, isArray := v.([]any)
 	_, isChannel := v.(channel)
-	if !isArray && !isChannel && v != nil {
+	text, isText := v.(string)
+	if !isArray && !isChannel && !isText && v != nil {
 		return nil, problem("E033", stmt.Value.Offset, "")
 	}
 	if s.checking {
-		// Validate once even when the array is empty. A loop can run zero times.
+		// Check the body once, including for an empty iterable.
 		items = []any{nil}
+		if isText {
+			items[0] = ""
+			text = ""
+		}
 	}
-	for _, item := range items {
+	for len(items) > 0 || text != "" {
+		var item any
+		if text != "" {
+			item, text = value.NextChar(text)
+		} else {
+			item, items = items[0], items[1:]
+		}
 		s.steps--
 		if s.steps < 0 {
 			return nil, problem("E018", stmt.Offset, "")

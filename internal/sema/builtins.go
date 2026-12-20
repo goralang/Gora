@@ -7,6 +7,7 @@ import (
 
 var effects = map[string]int{
 	"read_file": 1, "write_file": 2, "args": 0, "exit": 1, "print": -1,
+	"std/io.write_stdout": 1, "std/io.write_stderr": 1,
 	"std/fs.read_lines": 1, "std/fs.write_lines": 2,
 }
 
@@ -46,7 +47,8 @@ func (s scope) builtinCall(e *ast.Expr, op string, depth int) (any, error) {
 	if runtime {
 		s.app.Runtime = true
 		if s.app.Port != nil {
-			if !s.checking || op == "exit" || op == "args" || op == "std/fs.read_lines" || op == "std/fs.write_lines" {
+			// Only these runtime effects are available in HTTP handlers.
+			if !s.checking || (op != "print" && op != "read_file" && op != "write_file") {
 				return nil, problem("E044", e.Offset, name)
 			}
 			if (e.Text == "read_file" || e.Text == "write_file") && e.Args[0].Text[0] != '"' {
@@ -76,7 +78,7 @@ func (s scope) builtinCall(e *ast.Expr, op string, depth int) (any, error) {
 			}
 			kind := "string"
 			switch op {
-			case "write_file", "std/fs.write_lines":
+			case "write_file", "std/fs.write_lines", "std/io.write_stdout", "std/io.write_stderr":
 				kind = "none"
 			case "std/fs.read_lines":
 				kind = "[]string" // internal only, cannot collide with a record name

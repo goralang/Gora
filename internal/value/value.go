@@ -559,3 +559,10 @@ func Access(base, lo, hi any, slice, checking bool) (any, string) {
 	}
 	return xs[start], ""
 }
+
+// NextChar splits off one Unicode code point without copying the remaining text.
+// Both the constant evaluator and the generated iterator call it on nonempty input.
+func NextChar(text string) (string, string) {
+	_, size := utf8.DecodeRuneInString(text)
+	return text[:size], text[size:]
+}

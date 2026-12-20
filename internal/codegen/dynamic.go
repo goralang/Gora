@@ -48,6 +48,10 @@ func expr(e *ast.Expr) string {
 		}
 		if e.Builtin != "" {
 			switch e.Builtin {
+			case "std/io.write_stdout":
+				return "writeText(os.Stdout," + args[0] + ")"
+			case "std/io.write_stderr":
+				return "writeText(os.Stderr," + args[0] + ")"
 			case "std/fs.read_lines":
 				return "readLines(" + args[0] + ")"
 			case "std/fs.write_lines":

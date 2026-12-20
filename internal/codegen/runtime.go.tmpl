@@ -30,6 +30,7 @@ type request struct {
 	group               *tasks
 	worker              bool
 	iterations          int
+	cliChars            int
 	w                   http.ResponseWriter
 	r                   *http.Request
 	body                inputJSON
@@ -559,16 +560,32 @@ func (c *request) receive(target any) any {
 
 func (c *request) iterator(value any) func() (any, bool) {
 	i := 0
+	text, isText := value.(string)
+	cliText := isText && c.r == nil && c.group == nil
 	return func() (any, bool) {
-		c.iterations++
-		if c.group != nil && c.group.iterations.Add(1) > 1000000 {
-			panic(failure(500))
+		if !cliText {
+			c.iterations++
+			if c.iterations > 1000000 || (c.group != nil && c.group.iterations.Add(1) > 1000000) {
+				panic(failure(500))
+			}
+			if c.group != nil && c.group.ctx.Err() != nil {
+				c.interrupted()
+			}
 		}
-		if c.iterations > 1000000 {
-			panic(failure(500))
-		}
-		if c.group != nil && c.group.ctx.Err() != nil {
-			c.interrupted()
+		if isText {
+			if text == "" {
+				return nil, false
+			}
+			// A CLI scanner can make one full pass over a maxFile-sized ASCII file.
+			if cliText {
+				c.cliChars++
+				if c.cliChars > maxFile {
+					panic(failure(500))
+				}
+			}
+			var ch string
+			ch, text = NextChar(text)
+			return ch, true
 		}
 		if items, ok := value.([]any); ok {
 			if i >= len(items) {
@@ -610,6 +627,17 @@ func finishCLI() {
 			panic(v)
 		}
 	}
+}
+
+func writeText(w *os.File, input any) result {
+	text, ok := input.(string)
+	if !ok || !utf8.ValidString(text) {
+		return makeError("expected UTF-8 text")
+	}
+	if _, err := io.WriteString(w, text); err != nil {
+		return makeError("cannot write output")
+	}
+	return result{true, None{}}
 }
 
 const maxFile = 16 << 20

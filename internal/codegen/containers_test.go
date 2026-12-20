@@ -26,6 +26,11 @@ lookup(name) => {
 app 80 {
     GET "/static" => {ret 200 lookup("中")}
     GET "/dynamic/:key" (r) => {ret 200 lookup(r.key)}
+    POST "/chars" (r) => {
+        let~ chars=[]
+        loop ch in r.json.s {chars[]=ch}
+        ret 200 {chars:chars}
+    }
     POST "/bounds" (r) => {
         let~ xs=[1]
         xs[r.json.n]=2
