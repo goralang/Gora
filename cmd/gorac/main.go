@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/goralang/Gora/internal/codegen"
 	"github.com/goralang/Gora/internal/diag"
@@ -20,6 +21,7 @@ import (
 )
 
 const usage = `Usage: gorac [--lang=en|zh] <check|emit|build|run> FILE.gr [-o OUTPUT]
+       gorac [--lang=en|zh] dev FILE.gr
        gorac [--lang=en|zh] fmt [-w|--check] FILE.gr...
        gorac version
 
@@ -28,6 +30,7 @@ const usage = `Usage: gorac [--lang=en|zh] <check|emit|build|run> FILE.gr [-o OU
   check   validate syntax and semantics
   emit    write Go source to stdout
   build   build an executable (default: server or program)
+  dev     watch an HTTP app, rebuild and restart on 127.0.0.1
   run     execute the program (append -- ARG... to pass arguments)`
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
@@ -68,7 +71,7 @@ func run(args []string, out, stderr io.Writer) int {
 		return 2
 	}
 	mode := pos[0]
-	if mode != "build" && (dest != "" || (mode != "emit" && mode != "run" && mode != "check")) {
+	if mode != "build" && (dest != "" || (mode != "emit" && mode != "run" && mode != "dev" && mode != "check")) {
 		fmt.Fprintln(stderr, usage)
 		return 2
 	}
@@ -83,6 +86,11 @@ func run(args []string, out, stderr io.Writer) int {
 }
 
 func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs ...string) error {
+	if mode == "dev" {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		return runDev(ctx, path, lang, out, stderr)
+	}
 	src, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -93,10 +101,7 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs .
 		app, err = sema.CheckDir(tree, filepath.Dir(path))
 	}
 	if err != nil {
-		if d, ok := err.(*diag.Error); ok {
-			return fmt.Errorf("%s", d.Render(path, string(src), lang))
-		}
-		return err
+		return sourceError(err, path, string(src), lang)
 	}
 	if mode == "check" {
 		return nil
@@ -115,9 +120,6 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs .
 		return err
 	}
 	defer os.RemoveAll(dir)
-	if err = os.WriteFile(filepath.Join(dir, "main.go"), code, 0600); err != nil {
-		return err
-	}
 	defaultName := dest == ""
 	if mode == "run" {
 		dest = filepath.Join(dir, "server")
@@ -145,11 +147,8 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs .
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	build := exec.CommandContext(ctx, "go", "build", "-o", dest, "main.go")
-	build.Dir = dir
-	build.Stdout, build.Stderr = out, stderr
-	if err = build.Run(); err != nil {
-		return fmt.Errorf("go build: %w", err)
+	if err = buildGo(ctx, dir, dest, code, out, stderr); err != nil {
+		return err
 	}
 	if mode == "build" {
 		return nil
@@ -161,4 +160,29 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs .
 		return nil
 	}
 	return err
+}
+
+func sourceError(err error, path, src, lang string) error {
+	if d, ok := err.(*diag.Error); ok {
+		return fmt.Errorf("%s", d.Render(path, src, lang))
+	}
+	return err
+}
+
+func buildGo(ctx context.Context, dir, dest string, code []byte, out, stderr io.Writer) error {
+	if err := os.WriteFile(filepath.Join(dir, "main.go"), code, 0600); err != nil {
+		return err
+	}
+	build := exec.CommandContext(ctx, "go", "build", "-o", dest, "main.go")
+	// Let the Go driver cancel its own compiler and linker jobs on interrupt.
+	if runtime.GOOS != "windows" {
+		build.Cancel = func() error { return build.Process.Signal(os.Interrupt) }
+	}
+	build.WaitDelay = 3 * time.Second
+	build.Dir = dir
+	build.Stdout, build.Stderr = out, stderr
+	if err := build.Run(); err != nil {
+		return fmt.Errorf("go build: %w", err)
+	}
+	return nil
 }

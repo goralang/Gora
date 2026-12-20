@@ -34,8 +34,27 @@ func (s *Service) IsViewFile(info os.FileInfo) bool {
 	return false
 }
 
-func (l *viewLoader) load(file *ast.Expr, mounts []ast.Static) (*viewSource, error) {
+// ViewPath validates the relative path without requiring the file to exist.
+// The development watcher also needs to track dependencies awaiting creation.
+func ViewPath(file *ast.Expr) (string, error) {
 	name, err := stringLiteral(file)
+	if err != nil {
+		return "", err
+	}
+	if !fs.ValidPath(name) || !filepath.IsLocal(name) || !strings.HasSuffix(name, ".html") ||
+		strings.ContainsAny(name, `\:`) || strings.IndexFunc(name, unicode.IsControl) >= 0 {
+		return "", problem("E055", file.Offset, name)
+	}
+	for _, part := range strings.Split(name, "/") {
+		if strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") {
+			return "", problem("E055", file.Offset, name)
+		}
+	}
+	return name, nil
+}
+
+func (l *viewLoader) load(file *ast.Expr, mounts []ast.Static) (*viewSource, error) {
+	name, err := ViewPath(file)
 	if err != nil {
 		return nil, err
 	}
@@ -44,10 +63,6 @@ func (l *viewLoader) load(file *ast.Expr, mounts []ast.Static) (*viewSource, err
 		src := *cached
 		src.offset = file.Offset
 		return &src, nil
-	}
-	if !fs.ValidPath(name) || !filepath.IsLocal(name) || !strings.HasSuffix(name, ".html") ||
-		strings.ContainsAny(name, `\:`) || strings.IndexFunc(name, unicode.IsControl) >= 0 {
-		return nil, problem("E055", file.Offset, name)
 	}
 	for _, mount := range mounts {
 		if strings.HasPrefix(name, mount.Directory+"/") {
@@ -58,9 +73,6 @@ func (l *viewLoader) load(file *ast.Expr, mounts []ast.Static) (*viewSource, err
 	parts := strings.Split(name, "/")
 	var info os.FileInfo
 	for i, part := range parts {
-		if strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") {
-			return nil, problem("E055", file.Offset, name)
-		}
 		path = filepath.Join(path, part)
 		info, err = os.Lstat(path)
 		if err != nil || info.Mode()&os.ModeSymlink != 0 || (i < len(parts)-1 && !info.IsDir()) {
