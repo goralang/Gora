@@ -41,6 +41,17 @@ curl -i -H 'Content-Type: application/json' -d '{"numbers":[2,3,5]}' http://127.
 curl -i -H 'Content-Type: application/json' -d '{"text":" "}' http://127.0.0.1:8080/token
 ```
 
+## 试用字段标注
+
+[fields.gr](../examples/fields.gr) 需要 v0.5.0-dev。从源码仓库根目录运行。
+
+```sh
+go run ./cmd/gorac check examples/fields.gr
+go run ./cmd/gorac run examples/fields.gr
+```
+
+两行输出分别是 `你好 2 false` 和 `Gora 4 false`。`Span(0, 2)` 按声明顺序传参，`Span { end: 6, start: 2 }` 按字段名传参。区间按码点计数。`Token` 同时使用三种标注和未标注的 `note`，只有 `note` 可以接收 `none`。把副本中的 `Span(0, 2)` 改为 `Span("0", 2)`，运行 `check` 可看到 E071 定位到 `"0"`。
+
 ## 运行命令行工具
 
 [copy.gr](../examples/copy.gr) 将 `--` 后的两个路径作为输入和输出。用临时目录验证按码点计数和文件内容。

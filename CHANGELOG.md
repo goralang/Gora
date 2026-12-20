@@ -1,5 +1,10 @@
 # 变更记录
 
+## v0.5.0 · 开发中
+
+- 命名类型支持可选的 `int`、`string`、`bool` 字段标注，可与未标注字段混用。两种构造方式的例子见 [fields.gr](examples/fields.gr)。原有字段声明和字符串错误继续可用。
+- `gorac check` 对未知标注报告 E070，对已知的类型不匹配报告 E071。生成的服务和命令行工具在构造时校验动态值。
+
 ## [v0.4.0](https://github.com/goralang/Gora/releases/tag/v0.4.0) · 2026-12-20
 
 - 新增 `gorac dev examples/site.gr`。开发服务只绑定 `127.0.0.1`，入口、外部模板或静态资源变动后自动构建并重启。构建失败时保留旧服务，按 Ctrl+C 停止并清理临时文件。见[开发示例](docs/EXAMPLES.md)。

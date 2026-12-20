@@ -1,19 +1,19 @@
 # Gora 开发路线
 
-当前稳定版 [v0.4.0](https://github.com/goralang/Gora/releases/tag/v0.4.0) 支持外部 HTML 视图、布局、组件和开发时自动重启。语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
+当前稳定版 [v0.4.0](https://github.com/goralang/Gora/releases/tag/v0.4.0) 支持外部 HTML 视图、布局、组件和开发时自动重启。稳定版语法见[发布文档](https://github.com/goralang/Gora/blob/v0.4.0/docs/spec/01-language.md)，开发版见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
 
 ## 下一版 v0.5.0 · 类型约束与结构化错误
 
-**当前处于设计阶段。** 目标是让一个单文件 Gora 程序能够返回词法单元 `Token` 或诊断 `Diagnostic`。两者共用源码范围 `Span`，调用者用现有的 `?` 匹配结果。编译器应在 `gorac check` 时指出已知的字段和返回类型错误。语法提案、可运行的 v0.4.0 对照程序和验收用例见[类型与结果设计](docs/design/types-and-results.md)。
+**v0.5.0-dev 已实现 P0，下一步是嵌套命名类型。** 目标是让一个单文件 Gora 程序能够返回词法单元 `Token` 或诊断 `Diagnostic`。两者共用源码范围 `Span`，调用者用现有的 `?` 匹配结果。编译器应在 `gorac check` 时指出已知的字段和返回类型错误。语法提案、可运行的 v0.4.0 对照程序和验收用例见[类型与结果设计](docs/design/types-and-results.md)。
 
 | 顺序 | 开发任务 | 验收条件 |
 | --- | --- | --- |
-| P0 | 为 `type` 字段增加可选的 `int`、`string`、`bool` 标注 | 位置构造与具名构造遵守同一约束。已知错误定位到实参，动态值在构造时校验。无标注的旧代码行为不变 |
+| P0 · 已实现 | 为 `type` 字段增加可选的 `int`、`string`、`bool` 标注 | 位置构造与具名构造遵守同一约束。已知错误定位到实参，动态值在构造时校验。无标注的旧代码行为不变 |
 | P1 | 允许显式声明的字段引用其他命名类型 | `Token` 和 `Diagnostic` 都能读取 `span.start`。拒绝同形异名的值和循环声明，静态、动态路由输出相同的嵌套 JSON |
 | P1 | 为函数声明成功类型和错误类型 | 跨函数转发结果后，`ok` 和 `err` 分支都能检查字段。保留原有字符串错误和文件操作行为 |
 | P2 | 用单文件命令行示例验证 UTF-8 源码位置 | 对照 Go 版词法器和诊断，核对中文、表情、换行和文件结尾的字节偏移与行列 |
 
-**开发顺序与发布条件**　先固定 v0.4.0 的兼容测试，再从 `type Span { start: int, end: int }` 的两种构造方式开始。建议将 P0 和两项 P1 作为发布条件。发布前须通过跨函数正反例、现有示例和[发布检查](docs/RELEASING.md)。P2 可独立延后，届时用预先核对的字节范围验证 P1。
+**开发顺序与发布条件**　[字段示例](examples/fields.gr)已覆盖两种构造方式。接下来让 `Token` 和 `Diagnostic` 共享 `Span`，再验证跨函数的两种返回路径。建议将 P0 和两项 P1 作为发布条件。发布前须通过跨函数正反例、现有示例和[发布检查](docs/RELEASING.md)。P2 可独立延后，届时用预先核对的字节范围验证 P1。
 
 v0.4.0 的站点能力已发布，使用方法见[示例指南](docs/EXAMPLES.md)，回归用例见[外部视图设计](docs/design/external-views.md)。模块与多文件构建留到 v0.6.0，通用容器留到 v0.7.0。
 

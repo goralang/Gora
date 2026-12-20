@@ -1,4 +1,4 @@
-# Gora 语言规范 · v0.4.0
+# Gora 语言规范 · v0.5.0-dev
 
 Gora 面向后端服务和命令行工具，使用简短英文词、无分号语法和显式错误分支。文件扩展名为 `.gr`。第一节说明可执行语法与运行时限制，第二节汇总词汇与符号。示例见[运行指南](../EXAMPLES.md)。
 
@@ -7,7 +7,8 @@ Gora 面向后端服务和命令行工具，使用简短英文词、无分号语
 ```ebnf
 program = { binding | function | typeDecl | viewDecl } [ service ] EOF ;
 viewDecl = ( "view" name [ "layout" name ] | "layout" name | "component" name ) "=>" [ "file" ] string ;
-typeDecl = "type" name "{" ident { "," ident } "}" ;
+typeDecl = "type" name "{" typeField { "," typeField } "}" ;
+typeField = ident [ ":" ( "int" | "string" | "bool" ) ] ;
 service = "app" (number | name) "{" { cors } (route | mount) { route | mount | cors } "}" ;
 cors    = "cors" string ;
 mount   = "static" string "=>" string ;
@@ -262,12 +263,23 @@ POST "/hello/:name" (req) => {
 type Token { kind, val }
 let word = Token("word", "Gora")
 let empty = Token { val: none, kind: "empty" }
+
+type Span { start: int, end: int }
+type Item { label: string, valid: bool, extra }
+let span = Span(0, 3)
+let same = Span { end: 3, start: 0 }
+let item = Item("abc", true, none)
 ```
 
-- 声明一个或多个不重复的字段。构造时可以按声明顺序传参，也可按字段名填写，字段必须恰好各出现一次。类型与函数共用名称空间。字段没有静态类型标注，允许与扁平对象相同的值。
+- 声明一个或多个不重复的字段。构造时可以按声明顺序传参，也可按字段名填写，字段必须恰好各出现一次。类型与函数共用名称空间。每个字段的表达式按源码出现顺序求值一次。
+- v0.5.0-dev 支持逐字段标注 `int`（有符号 64 位整数）、`string` 和 `bool`。不做隐式转换，标注字段不接受 `none`、数组或对象。未标注字段仍接受标量、`none` 和一维标量数组。标注只检查类型，区间顺序等业务约束由程序判断。
+- 这三个类型名在标注位置表示基础类型，其他位置仍可用作变量名、函数名或命名类型名。命名对象之间暂不支持嵌套。
+- 已知类型在检查阶段验证，覆盖未调用的函数和未选中的分支。`Span("0", 3)` 会在 `"0"` 处报告 E071。依赖动态实参的值在构造时验证。命令行程序遇到类型错误以 1 退出。HTTP 请求中，读取不到 JSON 字段仍返回 400，成功读取后与标注不符则返回 500。
 - `word.kind` 读取已知字段，`word["kind"]` 使用字符串键。方括号读取不存在的键返回 `none`，点号读取缺失字段会报错。可变绑定保持原类型名。
 - `none` 表示缺失值，JSON 输出为 `null`。可通过 `x == none` 判断。它与空字符串、0、false 和错误结果不同。读取 `req.json["key"]` 时，缺失和 JSON null 都得到 `none`。
 - 响应可直接返回命名对象，JSON 使用原字段名，不包含类型名。
+
+参见[字段标注示例](../../examples/fields.gr)和[无标注的文本示例](../../examples/text.gr)。
 
 ### 字符串与切片
 

@@ -93,7 +93,8 @@ app 8080 {
 
 - [运行示例](docs/EXAMPLES.md)，从函数和结果匹配到 JSON 请求、通道和文件复制。
 - [查阅语言规范](docs/spec/01-language.md)，了解当前语法、作用域和运行时限制。
-- [查看开发路线](ROADMAP.md)，了解 v0.5.0 的[类型与结果提案](docs/design/types-and-results.md)和长期的[编译器自举方案](docs/design/bootstrap.md)。
+- 从源码运行 `go run ./cmd/gorac run examples/fields.gr`，试用 v0.5.0-dev 的[字段标注](examples/fields.gr)。稳定版 v0.4.0 请使用[对应版本文档](https://github.com/goralang/Gora/tree/v0.4.0/docs)。
+- [查看开发路线](ROADMAP.md)，了解[嵌套类型与结构化错误提案](docs/design/types-and-results.md)和长期的[编译器自举方案](docs/design/bootstrap.md)。
 
 ## 社区与贡献
 

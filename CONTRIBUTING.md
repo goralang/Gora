@@ -6,7 +6,7 @@
 
 从[开发路线](ROADMAP.md)了解当前优先级和验收条件。
 
-- 参与 v0.5.0 时，先运行[类型与结果提案](docs/design/types-and-results.md)里的 v0.4.0 对照程序。先为无标注字段和字符串错误补兼容测试，再实现标注字段的两种构造方式。每项约束都要覆盖编译期已知值和运行时输入。
+- 参与 v0.5.0 时，对照[类型与结果设计](docs/design/types-and-results.md)中的旧语法和[字段标注示例](examples/fields.gr)，保留两种构造方式和字符串错误的兼容测试。每项约束都要覆盖编译期已知值和运行时输入。
 - 修改视图功能时，先运行[命名视图对照程序](docs/design/views.md)，再按[外部视图设计](docs/design/external-views.md)补充回归测试。
 - 参与长期编译器工作时，请参考[自举方案](docs/design/bootstrap.md)中的对照方法。
 
