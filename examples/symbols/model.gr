@@ -1,0 +1,2 @@
+pub type Token { text: string, column: int, word: bool }
+pub type Node { kind: string, name: string }

@@ -8,6 +8,7 @@ MULTIFILE = {
     "tree.gr": ("lib/node.gr",),
     "modules.gr": ("lib/helper.gr",),
     "words.gr": ("lib/model.gr", "lib/scan.gr"),
+    "symbols/main.gr": ("symbols/model.gr", "symbols/parse.gr"),
     "positions/main.gr": ("positions/model.gr", "positions/scan.gr"),
 }
 

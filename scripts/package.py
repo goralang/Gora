@@ -18,6 +18,7 @@ import tempfile
 import time
 import zipfile
 
+from check_symbols import check_symbols
 from example_files import example_files
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -207,7 +208,11 @@ def smoke(folder, version, rev, host):
                                         encoding="utf-8", timeout=15)
                 if result.returncode != code or result.stdout != expected + "\n" or result.stderr:
                     raise SystemExit(f"{entry} failed on {text!r}: {result}")
-        print(f"Verified {reported}, {len(examples)} examples, /ping, standalone site, copy and positions")
+        symbols = deploy / ("symbols" + suffix)
+        subprocess.run([gorac, "build", root / "examples/symbols/main.gr", "-o", symbols],
+                       cwd=deploy, env=offline, check=True, timeout=180)
+        check_symbols(symbols, root / "examples/positions/model.gr")
+        print(f"Verified {reported}, {len(examples)} examples, /ping, standalone site, copy, positions and symbols")
 
 
 def main():

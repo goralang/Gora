@@ -153,7 +153,7 @@ type Expr struct {
 	Qualifier       string // module alias on a qualified call
 	QualifierOffset int
 	Target          int    // resolved module ID for calls
-	PureBuiltin     string // operation selected by sema, independent of the caller's alias
+	Builtin         string // operation selected by sema, independent of the caller's alias
 	Slice           bool
 	End             *Expr
 	Elements        []*Expr // non-nil for arrays

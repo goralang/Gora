@@ -46,14 +46,21 @@ func expr(e *ast.Expr) string {
 		for i, a := range e.Args {
 			args[i] = expr(a)
 		}
-		if e.PureBuiltin != "" {
-			return fmt.Sprintf("c.apply(%q,[]any{%s})", e.PureBuiltin, strings.Join(args, ","))
+		if e.Builtin != "" {
+			switch e.Builtin {
+			case "std/fs.read_lines":
+				return "readLines(" + args[0] + ")"
+			case "std/fs.write_lines":
+				return "writeLines(" + args[0] + "," + args[1] + ")"
+			case "read_file", "write_file", "args":
+				return e.Builtin + "(" + strings.Join(args, ",") + ")"
+			default:
+				return fmt.Sprintf("c.apply(%q,[]any{%s})", e.Builtin, strings.Join(args, ","))
+			}
 		}
 		switch e.Text {
 		case "chan":
 			return "newChannel()"
-		case "read_file", "write_file", "args":
-			return e.Text + "(" + strings.Join(args, ",") + ")"
 		case "ok":
 			return "result{true,Snapshot(" + args[0] + ")}"
 		case "err":

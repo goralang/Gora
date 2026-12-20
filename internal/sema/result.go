@@ -98,9 +98,12 @@ func (s scope) match(m *ast.Match) (any, error) {
 				if arm.Success {
 					kind = r.signature.OK
 				}
-				if kind == "none" {
-					payload = value.None{} // write_file success
-				} else {
+				switch kind {
+				case "none":
+					payload = value.None{}
+				case "[]string":
+					payload = []any{}
+				default:
 					payload = s.placeholder(kind)
 				}
 			case !arm.Success:

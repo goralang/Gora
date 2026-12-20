@@ -644,6 +644,56 @@ func read_file(path any) result {
 	return result{true, string(data)}
 }
 
+const maxLines = 65536
+
+func readLines(path any) result {
+	file := read_file(path)
+	if !file.success {
+		return file
+	}
+	text := file.value.(string)
+	count := strings.Count(text, "\n")
+	if text != "" && !strings.HasSuffix(text, "\n") {
+		count++
+	}
+	if count > maxLines {
+		return makeError("too many lines")
+	}
+	lines := make([]any, 0, count)
+	for text != "" {
+		line, rest, terminated := strings.Cut(text, "\n")
+		if terminated {
+			line = strings.TrimSuffix(line, "\r")
+		}
+		lines = append(lines, line)
+		text = rest
+	}
+	return result{true, lines}
+}
+
+func writeLines(path, input any) result {
+	lines, ok := input.([]any)
+	if !ok {
+		return makeError("expected an array of strings")
+	}
+	var text strings.Builder
+	for _, item := range lines {
+		line, ok := item.(string)
+		if !ok {
+			return makeError("expected an array of strings")
+		}
+		if len(line) >= maxFile-text.Len() {
+			return makeError("file too large")
+		}
+		if !utf8.ValidString(line) {
+			return makeError("invalid UTF-8")
+		}
+		text.WriteString(line)
+		text.WriteByte('\n')
+	}
+	return write_file(path, text.String())
+}
+
 // Publish complete text only after a successful write and close.
 func write_file(path, text any) result {
 	name, ok := path.(string)

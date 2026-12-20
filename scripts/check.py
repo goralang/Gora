@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from check_symbols import check_symbols
 from example_files import example_files
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,6 +54,7 @@ def main():
             actual = subprocess.check_output([dest / (name + SUFFIX)], cwd=dest, encoding="utf-8")
             if actual != expected:
                 raise SystemExit(f"{name}.gr produced unexpected output: {actual!r}")
+        check_symbols(dest / ("symbols-main" + SUFFIX), ROOT / "examples/positions/model.gr")
         source = Path("examples/text.gr")
         copy = dest / "copied.txt"
         run(dest / ("copy" + SUFFIX), source, copy)

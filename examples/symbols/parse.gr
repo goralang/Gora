@@ -1,0 +1,109 @@
+import dict "std/dict"
+import model "model.gr"
+
+// A final space flushes the last word. The empty token marks end of line.
+tokens(line) => {
+    let letters = "_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    let chars = split(line + " ", "")
+    let~ out = []
+    let~ start = -1
+    let~ i = 0
+    loop ch in chars {
+        let~ word = contains(letters, ch)
+        if start >= 0 {
+            if contains("0123456789", ch) {
+                word = true
+            }
+        }
+        if word {
+            if start < 0 {
+                start = i
+            }
+        } else {
+            if start >= 0 {
+                out[] = model.Token(join(chars[start..i], ""), start + 1, true)
+                start = -1
+            }
+            if contains(" \t\r", ch) == false {
+                out[] = model.Token(ch, i + 1, false)
+            }
+        }
+        i = i + 1
+    }
+    out[] = model.Token("", i, false)
+    ret out
+}
+
+expected(what, row, token) => {
+    print("expected", what, row, token.column)
+    exit(1)
+}
+
+// Parse one [pub] type Name { field: Type, ... } declaration.
+pub declaration(line, row, roots) => {
+    let source = trim(line)
+    if source == "" {
+        ret []
+    }
+    if starts_with(source, "//") {
+        ret []
+    }
+    let parts = tokens(line)
+    let~ i = 0
+    if parts[0].text == "pub" {
+        i = 1
+    }
+    if parts[i].text != "type" {
+        ret expected("type", row, parts[i])
+    }
+    let name = parts[i + 1]
+    if name.word == false {
+        ret expected("type name", row, name)
+    }
+    if dict.has(roots, name.text) {
+        print("duplicate type", name.text, row, name.column)
+        exit(1)
+    }
+    if parts[i + 2].text != "{" {
+        ret expected("{", row, parts[i + 2])
+    }
+
+    let~ nodes = [model.Node("type", name.text)]
+    let~ seen = dict.new()
+    let~ state = "field name"
+    loop token in parts[i + 3..] {
+        if state == "field name" {
+            if token.word == false {
+                ret expected(state, row, token)
+            }
+            if dict.has(seen, token.text) {
+                print("duplicate field", token.text, row, token.column)
+                exit(1)
+            }
+            seen[token.text] = true
+            nodes[] = model.Node("field", token.text)
+            state = ":"
+        } else if state == ":" {
+            if token.text != ":" {
+                ret expected(state, row, token)
+            }
+            state = "field type"
+        } else if state == "field type" {
+            if token.word == false {
+                ret expected(state, row, token)
+            }
+            state = ", or }"
+        } else if state == ", or }" {
+            if token.text == "," {
+                state = "field name"
+            } else if token.text == "}" {
+                state = "end of line"
+            } else {
+                ret expected(state, row, token)
+            }
+        } else if token.text != "" {
+            ret expected(state, row, token)
+        }
+    }
+    ret nodes
+}

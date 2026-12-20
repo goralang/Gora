@@ -5,7 +5,10 @@ import (
 	"github.com/goralang/Gora/internal/value"
 )
 
-var effects = map[string]int{"read_file": 1, "write_file": 2, "args": 0, "exit": 1, "print": -1}
+var effects = map[string]int{
+	"read_file": 1, "write_file": 2, "args": 0, "exit": 1, "print": -1,
+	"std/fs.read_lines": 1, "std/fs.write_lines": 2,
+}
 
 // byte_len was a legal function and type name before v0.5.0. Its built-in
 // meaning is a fallback when the program has no such declaration.
@@ -24,9 +27,9 @@ func (s scope) builtinCall(e *ast.Expr, op string, depth int) (any, error) {
 	if e.Qualifier != "" {
 		name = e.Qualifier + "." + name
 	}
+	e.Builtin = op
 	count, runtime := effects[op]
 	if !runtime {
-		e.PureBuiltin = op
 		count = value.Arity[op]
 	}
 	if count >= 0 && len(e.Args) != count {
@@ -43,14 +46,14 @@ func (s scope) builtinCall(e *ast.Expr, op string, depth int) (any, error) {
 	if runtime {
 		s.app.Runtime = true
 		if s.app.Port != nil {
-			if !s.checking || e.Text == "exit" || e.Text == "args" {
-				return nil, problem("E044", e.Offset, e.Text)
+			if !s.checking || op == "exit" || op == "args" || op == "std/fs.read_lines" || op == "std/fs.write_lines" {
+				return nil, problem("E044", e.Offset, name)
 			}
 			if (e.Text == "read_file" || e.Text == "write_file") && e.Args[0].Text[0] != '"' {
 				return nil, problem("E045", e.Offset, "")
 			}
 		}
-		switch e.Text {
+		switch op {
 		case "args":
 			return []any{}, nil
 		case "print":
@@ -62,14 +65,21 @@ func (s scope) builtinCall(e *ast.Expr, op string, depth int) (any, error) {
 			return nil, nil
 		default:
 			for i, v := range args {
-				if _, ok := v.(string); !ok && v != nil {
-					return nil, problem("E014", e.Args[i].Offset, e.Text)
+				_, valid := v.(string)
+				if op == "std/fs.write_lines" && i == 1 {
+					// Element errors belong to the runtime err branch.
+					_, valid = v.([]any)
+				}
+				if !valid && v != nil {
+					return nil, problem("E014", e.Args[i].Offset, name)
 				}
 			}
-			// Both file operations return string errors even when forwarded.
 			kind := "string"
-			if e.Text == "write_file" {
+			switch op {
+			case "write_file", "std/fs.write_lines":
 				kind = "none"
+			case "std/fs.read_lines":
+				kind = "[]string" // internal only, cannot collide with a record name
 			}
 			return result{signature: &ast.ResultType{OK: kind, Err: "string"}}, nil
 		}

@@ -1,0 +1,67 @@
+// gorac run examples/symbols/main.gr -- examples/positions/model.gr index.txt
+import dict "std/dict"
+import fs "std/fs"
+import parser "parse.gr"
+
+render(nodes, children, roots) => {
+    let~ out = []
+    loop name in dict.keys(roots) {
+        let~ names = [name]
+        loop id in children[roots[name]] {
+            names[] = nodes[id].name
+        }
+        out[] = join(names, " ")
+    }
+    ret out
+}
+
+index(lines) => {
+    let~ roots = dict.new()
+    let~ nodes = []
+    let~ children = []
+    let~ row = 0
+    loop line in lines {
+        row = row + 1
+        let declaration = parser.declaration(line, row, roots)
+        if len(declaration) > 0 {
+            roots[declaration[0].name] = len(nodes)
+            let~ fields = []
+            loop node in declaration {
+                if node.kind == "field" {
+                    fields[] = len(nodes)
+                }
+                nodes[] = node
+            }
+            // Align each child list with its node. Field nodes are leaves.
+            children[] = fields
+            loop id in fields {
+                children[] = []
+            }
+        }
+    }
+    ret render(nodes, children, roots)
+}
+
+main() => {
+    let paths = args()
+    if len(paths) != 2 {
+        print("usage: symbols INPUT OUTPUT")
+        exit(2)
+    }
+    fs.read_lines(paths[0]) ? {
+        ok(lines) => {
+            let output = index(lines)
+            fs.write_lines(paths[1], output) ? {
+                ok(done) => {}
+                err(reason) => {
+                    print(reason)
+                    exit(1)
+                }
+            }
+        }
+        err(reason) => {
+            print(reason)
+            exit(1)
+        }
+    }
+}
