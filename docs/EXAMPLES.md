@@ -2,6 +2,18 @@
 
 先按[快速开始](../README.md)准备 Go 1.22+ 和编译器。下面的命令在解压目录中执行，使用 POSIX shell。从源码构建时将 `./gorac` 换为 `./bin/gorac`。
 
+## 在两个文件之间调用函数
+
+[modules.gr](../examples/modules.gr) 通过 `import helper "lib/helper.gr"` 加载[库文件](../examples/lib/helper.gr)，调用 `helper.twice(21)` 并打印 `42`。这个示例需要 v0.6.0-dev。在源码仓库根目录运行。
+
+```sh
+go run ./cmd/gorac fmt --check examples/modules.gr examples/lib/helper.gr
+go run ./cmd/gorac check examples/modules.gr
+go run ./cmd/gorac run examples/modules.gr
+```
+
+编译时只传入口文件。库中的 `pub twice(n) => n + n` 去掉 `pub` 后，入口的 `twice` 调用处会报告 E083。导入路径和限制见[语言规范](spec/01-language.md)。
+
 ## 从一条路由到并发请求
 
 下表中的七个示例都监听 8080 端口。每次用 `./gorac run examples/main.gr` 的形式启动一个文件，在另一个终端运行 `curl -i http://127.0.0.1:8080/ping`，按表替换文件名和路径。切换前按 Ctrl+C 停止服务。

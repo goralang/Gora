@@ -1,6 +1,6 @@
 # Gora
 
-Gora 是一门面向 HTTP 服务和命令行工具的实验性语言。编译器 `gorac` 将单个 `.gr` 文件转译成只依赖 Go 标准库的 Go 程序。
+Gora 是一门面向 HTTP 服务和命令行工具的实验性语言。编译器 `gorac` 从一个 `.gr` 入口生成只依赖 Go 标准库的 Go 程序。
 
 [下载 v0.5.0](https://github.com/goralang/Gora/releases/tag/v0.5.0) · [示例指南](docs/EXAMPLES.md) · [文档索引](docs/README.md) · [变更记录](CHANGELOG.md) · [开发路线](ROADMAP.md)
 
@@ -96,7 +96,8 @@ app 8080 {
 - 在发布包解压目录运行 `./gorac run examples/fields.gr`，试用 v0.5.0 的[字段标注](examples/fields.gr)。
 - 运行 `./gorac run examples/diagnostics.gr`，查看[成功值和结构化错误](examples/diagnostics.gr)如何共享源码范围。
 - 用[源码定位示例](examples/positions.gr)读取短文本，比较 UTF-8 字节偏移和码点列号。输入和输出见[示例指南](docs/EXAMPLES.md)。
-- [查看开发路线](ROADMAP.md)，了解 v0.6.0 的[本地模块与多文件构建提案](docs/design/modules.md)和长期的[编译器自举方案](docs/design/bootstrap.md)。
+- 在源码仓库根目录运行 `go run ./cmd/gorac run examples/modules.gr`，试用 v0.6.0-dev 的[本地模块](docs/design/modules.md)。程序输出 `42`。v0.5.0 发布包仅支持单文件程序。
+- [查看开发路线](ROADMAP.md)，了解后续版本和长期的[编译器自举方案](docs/design/bootstrap.md)。
 
 ## 社区与贡献
 

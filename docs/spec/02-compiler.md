@@ -1,22 +1,25 @@
-# gorac 编译器架构与诊断 · v0.5.0
+# gorac 编译器架构与诊断 · v0.6.0-dev
 
-Go 模块为 `github.com/goralang/Gora`。编译器读取一个 `.gr` 入口及其声明的外部视图和静态资源，按以下顺序处理。
+Go 模块为 `github.com/goralang/Gora`。编译器读取一个 `.gr` 入口及其导入的本地模块、外部视图和静态资源，按以下顺序处理。
 
 | 位置 | 职责 |
 | --- | --- |
-| [cmd/gorac](https://github.com/goralang/Gora/tree/v0.5.0/cmd/gorac) | 处理参数、读写文件、调用 Go 工具链、报告退出状态 |
-| [internal/lexer](https://github.com/goralang/Gora/tree/v0.5.0/internal/lexer) | 扫描整个文件，保留每个词法单元的起始字节偏移及 EOF |
-| [internal/parser](https://github.com/goralang/Gora/tree/v0.5.0/internal/parser) | 递归下降解析，同时检查端口、路径、状态码和重复项 |
-| [internal/ast](https://github.com/goralang/Gora/tree/v0.5.0/internal/ast) | 保存服务、路由、语句及带字节偏移的表达式树 |
-| [internal/formatter](https://github.com/goralang/Gora/tree/v0.5.0/internal/formatter) | 利用解析器提供的语句边界与运算符角色调整空白，核对格式化前后的词法单元 |
-| [internal/sema](https://github.com/goralang/Gora/tree/v0.5.0/internal/sema) | 按声明顺序解析名称、检查类型与赋值权限，计算端口及响应字段 |
-| [internal/value](https://github.com/goralang/Gora/tree/v0.5.0/internal/value) | 编译期和运行时共用的码点索引、切片、字符串与数组操作 |
-| [internal/codegen](https://github.com/goralang/Gora/tree/v0.5.0/internal/codegen) | 生成独立 Go 源码并调用 go/format |
-| [internal/diag](https://github.com/goralang/Gora/tree/v0.5.0/internal/diag) | 将错误码和偏移渲染为带源码定位的中英文诊断 |
+| [cmd/gorac](https://github.com/goralang/Gora/tree/main/cmd/gorac) | 处理参数、读写文件、调用 Go 工具链、报告退出状态 |
+| [internal/modules](https://github.com/goralang/Gora/tree/main/internal/modules) | 按导入顺序深度优先加载依赖，记录每个文件的源码、身份和字节范围 |
+| [internal/lexer](https://github.com/goralang/Gora/tree/main/internal/lexer) | 扫描整个文件，保留每个词法单元的起始字节偏移及 EOF |
+| [internal/parser](https://github.com/goralang/Gora/tree/main/internal/parser) | 递归下降解析，同时检查端口、路径、状态码和重复项 |
+| [internal/ast](https://github.com/goralang/Gora/tree/main/internal/ast) | 保存服务、路由、语句及带字节偏移的表达式树 |
+| [internal/formatter](https://github.com/goralang/Gora/tree/main/internal/formatter) | 利用解析器提供的语句边界与运算符角色调整空白，核对格式化前后的词法单元 |
+| [internal/sema](https://github.com/goralang/Gora/tree/main/internal/sema) | 按声明顺序解析名称、检查类型与赋值权限，计算端口及响应字段 |
+| [internal/value](https://github.com/goralang/Gora/tree/main/internal/value) | 编译期和运行时共用的码点索引、切片、字符串与数组操作 |
+| [internal/codegen](https://github.com/goralang/Gora/tree/main/internal/codegen) | 生成独立 Go 源码并调用 go/format |
+| [internal/diag](https://github.com/goralang/Gora/tree/main/internal/diag) | 将错误码和偏移渲染为带源码定位的中英文诊断 |
 
-先登记视图、布局和组件，解析静态引用并检查组合后的页面和未使用的声明。收集全部类型后检查字段引用与循环，再登记函数签名、验证函数体，按顺序初始化文件级变量，最后检查路由。无文件操作或打印语句的服务中，未使用并发且无请求绑定的路由直接求值，其他路由保留 AST 供 Go 生成器使用。语义检查会遍历未调用的函数和未选中的分支，验证名称、实参数量、匹配分支是否完整、返回路径与不可达语句。
+入口及其依赖各自完成扫描和解析后，先登记视图、布局和组件，解析静态引用并检查组合后的页面和未使用的声明。收集全部类型后检查字段引用与循环，再登记函数签名、验证函数体，按顺序初始化文件级变量，最后检查路由。无文件操作或打印语句的服务中，未使用并发且无请求绑定的路由直接求值，其他路由保留 AST 供 Go 生成器使用。语义检查会遍历未调用的函数和未选中的分支，验证名称、实参数量、匹配分支是否完整、返回路径与不可达语句。
 
 ## 命令行
+
+`check`、`emit`、`build`、`run` 只接收一个入口路径，按[本地模块规则](01-language.md)加载依赖。`fmt` 按文件解析入口或库，无需依赖存在。当前 `dev` 只支持单文件服务，含导入的服务可用 `run` 启动。
 
 ```sh
 gorac version
@@ -37,7 +40,7 @@ gorac --lang=zh emit main.gr
 - 格式化使用四个空格缩进和 LF 换行，保留注释、字面量及已有的分行，连续空行压缩为一个。格式化后校验词法单元序列。
 - `check` 完成解析和语义检查后退出，不生成文件，成功时静默。
 - `emit` 仅向标准输出写入 Go 源码。重定向可保存为 `main.go`。
-- `build` 在临时目录编译，默认输出到当前目录的 `server`（服务）或 `program`（命令行）。仅该命令接受 `-o`，可覆盖已有的目标程序。禁止以输入的 `.gr`、外部视图文件或目录为输出。
+- `build` 在临时目录编译，默认输出到当前目录的 `server`（服务）或 `program`（命令行）。仅该命令接受 `-o`，可覆盖已有的目标程序。禁止以入口、依赖源码、外部视图文件或目录为输出，指向同一文件的硬链接也会被拒绝。
 - `run` 在临时目录构建并前台运行，退出时清理临时目录。分隔符 `--` 后的参数原样传递给程序。`build`、`run` 和 `dev` 要求 PATH 中有 Go 1.22+。
 - `dev` 用于本机开发 HTTP 服务。接受一个 `.gr` 入口和可选的 `--lang`，不接受 `-o` 或 `--` 参数。命令行工具请使用 `run`。
 - `--lang=en` 为默认值，`--lang=zh` 切换源码诊断。命令用法、系统及 Go 工具链消息保留原文。
@@ -65,7 +68,7 @@ gorac --lang=zh emit main.gr
 
 外部模板中的 E046、组件引用、插槽和控制块错误指向相应的 HTML 文件，另附 `.gr` 的声明路径位置。非法占位符指向开头的 `{{`，未闭合的 HTML 上下文可指向文件结尾。文件读取错误指向 `.gr` 的路径字面量，传值错误仍指向调用点。可确定的条件或列表字段类型错误报 E014。动态请求中读取不支持的 JSON 字段返回 400，读取成功但模板类型不匹配返回 500。
 
-诊断写入标准错误。先完成词法扫描，再解析并检查语义，遇到阶段内首个错误即停止。内部偏移从 0 开始，以 UTF-8 字节计数。展示行、列从 1 开始，遇到 LF 换行，列按 Unicode 码点计算。CRLF 占两个字节，只换行一次。箭头指向出错词首或 EOF。制表符保留，宽字符可能造成终端显示偏移。
+诊断写入标准错误。缺失文件和循环导入指向导入路径，依赖内部的错误显示该文件的路径和源码。每个文件的 EOF 占用独立位置，显示诊断前换算为文件内的偏移。遇到阶段内首个错误即停止。内部偏移从 0 开始，以 UTF-8 字节计数。展示行、列从 1 开始，遇到 LF 换行，列按 Unicode 码点计算。CRLF 占两个字节，只换行一次。箭头指向出错词首或 EOF。制表符保留，宽字符可能造成终端显示偏移。
 
 ```text
 [E006] main.gr:1:5  invalid port number
@@ -156,5 +159,14 @@ gorac --lang=zh emit main.gr
 | E073 | 结果签名中的类型无效 | 成功类型可用三种基础类型或命名类型，错误类型只接受 `string` 或命名类型 |
 | E074 | 已标注结果类型的函数返回了普通值 | 返回 `ok(...)`、`err(...)` 或类型一致的结果 |
 | E075 | 成功值、错误值或转发的签名与声明不符 | 核对诊断指出的 `ok` 或 `err` 分支及其类型 |
+| E076 | 入口或库声明位置非法 | `pub` 用于库函数。库只写导入与非 `main` 函数 |
+| E077 | 导入路径非法 | 用入口目录内的相对 `.gr` 路径，避开 `std/` 前缀 |
+| E078 | 无法加载依赖 | 检查文件是否存在、大小写、读取权限和符号链接 |
+| E079 | 循环导入 | 按错误中的路径找出闭环，将公共逻辑移到独立库 |
+| E080 | 同一文件重复导入相同模块 | 只保留一条导入。别名与其他声明重名时报告 E012 |
+| E081 | 依赖超过 32 层、128 个文件或合计 8 MiB | 缩短依赖链或减少源码体积 |
+| E082 | 模块别名未定义或被局部值遮蔽 | 检查当前文件的导入与作用域 |
+| E083 | 库中没有对应公开函数 | 核对函数名及 `pub` 声明 |
+| E084 | 当前模式未加载依赖 | 多文件服务暂用 `run` 代替 `dev` |
 
-[消息模板](https://github.com/goralang/Gora/blob/v0.5.0/internal/diag/diag.go) 是双语文案的唯一实现来源。参见[解析测试](https://github.com/goralang/Gora/blob/v0.5.0/internal/parser/parser_test.go)和[语义测试](https://github.com/goralang/Gora/blob/v0.5.0/internal/sema/check_test.go)。
+[消息模板](https://github.com/goralang/Gora/blob/main/internal/diag/diag.go) 是双语文案的唯一实现来源。参见[解析测试](https://github.com/goralang/Gora/blob/main/internal/parser/parser_test.go)和[语义测试](https://github.com/goralang/Gora/blob/main/internal/sema/check_test.go)。
