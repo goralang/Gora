@@ -3,7 +3,9 @@
 ## v0.7.0 · 开发中
 
 - 新增内置模块 `std/dict`，可创建字符串键字典、检查键是否存在，并按首次写入顺序取键。缺键读取返回 `none`，可用 `dict.has` 区分缺键和显式存入的 `none`。
-- 局部 `let~` 字典支持 `table[key] = value`，写入保留其他绑定的旧值。当前仅支持标量值。见[符号表示例](examples/dict.gr)。
+- 局部 `let~` 字典支持 `table[key] = value`，写入保留其他绑定的旧值。见[符号表示例](examples/dict.gr)。
+- 数组和字典可嵌套并保存跨模块命名记录。支持 `xs[i] = value` 替换与 `xs[] = value` 追加，保留切片、循环、参数和通道快照。`push` 仍返回新数组。见[声明树示例](examples/tree.gr)。
+- 容器嵌套最多 64 层，按展开内容检查重复引用。匿名响应字段支持嵌套数组和记录数组，请求 JSON 与模板列表沿用原有约束。
 
 ## [v0.6.0](https://github.com/goralang/Gora/releases/tag/v0.6.0) · 2026-12-20
 

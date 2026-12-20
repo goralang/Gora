@@ -98,6 +98,7 @@ app 8080 {
 - 用[源码定位示例](examples/positions.gr)读取短文本，比较 UTF-8 字节偏移和码点列号。v0.6.0 还提供使用 `std/text` 的[多文件版本](examples/positions/main.gr)。输入和输出见[示例指南](docs/EXAMPLES.md)。
 - 在发布包解压目录运行 `./gorac run examples/modules.gr`，试用 v0.6.0 的[本地模块](docs/design/modules.md)。程序输出 `42`。再运行 `./gorac run examples/words.gr`，查看[跨模块的成功值和错误值](examples/words.gr)。
 - 在源码仓库根目录运行 `go run ./cmd/gorac run examples/dict.gr`，试用 v0.7.0-dev 的[有序字典](examples/dict.gr)。v0.6.0 发布包不含 `std/dict`。
+- 运行 `go run ./cmd/gorac run examples/tree.gr`，查看[声明树](examples/tree.gr)如何用记录数组存储节点、用嵌套数组保存子节点编号。需要 v0.7.0-dev。
 - [查看开发路线](ROADMAP.md)，了解 [v0.7.0 容器与文件处理设计](docs/design/containers.md)和长期的[编译器自举方案](docs/design/bootstrap.md)。
 
 ## 社区与贡献

@@ -19,6 +19,18 @@ true false true
 
 `Token` 的行号从 2 改为 4，先前保存的字典仍读到 2。覆盖不会把 `Token` 移到 `Span` 后面。`Span` 显式存了 `none`，`Other` 从未写入，只有前者通过 `dict.has` 检查。
 
+## 按节点编号遍历声明树（v0.7.0-dev）
+
+[tree.gr](../examples/tree.gr) 从[节点库](../examples/lib/node.gr)读取两个字段节点。`fields[] = len(nodes)` 先记下下一个节点的编号，`nodes[] = node` 再加入节点。`fields` 是子列表的局部副本，完成后用 `children[0] = fields` 写回。
+
+```sh
+go run ./cmd/gorac fmt --check examples/tree.gr examples/lib/node.gr
+go run ./cmd/gorac check examples/tree.gr
+go run ./cmd/gorac run examples/tree.gr
+```
+
+输出应为 `Token text span`。把 `fields` 改成只读的 `let` 后，追加语句会报 E013。数组追加、替换和快照规则见[语言规范](spec/01-language.md)。
+
 ## 在两个文件之间调用函数
 
 [modules.gr](../examples/modules.gr) 通过 `import helper "lib/helper.gr"` 加载[库文件](../examples/lib/helper.gr)，调用 `helper.twice(21)` 并打印 `42`。这个示例需要 v0.6.0。在发布包解压目录运行。
