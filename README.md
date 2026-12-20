@@ -45,6 +45,8 @@ curl http://127.0.0.1:8080/ping
 
 停止上面的服务后，在 v0.3.0 发布包的解压目录运行 `./gorac run examples/site.gr`，或在源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。打开[首页](http://127.0.0.1:8080/)与[问候页](http://127.0.0.1:8080/hello/Gora)。两个路由通过 `view` 共用同一份页面结构。
 
+**v0.4.0-dev** 的[站点源码](examples/site.gr) 使用 `view greeting => file "views/greeting.html"`。直接编辑 [greeting.html](examples/views/greeting.html) 后重新构建即可。v0.3.0 请使用发布包自带的示例。下面的字符串写法在两个版本中均可用。
+
 ```gora
 view greeting => "<h1>你好，{{.name}}</h1>"
 
@@ -80,7 +82,7 @@ app 8080 {
 
 - [运行示例](docs/EXAMPLES.md)，从函数和结果匹配到 JSON 请求、通道和文件复制。
 - [查阅语言规范](docs/spec/01-language.md)，了解当前语法、作用域和运行时限制。
-- [查看开发路线](ROADMAP.md)，了解 v0.4.0 的[外部 HTML 视图提案](docs/design/external-views.md)和长期的[编译器自举方案](docs/design/bootstrap.md)。
+- [查看开发路线](ROADMAP.md)，了解 v0.4.0 的[外部 HTML 视图设计](docs/design/external-views.md)和长期的[编译器自举方案](docs/design/bootstrap.md)。
 
 ## 社区与贡献
 

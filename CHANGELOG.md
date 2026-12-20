@@ -1,5 +1,11 @@
 # 变更记录
 
+## v0.4.0 · 开发中
+
+- 支持 `view greeting => file "views/greeting.html"`，按入口文件所在目录加载 UTF-8 模板。路由传值、转义和静态预渲染与字符串视图一致。原有语法继续可用。
+- 新增 E055 至 E059 检查路径、文件、编码、16 MiB 总量和静态目录重叠。外部模板中的 E046 同时显示 HTML 位置和声明来源。
+- [站点](examples/site.gr) 直接引用 [greeting.html](examples/views/greeting.html)。打包测试从解压目录外构建，删除解压副本中的模板和样式表后验证独立部署。
+
 ## [v0.3.0](https://github.com/goralang/Gora/releases/tag/v0.3.0) · 2026-12-20
 
 - 新增文件级命名视图。路由通过 `ret 200 view greeting, { name: req.name }` 复用页面，保留内联 HTML、JSON、`view()` 函数和同名变量的写法。

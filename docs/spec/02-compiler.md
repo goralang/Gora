@@ -1,18 +1,18 @@
-# gorac 编译器架构与诊断 · v0.3.0
+# gorac 编译器架构与诊断 · v0.4.0-dev
 
-Go 模块为 `github.com/goralang/Gora`。编译器读取单个源文件，按以下顺序处理。
+Go 模块为 `github.com/goralang/Gora`。编译器读取一个 `.gr` 入口及其声明的外部视图和静态资源，按以下顺序处理。
 
 | 位置 | 职责 |
 | --- | --- |
-| [cmd/gorac](https://github.com/goralang/Gora/tree/v0.3.0/cmd/gorac) | 处理参数、读写文件、调用 Go 工具链、报告退出状态 |
-| [internal/lexer](https://github.com/goralang/Gora/tree/v0.3.0/internal/lexer) | 扫描整个文件，保留每个词法单元的起始字节偏移及 EOF |
-| [internal/parser](https://github.com/goralang/Gora/tree/v0.3.0/internal/parser) | 递归下降解析，同时检查端口、路径、状态码和重复项 |
-| [internal/ast](https://github.com/goralang/Gora/tree/v0.3.0/internal/ast) | 保存服务、路由、语句及带字节偏移的表达式树 |
-| [internal/formatter](https://github.com/goralang/Gora/tree/v0.3.0/internal/formatter) | 利用解析器提供的语句边界与运算符角色调整空白，核对格式化前后的词法单元 |
-| [internal/sema](https://github.com/goralang/Gora/tree/v0.3.0/internal/sema) | 按声明顺序解析名称、检查类型与赋值权限，计算端口及响应字段 |
-| [internal/value](https://github.com/goralang/Gora/tree/v0.3.0/internal/value) | 编译期和运行时共用的码点索引、切片、字符串与数组操作 |
-| [internal/codegen](https://github.com/goralang/Gora/tree/v0.3.0/internal/codegen) | 生成独立 Go 源码并调用 go/format |
-| [internal/diag](https://github.com/goralang/Gora/tree/v0.3.0/internal/diag) | 将错误码和偏移渲染为带源码定位的中英文诊断 |
+| [cmd/gorac](https://github.com/goralang/Gora/tree/main/cmd/gorac) | 处理参数、读写文件、调用 Go 工具链、报告退出状态 |
+| [internal/lexer](https://github.com/goralang/Gora/tree/main/internal/lexer) | 扫描整个文件，保留每个词法单元的起始字节偏移及 EOF |
+| [internal/parser](https://github.com/goralang/Gora/tree/main/internal/parser) | 递归下降解析，同时检查端口、路径、状态码和重复项 |
+| [internal/ast](https://github.com/goralang/Gora/tree/main/internal/ast) | 保存服务、路由、语句及带字节偏移的表达式树 |
+| [internal/formatter](https://github.com/goralang/Gora/tree/main/internal/formatter) | 利用解析器提供的语句边界与运算符角色调整空白，核对格式化前后的词法单元 |
+| [internal/sema](https://github.com/goralang/Gora/tree/main/internal/sema) | 按声明顺序解析名称、检查类型与赋值权限，计算端口及响应字段 |
+| [internal/value](https://github.com/goralang/Gora/tree/main/internal/value) | 编译期和运行时共用的码点索引、切片、字符串与数组操作 |
+| [internal/codegen](https://github.com/goralang/Gora/tree/main/internal/codegen) | 生成独立 Go 源码并调用 go/format |
+| [internal/diag](https://github.com/goralang/Gora/tree/main/internal/diag) | 将错误码和偏移渲染为带源码定位的中英文诊断 |
 
 先登记视图并检查所有页面声明，再登记类型和函数并检查函数体，再按顺序初始化文件级变量，最后检查路由。无文件操作或打印语句的服务中，未使用并发且无请求绑定的路由直接求值，其他路由保留 AST 供 Go 生成器使用。语义检查会遍历未调用的函数和未选中的分支，验证名称、实参数量、匹配分支是否完整、返回路径与不可达语句。
 
@@ -36,12 +36,14 @@ gorac --lang=zh emit main.gr
 - 格式化使用四个空格缩进和 LF 换行，保留注释、字面量及已有的分行，连续空行压缩为一个。格式化后校验词法单元序列。
 - `check` 完成解析和语义检查后退出，不生成文件，成功时静默。
 - `emit` 仅向标准输出写入 Go 源码。重定向可保存为 `main.go`。
-- `build` 在临时目录编译，默认输出到当前目录的 `server`（服务）或 `program`（命令行）。仅该命令接受 `-o`，可覆盖已有的目标程序。禁止以输入文件或目录为输出。
+- `build` 在临时目录编译，默认输出到当前目录的 `server`（服务）或 `program`（命令行）。仅该命令接受 `-o`，可覆盖已有的目标程序。禁止以输入的 `.gr`、外部视图文件或目录为输出。
 - `run` 在临时目录构建并前台运行，退出时清理临时目录。分隔符 `--` 后的参数原样传递给程序。后两条命令要求 PATH 中有 Go 1.22+。
 - `--lang=en` 为默认值，`--lang=zh` 切换源码诊断。命令用法、系统及 Go 工具链消息保留原文。
 - 成功返回 0，源码、文件、构建或服务启动失败返回 1，参数错误返回 2。格式不一致时 `fmt --check` 返回 1。运行的命令行程序正常结束时，gorac run 透传其退出码。
 
 ## 定位与错误码
+
+外部视图中的 E046 指向 HTML 文件，另附 `.gr` 的声明路径位置。非法占位符指向开头的 `{{`，未闭合的 HTML 上下文可指向文件结尾。文件读取错误指向 `.gr` 的路径字面量，传值错误仍指向调用点。
 
 诊断写入标准错误。先完成词法扫描，再解析并检查语义，遇到阶段内首个错误即停止。内部偏移从 0 开始，展示行、列从 1 开始，列按 Unicode 码点计算。箭头指向出错词首或 EOF。制表符保留，宽字符可能造成终端显示偏移。
 
@@ -113,5 +115,10 @@ gorac --lang=zh emit main.gr
 | E052 | CORS 来源重复 | 核对大小写和默认端口，保留一条声明 |
 | E053 | 引用未定义的命名视图 | 检查引用名，并在 app 前声明对应视图 |
 | E054 | 命令行程序声明视图 | 在 HTTP 服务中使用视图，或移除声明 |
+| E055 | 外部视图路径非法 | 使用 `views/page.html` 形式的本地相对路径 |
+| E056 | 无法读取视图 | 检查文件是否存在、权限、普通文件类型和各级符号链接 |
+| E057 | 视图不是有效 UTF-8 | 将文件转换为 UTF-8 |
+| E058 | 外部视图合计超过 16 MiB | 缩小模板或移除不需要的声明 |
+| E059 | 视图与静态目录重叠 | 将模板移到公开目录外，删除静态资源中指向它的硬链接 |
 
-[消息模板](https://github.com/goralang/Gora/blob/v0.3.0/internal/diag/diag.go) 是双语文案的唯一实现来源。参见[解析测试](https://github.com/goralang/Gora/blob/v0.3.0/internal/parser/parser_test.go)和[语义测试](https://github.com/goralang/Gora/blob/v0.3.0/internal/sema/check_test.go)。
+[消息模板](https://github.com/goralang/Gora/blob/main/internal/diag/diag.go) 是双语文案的唯一实现来源。参见[解析测试](https://github.com/goralang/Gora/blob/main/internal/parser/parser_test.go)和[语义测试](https://github.com/goralang/Gora/blob/main/internal/sema/check_test.go)。

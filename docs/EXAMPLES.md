@@ -27,7 +27,7 @@ curl -i -H 'Content-Type: application/json' -d '{}' "$url"
 curl -i -H 'Content-Type: application/json' -d '{"greeting":42}' "$url"
 ```
 
-v0.3.0 依次返回 200、400、500。第一条返回 `{"message":"你好, Gora"}`。第二条读取不到字段。第三条能够读取数字，但数字与字符串拼接时出现运行时类型错误。首次读取 `req.json` 时，单个 JSON 对象连同空白最多为 1 MiB，超限返回 413。
+三次请求依次返回 200、400、500。第一条返回 `{"message":"你好, Gora"}`。第二条读取不到字段。第三条能够读取数字，但数字与字符串拼接时出现运行时类型错误。首次读取 `req.json` 时，单个 JSON 对象连同空白最多为 1 MiB，超限返回 413。
 
 切换到 `examples/channels.gr`，向服务提交一组整数。路由启动请求内任务求和，通过通道取回结果，响应中 `sum` 为 10，`count` 为 3。
 
@@ -56,7 +56,9 @@ cmp "$work/input.txt" "$work/output.txt"
 
 ## 在同一个服务提供 HTML、静态资源和 JSON
 
-当前 [site.gr](../examples/site.gr) 使用 v0.3.0 的命名视图。停止其他服务后，从源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`，或在发布包目录运行 `./gorac run examples/site.gr`。使用 v0.2.0 的读者请使用[该版本的内联 HTML 示例](https://github.com/goralang/Gora/blob/v0.2.0/examples/site.gr)及其[验证方法](https://github.com/goralang/Gora/blob/v0.2.0/docs/EXAMPLES.md)。
+当前 [site.gr](../examples/site.gr) 需要 v0.4.0-dev。停止其他服务后，从仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。使用 v0.3.0 发布包时，在解压目录运行 `./gorac run examples/site.gr`，示例使用[字符串视图](https://github.com/goralang/Gora/blob/v0.3.0/examples/site.gr)。
+
+开发版在 `site.gr` 里声明 `view greeting => file "views/greeting.html"`。编辑 [greeting.html](../examples/views/greeting.html) 中的标题即可同时修改两条路由。不要将模板放进公开的 `assets` 目录。访问 `/views/greeting.html` 会返回 404。
 
 首页传入固定的 `"Gora"`，问候页传入 `req.name`，两条路由都引用文件顶部的 `greeting`。可先比较 `/` 和 `/hello/Gora` 的响应正文，再试带特殊字符的名字。
 
@@ -76,7 +78,7 @@ curl -I http://127.0.0.1:8080/assets/site.css
 curl -i http://127.0.0.1:8080/assets/missing.css
 ```
 
-在源码仓库运行 `go run ./cmd/gorac build examples/site.gr -o bin/site` 后，可以将 `bin/site` 单独复制到其他目录运行。修改资源后重新构建，使用 `gorac run` 时停止并重新运行即可。
+在源码仓库运行 `go run ./cmd/gorac build examples/site.gr -o bin/site` 后，可以将 `bin/site` 单独复制到其他目录运行。修改 HTML 或 CSS 后重新构建，使用 `gorac run` 时停止并重新运行即可。
 
 ## 验证跨域 JSON 请求
 

@@ -1,6 +1,6 @@
 # Gora 开发路线
 
-当前稳定版 [v0.3.0](https://github.com/goralang/Gora/releases/tag/v0.3.0) 已支持命名视图。[示例站点](examples/site.gr) 的首页和问候页共用一份 HTML，样式表随程序部署。可运行的语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
+当前稳定版 [v0.3.0](https://github.com/goralang/Gora/releases/tag/v0.3.0) 已支持命名视图。[v0.3.0 站点](https://github.com/goralang/Gora/blob/v0.3.0/examples/site.gr) 的首页和问候页共用一份 HTML，样式表随程序部署。开发版语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
 
 ## 下一版 v0.4.0 · 视图工程化
 
@@ -12,7 +12,7 @@
 | P1 · P0 通过后评估 | 共享布局与页眉、页脚组件，单独评估条件和列表渲染 | 用首页、文章列表和详情页验证复用。新增语法须先说明数据类型、嵌套规则和错误位置 |
 | P2 · 独立排期 | `gorac dev` 监听文件变化并重启 | 能追踪模板依赖，处理构建失败，退出时回收子进程 |
 
-**第一项工作**是把[命名视图对照程序](docs/design/views.md)加入外部文件回归测试，验证同一份 HTML 在两种来源下产生相同响应。实现顺序、反例和发布检查见 [v0.4.0 外部视图设计](docs/design/external-views.md)。P1 和 P2 不作为 v0.4.0 的发布条件。
+**开发进度**　v0.4.0-dev 已实现 P0。[开发版站点](examples/site.gr) 使用[独立 HTML 文件](examples/views/greeting.html)，与字符串视图共用 HTTP 回归测试。后续先按[外部视图设计](docs/design/external-views.md)和[发布手册](docs/RELEASING.md)完成跨平台验收。P1 和 P2 不作为 v0.4.0 的发布条件。
 
 ## 长期路线 · 用 Gora 编写 gorac
 
