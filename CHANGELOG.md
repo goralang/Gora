@@ -1,10 +1,9 @@
 # 变更记录
 
-## v0.1.1（开发中）
+## [v0.1.1](https://github.com/goralang/Gora/releases/tag/v0.1.1) · 2026-12-20
 
 - 增加 JSON 请求回归测试，覆盖字段缺失、类型错误、非法输入、1 MiB 边界及失败后恢复。沿用 v0.1.0 的状态码。
 - 新增 `scripts/package.py --native` 和 `--verify`。CI 在 Linux、macOS、Windows 测试本机开发包，发布流程在创建草稿前复核下载的正式包。
-
 - 分开发行包与源码入门步骤，补齐[八个示例的验证方法](docs/EXAMPLES.md)，将后续设计与当前规范分开。
 
 ## [v0.1.0](https://github.com/goralang/Gora/releases/tag/v0.1.0) · 2026-12-20

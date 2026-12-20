@@ -2,7 +2,7 @@
 
 Gora 是一门面向 HTTP 服务和命令行工具的实验性语言。编译器 `gorac` 将单个 `.gr` 文件转译成只依赖 Go 标准库的 Go 程序。
 
-[下载 v0.1.0](https://github.com/goralang/Gora/releases/tag/v0.1.0) · [示例指南](docs/EXAMPLES.md) · [文档索引](docs/README.md) · [变更记录](CHANGELOG.md) · [开发路线](ROADMAP.md)
+[下载 v0.1.1](https://github.com/goralang/Gora/releases/tag/v0.1.1) · [示例指南](docs/EXAMPLES.md) · [文档索引](docs/README.md) · [变更记录](CHANGELOG.md) · [开发路线](ROADMAP.md)
 
 ## 运行第一个服务
 

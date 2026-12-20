@@ -27,7 +27,7 @@ curl -i -H 'Content-Type: application/json' -d '{}' "$url"
 curl -i -H 'Content-Type: application/json' -d '{"greeting":42}' "$url"
 ```
 
-v0.1.0 依次返回 200、400、500。第一条返回 `{"message":"你好, Gora"}`。第二条读取不到字段。第三条能够读取数字，但数字与字符串拼接时出现运行时类型错误。首次读取 `req.json` 时，单个 JSON 对象连同空白最多为 1 MiB，超限返回 413。
+v0.1.1 依次返回 200、400、500。第一条返回 `{"message":"你好, Gora"}`。第二条读取不到字段。第三条能够读取数字，但数字与字符串拼接时出现运行时类型错误。首次读取 `req.json` 时，单个 JSON 对象连同空白最多为 1 MiB，超限返回 413。
 
 切换到 `examples/channels.gr`，向服务提交一组整数。路由启动请求内任务求和，通过通道取回结果，响应中 `sum` 为 10，`count` 为 3。
 
