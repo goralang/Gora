@@ -9,10 +9,13 @@ import (
 func TestSite(t *testing.T) {
 	mux := routes()
 	const html = "text/html; charset=utf-8"
+	greeting := func(name string) string {
+		return `<!doctype html><html lang="zh"><meta charset="utf-8"><title>Gora</title><link rel="stylesheet" href="/assets/site.css"><h1>你好，` + name + `</h1></html>`
+	}
 	for _, tc := range []struct{ path, mime, body string }{
-		{"/", html, `<!doctype html><html lang="zh"><meta charset="utf-8"><title>Gora</title><link rel="stylesheet" href="/assets/site.css"><h1>你好，Gora</h1></html>`},
-		{"/hello/%3Cb%3E%26%22%27", html, "<h1>你好，&lt;b&gt;&amp;&#34;&#39;</h1>"},
-		{"/hello/Gora", html, "<h1>你好，Gora</h1>"},
+		{"/", html, greeting("Gora")},
+		{"/hello/%3Cb%3E%26%22%27", html, greeting("&lt;b&gt;&amp;&#34;&#39;")},
+		{"/hello/Gora", html, greeting("Gora")},
 		{"/api/ping", "application/json; charset=utf-8", `{"status":"ok"}`},
 	} {
 		w := httptest.NewRecorder()

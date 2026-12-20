@@ -10,6 +10,7 @@ type Type struct {
 type App struct {
 	MainFallsThrough bool
 	Types            []Type
+	Views            []View
 	Runtime          bool // program uses operations deferred until execution
 	Functions        []Function
 	Globals          []Statement
@@ -17,6 +18,11 @@ type App struct {
 	Routes           []Route
 	Statics          []Static
 	Origins          []string
+}
+
+type View struct {
+	Name *Expr
+	HTML *Expr
 }
 
 type Static struct {
@@ -61,14 +67,16 @@ type Arm struct {
 }
 
 type Return struct {
-	HTML   *Expr // fixed markup literal; Value holds the named substitutions
+	View   *Expr // optional view name at the call site
+	HTML   *Expr // inline literal or resolved declaration; Value holds the fields
 	Value  *Expr
 	Status int // zero for an ordinary function return
 }
 
 type Field struct {
-	Key   string
-	Value *Expr
+	Offset int // field name
+	Key    string
+	Value  *Expr
 }
 
 // Statements without a control-flow node are bindings or assignments.

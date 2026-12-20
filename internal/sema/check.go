@@ -35,6 +35,8 @@ type binding struct {
 type program struct {
 	app           *ast.App
 	pages         []*ast.Expr
+	views         map[string]*ast.Expr
+	templates     map[*ast.Expr]*pageTemplate
 	types         map[string]ast.Type
 	functions     map[string]ast.Function
 	globals       map[string]binding
@@ -59,7 +61,30 @@ func Check(app *ast.App) (*Service, error) { return CheckDir(app, ".") }
 
 // CheckDir resolves static assets relative to the directory containing the .gr file.
 func CheckDir(app *ast.App, dir string) (*Service, error) {
-	p := &program{app: app, types: map[string]ast.Type{}, functions: map[string]ast.Function{}, globals: map[string]binding{}, budget: 16 << 20, steps: 1000000}
+	p := &program{
+		app:       app,
+		views:     make(map[string]*ast.Expr, len(app.Views)),
+		templates: make(map[*ast.Expr]*pageTemplate),
+		types:     make(map[string]ast.Type),
+		functions: make(map[string]ast.Function),
+		globals:   make(map[string]binding),
+		budget:    16 << 20,
+		steps:     1000000,
+	}
+	for _, decl := range app.Views {
+		name := decl.Name
+		if app.Port == nil {
+			return nil, problem("E054", name.Offset, name.Text)
+		}
+		if p.views[name.Text] != nil {
+			return nil, problem("E012", name.Offset, name.Text)
+		}
+		p.views[name.Text] = decl.HTML
+		// Validate even unused declarations, before resolving any references.
+		if _, err := p.preparePage(decl.HTML); err != nil {
+			return nil, err
+		}
+	}
 	for _, typ := range app.Types {
 		if _, exists := p.types[typ.Name]; exists || builtin(typ.Name) {
 			return nil, problem("E012", typ.Offset, typ.Name)
@@ -141,10 +166,18 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 		}
 		pages[i] = p.pages
 	}
+	// Emit each dynamic template once, in first-use order. A static route
+	// using the same declaration must not suppress the runtime template.
+	emitted := make(map[*ast.Expr]bool)
 	for i := range app.Routes {
 		route := &app.Routes[i]
 		if app.Runtime || route.Request != "" || route.Concurrent {
-			service.Pages = append(service.Pages, pages[i]...)
+			for _, literal := range pages[i] {
+				if !emitted[literal] {
+					service.Pages = append(service.Pages, literal)
+					emitted[literal] = true
+				}
+			}
 			service.Routes = append(service.Routes, Route{Path: route.Path})
 			continue
 		}

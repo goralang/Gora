@@ -12,6 +12,13 @@ main() => {
     let~ n = -2 // hi
     print("a // b", n + 1)
 }`},
+		{`view hello=>"<p>{{.name}}</p>" // heading
+app 80{GET "/:name"(r)=>{ret 200 view hello,{name:r.name}}}`, `view hello => "<p>{{.name}}</p>" // heading
+app 80 {
+    GET "/:name" (r) => {
+        ret 200 view hello, { name: r.name }
+    }
+}`},
 		{`app 80{GET "/:id"(q)=>{if 1< -1{ret 400{}}else{ret 200{id:q . id,ok:true}}}}`, `app 80 {
     GET "/:id" (q) => {
         if 1 < -1 {

@@ -95,6 +95,12 @@ func (s scope) branch(b *ast.Branch) (any, error) {
 }
 
 func (s scope) ret(r *ast.Return) (any, error) {
+	if r.View != nil && s.checking {
+		r.HTML = s.views[r.View.Text]
+		if r.HTML == nil {
+			return nil, problem("E053", r.View.Offset, r.View.Text)
+		}
+	}
 	v, err := s.eval(r.Value, 0)
 	if err != nil {
 		return nil, err

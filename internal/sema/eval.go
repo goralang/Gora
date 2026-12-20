@@ -10,17 +10,21 @@ import (
 	"github.com/goralang/Gora/internal/value"
 )
 
+func stringLiteral(e *ast.Expr) (string, error) {
+	var str string
+	if err := json.Unmarshal([]byte(e.Text), &str); err != nil {
+		return "", problem("E004", e.Offset, e.Text)
+	}
+	return str, nil
+}
+
 func (s scope) atom(e *ast.Expr) (any, error) {
 	t := e.Text
 	switch {
 	case t == "none":
 		return value.None{}, nil
 	case t[0] == '"':
-		var str string
-		if err := json.Unmarshal([]byte(t), &str); err != nil {
-			return nil, problem("E004", e.Offset, t)
-		}
-		return str, nil
+		return stringLiteral(e)
 	case t == "true" || t == "false":
 		return t == "true", nil
 	case t[0] >= '0' && t[0] <= '9':

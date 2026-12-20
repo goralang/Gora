@@ -64,27 +64,43 @@ def pack(folder, stem, exe, binary, windows):
     return path
 
 
-def check_ping(server, root, port):
+def get(port, path):
     # Use a direct connection so proxy settings cannot redirect the probe.
-    proc = subprocess.Popen([server], cwd=root)
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+    try:
+        conn.request("GET", path)
+        response = conn.getresponse()
+        if response.status != 200:
+            raise SystemExit(f"{path} returned {response.status}")
+        return response.read()
+    finally:
+        conn.close()
+
+
+def check_server(server, port, css=None):
+    proc = subprocess.Popen([server], cwd=server.parent)
     try:
         deadline = time.monotonic() + 15
+        ping = "/ping" if css is None else "/api/ping"
         while True:
             if proc.poll() is not None:
-                raise SystemExit(f"server exited before /ping: {proc.returncode}")
-            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
+                raise SystemExit(f"server exited before {ping}: {proc.returncode}")
             try:
-                conn.request("GET", "/ping")
-                response = conn.getresponse()
-                if response.status != 200 or json.loads(response.read()) != {"status": "ok"}:
-                    raise SystemExit("unexpected /ping response")
-                return
+                if json.loads(get(port, ping)) != {"status": "ok"}:
+                    raise SystemExit(f"unexpected {ping} response")
+                break
             except ConnectionRefusedError:
                 if time.monotonic() >= deadline:
                     raise SystemExit("server did not start within 15 seconds")
                 time.sleep(0.1)
-            finally:
-                conn.close()
+        if css is not None:
+            home = get(port, "/")
+            if home != get(port, "/hello/Gora") or b"/assets/site.css" not in home:
+                raise SystemExit("home and greeting do not share the same page")
+            if b"&lt;b&gt;&amp;" not in get(port, "/hello/%3Cb%3E%26"):
+                raise SystemExit("greeting did not escape the supplied name")
+            if get(port, "/assets/site.css") != css:
+                raise SystemExit("standalone server returned a different stylesheet")
     finally:
         if proc.poll() is None:
             proc.kill()
@@ -122,22 +138,27 @@ def smoke(folder, version, rev, host):
         for example in examples:
             run("check", example)
 
-        # Keep the distributed example intact and avoid depending on port 8080.
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            port = sock.getsockname()[1]
-        source = (root / "examples/main.gr").read_text(encoding="utf-8")
-        if source.count("app 8080 {") != 1:
-            raise SystemExit("unexpected main.gr port declaration")
-        (root / "ping.gr").write_text(source.replace("app 8080 {", f"app {port} {{"), encoding="utf-8")
-        server = root / ("server" + suffix)
-        run("build", "ping.gr", "-o", server)
-        check_ping(server, root, port)
+        # Build beside the packaged sources, then run outside the unpacked tree.
+        deploy = Path(temp) / "deploy"
+        deploy.mkdir()
+        for name in ("main", "site"):
+            with socket.socket() as sock:
+                sock.bind(("127.0.0.1", 0))
+                port = sock.getsockname()[1]
+            example = root / "examples" / (name + ".gr")
+            source = example.read_text(encoding="utf-8")
+            if source.count("app 8080 {") != 1:
+                raise SystemExit(f"unexpected {name}.gr port declaration")
+            probe = example.with_name("probe.gr")
+            probe.write_text(source.replace("app 8080 {", f"app {port} {{"), encoding="utf-8")
+            server = deploy / (name + suffix)
+            run("build", probe, "-o", server)
+            check_server(server, port, css.read_bytes() if name == "site" else None)
 
         run("run", "examples/copy.gr", "--", "examples/text.gr", "copy.txt")
         if (root / "copy.txt").read_bytes() != (root / "examples/text.gr").read_bytes():
             raise SystemExit("archive copy example produced different bytes")
-        print(f"Verified {reported}, {len(examples)} examples, /ping and copy")
+        print(f"Verified {reported}, {len(examples)} examples, /ping, standalone site and copy")
 
 
 def main():

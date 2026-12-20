@@ -114,6 +114,22 @@ func parse(tokens []lexer.Token, layout *Layout) (*ast.App, error) {
 			app.Types = append(app.Types, typ)
 			continue
 		}
+		// Preserve view(...) functions and assignments to a variable called view.
+		if p.peek() == "view" && p.tokens[1].Text != "(" && p.tokens[1].Text != "=" {
+			p.take()
+			if !ident(p.peek()) {
+				return nil, p.fail("E005", "view name")
+			}
+			name := p.node()
+			if err := p.expect("=>"); err != nil {
+				return nil, err
+			}
+			if !strings.HasPrefix(p.peek(), `"`) {
+				return nil, p.fail("E005", "HTML string literal")
+			}
+			app.Views = append(app.Views, ast.View{Name: name, HTML: p.node()})
+			continue
+		}
 		if ident(p.peek()) && p.tokens[1].Text == "(" {
 			fn, err := p.function()
 			if err != nil {
@@ -323,11 +339,18 @@ func (p *parser) parseReturn(route bool) (*ast.Return, error) {
 			return nil, p.fail("E008", "")
 		}
 		p.take()
-		// Preserve ordinary expressions such as html() and variables named html.
-		if p.peek() == "html" && strings.HasPrefix(p.tokens[1].Text, `"`) {
+		// Only these token pairs start a page. All other uses are expressions.
+		inline := p.peek() == "html" && strings.HasPrefix(p.tokens[1].Text, `"`)
+		named := p.peek() == "view" && ident(p.tokens[1].Text)
+		if inline || named {
 			p.take()
-			r.HTML = p.node()
-			r.Value = &ast.Expr{Text: "{", Fields: []ast.Field{}, Offset: r.HTML.Offset}
+			target := p.node()
+			if named {
+				r.View = target
+			} else {
+				r.HTML = target
+			}
+			r.Value = &ast.Expr{Text: "{", Fields: []ast.Field{}, Offset: target.Offset}
 			if p.peek() == "," {
 				p.take()
 				r.Value.Offset = p.tokens[0].Offset
@@ -349,7 +372,7 @@ func (p *parser) object(r *ast.Expr, depth int) error {
 	seen := map[string]bool{}
 	if p.peek() != "}" {
 		for {
-			key := p.peek()
+			key, offset := p.peek(), p.tokens[0].Offset
 			if !keyPattern.MatchString(key) {
 				return p.fail("E005", "identifier")
 			}
@@ -365,7 +388,7 @@ func (p *parser) object(r *ast.Expr, depth int) error {
 				return err
 			}
 			seen[key] = true
-			r.Fields = append(r.Fields, ast.Field{Key: key, Value: val})
+			r.Fields = append(r.Fields, ast.Field{Key: key, Offset: offset, Value: val})
 			if p.peek() != "," {
 				break
 			}

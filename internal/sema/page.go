@@ -12,17 +12,26 @@ import (
 
 var placeholder = regexp.MustCompile(`^\.([a-zA-Z_][a-zA-Z0-9_]*)}}`)
 
-// Only a single named field is legal in each action. Check this before
-// passing the literal to html/template for contextual escaping.
-func (s scope) page(r *ast.Return, fields map[string]any) (any, error) {
-	literal, err := s.atom(r.HTML)
+type pageTemplate struct {
+	text string
+	keys []string // first occurrence order for deterministic diagnostics
+	used map[string]bool
+	tmpl *template.Template
+}
+
+// Inline pages and named views share literal validation and escaping.
+// No data from a call site enters the template source.
+func (p *program) preparePage(literal *ast.Expr) (*pageTemplate, error) {
+	if page := p.templates[literal]; page != nil {
+		return page, nil
+	}
+	text, err := stringLiteral(literal)
 	if err != nil {
 		return nil, err
 	}
-	text := literal.(string)
-	invalid := problem("E046", r.HTML.Offset, "")
-	used := make(map[string]bool)
-	rest := text
+	page := &pageTemplate{text: text, used: make(map[string]bool)}
+	invalid := problem("E046", literal.Offset, "")
+	rest := page.text
 	for {
 		_, tail, ok := strings.Cut(rest, "{{")
 		if !ok {
@@ -33,52 +42,68 @@ func (s scope) page(r *ast.Return, fields map[string]any) (any, error) {
 			return nil, invalid
 		}
 		key := match[1]
-		if _, exists := fields[key]; !exists {
-			return nil, problem("E047", r.HTML.Offset, key)
+		if !page.used[key] {
+			page.used[key] = true
+			page.keys = append(page.keys, key)
 		}
-		used[key] = true
 		rest = tail[len(match[0]):]
 	}
-	for _, f := range r.Value.Fields {
-		if !used[f.Key] {
-			return nil, problem("E047", f.Value.Offset, f.Key)
-		}
-		if !value.IsScalar(fields[f.Key]) {
-			return nil, problem("E014", f.Value.Offset, f.Key)
-		}
-	}
-	if len(used) == 0 {
-		// Literal-only pages preserve comments and markup byte for byte.
-		if !s.checking {
-			s.budget -= len(text)
-			if s.budget < 0 {
-				return nil, problem("E018", r.HTML.Offset, "")
-			}
-		}
-		return Route{Status: r.Status, HTML: &text}, nil
-	}
-	page, err := template.New("page").Option("missingkey=error").Parse(text)
-	if err != nil {
-		return nil, invalid
-	}
-	if s.checking {
-		// Execute with small stand-ins to force the standard library's
-		// context checks even for branches not selected at compile time.
-		for k := range fields {
-			fields[k] = ""
-		}
-		if page.Execute(io.Discard, fields) != nil {
+	if len(page.keys) > 0 {
+		page.tmpl, err = template.New("page").Option("missingkey=error").Parse(page.text)
+		if err != nil {
 			return nil, invalid
 		}
-		s.pages = append(s.pages, r.HTML)
+		// Force contextual escaping checks without evaluating any application code.
+		dummy := make(map[string]string, len(page.keys))
+		for _, key := range page.keys {
+			dummy[key] = ""
+		}
+		if page.tmpl.Execute(io.Discard, dummy) != nil {
+			return nil, invalid
+		}
+	}
+	p.templates[literal] = page
+	return page, nil
+}
+
+func (s scope) page(r *ast.Return, fields map[string]any) (any, error) {
+	page, err := s.preparePage(r.HTML)
+	if err != nil {
+		return nil, err
+	}
+	offset := r.HTML.Offset
+	if r.View != nil {
+		offset = r.View.Offset
+	}
+	for _, key := range page.keys {
+		if _, ok := fields[key]; !ok {
+			return nil, problem("E047", offset, key)
+		}
+	}
+	for _, field := range r.Value.Fields {
+		if !page.used[field.Key] {
+			return nil, problem("E047", field.Offset, field.Key)
+		}
+		if !value.IsScalar(fields[field.Key]) {
+			return nil, problem("E014", field.Value.Offset, field.Key)
+		}
+	}
+	if s.checking {
+		if page.tmpl != nil {
+			s.pages = append(s.pages, r.HTML)
+		}
 		return true, nil
 	}
-	body, err := value.RenderPage(page, fields, s.budget)
-	if err != nil {
-		if err == io.ErrShortWrite {
-			return nil, problem("E018", r.HTML.Offset, "")
+	// Literal-only pages preserve comments and markup byte for byte.
+	body := page.text
+	if page.tmpl != nil {
+		body, err = value.RenderPage(page.tmpl, fields, s.budget)
+		if err != nil && err != io.ErrShortWrite {
+			return nil, problem("E046", r.HTML.Offset, "")
 		}
-		return nil, invalid
+	}
+	if err == io.ErrShortWrite || len(body) > s.budget {
+		return nil, problem("E018", offset, "")
 	}
 	s.budget -= len(body)
 	return Route{Status: r.Status, HTML: &body}, nil
