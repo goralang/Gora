@@ -2,7 +2,7 @@
 
 ## 使用 Gora
 
-当前规范对应稳定版 [v0.8.0](https://github.com/goralang/Gora/releases/tag/v0.8.0)，包括[源码扫描](../examples/source.gr)、[词法单元查看和还原](../examples/gorafmt/tokens.gr)及[单文件格式化](../examples/gorafmt/main.gr)。v0.9.0-dev 另提供[编译器词法单元与语法树示例](../examples/frontend.gr)。
+当前规范对应稳定版 [v0.9.0](https://github.com/goralang/Gora/releases/tag/v0.9.0)，包括[源码扫描](../examples/source.gr)、[词法单元查看和还原](../examples/gorafmt/tokens.gr)及[单文件格式化](../examples/gorafmt/main.gr)。发布包另附[编译器词法单元与语法树示例](../examples/frontend.gr)。
 
 | 你想做什么 | 从这里开始 |
 | --- | --- |

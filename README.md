@@ -4,7 +4,7 @@ Gora 是一门面向 HTTP 服务和命令行工具的实验性语言。当前版
 
 **Gora 的最终目标是彻底摆脱对 Go 的依赖。** 按照[开发路线](ROADMAP.md)，我们会先用 Gora 编写能编译自身的 `gorac`，再替换 Go 后端、标准库和运行时，最终让编译器和应用都能在没有 Go 的环境中构建和运行。
 
-[下载 v0.8.0](https://github.com/goralang/Gora/releases/tag/v0.8.0) · [示例指南](docs/EXAMPLES.md) · [文档索引](docs/README.md) · [变更记录](CHANGELOG.md) · [开发路线](ROADMAP.md)
+[下载 v0.9.0](https://github.com/goralang/Gora/releases/tag/v0.9.0) · [示例指南](docs/EXAMPLES.md) · [文档索引](docs/README.md) · [变更记录](CHANGELOG.md) · [开发路线](ROADMAP.md)
 
 ## 运行第一个服务
 
@@ -45,7 +45,7 @@ curl http://127.0.0.1:8080/ping
 
 ## 试用站点与命名视图
 
-停止上面的服务后，在 v0.8.0 发布包的解压目录运行 `./gorac run examples/site.gr`，或在源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。打开[首页](http://127.0.0.1:8080/)与[问候页](http://127.0.0.1:8080/hello/Gora)。两个路由通过 `view` 共用同一份页面结构。
+停止上面的服务后，在 v0.9.0 发布包的解压目录运行 `./gorac run examples/site.gr`，或在源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。打开[首页](http://127.0.0.1:8080/)与[问候页](http://127.0.0.1:8080/hello/Gora)。两个路由通过 `view` 共用同一份页面结构。
 
 [站点源码](examples/site.gr) 使用 `view greeting layout base => file "views/greeting.html"`。首页、[文章列表](http://127.0.0.1:8080/articles)和详情页共享[布局](examples/views/layouts/base.html)。修改[导航组件](examples/views/components/nav.html)后重新构建即可更新所有页面。[文章详情](examples/views/article.html) 使用 `{{if .showTags}}` 和 `{{range .tags}}` 渲染标签，也可通过 `POST /preview` 预览。如果只需要一行 HTML，仍可直接使用字符串声明视图。
 
@@ -105,8 +105,8 @@ app 8080 {
 - 在发布包解压目录运行 `./gorac run examples/source.gr -- --spans examples/main.gr`，用 v0.8.0 的[源码扫描工具](examples/source.gr)查看每个码点的字节范围和行列。
 - 运行 `./gorac run examples/gorafmt/tokens.gr -- examples/main.gr`，用 [Gora 版词法器](examples/gorafmt/lexer.gr)查看词法单元、空白、注释和位置。[示例指南](docs/EXAMPLES.md)介绍了如何逐字节还原输入。
 - 用 `./gorac build examples/gorafmt/main.gr -o gorafmt` 构建 [Gora 版格式化器](examples/gorafmt/main.gr)。运行 `./gorafmt --check examples/gorafmt/main.gr` 检查它自己的入口。发布包附带源码，支持[离线构建后独立运行](docs/EXAMPLES.md)。
-- 在源码仓库运行 `go run ./cmd/gorac run examples/frontend.gr -- --tokens examples/main.gr`，用 v0.9.0-dev 的[实验性前端](examples/frontend.gr)查看编译器词法单元的原文和字节偏移。
-- 用 `go run ./cmd/gorac run examples/frontend.gr -- --ast examples/frontend.gr` 查看前端自身的语法树。分析库文件时加 `--library`，例如 `--ast --library examples/frontend/parser.gr`。查看 HTTP 服务时用 `--ast examples/site.gr`，无需启动服务器。
+- 在发布包解压目录运行 `./gorac build examples/frontend.gr -o frontend`，构建 v0.9.0 附带的[实验性前端](examples/frontend.gr)。运行 `./frontend --tokens examples/main.gr` 查看编译器词法单元的原文和字节偏移。
+- 用 `./frontend --ast examples/frontend.gr` 查看前端自身的语法树。分析库文件时加 `--library`，例如 `--ast --library examples/frontend/parser.gr`。查看 HTTP 服务时用 `--ast examples/site.gr`，无需启动服务器。
 - 查看 [v0.8.0 格式化器的验收记录](docs/design/gorafmt.md)、[v0.9.0 前端对照与性能记录](docs/design/frontend.md)和[自举与移除 Go 依赖方案](docs/design/bootstrap.md)。
 
 ## 社区与贡献

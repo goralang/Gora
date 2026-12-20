@@ -4,7 +4,7 @@
 
 `gorafmt` 是一个能格式化自身源码的多文件 Gora 程序。它从单个 `.gr` 文件读取源码，用 Gora 完成扫描、语法判断、排版和输出校验。用户可以直接比较它与 [v0.7.0 的 `gorac fmt`](https://github.com/goralang/Gora/blob/v0.7.0/docs/spec/02-compiler.md) 的结果。
 
-现有 `gorac fmt` 继续随编译器发布。构建 `gorafmt` 仍需 Go，生成的程序也包含 Go 运行时。工具运行时无需调用 `gorac fmt`、Go 解析器或外部格式化器。[v0.9.0-dev 前端](frontend.md)已复用扫描器和语法规则，构建命令行入口、HTTP 服务和库的抽象语法树。
+现有 `gorac fmt` 继续随编译器发布。构建 `gorafmt` 仍需 Go，生成的程序也包含 Go 运行时。工具运行时无需调用 `gorac fmt`、Go 解析器或外部格式化器。[v0.9.0 前端](frontend.md)已复用扫描器和语法规则，构建命令行入口、HTTP 服务和库的抽象语法树。
 
 ## 从源码构建
 
@@ -95,7 +95,7 @@ Linux amd64、Go 1.27.5，使用 P3 的两组输入。分别用 v0.7.0 的 `loop
 
 ## P2 已实现 · 语法判断与排版
 
-按单文件解析入口或库，支持 `pub` 声明。不加载导入依赖、HTML 模板或静态资源，不执行用户程序。解析只需记录排版所需的语法信息，完整的编译器语法树留给 v0.9.0。
+按单文件解析入口或库，支持 `pub` 声明。不加载导入依赖、HTML 模板或静态资源，不执行用户程序。解析只需记录排版所需的语法信息，完整的编译器语法树由 [v0.9.0 实验性前端](frontend.md)构建。
 
 | 需要判断的上下文 | 验收样例 |
 | --- | --- |
@@ -139,7 +139,7 @@ Linux amd64、Go 1.27.5，使用 P3 的两组输入。分别用 v0.7.0 的 `loop
 
 `lexer.verify(output, tokens)` 与 `lexer.scan` 使用同一个扫描循环。复核时只在原数组上移动索引，遇到错误才创建新的位置记录。两次扫描独立计数，复核时仍检查片段大小、数量和 EOF。正常输出无需再保存第二份片段数组。
 
-在 Linux amd64 上安装 GNU time 后，从仓库根目录运行 `python3 scripts/bench_gorafmt.py`。[测量脚本](https://github.com/goralang/Gora/blob/main/scripts/bench_gorafmt.py)先构建再测量。v0.9.0-dev 将输入生成和计时提取到[共用脚本](https://github.com/goralang/Gora/blob/main/scripts/bench_tools.py)，与[前端测量](frontend.md#开销与复测)使用相同的语句和注释样例。在 `main()=>{` 与 `}` 之间分别放入 1,024、4,096 和 16,384 行 `print("中😀")`，每行以 LF 结束。对照组为相同字节数的单行注释，以 `//` 开头，后面填满 ASCII `x`，末尾无换行。
+在 Linux amd64 上安装 GNU time 后，从仓库根目录运行 `python3 scripts/bench_gorafmt.py`。[测量脚本](https://github.com/goralang/Gora/blob/main/scripts/bench_gorafmt.py)先构建再测量。v0.9.0 将输入生成和计时提取到[共用脚本](https://github.com/goralang/Gora/blob/main/scripts/bench_tools.py)，与[前端测量](frontend.md#开销与复测)使用相同的语句和注释样例。在 `main()=>{` 与 `}` 之间分别放入 1,024、4,096 和 16,384 行 `print("中😀")`，每行以 LF 结束。对照组为相同字节数的单行注释，以 `//` 开头，后面填满 ASCII `x`，末尾无换行。
 
 本轮使用 Go 1.27.5（`go1.27.5-X:nodwarf5`）和 gorac v0.8.0-dev，比较 `c5646a1` 与 `9d68156`。`tokens --restore` 包含扫描、保留片段和原文拼接，`gorafmt` 包含语法处理、排版与二次扫描。先分别与输入和 `gorac fmt` 对照，再预热一次、测量五次。每格为**耗时中位数（毫秒） / 五次中最高的峰值常驻内存（KiB）**，包括进程启动和文件读写。耗时由 `time.perf_counter` 计量，内存取 `/usr/bin/time -f %M`。
 
