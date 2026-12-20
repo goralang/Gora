@@ -4,7 +4,7 @@
 
 `gorafmt` 是一个能格式化自身源码的多文件 Gora 程序。它从单个 `.gr` 文件读取源码，用 Gora 完成扫描、语法判断、排版和输出校验。用户可以直接比较它与 [v0.7.0 的 `gorac fmt`](https://github.com/goralang/Gora/blob/v0.7.0/docs/spec/02-compiler.md) 的结果。
 
-现有 `gorac fmt` 继续随编译器发布。构建 `gorafmt` 仍需 Go，生成的程序也包含 Go 运行时。工具运行时无需调用 `gorac fmt`、Go 解析器或外部格式化器。v0.9.0 再把可复用的扫描模块用于[实验性自举](bootstrap.md)，验证编译器前端和抽象语法树。
+现有 `gorac fmt` 继续随编译器发布。构建 `gorafmt` 仍需 Go，生成的程序也包含 Go 运行时。工具运行时无需调用 `gorac fmt`、Go 解析器或外部格式化器。[v0.9.0 前端计划](frontend.md)将复用扫描模块，分别验证入口和库的抽象语法树。
 
 ## 从源码构建
 
