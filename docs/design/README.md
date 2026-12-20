@@ -1,0 +1,93 @@
+# 长期设计草案
+
+这里保留两项尚未定案的设计，均无目标版本。可运行代码见[示例指南](../EXAMPLES.md)，开发顺序见[路线图](../../ROADMAP.md)。
+
+## 服务级通道和后台任务
+
+v0.1.0 仅支持请求内并发，下面的文件级通道与常驻任务无法编译。采纳前需要确定服务停止时由谁关闭通道、如何取消阻塞的发送方，以及如何等待后台任务退出。测试应覆盖并发请求、任务失败和停机期间的资源回收。
+
+```gora
+let port = 8080
+let log_ch = chan()
+
+go {
+    loop msg in log_ch {
+        print("log:", msg)
+    }
+}
+
+find_user(id) => {
+    if id == "1" {
+        ret ok({ id: "1", name: "Zack", role: "admin" })
+    }
+    ret err("user not found")
+}
+
+app port {
+    GET "/ping" => {
+        ret 200 { status: "ok" }
+    }
+
+    GET "/user/:id" (req) => {
+        let res = find_user(req.id)
+        res ? {
+            ok(u) => {
+                log_ch <- "visited: " + u.name
+                ret 200 u
+            }
+            err(e) => ret 404 { error: e }
+        }
+    }
+
+    POST "/echo" (req) => {
+        ret 201 { received: req.json }
+    }
+}
+```
+
+## 静态类型映射设想
+
+
+当前动态表达式使用 any 和运行时检查。下表描述后续类型推断、容器和并发语法的映射目标。
+
+| Gora | 计划生成的 Go | 约束 |
+| --- | --- | --- |
+| `let port = 8080` | `port := 8080` | 在 main 内初始化，由语义检查拒绝重新赋值 |
+| `let~ count = 0` | `count := 0` | 只允许局部修改。拒绝处理器或并发任务捕获共享可变状态 |
+| `let ch = chan()` | `ch := make(chan any)` | 默认无缓冲，收发可能阻塞 |
+| `let items = [1, 2]` | `items := []any{1, 2}` | 动态元素参与运算前需要类型检查 |
+| `src[a..b]` | `[]rune(src)[a:b]` 再转回 string | 字符串采用码点区间，数组直接切片 |
+| `type` 与已知字段的对象 | 带 JSON 标签的 Go struct | 导出字段，保留原 JSON 键名，并检查转换后重名 |
+| 动态字典 | `map[string]any` | 查键需检查是否存在，取值需检查类型 |
+
+生成器须区分包级函数与 main 内的初始化语句。只导入实际使用的包，按需创建请求变量，并为 Go 保留字、运行时辅助函数和临时变量分配无冲突名称。
+
+### Result 和分支
+
+让成功类型贯穿函数的全部返回路径。下例用具名结构体表示目标示例中的已知对象。Err 的参数只有错误文本，调用时必须显式给出成功类型。
+
+```go
+type Result[T any] struct {
+    Val T
+    Err string
+    IsOK bool
+}
+
+func Ok[T any](v T) Result[T] { return Result[T]{Val: v, IsOK: true} }
+func Err[T any](s string) Result[T] { return Result[T]{Err: s} }
+
+type User struct {
+    ID   string `json:"id"`
+    Name string `json:"name"`
+    Role string `json:"role"`
+}
+
+func findUser(id string) Result[User] {
+    if id == "1" {
+        return Ok(User{ID: id, Name: "Zack", Role: "admin"})
+    }
+    return Err[User]("user not found")
+}
+```
+
+`res ? { ... }` 先把结果保存到局部变量，再按 `res.IsOK` 分支。成功值 `u := res.Val` 的类型为 User，因此 `u.name` 可转成 `u.Name`。若成功类型只能确定为 any，两条路径分别使用 `Ok[any](v)` 和 `Err[any](msg)`，不得直接访问 any 的字段。

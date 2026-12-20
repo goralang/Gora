@@ -1,6 +1,6 @@
 # gorac 发布手册
 
-当前目标版本由 [cmd/gorac/VERSION](../cmd/gorac/VERSION) 指定。源码构建的版本带 `-dev` 后缀。发布流程不会自动创建标签或公开发布。
+当前目标版本由 [cmd/gorac/VERSION](https://github.com/goralang/Gora/blob/main/cmd/gorac/VERSION) 指定。源码构建的版本带 `-dev` 后缀。发布流程不会自动创建标签或公开发布。
 
 ## 1. 发布前检查
 
@@ -38,7 +38,7 @@ git tag -a "$tag" -m "Gora $tag"
 git push origin "refs/tags/$tag"
 ```
 
-[发布工作流](../.github/workflows/release.yml) 复用 CI。全部通过后，打包脚本校验标签、提交和工作区，生成正式版本包。独立的草稿任务下载产物、复核 SHA-256，并通过 GitHub CLI 创建未公开的草稿。只有该任务具有仓库内容写权限。
+[发布工作流](https://github.com/goralang/Gora/blob/main/.github/workflows/release.yml) 复用 CI。全部通过后，打包脚本校验标签、提交和工作区，生成正式版本包。独立的草稿任务下载产物、复核 SHA-256，并通过 GitHub CLI 创建未公开的草稿。只有该任务具有仓库内容写权限。
 
 本地复核正式包时，在该标签的干净检出上运行 `python3 scripts/package.py --tag "$(cat cmd/gorac/VERSION)"`。脚本不会上传文件。
 

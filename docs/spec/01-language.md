@@ -1,6 +1,6 @@
-# Gora 语言规范 · v0.1.0 修订草案
+# Gora 语言规范 · v0.1.0
 
-Gora 面向后端服务和命令行工具，使用简短英文词、无分号语法和显式错误分支。文件扩展名为 `.gr`。第一节规定当前编译器接受的程序，其余章节描述扩展方向。
+Gora 面向后端服务和命令行工具，使用简短英文词、无分号语法和显式错误分支。文件扩展名为 `.gr`。第一节说明可执行语法与运行时限制，第二节汇总词汇与符号。示例见[运行指南](../EXAMPLES.md)。
 
 ## 1. 当前可执行子集
 
@@ -177,7 +177,7 @@ main() => {
 | `type` | 定义复合类型，例如 `type Token { kind, val }` |
 | `none` | 表示可选值缺失，区别于错误、零和空字符串 |
 
-`in` 仅在循环头充当上下文关键字。路由方法单独计数，目标支持 `GET`、`POST`、`PUT`、`DELETE`。原稿的 `DEL` 改为 `DELETE`。内置函数名不计入关键词。
+`in` 仅在循环头充当上下文关键字。路由方法单独计数，当前仅支持 `GET` 和 `POST`。内置函数名不计入关键词。
 
 | 符号 | 用途 |
 | --- | --- |
@@ -188,48 +188,3 @@ main() => {
 | `:` | 分隔键值，或标记路由参数段 `:id` |
 | `//` | 单行注释 |
 | `..` | 切片区间，含起点、不含终点 |
-
-## 3. 自举前仍需完善的能力
-
-容器原地修改、嵌套结构、跨请求的通道生命周期和编译器自举仍在规划中。下例尚依赖文件级通道和常驻任务。
-
-## 4. 扩展设计 · 目标示例（暂不可编译）
-
-```gora
-let port = 8080
-let log_ch = chan()
-
-go {
-    loop msg in log_ch {
-        print("log:", msg)
-    }
-}
-
-find_user(id) => {
-    if id == "1" {
-        ret ok({ id: "1", name: "Zack", role: "admin" })
-    }
-    ret err("user not found")
-}
-
-app port {
-    GET "/ping" => {
-        ret 200 { status: "ok" }
-    }
-
-    GET "/user/:id" (req) => {
-        let res = find_user(req.id)
-        res ? {
-            ok(u) => {
-                log_ch <- "visited: " + u.name
-                ret 200 u
-            }
-            err(e) => ret 404 { error: e }
-        }
-    }
-
-    POST "/echo" (req) => {
-        ret 201 { received: req.json }
-    }
-}
-```

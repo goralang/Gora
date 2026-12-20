@@ -2,6 +2,12 @@
 
 欢迎参与 [goralang 社区](https://github.com/goralang)。报告编译器问题时，请附上最小的 `.gr` 示例、执行命令、Go 版本、预期结果和实际输出。提交前请移除密钥和私人数据。
 
+## 选择任务与验证
+
+从[开发路线](ROADMAP.md)了解当前优先级和验收条件。尚在讨论的语法放在设计草案中，实现并通过测试后再更新[当前规范](docs/README.md)。
+
+在源码仓库根目录运行 `python3 scripts/check.py`。涉及并发时，在支持竞态检测的环境中运行 `python3 scripts/check.py --race`，同时检查编译器和生成服务。集成测试用 `httptest` 验证路由，无需占用固定端口。打包和发布见[发布手册](docs/RELEASING.md)。
+
 ## 贡献声明
 
 Gora 采用 [Apache License 2.0](LICENSE)。社区使用 [Developer Certificate of Origin 1.1（DCO 官方原文）](https://developercertificate.org/) 确认贡献来源和提交权限。DCO 不改变项目许可证，也不要求贡献者转让版权。
@@ -43,6 +49,6 @@ git commit --amend --no-edit -s
 ## 提交拉取请求
 
 1. 从最新主分支创建开发分支。修改语法时同步更新 [语言规范](docs/spec/01-language.md)、示例及测试。
-2. 修改的 Gora 文件可用 `gorac fmt -w 文件.gr` 整理，Go 代码请用 `gofmt -w cmd internal` 整理。运行 `python3 scripts/check.py` 可检查格式、静态分析、测试和全部示例。
+2. 修改的 Gora 文件可用 `gorac fmt -w 文件.gr` 整理，Go 代码请用 `gofmt -w cmd internal` 整理。
 3. 说明改动目的、验证方式和兼容性影响。如引入第三方内容，请注明来源和许可证，并保留必要声明。
 4. 查看 DCO 检查结果。检查仅核对提交元数据，贡献者本人负责确认声明内容。
