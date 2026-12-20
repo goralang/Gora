@@ -21,7 +21,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = [(system, arch) for system in ("linux", "darwin", "windows")
            for arch in ("amd64", "arm64")]
-FILES = ["LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROADMAP.md", "CONTRIBUTING.md"]
+FILES = ["examples/assets/site.css", "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROADMAP.md", "CONTRIBUTING.md"]
 
 
 def output(*args):
@@ -115,6 +115,9 @@ def smoke(folder, version, rev, host):
         examples = sorted(Path("examples").glob("*.gr"))
         if sorted((root / "examples").glob("*.gr")) != [root / f for f in examples]:
             raise SystemExit("archive example list differs from source")
+        css = Path("examples/assets/site.css")
+        if (root / css).read_bytes() != css.read_bytes():
+            raise SystemExit("archive stylesheet differs from source")
         run("fmt", "--check", *examples)
         for example in examples:
             run("check", example)

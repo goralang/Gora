@@ -1,6 +1,8 @@
 app 8080 {
+    static "/assets" => "assets"
+
     GET "/" => {
-        ret 200 html "<!doctype html><html lang=\"zh\"><meta charset=\"utf-8\"><title>Gora</title><h1>你好，Gora</h1></html>"
+        ret 200 html "<!doctype html><html lang=\"zh\"><meta charset=\"utf-8\"><title>Gora</title><link rel=\"stylesheet\" href=\"/assets/site.css\"><h1>你好，Gora</h1></html>"
     }
 
     GET "/hello/:name" (req) => {

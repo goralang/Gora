@@ -7,7 +7,8 @@ Gora 面向后端服务和命令行工具，使用简短英文词、无分号语
 ```ebnf
 program = { binding | function | typeDecl } [ service ] EOF ;
 typeDecl = "type" name "{" ident { "," ident } "}" ;
-service = "app" (number | name) "{" route { route } "}" ;
+service = "app" (number | name) "{" (route | mount) { route | mount } "}" ;
+mount   = "static" string "=>" string ;
 function = name "(" [ name { "," name } ] ")" "=>" (expr | block) ;
 route   = ("GET" | "POST") string [ "(" name ")" ] "=>" block ;
 block   = "{" { binding | branch | match | return | loop | task | send | close | effect } "}" ;
@@ -38,9 +39,22 @@ number  = "0" | nonzero { digit } ;
 - 源码使用 UTF-8，区分大小写。letter 表示 ASCII 英文字母，digit 表示 0 至 9，nonzero 表示 1 至 9。数字为十进制，无符号和前导零。
 - 空格、制表符和换行分隔词法单元。字符串外的 `//` 注释延续到行尾。语法表中的分号仅用于结束产生式。
 - string 使用 JSON 双引号及转义规则，不能直接跨行。对象键使用不带引号的标识符，可与语法词同名。键不能重复，不允许尾逗号。字段表达式支持字符串、整数、布尔值、none 和一维数组。
-- 文件以一个服务或无参数的命令行函数 `main()` 为入口。存在 `app` 时使用服务入口。服务端口为 1 至 65535 的整数，可直接填写或引用文件级变量。至少声明一条路由。
+- 文件以一个服务或无参数的命令行函数 `main()` 为入口。存在 `app` 时使用服务入口。服务端口为 1 至 65535 的整数，可直接填写或引用文件级变量。至少声明一条路由或静态资源挂载。
 - 路径为根路径 `/` 或以 `/` 开头的路径。段不能为空。静态段由 ASCII 字母、数字、下划线或连字符组成。参数段写成 `:id`。同一方法下不得重复声明路径。
 - 每条路由的所有执行路径均须返回 HTTP 响应。状态码取 200 至 599，排除 204、205、304。默认的 `ret number expr` 要求表达式产生 JSON 对象，例如 `ret 200 {}`。
+
+### 静态资源
+
+```gora
+app 8080 {
+    static "/assets" => "public/assets"
+}
+```
+
+- `static` 在 `app` 内声明目录挂载。左侧为非根 URL 前缀，右侧为相对于源文件所在目录的子目录。两侧均为字符串字面量，路径段只允许 ASCII 字母、数字、下划线和连字符，以 `/` 分隔，末尾不加斜线。资源文件本身可包含扩展名、空格和中文。
+- `check`、`emit`、`build`、`run` 递归读取目录。只放入可以公开的资源，文件内容会进入生成的 Go 源码和可执行文件。跳过以点开头的文件和目录，拒绝符号链接及其他非常规文件。所有挂载合计最多 4096 个文件、16 MiB 原始内容，同一目录多次挂载分别计数。
+- 示例中 `GET /assets/icons/logo.png` 读取构建时的 `public/assets/icons/logo.png`。区分大小写。支持 HEAD 和字节范围请求，无目录列表和默认首页，缺失文件返回 404。已知扩展名使用系统与 Go 标准库的 MIME 映射，未知类型使用 `application/octet-stream`。
+- 更具体的路由优先。同一前缀重复挂载报 E009，存在歧义的模式报 E031。无匹配路由时，资源路径的 POST 请求返回 405。
 
 ### HTML 响应
 

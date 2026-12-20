@@ -159,10 +159,11 @@ func emitBlock(b *bytes.Buffer, block ast.Block) {
 }
 
 func emitRuntime(b *bytes.Buffer, app *ast.App, pages []*ast.Expr) {
-	if len(pages) == 0 {
-		b.WriteString(runtimeSource)
-	} else {
-		b.WriteString(strings.Replace(runtimeSource, "import (", "import (\n\"html/template\"", 1))
+	if len(pages) > 0 {
+		b.WriteString("import \"html/template\"\n")
+	}
+	b.WriteString(strings.TrimPrefix(runtimeSource, "package main"))
+	if len(pages) > 0 {
 		for _, page := range pages {
 			fmt.Fprintf(b, "var page%d = template.Must(template.New(\"page\").Option(\"missingkey=error\").Parse(%s))\n", page.Offset, expr(page))
 		}

@@ -15,6 +15,12 @@ type App struct {
 	Globals          []Statement
 	Port             *Expr
 	Routes           []Route
+	Statics          []Static
+}
+
+type Static struct {
+	Pattern, Directory string
+	Offset             int
 }
 
 type Route struct {

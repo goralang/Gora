@@ -54,7 +54,7 @@ cmp "$work/input.txt" "$work/output.txt"
 
 程序应报告复制了 6 个码点，`cmp` 成功时没有输出。省略两个路径会打印用法并返回退出码 2。文件读写失败返回 1。
 
-## 在同一个服务返回 HTML 和 JSON
+## 在同一个服务提供 HTML、静态资源和 JSON
 
 [site.gr](../examples/site.gr) 需要 v0.2.0 开发版。停止其他服务后，从源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。使用开发包时可运行 `./gorac run examples/site.gr`。
 
@@ -65,3 +65,13 @@ curl -i http://127.0.0.1:8080/api/ping
 ```
 
 前两个响应的类型均为 `text/html; charset=utf-8`。首页显示“你好，Gora”。第二个请求把 `<b>&` 作为名字传入，返回源码为 `<h1>你好，&lt;b&gt;&amp;</h1>`，浏览器会显示名字中的尖括号。第三个响应仍为 JSON，内容是 `{"status":"ok"}`。
+
+首页通过 `/assets/site.css` 加载[样式表](../examples/assets/site.css)。`static "/assets" => "assets"` 左边是 URL 前缀，右边是相对于 `site.gr` 的目录。下面三次请求应分别返回 200 和 CSS 正文、200 和响应头、404。
+
+```sh
+curl -i http://127.0.0.1:8080/assets/site.css
+curl -I http://127.0.0.1:8080/assets/site.css
+curl -i http://127.0.0.1:8080/assets/missing.css
+```
+
+在源码仓库运行 `go run ./cmd/gorac build examples/site.gr -o bin/site` 后，可以将 `bin/site` 单独复制到其他目录运行。修改资源后重新构建，使用 `gorac run` 时停止并重新运行即可。

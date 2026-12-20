@@ -80,7 +80,7 @@ func testService(t *testing.T, source, testFile string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service, err := sema.Check(tree)
+	service, err := sema.CheckDir(tree, "../../examples")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -106,5 +106,8 @@ gorac --lang=zh emit main.gr
 | E045 | HTTP 文件路径不是字符串字面量 | 使用固定路径，命令行工具可使用运行时路径 |
 | E046 | HTML 上下文或占位符无效 | 使用 `{{.name}}`，检查引号和属性边界 |
 | E047 | HTML 字段和占位符不匹配 | 补上缺失的字段或删除未引用的字段 |
+| E048 | 静态目录声明无效 | 使用相对于源文件的子目录字面量，如 `"public/assets"` |
+| E049 | 资源无法嵌入 | 检查目录是否存在、是否可读，移除符号链接和非常规文件 |
+| E050 | 资源超出总量限制 | 合计不超过 16 MiB 和 4096 个文件 |
 
 [消息模板](https://github.com/goralang/Gora/blob/main/internal/diag/diag.go) 是双语文案的唯一实现来源。参见[解析测试](https://github.com/goralang/Gora/blob/main/internal/parser/parser_test.go)和[语义测试](https://github.com/goralang/Gora/blob/main/internal/sema/check_test.go)。

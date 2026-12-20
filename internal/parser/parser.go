@@ -152,16 +152,24 @@ func parse(tokens []lexer.Token, layout *Layout) (*ast.App, error) {
 	}
 	seen := map[string]bool{}
 	mux := http.NewServeMux()
-	for p.peek() == "GET" || p.peek() == "POST" {
+	for p.peek() == "GET" || p.peek() == "POST" || p.peek() == "static" {
 		p.line()
+		if p.peek() == "static" {
+			mount, err := p.static(seen, mux)
+			if err != nil {
+				return nil, err
+			}
+			app.Statics = append(app.Statics, mount)
+			continue
+		}
 		r, err := p.route(seen, mux)
 		if err != nil {
 			return nil, err
 		}
 		app.Routes = append(app.Routes, r)
 	}
-	if len(app.Routes) == 0 {
-		return nil, p.fail("E005", "GET / POST")
+	if len(app.Routes) == 0 && len(app.Statics) == 0 {
+		return nil, p.fail("E005", "GET / POST / static")
 	}
 	if p.peek() != "" && p.peek() != "}" {
 		return nil, p.fail("E004", p.peek())
@@ -189,6 +197,52 @@ func register(mux *http.ServeMux, pattern string) (ok bool) {
 	}()
 	mux.Handle(pattern, http.NotFoundHandler())
 	return true
+}
+
+func (p *parser) register(seen map[string]bool, mux *http.ServeMux, pattern string) error {
+	if seen[pattern] {
+		return p.fail("E009", pattern)
+	}
+	if !register(mux, pattern) {
+		return p.fail("E031", pattern)
+	}
+	seen[pattern] = true
+	return nil
+}
+
+func (p *parser) static(seen map[string]bool, mux *http.ServeMux) (ast.Static, error) {
+	var m ast.Static
+	p.take()
+	prefix, ok := p.literal()
+	if !ok || !strings.HasPrefix(prefix, "/") {
+		return m, p.fail("E007", "")
+	}
+	for _, part := range strings.Split(prefix[1:], "/") {
+		if !segmentPattern.MatchString(part) {
+			return m, p.fail("E007", "")
+		}
+	}
+	m.Pattern = "GET " + prefix + "/{file...}"
+	if err := p.register(seen, mux, m.Pattern); err != nil {
+		return m, err
+	}
+	p.take()
+	if err := p.expect("=>"); err != nil {
+		return m, err
+	}
+	m.Offset = p.tokens[0].Offset
+	dir, ok := p.literal()
+	if !ok {
+		return m, p.fail("E048", "")
+	}
+	for _, part := range strings.Split(dir, "/") {
+		if !segmentPattern.MatchString(part) {
+			return m, p.fail("E048", "")
+		}
+	}
+	m.Directory = dir
+	p.take()
+	return m, nil
 }
 
 func (p *parser) route(seen map[string]bool, mux *http.ServeMux) (ast.Route, error) {
@@ -219,13 +273,9 @@ func (p *parser) route(seen map[string]bool, mux *http.ServeMux) (ast.Route, err
 		}
 	}
 	r.Pattern = r.Method + " /" + strings.Join(segments, "/")
-	if seen[r.Pattern] {
-		return r, p.fail("E009", r.Pattern)
+	if err := p.register(seen, mux, r.Pattern); err != nil {
+		return r, err
 	}
-	if !register(mux, r.Pattern) {
-		return r, p.fail("E031", r.Pattern)
-	}
-	seen[r.Pattern] = true
 	p.take()
 	if p.peek() == "(" {
 		p.take()

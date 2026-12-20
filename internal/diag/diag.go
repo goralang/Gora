@@ -61,6 +61,9 @@ var messages = map[string][2]string{
 	"E045": {"HTTP file operations require a literal path", "HTTP 程序的文件路径必须为字符串字面量"},
 	"E046": {"invalid HTML context or placeholder; use {{.name}}", "HTML 上下文或占位符无效，请使用 {{.name}}"},
 	"E047": {"HTML placeholder and field do not match: %q", "HTML 占位符与字段不匹配：%q"},
+	"E048": {"expected a literal static directory with relative path segments", "静态资源目录必须是由相对路径段组成的字符串字面量"},
+	"E049": {"cannot embed static path %q; check permissions, file type and symbolic links", "无法嵌入静态路径 %q，请检查权限、文件类型和符号链接"},
+	"E050": {"static assets exceed the limit of 16 MiB or 4096 files", "静态资源超过 16 MiB 或 4096 个文件的限制"},
 }
 
 func (e *Error) message(lang string) string {

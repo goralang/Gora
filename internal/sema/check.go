@@ -13,10 +13,11 @@ type requestFields map[string]bool
 
 // Service keeps validated syntax for runtime generation and precomputed static responses.
 type Service struct {
-	Source *ast.App
-	Port   int
-	Routes []Route
-	Pages  []*ast.Expr // validated literals needed by runtime routes
+	Source  *ast.App
+	Port    int
+	Routes  []Route
+	Statics []Mount
+	Pages   []*ast.Expr // validated literals needed by runtime routes
 }
 type Route struct {
 	Path   string
@@ -54,7 +55,10 @@ func problem(code string, offset int, arg string) error {
 	return &diag.Error{Code: code, Offset: offset, Arg: arg}
 }
 
-func Check(app *ast.App) (*Service, error) {
+func Check(app *ast.App) (*Service, error) { return CheckDir(app, ".") }
+
+// CheckDir resolves static assets relative to the directory containing the .gr file.
+func CheckDir(app *ast.App, dir string) (*Service, error) {
 	p := &program{app: app, types: map[string]ast.Type{}, functions: map[string]ast.Function{}, globals: map[string]binding{}, budget: 16 << 20, steps: 1000000}
 	for _, typ := range app.Types {
 		if _, exists := p.types[typ.Name]; exists || builtin(typ.Name) {
@@ -152,7 +156,8 @@ func Check(app *ast.App) (*Service, error) {
 		r.Path = route.Path
 		service.Routes = append(service.Routes, r)
 	}
-	return service, nil
+	service.Statics, err = loadAssets(dir, app.Statics)
+	return service, err
 }
 
 func (p *program) frame(checking bool) scope {

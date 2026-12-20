@@ -90,7 +90,7 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs .
 	tree, err := parser.Parse(string(src))
 	var app *sema.Service
 	if err == nil {
-		app, err = sema.Check(tree)
+		app, err = sema.CheckDir(tree, filepath.Dir(path))
 	}
 	if err != nil {
 		if d, ok := err.(*diag.Error); ok {

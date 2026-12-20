@@ -41,9 +41,9 @@ curl http://127.0.0.1:8080/ping
 # {"status":"ok"}
 ```
 
-## 试用 HTML 响应
+## 试用 HTML 和静态资源
 
-源码开发版 `v0.2.0-dev` 支持在同一个服务中返回 HTML 和 JSON。已发布的 v0.1.1 尚不支持此语法。停止上面的示例后，在仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`，浏览器打开 [http://127.0.0.1:8080/hello/Gora](http://127.0.0.1:8080/hello/Gora)。
+源码开发版 `v0.2.0-dev` 支持在同一个服务中提供 HTML、静态资源和 JSON。已发布的 v0.1.1 尚不支持此语法。停止上面的示例后，在仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`，浏览器打开[站点首页](http://127.0.0.1:8080/)。
 
 ```gora
 GET "/hello/:name" (req) => {
@@ -51,7 +51,7 @@ GET "/hello/:name" (req) => {
 }
 ```
 
-页面结构来自源码字面量，动态值按所在上下文转义。完整程序见 [site.gr](examples/site.gr)，验证方法见[示例指南](docs/EXAMPLES.md)。
+页面结构来自源码字面量，动态值按所在上下文转义。在 `app` 中声明 `static "/assets" => "assets"`，编译器会把源码旁的资源目录打进程序。修改 CSS 后需要重新构建。完整程序见 [site.gr](examples/site.gr)，验证方法见[示例指南](docs/EXAMPLES.md)。
 
 ## 命令速查
 
@@ -72,7 +72,7 @@ GET "/hello/:name" (req) => {
 
 - [运行示例](docs/EXAMPLES.md)，从函数和结果匹配到 JSON 请求、通道和文件复制。
 - [查阅语言规范](docs/spec/01-language.md)，了解当前语法、作用域和运行时限制。
-- [查看下一阶段](ROADMAP.md)，先稳定 HTTP 错误处理和发布包体验，再推进同一服务提供网页、静态资源和 JSON API。
+- [查看下一阶段](ROADMAP.md)，了解可选跨域访问和后续建站计划。
 
 ## 社区与贡献
 
