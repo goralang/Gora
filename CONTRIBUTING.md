@@ -6,6 +6,7 @@
 
 从[开发路线](ROADMAP.md)了解当前优先级和验收条件。
 
+- 参与 v0.7.0 时，从[容器与文件处理提案](docs/design/containers.md)的 P0 字典用例开始。用相同输入核对编译期求值和生成程序的行为，运行 `go test ./internal/... ./cmd/gorac`。涉及文件写入时，用临时目录验证失败后原文件内容不变。
 - 修改模块加载或跨文件检查时，先运行 `go test ./internal/modules ./cmd/gorac`，再按[本地模块设计](docs/design/modules.md)验证[跨文件类型与结果转发](examples/words.gr)。修改 `std/text` 时同时验证[多文件定位工具](examples/positions/main.gr)和[单文件基线](examples/positions.gr)。新增多文件示例时在[示例清单](https://github.com/goralang/Gora/blob/main/scripts/example_files.py)登记入口与依赖。
 - 修改命名类型或结果检查时，对照[类型与结果设计](docs/design/types-and-results.md)中的旧语法和[字段标注示例](examples/fields.gr)，保留两种构造方式和字符串错误的兼容测试。每项约束都要覆盖编译期已知值和运行时输入。
 - 修改视图功能时，先运行[命名视图对照程序](docs/design/views.md)，再按[外部视图设计](docs/design/external-views.md)补充回归测试。

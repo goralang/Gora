@@ -146,4 +146,4 @@ rm -f "$input"
 - 在仓库根目录运行 `go test ./cmd/gorac -run TestPositionExample -count=1`。两个版本共享[位置对照测试](https://github.com/goralang/Gora/blob/v0.6.0/cmd/gorac/positions_test.go)，对照 Go 词法器和诊断渲染结果，覆盖 CRLF、组合字符、空文件、参数错误和 65,536 字节边界。
 - `python3 scripts/check.py --race` 与 `python3 scripts/package.py --native` 共用[入口和依赖清单](https://github.com/goralang/Gora/blob/v0.6.0/scripts/example_files.py)。仅对入口执行 `check`，对所有源码执行 `fmt --check`。解压测试在包外目录关闭 Go 模块下载，分别构建两个版本并核对上述三组输出和退出码。详见[发布手册](../RELEASING.md)。
 
-远程依赖、版本选择和第三方包分发暂不排期。字典、嵌套容器与可变数组仍按[路线图](../../ROADMAP.md)留到 v0.7.0。
+远程依赖、版本选择和第三方包分发暂不排期。下一阶段用[类型索引工具](containers.md)验证容器和文件处理，继续沿用本地模块与内置标准库。
