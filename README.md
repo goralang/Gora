@@ -2,7 +2,7 @@
 
 Gora 是一门以 Go 为转译目标的实验性语言，源文件使用 `.gr` 后缀。第一版编译器 `gorac` 用 Go 编写，生成的服务只依赖 Go 标准库。
 
-**当前进度**　已跑通单文件 HTTP 原型，支持一个 `app`、多条静态 `GET` 路由、变量、表达式和 JSON 对象响应。函数、动态路径、请求体和并发语法仍在设计中。
+**当前进度**　已跑通单文件 HTTP 原型，支持一个 `app`、多条静态 `GET` 路由、变量、表达式、条件分支、函数和 JSON 对象响应。动态路径、请求体和并发语法仍在设计中。
 
 ## 快速开始
 
@@ -38,6 +38,26 @@ curl http://127.0.0.1:8080/ping
 ```
 
 在另一个终端请求 `curl http://127.0.0.1:8080/sum`，结果为 `{"result":30}`。当前表达式在编译时求值，路由不能修改文件级变量。
+
+### 条件分支和函数
+
+[完整示例](examples/functions.gr) 同时使用表达式函数、块函数和分支返回。
+
+```gora
+add(a, b) => a + b
+
+app 8080 {
+    GET "/sum" => {
+        let n = add(10, 20)
+        if n > 0 {
+            ret 200 { result: n }
+        }
+        ret 400 { error: "expected a positive sum" }
+    }
+}
+```
+
+运行 `./bin/gorac run examples/functions.gr` 后，请求 `/score` 可得到分数 75 和等级 `pass`。请求 `/missing` 可验证自定义 404 响应。
 
 ## 文档
 

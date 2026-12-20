@@ -24,9 +24,18 @@ type binding struct {
 	mutable bool
 }
 
+type program struct {
+	functions     map[string]ast.Function
+	globals       map[string]binding
+	budget, steps int
+}
+
 type scope struct {
-	local, globals map[string]binding
-	budget         *int
+	*program
+	local    map[string]binding
+	parent   *scope
+	checking bool // validate both paths with type placeholders instead of computing values
+	calls    int
 }
 
 func problem(code string, offset int, arg string) error {
@@ -34,11 +43,35 @@ func problem(code string, offset int, arg string) error {
 }
 
 func Check(app *ast.App) (*Service, error) {
-	// Bound the expansion of repeated concatenations and repeated JSON fields.
-	budget := 16 << 20
-	file := scope{local: make(map[string]binding), budget: &budget}
-	if err := file.execute(app.Globals); err != nil {
-		return nil, err
+	p := &program{functions: map[string]ast.Function{}, globals: map[string]binding{}, budget: 16 << 20, steps: 1000000}
+	for _, fn := range app.Functions {
+		if _, ok := p.functions[fn.Name]; ok {
+			return nil, problem("E012", fn.Offset, fn.Name)
+		}
+		p.functions[fn.Name] = fn
+	}
+	// Validate function bodies before executing any initializer that might call them.
+	file := scope{program: p, local: p.globals, checking: true}
+	for _, stmt := range app.Globals {
+		if err := file.assign(stmt); err != nil {
+			return nil, err
+		}
+	}
+	for _, fn := range app.Functions {
+		frame := p.frame(true)
+		for _, name := range fn.Params {
+			frame.local[name] = binding{}
+		}
+		if err := frame.validate(fn.Body); err != nil {
+			return nil, err
+		}
+	}
+	clear(p.globals)
+	file.checking = false
+	for _, stmt := range app.Globals {
+		if err := file.assign(stmt); err != nil {
+			return nil, err
+		}
 	}
 	v, err := file.eval(app.Port, 0)
 	if err != nil {
@@ -49,56 +82,66 @@ func Check(app *ast.App) (*Service, error) {
 		return nil, problem("E006", app.Port.Offset, "")
 	}
 	service := &Service{Port: int(port)}
-	for _, r := range app.Routes {
-		handler := scope{local: make(map[string]binding), globals: file.local, budget: &budget}
-		if err := handler.execute(r.Statements); err != nil {
+	for _, route := range app.Routes {
+		if err := p.frame(true).validate(route.Body); err != nil {
 			return nil, err
 		}
-		body := make(map[string]any)
-		for _, f := range r.Fields {
-			value, err := handler.eval(f.Value, 0)
-			if err != nil {
-				return nil, err
-			}
-			if text, ok := value.(string); ok {
-				budget -= len(text)
-				if budget < 0 {
-					return nil, problem("E018", f.Value.Offset, "")
-				}
-			}
-			body[f.Key] = value
+		result, err := p.frame(false).execute(route.Body)
+		if err != nil {
+			return nil, err
 		}
-		service.Routes = append(service.Routes, Route{Path: r.Path, Status: r.Status, Body: body})
+		r := result.(Route)
+		r.Path = route.Path
+		service.Routes = append(service.Routes, r)
 	}
 	return service, nil
 }
 
-func (s scope) execute(stmts []ast.Statement) error {
-	for _, stmt := range stmts {
-		name := stmt.Name
-		b, exists := s.local[name]
-		if stmt.Declare {
-			if exists {
-				return problem("E012", stmt.Offset, name)
-			}
-			b.mutable = stmt.Mutable
-		} else if !exists {
+func (p *program) frame(checking bool) scope {
+	return scope{program: p, local: map[string]binding{}, checking: checking}
+}
+
+func (s scope) lookup(name string) map[string]binding {
+	for current := &s; current != nil; current = current.parent {
+		if _, ok := current.local[name]; ok {
+			return current.local
+		}
+	}
+	return nil
+}
+
+func (s scope) assign(stmt ast.Statement) error {
+	name := stmt.Name
+	vars := s.local
+	b, exists := vars[name]
+	if stmt.Declare {
+		if exists {
+			return problem("E012", stmt.Offset, name)
+		}
+		b.mutable = stmt.Mutable
+	} else {
+		vars = s.lookup(name)
+		if vars == nil {
 			if _, global := s.globals[name]; global {
 				return problem("E017", stmt.Offset, name)
 			}
 			return problem("E011", stmt.Offset, name)
-		} else if !b.mutable {
+		}
+		b = vars[name]
+		if !b.mutable {
 			return problem("E013", stmt.Offset, name)
 		}
-		v, err := s.eval(stmt.Value, 0)
-		if err != nil {
-			return err
-		}
-		if exists && reflect.TypeOf(b.value) != reflect.TypeOf(v) {
-			return problem("E014", stmt.Offset, name)
-		}
+	}
+	v, err := s.eval(stmt.Value, 0)
+	if err != nil {
+		return err
+	}
+	if !stmt.Declare && b.value != nil && v != nil && reflect.TypeOf(b.value) != reflect.TypeOf(v) {
+		return problem("E014", stmt.Offset, name)
+	}
+	if !s.checking || stmt.Declare {
 		b.value = v
-		s.local[name] = b
+		vars[name] = b
 	}
 	return nil
 }

@@ -1,0 +1,104 @@
+package parser
+
+import "github.com/goralang/Gora/internal/ast"
+
+func (p *parser) function() (ast.Function, error) {
+	fn := ast.Function{Name: p.peek(), Offset: p.tokens[0].Offset}
+	p.take()
+	p.take() // opening parenthesis checked by caller
+	seen := map[string]bool{}
+	if p.peek() != ")" {
+		for {
+			name := p.peek()
+			if !ident(name) {
+				return fn, p.fail("E005", "identifier")
+			}
+			if seen[name] {
+				return fn, p.fail("E012", name)
+			}
+			seen[name] = true
+			fn.Params = append(fn.Params, name)
+			p.take()
+			if p.peek() != "," {
+				break
+			}
+			p.take()
+		}
+	}
+	if err := p.expect(")"); err != nil {
+		return fn, err
+	}
+	if err := p.expect("=>"); err != nil {
+		return fn, err
+	}
+	if p.peek() == "{" {
+		body, err := p.block(false, 0)
+		fn.Body = body
+		return fn, err
+	}
+	value, err := p.expression(1, 0)
+	if err != nil {
+		return fn, err
+	}
+	fn.Body.Statements = []ast.Statement{{Offset: value.Offset, Return: &ast.Return{Value: value}}}
+	return fn, nil
+}
+
+func (p *parser) block(route bool, depth int) (ast.Block, error) {
+	var b ast.Block
+	if depth >= 256 {
+		return b, p.fail("E018", "")
+	}
+	if err := p.expect("{"); err != nil {
+		return b, err
+	}
+	for p.peek() != "" && p.peek() != "}" {
+		var err error
+		s := ast.Statement{Offset: p.tokens[0].Offset}
+		switch p.peek() {
+		case "if":
+			s.Branch, err = p.branch(route, depth+1)
+		case "ret":
+			p.take()
+			s.Return = &ast.Return{}
+			if route {
+				err = p.response(s.Return)
+			} else {
+				s.Return.Value, err = p.expression(1, 0)
+			}
+		default:
+			s, err = p.binding()
+		}
+		if err != nil {
+			return b, err
+		}
+		b.Statements = append(b.Statements, s)
+	}
+	b.End = p.tokens[0].Offset
+	return b, p.expect("}")
+}
+
+func (p *parser) branch(route bool, depth int) (*ast.Branch, error) {
+	if depth >= 256 {
+		return nil, p.fail("E018", "")
+	}
+	p.take()
+	cond, err := p.expression(1, 0)
+	if err != nil {
+		return nil, err
+	}
+	b := &ast.Branch{Condition: cond}
+	b.Then, err = p.block(route, depth)
+	if err != nil || p.peek() != "else" {
+		return b, err
+	}
+	p.take()
+	if p.peek() == "if" {
+		offset := p.tokens[0].Offset
+		next, err := p.branch(route, depth+1)
+		b.Else.Statements = []ast.Statement{{Offset: offset, Branch: next}}
+		return b, err
+	}
+	b.Else, err = p.block(route, depth)
+	return b, err
+}

@@ -25,13 +25,18 @@ var messages = map[string][2]string{
 	"E009": {"duplicate route %q", "重复的路由 %q"},
 	"E010": {"duplicate key %q", "重复的键 %q"},
 	"E011": {"undefined variable %q", "未定义的变量 %q"},
-	"E012": {"duplicate declaration %q", "重复声明变量 %q"},
+	"E012": {"duplicate declaration %q", "重复声明 %q"},
 	"E013": {"cannot assign to immutable variable %q", "不能修改不可变变量 %q"},
 	"E014": {"incompatible types for %q", "类型不匹配 %q"},
 	"E015": {"division or remainder by zero", "除数或取模的模数不能为零"},
 	"E016": {"integer outside int64 range", "整数超出 int64 范围"},
-	"E017": {"route cannot modify global variable %q", "路由不能修改全局变量 %q"},
-	"E018": {"expression exceeds compiler limits", "表达式超出编译器限制"},
+	"E017": {"cannot modify global variable %q here", "此处不能修改全局变量 %q"},
+	"E018": {"computation exceeds compiler limits", "计算超出编译器限制"},
+	"E019": {"if condition must be boolean", "if 条件必须是布尔值"},
+	"E020": {"not all paths return a value", "部分执行路径缺少返回值"},
+	"E021": {"undefined function %q", "未定义的函数 %q"},
+	"E022": {"wrong argument count for %q", "函数 %q 的参数数量不匹配"},
+	"E023": {"unreachable statement", "无法执行的语句"},
 }
 
 func (e *Error) message(lang string) string {

@@ -4,7 +4,7 @@ import "github.com/goralang/Gora/internal/ast"
 
 func ident(s string) bool {
 	switch s {
-	case "app", "let", "ret", "true", "false", "null":
+	case "if", "else", "app", "let", "ret", "true", "false", "null":
 		return false
 	}
 	return keyPattern.MatchString(s)
@@ -16,33 +16,45 @@ func (p *parser) node() *ast.Expr {
 	return &ast.Expr{Text: t.Text, Offset: t.Offset}
 }
 
-func (p *parser) statements(stop string) ([]ast.Statement, error) {
-	var list []ast.Statement
-	for p.peek() != stop && (p.peek() == "let" || ident(p.peek())) {
-		s := ast.Statement{Declare: p.peek() == "let"}
-		if s.Declare {
-			p.take()
-			if p.peek() == "~" {
-				s.Mutable = true
-				p.take()
-			}
-		}
-		if !ident(p.peek()) {
-			return nil, p.fail("E005", "identifier")
-		}
-		s.Offset, s.Name = p.tokens[0].Offset, p.peek()
+func (p *parser) binding() (ast.Statement, error) {
+	s := ast.Statement{Declare: p.peek() == "let"}
+	if s.Declare {
 		p.take()
-		if err := p.expect("="); err != nil {
-			return nil, err
+		if p.peek() == "~" {
+			s.Mutable = true
+			p.take()
 		}
-		v, err := p.expression(1, 0)
-		if err != nil {
-			return nil, err
-		}
-		s.Value = v
-		list = append(list, s)
 	}
-	return list, nil
+	if !ident(p.peek()) {
+		return s, p.fail("E005", "identifier")
+	}
+	s.Offset, s.Name = p.tokens[0].Offset, p.peek()
+	p.take()
+	if err := p.expect("="); err != nil {
+		return s, err
+	}
+	var err error
+	s.Value, err = p.expression(1, 0)
+	return s, err
+}
+
+func (p *parser) arguments(depth int) ([]*ast.Expr, error) {
+	p.take()
+	args := []*ast.Expr{}
+	if p.peek() != ")" {
+		for {
+			arg, err := p.expression(1, depth+1)
+			if err != nil {
+				return nil, err
+			}
+			args = append(args, arg)
+			if p.peek() != "," {
+				break
+			}
+			p.take()
+		}
+	}
+	return args, p.expect(")")
 }
 
 var precedence = map[string]int{
@@ -67,7 +79,12 @@ func (p *parser) expression(minPrec, depth int) (*ast.Expr, error) {
 	case s == "-":
 		lhs = p.node()
 		lhs.Right, err = p.expression(4, depth+1)
-	case s == "true" || s == "false" || ident(s) || len(s) > 0 && (s[0] == '"' || s[0] >= '0' && s[0] <= '9'):
+	case ident(s):
+		lhs = p.node()
+		if p.peek() == "(" {
+			lhs.Args, err = p.arguments(depth)
+		}
+	case s == "true" || s == "false" || len(s) > 0 && (s[0] == '"' || s[0] >= '0' && s[0] <= '9'):
 		if len(s) > 1 && s[0] == '0' {
 			return nil, p.fail("E004", s)
 		}

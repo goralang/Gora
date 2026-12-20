@@ -27,7 +27,7 @@ func (s scope) atom(e *ast.Expr) (any, error) {
 		}
 		return n, nil
 	default:
-		b, ok := s.local[t]
+		b, ok := s.lookup(t)[t]
 		if !ok {
 			b, ok = s.globals[t]
 		}
@@ -39,8 +39,12 @@ func (s scope) atom(e *ast.Expr) (any, error) {
 }
 
 func (s scope) eval(e *ast.Expr, depth int) (any, error) {
-	if depth >= 256 {
+	s.steps--
+	if depth >= 256 || s.steps < 0 {
 		return nil, problem("E018", e.Offset, "")
+	}
+	if e.Args != nil {
+		return s.call(e, depth)
 	}
 	if e.Right == nil {
 		return s.atom(e)
@@ -60,6 +64,9 @@ func (s scope) eval(e *ast.Expr, depth int) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if s.checking {
+		return operatorType(e, left, right)
+	}
 	if reflect.TypeOf(left) != reflect.TypeOf(right) {
 		return nil, problem("E014", e.Offset, e.Text)
 	}
@@ -73,8 +80,8 @@ func (s scope) eval(e *ast.Expr, depth int) (any, error) {
 	case string:
 		if e.Text == "+" {
 			y := right.(string)
-			*s.budget -= len(x) + len(y)
-			if *s.budget < 0 {
+			s.budget -= len(x) + len(y)
+			if s.budget < 0 {
 				return nil, problem("E018", e.Offset, "")
 			}
 			return x + y, nil
@@ -83,6 +90,37 @@ func (s scope) eval(e *ast.Expr, depth int) (any, error) {
 		return integer(e, x, right.(int64))
 	}
 	return nil, problem("E014", e.Offset, e.Text)
+}
+
+// operatorType uses zero values as type placeholders. A nil operand stands
+// for a parameter or call whose type is determined during evaluation.
+func operatorType(e *ast.Expr, left, right any) (any, error) {
+	if left != nil && right != nil && reflect.TypeOf(left) != reflect.TypeOf(right) {
+		return nil, problem("E014", e.Offset, e.Text)
+	}
+	if left == nil {
+		left = right
+	}
+	switch e.Text {
+	case "==", "!=":
+		return false, nil
+	case "+":
+		switch left.(type) {
+		case nil:
+			return nil, nil
+		case string:
+			return "", nil
+		}
+	}
+	if _, ok := left.(int64); !ok && left != nil {
+		return nil, problem("E014", e.Offset, e.Text)
+	}
+	switch e.Text {
+	case "<", ">", "<=", ">=":
+		return false, nil
+	default:
+		return int64(0), nil
+	}
 }
 
 func integer(e *ast.Expr, x, y int64) (any, error) {

@@ -44,9 +44,11 @@ func TestGeneratedServer(t *testing.T) {
 		}
 		return path
 	}
-	src := write("app.gr", `app 1 {
+	src := write("app.gr", `add(a,b) => a+b
+ valid(n) => { if n > 0 { ret true } else { ret false } }
+ app 1 {
  GET "/" => {ret 200 {}}
- GET "/sum" => {let a=10 let b=20 ret 200 {result:a+b,ok:a<b}}
+ GET "/sum" => {let n=add(10,20) if valid(n) {ret 200 {result:n,ok:true}} ret 400 {}}
  GET "/a/b" => {ret 201 {msg:"中文", quote:"\""}}
  }`)
 	var out, stderr bytes.Buffer

@@ -62,9 +62,20 @@ func Parse(source string) (*ast.App, error) {
 	}
 	p := parser{tokens}
 	app := &ast.App{}
-	app.Globals, err = p.statements("app")
-	if err != nil {
-		return nil, err
+	for p.peek() == "let" || ident(p.peek()) {
+		if ident(p.peek()) && p.tokens[1].Text == "(" {
+			fn, err := p.function()
+			if err != nil {
+				return nil, err
+			}
+			app.Functions = append(app.Functions, fn)
+		} else {
+			stmt, err := p.binding()
+			if err != nil {
+				return nil, err
+			}
+			app.Globals = append(app.Globals, stmt)
+		}
 	}
 	if err = p.expect("app"); err != nil {
 		return nil, err
@@ -119,35 +130,24 @@ func (p *parser) route(seen map[string]bool) (ast.Route, error) {
 	seen[path] = true
 	r.Path = path
 	p.take()
-	for _, s := range []string{"=>", "{"} {
-		if err := p.expect(s); err != nil {
-			return r, err
-		}
+	if err := p.expect("=>"); err != nil {
+		return r, err
 	}
 	var err error
-	r.Statements, err = p.statements("ret")
-	if err != nil {
-		return r, err
-	}
-	if err = p.expect("ret"); err != nil {
-		return r, err
-	}
+	r.Body, err = p.block(true, 0)
+	return r, err
+}
+
+func (p *parser) response(r *ast.Return) error {
 	r.Status = p.number()
 	switch n := r.Status; {
 	case n < 200, n > 599, n == 204, n == 205, n == 304:
-		return r, p.fail("E008", "")
+		return p.fail("E008", "")
 	}
 	p.take()
 	if err := p.expect("{"); err != nil {
-		return r, err
+		return err
 	}
-	if err := p.fields(&r); err != nil {
-		return r, err
-	}
-	return r, p.expect("}") // route
-}
-
-func (p *parser) fields(r *ast.Route) error {
 	seen := map[string]bool{}
 	if p.peek() != "}" {
 		for {
