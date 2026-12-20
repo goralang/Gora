@@ -93,7 +93,7 @@ app 8080 {
 
 - [运行示例](docs/EXAMPLES.md)，从函数和结果匹配到 JSON 请求、通道和文件复制。
 - [查阅语言规范](docs/spec/01-language.md)，了解当前语法、作用域和运行时限制。
-- [查看开发路线](ROADMAP.md)，了解 v0.4.0 的[外部 HTML 视图设计](docs/design/external-views.md)和长期的[编译器自举方案](docs/design/bootstrap.md)。
+- [查看开发路线](ROADMAP.md)，了解 v0.5.0 的[类型与结果提案](docs/design/types-and-results.md)和长期的[编译器自举方案](docs/design/bootstrap.md)。
 
 ## 社区与贡献
 

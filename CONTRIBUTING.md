@@ -4,7 +4,11 @@
 
 ## 选择任务与验证
 
-从[开发路线](ROADMAP.md)了解当前优先级和验收条件。修改视图功能时，先运行 v0.3.0 的[命名视图对照程序](docs/design/views.md)，再按[外部视图设计](docs/design/external-views.md)补充回归测试。参与长期编译器工作时，请参考[自举方案](docs/design/bootstrap.md)中的对照方法。
+从[开发路线](ROADMAP.md)了解当前优先级和验收条件。
+
+- 参与 v0.5.0 时，先运行[类型与结果提案](docs/design/types-and-results.md)里的 v0.4.0 对照程序。先为无标注字段和字符串错误补兼容测试，再实现标注字段的两种构造方式。每项约束都要覆盖编译期已知值和运行时输入。
+- 修改视图功能时，先运行[命名视图对照程序](docs/design/views.md)，再按[外部视图设计](docs/design/external-views.md)补充回归测试。
+- 参与长期编译器工作时，请参考[自举方案](docs/design/bootstrap.md)中的对照方法。
 
 尚在讨论的语法放在设计草案中，实现并通过测试后再更新[当前规范](docs/spec/01-language.md)。
 
