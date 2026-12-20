@@ -1,6 +1,6 @@
 # v0.7.0 容器与文件处理
 
-**设计提案，尚未实现。** 稳定版 [v0.6.0](https://github.com/goralang/Gora/blob/v0.6.0/docs/spec/01-language.md) 支持一维只读数组、`push` 和整文件读写。下文的 `std/dict`、`std/fs`、索引赋值和追加语法均为候选方案。实现进度见[开发路线](../../ROADMAP.md)。
+**v0.7.0-dev 已实现 P0。** 稳定版 [v0.6.0](https://github.com/goralang/Gora/blob/v0.6.0/docs/spec/01-language.md) 支持一维只读数组、`push` 和整文件读写。开发版已支持 `std/dict` 和局部字典索引赋值。P1、P2 中的嵌套容器、数组更新和 `std/fs` 仍为提案。实现进度见[开发路线](../../ROADMAP.md)。
 
 ## 用一份真实输入验收
 
@@ -23,9 +23,9 @@ Diagnostic code text span
 - 类型名在文件内唯一，字段名在各自类型内唯一。把第一行复制到第四行，应报告 `duplicate type Span 4 10`，先前的 `index.txt` 保持原样。未知语法也要在首次出错处停止，行列从 1 开始，列按 Unicode 码点计。
 - 参数数量错误退出 2。输入、解析、查重或写入失败退出 1。空文件成功生成空索引。分离命令行入口、声明解析和节点定义，完整读入并验证后再写文件。
 
-## P0 · 先跑通符号表
+## P0 已实现 · 最小符号表
 
-先用字符串键映射到声明行号。以下程序是首个端到端测试，包含覆盖、快照、缺键和显式空值。
+在仓库根目录运行 `go run ./cmd/gorac run examples/dict.gr`。[示例](../../examples/dict.gr)把类型名映射到声明行号，验证覆盖、快照、缺键和显式空值。
 
 ```gora
 import dict "std/dict"
@@ -55,9 +55,9 @@ true false true
 | `lines[key]` 和 `dict.has(lines, key)` | 缺键读取返回 `none`。只有已写入的键才返回 `true`，即使它的值是 `none` |
 | `dict.keys(lines)` | 返回按首次插入顺序排列的字符串数组快照。使用 `loop key in dict.keys(lines)` 遍历 |
 
-先复用[标准模块加载](modules.md)和方括号读取语法，写入只允许在当前执行上下文内对局部 `let~` 变量执行。键和值各求值一次，先键后值。字典独立于记录和请求 JSON，不能借此修改记录字段或请求体。删除、非字符串键、字典字面量和直接遍历字典留待后续需求验证。
+字典复用[标准模块加载](modules.md)和方括号读取语法，写入只允许在当前执行上下文内对局部 `let~` 变量执行。键和值各求值一次，先键后值。字典独立于记录和请求 JSON，不能借此修改记录字段或请求体。删除、非字符串键、字典字面量和直接遍历字典留待后续需求验证。
 
-第一批测试放在 `internal/modules`、`internal/parser`、`internal/formatter`、`internal/value`、`internal/sema` 和 `cmd/gorac`。先让上述源文件通过 `fmt`、`check`、`emit`、`build` 和 `run`，再把查表逻辑放进纯函数，对照无请求参数的静态路由与从路径取键的动态路由。
+运行 `go test ./internal/... ./cmd/gorac` 验证解析、格式化、检查和生成程序。HTTP 测试将相同的查表函数分别用于静态路由和从路径取键的动态路由，逐字节比较响应，并测试通道快照、非法写入和预算超限。
 
 ## P1 · 用节点表表示声明树
 

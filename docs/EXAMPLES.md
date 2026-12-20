@@ -2,6 +2,23 @@
 
 先按[快速开始](../README.md)准备 Go 1.22+ 和编译器。下面的命令在解压目录中执行，使用 POSIX shell。从源码构建时将 `./gorac` 换为 `./bin/gorac`。
 
+## 按写入顺序读取字典（v0.7.0-dev）
+
+[dict.gr](../examples/dict.gr) 需要开发版。在源码仓库根目录执行以下命令。
+
+```sh
+go run ./cmd/gorac fmt --check examples/dict.gr
+go run ./cmd/gorac check examples/dict.gr
+go run ./cmd/gorac run examples/dict.gr
+```
+
+```text
+2 4 Token,Span
+true false true
+```
+
+`Token` 的行号从 2 改为 4，先前保存的字典仍读到 2。覆盖不会把 `Token` 移到 `Span` 后面。`Span` 显式存了 `none`，`Other` 从未写入，只有前者通过 `dict.has` 检查。
+
 ## 在两个文件之间调用函数
 
 [modules.gr](../examples/modules.gr) 通过 `import helper "lib/helper.gr"` 加载[库文件](../examples/lib/helper.gr)，调用 `helper.twice(21)` 并打印 `42`。这个示例需要 v0.6.0。在发布包解压目录运行。

@@ -2,7 +2,7 @@
 
 ## 使用 Gora
 
-下列规范和示例对应稳定版 [v0.6.0](https://github.com/goralang/Gora/releases/tag/v0.6.0)，包含[本地模块](../examples/modules.gr)、[跨文件结果转发](../examples/words.gr)和[文本标准库定位示例](../examples/positions/main.gr)。使用 [v0.5.0](https://github.com/goralang/Gora/releases/tag/v0.5.0) 时，请查阅[对应版本文档](https://github.com/goralang/Gora/tree/v0.5.0/docs)。
+下列规范和示例对应 v0.7.0-dev，已支持[字符串键字典](../examples/dict.gr)。使用稳定版 [v0.6.0](https://github.com/goralang/Gora/releases/tag/v0.6.0) 时，请查阅[对应版本文档](https://github.com/goralang/Gora/tree/v0.6.0/docs)。
 
 | 你想做什么 | 从这里开始 |
 | --- | --- |
@@ -18,7 +18,7 @@
 | 你想做什么 | 从这里开始 |
 | --- | --- |
 | 确认版本范围、实现进度与发布条件 | [开发路线](../ROADMAP.md) |
-| 参与 v0.7.0 规划，查看字典、嵌套容器、可变数组和文件处理的验收用例 | [容器与文件处理提案](design/containers.md) |
+| 查看 v0.7.0 已实现的字典和后续容器、文件处理用例 | [容器与文件处理设计](design/containers.md) |
 | 了解 v0.6.0 的模块、导入、多文件构建和文本标准库 | [本地模块设计与验收用例](design/modules.md) |
 | 了解 v0.5.0 的字段约束、嵌套类型、结构化错误与 UTF-8 定位 | [类型与结果设计](design/types-and-results.md) |
 | 运行 v0.3.0 对照程序，查看测试矩阵 | [命名视图设计](design/views.md) |

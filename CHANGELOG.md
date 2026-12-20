@@ -1,5 +1,10 @@
 # 变更记录
 
+## v0.7.0 · 开发中
+
+- 新增内置模块 `std/dict`，可创建字符串键字典、检查键是否存在，并按首次写入顺序取键。缺键读取返回 `none`，可用 `dict.has` 区分缺键和显式存入的 `none`。
+- 局部 `let~` 字典支持 `table[key] = value`，写入保留其他绑定的旧值。当前仅支持标量值。见[符号表示例](examples/dict.gr)。
+
 ## [v0.6.0](https://github.com/goralang/Gora/releases/tag/v0.6.0) · 2026-12-20
 
 - `check`、`emit`、`build` 和 `run` 支持显式导入本地 `.gr` 文件，通过别名调用 `pub` 函数。`fmt` 可单独格式化库。见[双文件示例](examples/modules.gr)。
