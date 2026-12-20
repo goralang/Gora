@@ -1,0 +1,122 @@
+import tree "tree.gr"
+
+// For left-associative operators the last one at lowest precedence is
+// the root. Only operators inside the current interval are candidates.
+binary(ix, lo, end) => {
+    if ix.comparisons[end] >= lo {
+        ret ix.comparisons[end]
+    }
+    if ix.sums[end] >= lo {
+        ret ix.sums[end]
+    }
+    if ix.products[end] >= lo {
+        ret ix.products[end]
+    }
+    ret -1
+}
+
+// Parentheses change precedence without adding a node.
+pub root(ts, ix, start, limit) => {
+    let~ lo = start
+    let~ end = limit - 1
+    loop token in ts {
+        let op = binary(ix, lo, end)
+        if op >= lo {
+            ret { lo: lo, end: end, token: op, form: "binary" }
+        }
+        if ends_with(ix.marks[lo], "prefix") {
+            ret { lo: lo, end: end, token: lo, form: "prefix" }
+        }
+        let last = ts[end].text
+        let open = ix.open[end]
+        if last == "]" {
+            if open > lo {
+                ret { lo: lo, end: end, token: open, form: "index" }
+            }
+            ret { lo: lo, end: end, token: lo, form: "array" }
+        }
+        if last == "}" {
+            ret { lo: lo, end: end, token: open, form: "object" }
+        }
+        if last != ")" {
+            if end > lo {
+                ret { lo: lo, end: end, token: end, form: "member" }
+            }
+            ret { lo: lo, end: end, token: lo, form: "leaf" }
+        }
+        if open > lo {
+            ret { lo: lo, end: end, token: open, form: "call" }
+        }
+        lo = lo + 1
+        end = end - 1
+    }
+    ret none
+}
+
+// Calls and named objects are positioned at the name, not the delimiter.
+// Use the same offset for an expression body's implicit return statement.
+pub head(r) => {
+    if tree.one(r.form, "call object") {
+        if r.token > r.lo {
+            ret r.token - 1
+        }
+    }
+    ret r.token
+}
+
+pub build(ts, ix, job) => {
+    let r = root(ts, ix, job.lo, job.hi)
+    let lo = r.lo
+    let end = r.end
+    let pos = r.token
+    let form = r.form
+    let at = head(r)
+    let~ qualifier = ""
+    let~ offset = 0
+    let~ member = ""
+    let~ slice = false
+    let~ children = []
+    let~ empty = ""
+    if form == "binary" {
+        children[] = tree.Job("Left", "Expr", lo, pos)
+        children[] = tree.Job("Right", "Expr", pos + 1, end + 1)
+    } else if form == "prefix" {
+        children[] = tree.Job("Right", "Expr", lo + 1, end + 1)
+    } else if form == "member" {
+        member = ts[pos].text
+        children[] = tree.Job("Left", "Expr", lo, end - 1)
+    } else if form == "index" {
+        let dots = tree.find(ts, ix, pos + 1, end, "..")
+        slice = dots < end
+        children[] = tree.Job("Left", "Expr", lo, pos)
+        if dots > pos + 1 {
+            children[] = tree.Job("Index", "Expr", pos + 1, dots)
+        }
+        if dots + 1 < end {
+            children[] = tree.Job("End", "Expr", dots + 1, end)
+        }
+    } else if form != "leaf" {
+        let~ edge = "Args"
+        let~ kind = "Expr"
+        if form == "array" {
+            edge = "Elements"
+        } else if form == "object" {
+            edge = "Fields"
+            kind = "Field"
+        }
+        if at > lo {
+            qualifier = ts[lo].text
+            offset = ts[lo].span.start
+        }
+        children = tree.list(ts, ix, pos + 1, end, edge, kind)
+        if len(children) == 0 {
+            empty = edge
+        }
+    }
+    let~ props = ["Text", ts[at].text, "Offset", ts[at].span.start, "Qualifier", qualifier, "QualifierOffset", offset, "Slice", slice, "Member", member]
+    if empty != "" {
+        props[] = empty
+        props[] = none
+    }
+    ret tree.node(props, children)
+}

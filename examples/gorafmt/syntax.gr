@@ -42,7 +42,7 @@ infix(ops, x) => {
 
 height(ops) => ops % 2 + ops / 2 % 2 + ops / 4
 
-parse(ts, library) => {
+parse(ts, library, strict) => {
     let~ stack = ["decl", "imports"]
     let~ marks = []
     let~ scopes = []
@@ -57,7 +57,10 @@ parse(ts, library) => {
     let~ origins = dict.new()
     let~ route = false
     let~ mainSeen = false
-    let~ global = false
+    let~ needsMain = false
+    if library == false {
+        needsMain = strict
+    }
     let~ i = 0
     loop t in ts {
         let action = step(stack, ts, i, route, library)
@@ -68,13 +71,21 @@ parse(ts, library) => {
         stack = action.stack
         let x = t.text
         if mark == "line service" {
+            if strict {
+                ret problem("unsupported-service", t)
+            }
             route = true
+        } else if mark == "line view" {
+            if strict {
+                ret problem("unsupported-service", t)
+            }
+            needsMain = true
         } else if mark == "line main" {
             mainSeen = true
         } else if mark == "line global" {
-            global = true
+            needsMain = true
         } else if mark == "end" {
-            if global {
+            if needsMain {
                 if mainSeen == false {
                     if route == false {
                         ret problem("E005", t)
@@ -183,6 +194,9 @@ parse(ts, library) => {
     ret ok(marks)
 }
 
+// A compiler selects one grammar, without the formatter's fallback.
+pub validate(ts, library) => parse(ts, library, true)
+
 pub layout(tokens) => {
     let~ ts = []
     loop t in tokens {
@@ -192,12 +206,12 @@ pub layout(tokens) => {
             }
         }
     }
-    let first = parse(ts, false)
+    let first = parse(ts, false, false)
     first ? {
         ok(marks) => ret first
         err(d) => {
             if d.code == "E076" {
-                ret parse(ts, true)
+                ret parse(ts, true, false)
             }
             ret first
         }

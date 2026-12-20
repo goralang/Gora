@@ -1,0 +1,102 @@
+import tree "tree.gr"
+
+// Match the projection of App and Module: grouped by declaration kind,
+// retaining source order inside each group.
+pub program(ts, ix) => {
+    let~ imports = []
+    let~ types = []
+    let~ functions = []
+    let~ globals = []
+    let~ i = 0
+    let end = len(ts) - 1
+    loop t in ts {
+        if i == end {
+            let~ jobs = imports
+            loop job in types {
+                jobs[] = job
+            }
+            loop job in functions {
+                jobs[] = job
+            }
+            loop job in globals {
+                jobs[] = job
+            }
+            ret tree.node([], jobs)
+        }
+        let next = tree.find(ts, ix, i + 1, end, "")
+        let~ name = i
+        if ts[i].text == "pub" {
+            if tree.one(ts[i + 1].text, "( =") == false {
+                name = i + 1
+            }
+        }
+        if ts[name].text == "type" {
+            types[] = tree.Job("Types", "Type", i, next)
+        } else if ts[name + 1].text == "(" {
+            functions[] = tree.Job("Functions", "Function", i, next)
+        } else if ix.marks[i] == "line global" {
+            globals[] = tree.Job("Globals", "Statement", i, next)
+        } else {
+            imports[] = tree.Job("Imports", "Import", i, next)
+        }
+        i = next
+    }
+    ret none
+}
+
+typeName(ts, i) => {
+    if ts[i + 1].text == "." {
+        ret ts[i].text + "." + ts[i + 2].text
+    }
+    ret ts[i].text
+}
+
+pub build(ts, ix, job) => {
+    let lo = job.lo
+    let hi = job.hi
+    let k = job.kind
+    if k == "Import" {
+        ret tree.node(["Alias", ts[lo + 1].text, "Offset", ts[lo + 1].span.start, "Path", ts[lo + 2].text, "PathOffset", ts[lo + 2].span.start], [])
+    }
+    if k == "TypeField" {
+        let~ kind = ""
+        let~ at = 0
+        if lo + 1 < hi {
+            kind = typeName(ts, lo + 2)
+            at = ts[lo + 2].span.start
+        }
+        ret tree.node(["Name", ts[lo].text, "Offset", ts[lo].span.start, "Kind", kind, "KindOffset", at], [])
+    }
+    if k == "Parameter" {
+        ret tree.node(["Name", ts[lo].text], [])
+    }
+    if k == "ResultType" {
+        let i = lo + 1
+        let j = tree.find(ts, ix, i, hi, ",") + 1
+        ret tree.node(["OK", typeName(ts, i), "OKOffset", ts[i].span.start, "Err", typeName(ts, j), "ErrOffset", ts[j].span.start], [])
+    }
+    let public = ts[lo].text == "pub"
+    let~ i = lo
+    if public {
+        if ts[i + 1].text != "(" {
+            i = i + 1
+        }
+    }
+    if k == "Type" {
+        let fields = tree.list(ts, ix, i + 3, hi - 1, "Fields", "TypeField")
+        ret tree.node(["Name", ts[i + 1].text, "Offset", ts[i + 1].span.start, "Public", public], fields)
+    }
+    let~ arrow = tree.skip(ix, i + 1)
+    let~ children = tree.list(ts, ix, i + 2, arrow - 1, "Params", "Parameter")
+    if ts[arrow].text == ":" {
+        let end = tree.skip(ix, arrow + 2)
+        children[] = tree.Job("Result", "ResultType", arrow + 2, end)
+        arrow = end
+    }
+    let~ body = "Block"
+    if ts[arrow + 1].text != "{" {
+        body = "ExpressionBody"
+    }
+    children[] = tree.Job("Body", body, arrow + 1, hi)
+    ret tree.node(["Name", ts[i].text, "Offset", ts[i].span.start, "Public", i != lo], children)
+}

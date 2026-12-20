@@ -1,4 +1,5 @@
-// gorac run examples/frontend.gr -- --tokens FILE.gr
+// gorac run examples/frontend.gr -- (--tokens | --ast [--library]) FILE.gr
+import parser "frontend/parser.gr"
 import front "frontend/scan.gr"
 import output "frontend/output.gr"
 import model "gorafmt/model.gr"
@@ -21,23 +22,44 @@ emit(path, rendered) => {
     }
 }
 
-run(path, source) => {
+run(path, source, ast, library) => {
     front.scan(source) ? {
         err(d) => ret fail(model.describe(path, d), 1)
-        ok(tokens) => ret emit(path, output.tokens(tokens))
+        ok(tokens) => {
+            if ast {
+                parser.parse(tokens, library) ? {
+                    err(d) => ret fail(model.describe(path, d), 1)
+                    ok(nodes) => ret emit(path, output.ast(nodes, tokens))
+                }
+            }
+            ret emit(path, output.tokens(tokens))
+        }
     }
 }
 
 main() => {
     let paths = args()
-    let usage = "usage: frontend --tokens FILE.gr"
-    if len(paths) != 2 {
+    let usage = "usage: frontend (--tokens | --ast [--library]) FILE.gr"
+    if len(paths) < 2 {
         ret fail(usage, 2)
     }
-    if paths[0] != "--tokens" {
+    let ast = paths[0] == "--ast"
+    let library = len(paths) == 3
+    if library {
+        if ast == false {
+            ret fail(usage, 2)
+        }
+        if paths[1] != "--library" {
+            ret fail(usage, 2)
+        }
+    } else if len(paths) != 2 {
         ret fail(usage, 2)
+    } else if ast == false {
+        if paths[0] != "--tokens" {
+            ret fail(usage, 2)
+        }
     }
-    let path = paths[1]
+    let path = paths[len(paths) - 1]
     if starts_with(path, "-") {
         ret fail(usage, 2)
     }
@@ -46,6 +68,6 @@ main() => {
     }
     read_file(path) ? {
         err(reason) => ret fail(path + ": " + reason, 1)
-        ok(source) => ret run(path, source)
+        ok(source) => ret run(path, source, ast, library)
     }
 }

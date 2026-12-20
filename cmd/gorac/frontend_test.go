@@ -12,9 +12,11 @@ import (
 	"github.com/goralang/Gora/internal/lexer"
 )
 
-func TestGoraFrontendTokens(t *testing.T) {
+type frontendCheck func(t *testing.T, src string, code int, diagnostic string, args ...string) []byte
+
+func buildFrontend(t *testing.T, work string) frontendCheck {
+	t.Helper()
 	root := filepath.Join("..", "..", "examples")
-	work := t.TempDir()
 	exe := filepath.Join(work, "frontend.exe")
 	var log bytes.Buffer
 	if run([]string{"build", filepath.Join(root, "frontend.gr"), "-o", exe}, &log, &log) != 0 {
@@ -22,7 +24,7 @@ func TestGoraFrontendTokens(t *testing.T) {
 	}
 	const name = "input.gr"
 	path := filepath.Join(work, name)
-	check := func(t *testing.T, src string, code int, diagnostic string, args ...string) []byte {
+	return func(t *testing.T, src string, code int, diagnostic string, args ...string) []byte {
 		t.Helper()
 		if err := os.WriteFile(path, []byte(src), 0600); err != nil {
 			t.Fatal(err)
@@ -44,6 +46,13 @@ func TestGoraFrontendTokens(t *testing.T) {
 		}
 		return out.Bytes()
 	}
+}
+
+func TestGoraFrontendTokens(t *testing.T) {
+	root := filepath.Join("..", "..", "examples")
+	const name = "input.gr"
+	work := t.TempDir()
+	check := buildFrontend(t, work)
 	compare := func(t *testing.T, src string) {
 		t.Helper()
 		tokens, err := lexer.Scan(src)
@@ -74,13 +83,16 @@ func TestGoraFrontendTokens(t *testing.T) {
 	// Pin the documented byte offsets and exact output independently of Go.
 	const src = "// 中😀\r\nmain()=>{}"
 	const want = `[["main",12],["(",16],[")",17],["=>",18],["{",20],["}",21],["",22]]` + "\n"
-	for _, file := range []string{name, path} {
+	for _, file := range []string{name, filepath.Join(work, name)} {
 		if got := check(t, src, 0, "", "--tokens", file); string(got) != want {
 			t.Fatalf("got %q, want %q", got, want)
 		}
 	}
-	for _, args := range [][]string{nil, {"--tokens"}, {name}, {"--tokens", name, name}, {"--tokens", "a.txt"}, {"--tokens", "--bad.gr"}, {"--unknown", name}} {
-		check(t, src, 2, "usage: frontend --tokens FILE.gr\n", args...)
+	for _, args := range [][]string{
+		nil, {"--tokens"}, {name}, {"--tokens", name, name}, {"--tokens", "a.txt"}, {"--tokens", "--bad.gr"}, {"--unknown", name},
+		{"--ast"}, {"--library", name}, {"--tokens", "--library", name}, {"--ast", "--library"}, {"--ast", name, name}, {"--ast", "--library", name, name},
+	} {
+		check(t, src, 2, "usage: frontend (--tokens | --ast [--library]) FILE.gr\n", args...)
 	}
 	check(t, src, 1, "missing.gr: expected a regular file\n", "--tokens", "missing.gr")
 	check(t, "\xff", 1, "input.gr: invalid UTF-8\n", "--tokens", name)

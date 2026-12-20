@@ -1,0 +1,63 @@
+import tree "tree.gr"
+import expr "expr.gr"
+import decl "declarations.gr"
+import statements "statements.gr"
+import syntax "../gorafmt/syntax.gr"
+import model "../gorafmt/model.gr"
+
+expand(ts, ix, job) => {
+    let k = job.kind
+    if k == "Expr" {
+        ret expr.build(ts, ix, job)
+    }
+    if k == "Field" {
+        let key = ts[job.lo]
+        ret tree.node(["Key", key.text, "Offset", key.span.start], [tree.Job("Value", "Expr", job.lo + 2, job.hi)])
+    }
+    if tree.one(k, "App Module") {
+        ret decl.program(ts, ix)
+    }
+    if tree.one(k, "Type TypeField Import Function ResultType Parameter") {
+        ret decl.build(ts, ix, job)
+    }
+    ret statements.build(ts, ix, job)
+}
+
+limit(t): result[string, model.Diagnostic] => err(model.Diagnostic("E018", t.text, t.span))
+
+// Process one breadth-first layer at a time. Each edge is an index, so
+// nesting never requires recursively copying a child into its parent.
+build(ts, ix, library) => {
+    let~ root = "App"
+    if library {
+        root = "Module"
+    }
+    let~ jobs = [tree.Job("", root, 0, len(ts) - 1)]
+    let~ parents = [-1]
+    let~ nodes = []
+    let~ i = 0
+    loop token in ts {
+        let end = len(jobs)
+        loop job in jobs[i..end] {
+            let item = expand(ts, ix, job)
+            nodes[] = tree.Node(job.kind, job.edge, parents[i], len(jobs), len(item.children), item.properties)
+            loop child in item.children {
+                jobs[] = child
+                parents[] = i
+            }
+            i = i + 1
+        }
+        if i == len(jobs) {
+            ret ok(nodes)
+        }
+    }
+    ret limit(ts[len(ts) - 1])
+}
+
+pub parse(ts, library) => {
+    let checked = syntax.validate(ts, library)
+    checked ? {
+        err(d) => ret checked
+        ok(marks) => ret build(ts, tree.index(ts, marks), library)
+    }
+}

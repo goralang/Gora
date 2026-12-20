@@ -164,10 +164,10 @@ declaration(ts, i, library, public) => {
     }
     if one(y, "( =") == false {
         if x == "view" {
-            ret ["line global", "name", "layout?", "=>", "view value", "decl"]
+            ret ["line view", "name", "layout?", "=>", "view value", "decl"]
         }
         if one(x, "layout component") {
-            ret ["line global", "name", "=>", "view value", "decl"]
+            ret ["line view", "name", "=>", "view value", "decl"]
         }
     }
     if x != "let" {
@@ -214,7 +214,7 @@ statement(ts, i, route) => {
             ret ["line", "=", "expr", "statements"]
         }
         if y == "<-" {
-            ret ["line", "<-", "expr", "statements"]
+            ret ["line send", "<-", "expr", "statements"]
         }
         if y == "[" {
             if ahead(ts, i + 2) == "]" {

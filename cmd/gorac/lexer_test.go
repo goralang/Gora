@@ -175,8 +175,6 @@ func lexerInputs(t *testing.T, root string, compare func(*testing.T, string)) {
 
 func lexerDiagnostic(src string, err error) string {
 	d := err.(*diag.Error)
-	line := 1 + strings.Count(src[:d.Offset], "\n")
-	col := 1 + utf8.RuneCountInString(src[strings.LastIndexByte(src[:d.Offset], '\n')+1:d.Offset])
 	width := len(d.Arg)
 	if d.Code == "E002" {
 		width = strings.IndexAny(src[d.Offset:], "\r\n")
@@ -184,5 +182,11 @@ func lexerDiagnostic(src string, err error) string {
 			width = len(src) - d.Offset
 		}
 	}
+	return frontendDiagnostic(src, d, width)
+}
+
+func frontendDiagnostic(src string, d *diag.Error, width int) string {
+	line := 1 + strings.Count(src[:d.Offset], "\n")
+	col := 1 + utf8.RuneCountInString(src[strings.LastIndexByte(src[:d.Offset], '\n')+1:d.Offset])
 	return fmt.Sprintf("[%s] input.gr:%d:%d [%d, %d)\n", d.Code, line, col, d.Offset, d.Offset+width)
 }

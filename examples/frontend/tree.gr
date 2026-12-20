@@ -1,0 +1,122 @@
+// A job describes one node by a half-open range in the validated token stream.
+// Direct children occupy consecutive slots in the breadth-first node table.
+pub type Job { edge: string, kind: string, lo: int, hi: int }
+pub type Node { kind: string, edge: string, parent: int, first: int, count: int, properties }
+
+pub node(properties, children) => ({ properties: properties, children: children })
+
+pub one(x, choices) => {
+    if x == "" {
+        ret false
+    }
+    if byte_len(x) > byte_len(choices) {
+        ret false
+    }
+    ret contains(" " + choices + " ", " " + x + " ")
+}
+
+// Cache bracket pairs and the rightmost binary operator at each precedence.
+// Closing a nested expression restores the operators visible outside it.
+pub index(ts, marks) => {
+    let~ frames = []
+    let~ open = []
+    let~ comparisons = []
+    let~ sums = []
+    let~ products = []
+    let~ cmp = -1
+    let~ sum = -1
+    let~ product = -1
+    let~ i = 0
+    loop t in ts {
+        let x = t.text
+        let~ start = i
+        if one(x, "( [ {") {
+            frames[] = [i, cmp, sum, product]
+            cmp = -1
+            sum = -1
+            product = -1
+        } else if one(x, ") ] }") {
+            let f = frames[len(frames) - 1]
+            frames = frames[..len(frames) - 1]
+            start = f[0]
+            cmp = f[1]
+            sum = f[2]
+            product = f[3]
+        } else if marks[i] == "infix" {
+            if one(x, "* / %") {
+                product = i
+            } else if one(x, "+ -") {
+                sum = i
+            } else {
+                cmp = i
+            }
+        }
+        open[] = start
+        comparisons[] = cmp
+        sums[] = sum
+        products[] = product
+        i = i + 1
+    }
+    // Append in reverse order to avoid copying a table on each indexed write.
+    let~ jumps = []
+    let~ ends = []
+    loop t in ts {
+        i = i - 1
+        let~ next = i + 1
+        if open[i] != i {
+            ends[] = next
+        } else if one(ts[i].text, "( [ {") {
+            next = ends[len(ends) - 1]
+            ends = ends[..len(ends) - 1]
+        }
+        jumps[] = next
+    }
+    ret { marks: marks, open: open, jumps: jumps, comparisons: comparisons, sums: sums, products: products }
+}
+
+pub skip(ix, i) => ix.jumps[len(ix.jumps) - 1 - i]
+
+// Jump over nested groups. Empty delimiter denotes a statement boundary.
+pub find(ts, ix, lo, hi, delimiter) => {
+    let~ i = lo
+    loop token in ts {
+        if i >= hi {
+            ret hi
+        }
+        if delimiter == "" {
+            if starts_with(ix.marks[i], "line") {
+                ret i
+            }
+        } else if ts[i].text == delimiter {
+            // A selector such as x.else is part of the condition.
+            if delimiter != "else" {
+                ret i
+            }
+            if ts[i - 1].text == "}" {
+                ret i
+            }
+        }
+        i = skip(ix, i)
+    }
+    ret hi
+}
+
+pub list(ts, ix, lo, hi, edge, kind) => {
+    let~ children = []
+    let~ i = lo
+    loop token in ts {
+        if i >= hi {
+            ret children
+        }
+        if kind == "Statement" {
+            let next = find(ts, ix, skip(ix, i), hi, "")
+            children[] = Job(edge, kind, i, next)
+            i = next
+        } else {
+            let next = find(ts, ix, i, hi, ",")
+            children[] = Job(edge, kind, i, next)
+            i = next + 1
+        }
+    }
+    ret children
+}

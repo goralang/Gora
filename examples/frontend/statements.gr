@@ -1,0 +1,120 @@
+import tree "tree.gr"
+import expr "expr.gr"
+
+statement(ts, ix, job) => {
+    let lo = job.lo
+    let hi = job.hi
+    let x = ts[lo].text
+    let y = ts[lo + 1].text
+    let~ at = lo
+    let~ name = ""
+    let~ mutable = false
+    let~ append = false
+    let~ children = []
+    if job.kind == "Implicit" {
+        at = expr.head(expr.root(ts, ix, lo, hi))
+        children[] = tree.Job("Return", "Result", lo, hi)
+    } else if x == "ret" {
+        children[] = tree.Job("Return", "Result", lo + 1, hi)
+    } else if tree.one(x, "print exit") {
+        children[] = tree.Job("Effect", "Expr", lo, hi)
+    } else if x == "if" {
+        children[] = tree.Job("Branch", "Branch", lo, hi)
+    } else if x == "loop" {
+        name = ts[lo + 1].text
+        let block = ix.open[hi - 1]
+        children[] = tree.Job("Value", "Expr", lo + 3, block)
+        children[] = tree.Job("Loop", "Block", block, hi)
+    } else if x == "go" {
+        children[] = tree.Job("Go", "Block", lo + 1, hi)
+    } else if x == "close" {
+        children[] = tree.Job("Close", "Expr", lo + 2, hi - 1)
+    } else if x == "let" {
+        mutable = y == "~"
+        at = lo + 1
+        if mutable {
+            at = at + 1
+        }
+        name = ts[at].text
+        children[] = tree.Job("Value", "Expr", at + 2, hi)
+    } else if y == "=" {
+        name = x
+        children[] = tree.Job("Value", "Expr", lo + 2, hi)
+    } else if ix.marks[lo] == "line send" {
+        children[] = tree.Job("Send", "Expr", lo, lo + 1)
+        children[] = tree.Job("Value", "Expr", lo + 2, hi)
+    } else {
+        let after = tree.skip(ix, lo + 1)
+        let~ write = false
+        if y == "[" {
+            if after < hi {
+                write = ts[after].text == "="
+            }
+        }
+        if write {
+            name = x
+            append = after == lo + 3
+            if append == false {
+                children[] = tree.Job("Index", "Expr", lo + 2, after - 1)
+            }
+            children[] = tree.Job("Value", "Expr", after + 1, hi)
+        } else {
+            children[] = tree.Job("Match", "Match", lo, hi)
+        }
+    }
+    ret tree.node(["Offset", ts[at].span.start, "Name", name, "Declare", x == "let", "Mutable", mutable, "Append", append], children)
+}
+
+// The last brace group before else (or the end) is the then block.
+// An object inside the condition may have its own braces.
+branch(ts, ix, lo, hi) => {
+    let split = tree.find(ts, ix, lo + 1, hi, "else")
+    let open = ix.open[split - 1]
+    let~ children = [tree.Job("Condition", "Expr", lo + 1, open), tree.Job("Then", "Block", open, split)]
+    if split == hi {
+        children[] = tree.Job("Else", "Empty", hi, hi)
+    } else if ts[split + 1].text == "if" {
+        children[] = tree.Job("Else", "Single", split + 1, hi)
+    } else {
+        children[] = tree.Job("Else", "Block", split + 1, hi)
+    }
+    ret tree.node([], children)
+}
+
+pub build(ts, ix, job) => {
+    let lo = job.lo
+    let hi = job.hi
+    let k = job.kind
+    if k == "Block" {
+        ret tree.node(["End", ts[hi - 1].span.start], tree.list(ts, ix, lo + 1, hi - 1, "Statements", "Statement"))
+    }
+    if k == "Empty" {
+        ret tree.node(["End", 0], [])
+    }
+    if tree.one(k, "Single ExpressionBody") {
+        let~ kind = "Statement"
+        if k == "ExpressionBody" {
+            kind = "Implicit"
+        }
+        ret tree.node(["End", 0], [tree.Job("Statements", kind, lo, hi)])
+    }
+    if k == "Result" {
+        ret tree.node(["Status", 0], [tree.Job("Value", "Expr", lo, hi)])
+    }
+    if k == "Branch" {
+        ret branch(ts, ix, lo, hi)
+    }
+    if k == "Match" {
+        let brace = ix.open[hi - 1]
+        let second = tree.find(ts, ix, brace + 2, hi - 1, "")
+        ret tree.node([], [tree.Job("Value", "Expr", lo, brace - 1), tree.Job("Arms", "Arm", brace + 1, second), tree.Job("Arms", "Arm", second, hi - 1)])
+    }
+    if k == "Arm" {
+        let~ kind = "Block"
+        if ts[lo + 5].text == "ret" {
+            kind = "Single"
+        }
+        ret tree.node(["Success", ts[lo].text == "ok", "Name", ts[lo + 2].text], [tree.Job("Body", kind, lo + 5, hi)])
+    }
+    ret statement(ts, ix, job)
+}

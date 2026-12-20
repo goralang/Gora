@@ -1,3 +1,4 @@
+import tree "tree.gr"
 import model "../gorafmt/model.gr"
 
 // A scanned string still includes its delimiters and escape sequences.
@@ -33,4 +34,134 @@ pub tokens(items): result[string, model.Diagnostic] => {
         separator = ","
     }
     ret ok(prefix + join(parts, "") + "]\n")
+}
+
+quoted(s) => "\"" + replace(replace(s, "\\", "\\\\"), "\"", "\\\"") + "\""
+
+// Only validated JSON string literals occur as module paths. Retain their
+// escaping here so that reading the JSON recovers the decoded path.
+scalar(key, value) => {
+    if key == "Path" {
+        ret value
+    }
+    if tree.one(key, "Args Elements Fields") {
+        ret "[]"
+    }
+    if tree.one(key, "Public Success Declare Mutable Append Slice") {
+        if value {
+            ret "true"
+        }
+        ret "false"
+    }
+    if ends_with(key, "Offset") {
+        ret model.decimal(value)
+    }
+    if tree.one(key, "End Status") {
+        ret model.decimal(value)
+    }
+    ret quoted(value)
+}
+
+many(edge) => tree.one(edge, "Imports Types Functions Globals Params Fields Statements Arms Elements Args")
+
+opening(nodes, i) => {
+    let n = nodes[i]
+    let~ prefix = ""
+    if n.parent >= 0 {
+        let parent = nodes[n.parent]
+        let first = i == parent.first
+        if first == false {
+            prefix = ","
+        } else if len(parent.properties) > 0 {
+            prefix = ","
+        }
+        let~ key = true
+        if first == false {
+            if nodes[i - 1].edge == n.edge {
+                key = false
+            }
+        }
+        if key {
+            prefix = prefix + quoted(n.edge) + ":"
+            if many(n.edge) {
+                prefix = prefix + "["
+            }
+        }
+    }
+    if n.kind == "Parameter" {
+        ret prefix + quoted(n.properties[1])
+    }
+    ret prefix + "{" + properties(n.properties, 0)
+}
+
+// Only the fixed set of scalar properties of one node is recursive.
+// Child nodes never consume call depth or a per-field iteration budget.
+properties(values, i) => {
+    if i == len(values) {
+        ret ""
+    }
+    let key = values[i]
+    let~ separator = ","
+    if i == 0 {
+        separator = ""
+    }
+    ret separator + "\"" + key + "\":" + scalar(key, values[i + 1]) + properties(values, i + 2)
+}
+
+// Each node has one entry and one exit event. Parent links allow a depth-
+// first traversal of the flat table without recursion or a pending stack.
+pub ast(nodes, ts): result[string, model.Diagnostic] => {
+    let~ prefix = ""
+    let~ parts = []
+    let~ i = 0
+    let~ enter = true
+    let~ size = 1
+    loop pass in [0, 1] {
+        loop tick in nodes {
+            let n = nodes[i]
+            let~ part = ""
+            if enter {
+                part = opening(nodes, i)
+                if n.count > 0 {
+                    i = n.first
+                } else {
+                    enter = false
+                }
+            } else {
+                if n.kind != "Parameter" {
+                    part = "}"
+                }
+                if n.parent >= 0 {
+                    let p = nodes[n.parent]
+                    let sibling = i + 1 < p.first + p.count
+                    let~ last = true
+                    if sibling {
+                        last = nodes[i + 1].edge != n.edge
+                    }
+                    if last {
+                        if many(n.edge) {
+                            part = part + "]"
+                        }
+                    }
+                    if sibling {
+                        i = i + 1
+                        enter = true
+                    } else {
+                        i = n.parent
+                    }
+                }
+            }
+            size = size + byte_len(part)
+            if size > 16777216 {
+                ret err(model.Diagnostic("E018", "", ts[len(ts) - 1].span))
+            }
+            if byte_len(part) > 8388608 {
+                prefix = prefix + join(parts, "") + part
+                parts = []
+            } else {
+                parts[] = part
+            }
+        }
+    }
+    ret ok(prefix + join(parts, "") + "\n")
 }
