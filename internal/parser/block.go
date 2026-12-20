@@ -56,6 +56,37 @@ func (p *parser) block(route bool, depth int) (ast.Block, error) {
 		var err error
 		s := ast.Statement{Offset: p.tokens[0].Offset}
 		switch tok := p.peek(); {
+		case tok == "loop":
+			p.take()
+			if !ident(p.peek()) {
+				return b, p.fail("E005", "identifier")
+			}
+			s.Name = p.peek()
+			p.take()
+			if err = p.expect("in"); err != nil {
+				return b, err
+			}
+			if s.Value, err = p.expression(1, 0); err != nil {
+				return b, err
+			}
+			s.Loop = new(ast.Block)
+			*s.Loop, err = p.block(route, depth+1)
+		case tok == "go":
+			p.take()
+			s.Go = new(ast.Block)
+			*s.Go, err = p.block(route, depth+1)
+		case tok == "close":
+			p.take()
+			if err = p.expect("("); err != nil {
+				return b, err
+			}
+			if s.Close, err = p.expression(1, 0); err == nil {
+				err = p.expect(")")
+			}
+		case ident(tok) && p.tokens[1].Text == "<-":
+			s.Send = p.node()
+			p.take()
+			s.Value, err = p.expression(1, 0)
 		case tok == "if":
 			s.Branch, err = p.branch(route, depth+1)
 		case tok == "ret":

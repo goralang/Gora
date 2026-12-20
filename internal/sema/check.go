@@ -25,6 +25,7 @@ type Route struct {
 type binding struct {
 	value   any
 	mutable bool
+	worker  bool
 }
 
 type program struct {
@@ -34,6 +35,8 @@ type program struct {
 }
 
 type scope struct {
+	route  *ast.Route
+	worker bool
 	*program
 	local    map[string]binding
 	parent   *scope
@@ -85,8 +88,10 @@ func Check(app *ast.App) (*Service, error) {
 		return nil, problem("E006", app.Port.Offset, "")
 	}
 	service := &Service{Port: int(port), Source: app}
-	for _, route := range app.Routes {
+	for i := range app.Routes {
+		route := &app.Routes[i]
 		handler := p.frame(true)
+		handler.route = route
 		if route.Request != "" {
 			fields := requestFields{"json": true}
 			for _, name := range route.Params {
@@ -97,7 +102,7 @@ func Check(app *ast.App) (*Service, error) {
 		if err := handler.validate(route.Body); err != nil {
 			return nil, err
 		}
-		if route.Request != "" {
+		if route.Request != "" || route.Concurrent {
 			service.Routes = append(service.Routes, Route{Path: route.Path})
 			continue
 		}
@@ -134,6 +139,7 @@ func (s scope) assign(stmt ast.Statement) error {
 			return problem("E012", stmt.Offset, name)
 		}
 		b.mutable = stmt.Mutable
+		b.worker = s.worker
 	} else {
 		vars = s.lookup(name)
 		if vars == nil {
@@ -143,6 +149,9 @@ func (s scope) assign(stmt ast.Statement) error {
 			return problem("E011", stmt.Offset, name)
 		}
 		b = vars[name]
+		if s.worker && !b.worker && b.mutable {
+			return problem("E037", stmt.Offset, name)
+		}
 		if !b.mutable {
 			return problem("E013", stmt.Offset, name)
 		}

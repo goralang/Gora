@@ -18,6 +18,7 @@ func (s scope) validate(block ast.Block) error {
 func (s scope) child() scope {
 	next := s.frame(s.checking)
 	next.parent = &s
+	next.route, next.worker = s.route, s.worker
 	next.calls = s.calls
 	return next
 }
@@ -30,11 +31,18 @@ func (s scope) execute(block ast.Block) (any, error) {
 		}
 		var err error
 		switch {
+		case stmt.Loop != nil:
+			result, err = s.loop(stmt)
+		case stmt.Go != nil || stmt.Send != nil || stmt.Close != nil:
+			err = s.concurrent(stmt)
 		case stmt.Match != nil:
 			result, err = s.match(stmt.Match)
 		case stmt.Branch != nil:
 			result, err = s.branch(stmt.Branch)
 		case stmt.Return != nil:
+			if s.worker {
+				return nil, problem("E038", stmt.Offset, "")
+			}
 			result, err = s.ret(stmt.Return)
 		default:
 			err = s.assign(stmt)
@@ -96,6 +104,9 @@ func (s scope) ret(r *ast.Return) (any, error) {
 	if !s.checking {
 		for key, value := range body {
 			s.budget -= len(key)
+			if items, ok := value.([]any); ok {
+				s.budget -= arrayCost(items)
+			}
 			if text, ok := value.(string); ok {
 				s.budget -= len(text)
 			}

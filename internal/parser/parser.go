@@ -27,7 +27,7 @@ func (p *parser) fail(code, arg string) error {
 
 func (p *parser) expect(s string) error {
 	if p.peek() != s {
-		if s == "}" || s == ")" {
+		if s == "}" || s == ")" || s == "]" {
 			return p.fail("E003", s)
 		}
 		return p.fail("E005", s)

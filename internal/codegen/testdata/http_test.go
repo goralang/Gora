@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 func TestRequests(t *testing.T) {
@@ -36,11 +38,29 @@ func TestRequests(t *testing.T) {
 	limit := "{}" + strings.Repeat(" ", (1<<20)-2)
 	check("POST", "/echo", limit, 201, `{"received":{}}`)
 	check("POST", "/echo", limit+" ", 413, "")
+	check("GET", "/numbers", "", 200, `{"count":3,"first":2,"sum":10}`)
+	check("GET", "/stream", "", 200, `{"sum":6}`)
+	check("GET", "/fan", "", 200, `{"sum":6}`)
+	check("GET", "/orphan", "", 200, "{}")
+	check("GET", "/closed", "", 200, "{}")
+	check("GET", "/broken", "", 500, "")
+	check("POST", "/sum", `{"numbers":[]}`, 200, `{"count":0,"sum":0}`)
+	check("POST", "/sum", `{"numbers":[null]}`, 400, "")
+	check("POST", "/first", `{"items":["abc","b"]}`, 200, `{"first":"abc"}`)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("GET", "/blocked", nil).WithContext(ctx))
+	if w.Code != 504 {
+		t.Errorf("deadline returned %d", w.Code)
+	}
 	var wg sync.WaitGroup
 	for i := 0; i < 64; i++ {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
+			check("POST", "/sum", fmt.Sprintf(`{"numbers":[1,2,%d]}`, i), 200, fmt.Sprintf(`{"count":3,"sum":%d}`, i+3))
+			check("GET", "/fan", "", 200, `{"sum":6}`)
 			check("POST", fmt.Sprintf("/user/%d", i), fmt.Sprintf(`{"n":%d}`, i), 200, fmt.Sprintf(`{"id":"%d","next":%d,"original":%d}`, i, i+1, i))
 		}(i)
 	}

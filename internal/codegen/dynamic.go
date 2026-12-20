@@ -17,12 +17,26 @@ var runtimeSource string
 // The prefixes keep source identifiers separate from Go keywords and helpers.
 func expr(e *ast.Expr) string {
 	switch {
+	case e.Elements != nil:
+		items := make([]string, len(e.Elements))
+		for i, v := range e.Elements {
+			items[i] = expr(v)
+		}
+		return "c.array(" + strings.Join(items, ",") + ")"
+	case e.Index != nil:
+		return "element(" + expr(e.Left) + "," + expr(e.Index) + ")"
+	case e.Text == "<-":
+		return "c.receive(" + expr(e.Right) + ")"
 	case e.Args != nil:
 		args := make([]string, len(e.Args))
 		for i, a := range e.Args {
 			args[i] = expr(a)
 		}
 		switch e.Text {
+		case "chan":
+			return "newChannel()"
+		case "len":
+			return "length(" + args[0] + ")"
 		case "ok":
 			return "result{true," + args[0] + "}"
 		case "err":
@@ -30,7 +44,7 @@ func expr(e *ast.Expr) string {
 		}
 		return "c.fn_" + e.Text + "(" + strings.Join(args, ",") + ")"
 	case e.Member != "":
-		return fmt.Sprintf("field(%s,%q)", expr(e.Left), e.Member)
+		return fmt.Sprintf("c.field(%s,%q)", expr(e.Left), e.Member)
 	case e.Fields != nil:
 		var fields []string
 		for _, f := range e.Fields {
@@ -62,12 +76,24 @@ func expr(e *ast.Expr) string {
 func emitBlock(b *bytes.Buffer, block ast.Block) {
 	for _, stmt := range block.Statements {
 		switch {
+		case stmt.Loop != nil:
+			fmt.Fprintf(b, "{next:=c.iterator(%s)\n for { item,more:=next(); if !more{break}; var v_%s any=item; _=v_%s\n", expr(stmt.Value), stmt.Name, stmt.Name)
+			emitBlock(b, *stmt.Loop)
+			b.WriteString("} }\n")
+		case stmt.Go != nil:
+			b.WriteString("c.spawn(func(c *request){\n")
+			emitBlock(b, *stmt.Go)
+			b.WriteString("})\n")
+		case stmt.Send != nil:
+			fmt.Fprintf(b, "c.send(%s,%s)\n", expr(stmt.Send), expr(stmt.Value))
+		case stmt.Close != nil:
+			fmt.Fprintf(b, "closeChannel(%s)\n", expr(stmt.Close))
 		case stmt.Return != nil:
 			r := stmt.Return
 			if r.Status == 0 {
 				fmt.Fprintf(b, "return %s\n", expr(r.Value))
 			} else {
-				fmt.Fprintf(b, "sendJSON(w,%d,%s)\nreturn\n", r.Status, expr(r.Value))
+				fmt.Fprintf(b, "c.respond(%d,%s)\nreturn\n", r.Status, expr(r.Value))
 			}
 		case stmt.Branch != nil:
 			br := stmt.Branch
@@ -130,9 +156,13 @@ func emitHandler(b *bytes.Buffer, r ast.Route) {
 	fmt.Fprintf(b, `mux.HandleFunc(%q,func(w http.ResponseWriter,r *http.Request){
  c:=&request{w:w,r:r}
  defer c.handleFailure()
- var v_%s any=c
- _=v_%s
-`, r.Pattern, r.Request, r.Request)
+`, r.Pattern)
+	if r.Concurrent {
+		b.WriteString("c.start()\ndefer c.stop()\n")
+	}
+	if r.Request != "" {
+		fmt.Fprintf(b, "var v_%s any=c\n_ = v_%s\n", r.Request, r.Request)
+	}
 	emitBlock(b, r.Body)
 	b.WriteString("})\n")
 }

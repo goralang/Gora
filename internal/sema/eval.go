@@ -34,6 +34,9 @@ func (s scope) atom(e *ast.Expr) (any, error) {
 		if !ok {
 			return nil, problem("E011", e.Offset, t)
 		}
+		if s.worker && b.mutable && !b.worker {
+			return nil, problem("E037", e.Offset, t)
+		}
 		return b.value, nil
 	}
 }
@@ -42,6 +45,22 @@ func (s scope) eval(e *ast.Expr, depth int) (any, error) {
 	s.steps--
 	if depth >= 256 || s.steps < 0 {
 		return nil, problem("E018", e.Offset, "")
+	}
+	switch {
+	case e.Elements != nil:
+		return s.array(e, depth)
+	case e.Index != nil || e.Text == "len" && e.Args != nil:
+		return s.access(e, depth)
+	case e.Text == "chan" && e.Args != nil:
+		if len(e.Args) != 0 {
+			return nil, problem("E022", e.Offset, "chan")
+		}
+		if err := s.enableConcurrency(e.Offset); err != nil {
+			return nil, err
+		}
+		return channel{}, nil
+	case e.Text == "<-":
+		return nil, s.checkChannel(e.Right, depth+1)
 	}
 	if e.Fields != nil {
 		return s.object(e, depth)
@@ -56,6 +75,9 @@ func (s scope) eval(e *ast.Expr, depth int) (any, error) {
 				return nil, problem("E032", e.Offset, e.Member)
 			}
 			if e.Member == "json" {
+				if s.worker {
+					return nil, problem("E039", e.Offset, "")
+				}
 				return nil, nil
 			}
 			return "", nil

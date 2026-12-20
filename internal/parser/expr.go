@@ -4,7 +4,7 @@ import "github.com/goralang/Gora/internal/ast"
 
 func ident(s string) bool {
 	switch s {
-	case "ok", "err", "if", "else", "app", "let", "ret", "true", "false", "null":
+	case "loop", "go", "chan", "close", "len", "ok", "err", "if", "else", "app", "let", "ret", "true", "false", "null":
 		return false
 	}
 	return keyPattern.MatchString(s)
@@ -38,10 +38,10 @@ func (p *parser) binding() (ast.Statement, error) {
 	return s, err
 }
 
-func (p *parser) arguments(depth int) ([]*ast.Expr, error) {
+func (p *parser) arguments(depth int, end string) ([]*ast.Expr, error) {
 	p.take()
 	args := []*ast.Expr{}
-	if p.peek() != ")" {
+	if p.peek() != end {
 		for {
 			arg, err := p.expression(1, depth+1)
 			if err != nil {
@@ -54,7 +54,7 @@ func (p *parser) arguments(depth int) ([]*ast.Expr, error) {
 			p.take()
 		}
 	}
-	return args, p.expect(")")
+	return args, p.expect(end)
 }
 
 var precedence = map[string]int{
@@ -76,19 +76,22 @@ func (p *parser) expression(minPrec, depth int) (*ast.Expr, error) {
 		if err == nil {
 			err = p.expect(")")
 		}
-	case s == "-":
+	case s == "[":
+		lhs = &ast.Expr{Text: s, Offset: p.tokens[0].Offset}
+		lhs.Elements, err = p.arguments(depth, "]")
+	case s == "-" || s == "<-":
 		lhs = p.node()
 		lhs.Right, err = p.expression(4, depth+1)
 	case s == "{":
 		lhs = p.node()
 		err = p.object(lhs, depth)
-	case ident(s) || s == "ok" || s == "err":
+	case ident(s) || s == "len" || s == "chan" || s == "ok" || s == "err":
 		lhs = p.node()
-		if (s == "ok" || s == "err") && p.peek() != "(" {
+		if !ident(s) && p.peek() != "(" {
 			return nil, p.fail("E005", "(")
 		}
 		if p.peek() == "(" {
-			lhs.Args, err = p.arguments(depth)
+			lhs.Args, err = p.arguments(depth, ")")
 		}
 	case s == "true" || s == "false" || len(s) > 0 && (s[0] == '"' || s[0] >= '0' && s[0] <= '9'):
 		if len(s) > 1 && s[0] == '0' {
@@ -101,7 +104,20 @@ func (p *parser) expression(minPrec, depth int) (*ast.Expr, error) {
 	if err != nil {
 		return nil, err
 	}
-	for p.peek() == "." {
+	for p.peek() == "." || p.peek() == "[" {
+		if p.peek() == "[" {
+			sub := p.node()
+			sub.Left = lhs
+			sub.Index, err = p.expression(1, depth+1)
+			if err != nil {
+				return nil, err
+			}
+			if err = p.expect("]"); err != nil {
+				return nil, err
+			}
+			lhs = sub
+			continue
+		}
 		p.take()
 		if !keyPattern.MatchString(p.peek()) {
 			return nil, p.fail("E005", "identifier")

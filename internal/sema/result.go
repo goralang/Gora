@@ -23,7 +23,7 @@ func (s scope) object(e *ast.Expr, depth int) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		if !scalar(v) {
+		if _, array := v.([]any); !array && !scalar(v) {
 			return nil, problem("E014", field.Value.Offset, field.Key)
 		}
 		body[field.Key] = v

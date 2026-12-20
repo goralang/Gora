@@ -2,7 +2,7 @@
 
 Gora 是一门以 Go 为转译目标的实验性语言，源文件使用 `.gr` 后缀。第一版编译器 `gorac` 用 Go 编写，生成的服务只依赖 Go 标准库。
 
-**当前进度**　已跑通单文件 HTTP 原型，支持一个 `app`、GET 和 POST 路由、路径参数、JSON 请求体、变量、表达式、条件分支、函数、结果匹配和 JSON 对象响应。循环和并发语法仍在设计中。
+**当前进度**　已跑通单文件 HTTP 原型，支持一个 `app`、GET 和 POST 路由、路径参数、JSON 请求体、变量、表达式、条件分支、函数、结果匹配和 JSON 对象响应。支持数组、循环及请求内并发。
 
 ## 快速开始
 
@@ -79,6 +79,19 @@ curl -i -H 'Content-Type: application/json' -d '{"greeting":"你好"}' http://12
 ```
 
 前两次请求分别返回 200 和 404。第三次返回 `{"message":"你好, Gora"}`。首次读取 `req.json` 时要求请求体为单个 JSON 对象，最大 1 MiB。
+
+### 数组与通道
+
+运行 `./bin/gorac run examples/channels.gr` 启动[并发示例](examples/channels.gr)。在另一个终端发送一组整数，路由使用 `go` 启动求和任务，再从通道接收结果。
+
+```sh
+curl -H 'Content-Type: application/json' -d '{"numbers":[2,3,5]}' http://127.0.0.1:8080/sum
+# {"count":3,"sum":10}
+curl http://127.0.0.1:8080/stream
+# {"sum":6}
+```
+
+任务随请求结束。当前支持无缓冲通道，单个请求最多启动 64 个任务，通道等待期限为 5 秒。
 
 ## 文档
 

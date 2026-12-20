@@ -17,7 +17,15 @@ func TestRequests(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	source := strings.TrimSuffix(strings.TrimSpace(string(src)), "}") + `
+	channels, err := os.ReadFile("../../examples/channels.gr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	helpers, routes, ok := strings.Cut(string(channels), "app 8080 {")
+	if !ok {
+		t.Fatal("missing channels app")
+	}
+	source := helpers + strings.TrimSuffix(strings.TrimSpace(string(src)), "}") + `
  GET "/user/me" => {ret 200 {name:"me"}}
  GET "/pair/:team/:member" (ctx) => {ret 200 {team:ctx.team,member:ctx.member}}
  POST "/user/:id" (q) => {
@@ -28,7 +36,19 @@ func TestRequests(t *testing.T) {
  }
  POST "/raw" (q) => {ret 200 q.json}
  GET "/bad" (q) => {ret 200 {x:1/0}}
- }`
+ GET "/orphan" => {let ch=chan() go {ch <- 1} ret 200 {}}
+ GET "/blocked" => {let ch=chan() ret 200 {x:<-ch}}
+ GET "/broken" => {let ch=chan() go {ch <- 1/0} ret 200 {x:<-ch}}
+ GET "/closed" => {let ch=chan() close(ch) close(ch) loop x in ch {ret 500 {}} ret 200 {}}
+ GET "/fan" => {
+ let ch=chan()
+ loop n in [1,2,3] {go {ch <- n}}
+ let~ sum=0
+ loop i in [1,2,3] {sum=sum+ <-ch}
+ ret 200 {sum:sum}
+ }
+ POST "/first" (q) => {ret 200 {first:q.json.items[0]}}
+ ` + routes
 	tree, err := parser.Parse(source)
 	if err != nil {
 		t.Fatal(err)
@@ -51,7 +71,7 @@ func TestRequests(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	args := []string{"test"}
+	args := []string{"test", "-timeout=30s"}
 	if os.Getenv("GORA_RACE") == "1" {
 		args = append(args, "-race")
 	}

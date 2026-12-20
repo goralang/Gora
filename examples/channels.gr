@@ -1,0 +1,39 @@
+sum(values) => {
+    let~ total = 0
+    loop value in values {
+        total = total + value
+    }
+    ret total
+}
+
+app 8080 {
+    GET "/numbers" => {
+        let numbers = [2, 3, 5]
+        ret 200 { first: numbers[0], count: len(numbers), sum: sum(numbers) }
+    }
+
+    POST "/sum" (req) => {
+        let numbers = req.json.numbers
+        let answers = chan()
+        go {
+            answers <- sum(numbers)
+        }
+        let answer = <-answers
+        ret 200 { sum: answer, count: len(numbers) }
+    }
+
+    GET "/stream" => {
+        let values = chan()
+        go {
+            loop n in [1, 2, 3] {
+                values <- n
+            }
+            close(values)
+        }
+        let~ total = 0
+        loop n in values {
+            total = total + n
+        }
+        ret 200 { sum: total }
+    }
+}

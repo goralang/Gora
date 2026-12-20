@@ -16,7 +16,7 @@ func Generate(app *sema.Service) ([]byte, error) {
 `)
 	dynamic := false
 	for _, r := range app.Source.Routes {
-		if r.Request != "" {
+		if r.Request != "" || r.Concurrent {
 			dynamic = true
 			break
 		}
@@ -39,7 +39,7 @@ func routes() http.Handler {
 `)
 	for i, r := range app.Routes {
 		source := app.Source.Routes[i]
-		if source.Request != "" {
+		if source.Request != "" || source.Concurrent {
 			emitHandler(&b, source)
 			continue
 		}

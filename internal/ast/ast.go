@@ -9,6 +9,7 @@ type App struct {
 }
 
 type Route struct {
+	Concurrent            bool
 	Method, Path, Pattern string
 	Request               string
 	Params                []string
@@ -55,6 +56,10 @@ type Field struct {
 
 // Statements without a control-flow node are bindings or assignments.
 type Statement struct {
+	Loop             *Block // Name iterates over Value
+	Go               *Block
+	Send             *Expr // channel receiving Value
+	Close            *Expr
 	Match            *Match
 	Branch           *Branch
 	Return           *Return
@@ -66,6 +71,8 @@ type Statement struct {
 
 // Expr stores the offset of its token. A selector uses Left and Member.
 type Expr struct {
+	Elements    []*Expr // non-nil for arrays
+	Index       *Expr   // subscript on Left
 	Fields      []Field // non-nil for objects, including {}
 	Member      string
 	Args        []*Expr // non-nil for calls, including zero arguments
