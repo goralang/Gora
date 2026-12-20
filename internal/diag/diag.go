@@ -107,6 +107,7 @@ var messages = map[string][2]string{
 	"E084": {"unresolved module dependency %q", "模块依赖未解析 %q"},
 	"E085": {"module does not export type %q", "模块未公开类型 %q"},
 	"E086": {"public declaration exposes private type %q", "公开声明引用了私有类型 %q"},
+	"E087": {"unknown standard library module %q", "未知标准库模块 %q"},
 }
 
 func (e *Error) message(lang string) string {

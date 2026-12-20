@@ -46,8 +46,8 @@ func expr(e *ast.Expr) string {
 		for i, a := range e.Args {
 			args[i] = expr(a)
 		}
-		if e.PureBuiltin {
-			return fmt.Sprintf("c.apply(%q,[]any{%s})", e.Text, strings.Join(args, ","))
+		if e.PureBuiltin != "" {
+			return fmt.Sprintf("c.apply(%q,[]any{%s})", e.PureBuiltin, strings.Join(args, ","))
 		}
 		switch e.Text {
 		case "chan":

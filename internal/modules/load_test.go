@@ -68,7 +68,8 @@ func TestDepthAndCachedSubtree(t *testing.T) {
 		write(t, root, fmt.Sprintf("f%d.gr", i), fmt.Sprintf(`import next "f%d.gr"`, i+1))
 	}
 	last := fmt.Sprintf("f%d.gr", maxDepth)
-	write(t, root, last, "pub f()=>42")
+	// A standard module at the depth boundary needs no additional file.
+	write(t, root, last, `import t "std/text" pub f()=>t.rune_count("x")`)
 	requireCode(t, entry, "")
 	write(t, root, last, `import more "more.gr"`)
 	write(t, root, "more.gr", "pub f()=>42")
@@ -80,6 +81,7 @@ func TestDepthAndCachedSubtree(t *testing.T) {
 func TestFileLimit(t *testing.T) {
 	root := t.TempDir()
 	var imports strings.Builder
+	imports.WriteString("import t \"std/text\"\n")
 	for i := 1; i <= maxFiles+1; i++ {
 		fmt.Fprintf(&imports, "import f%d \"f%d.gr\"\n", i, i)
 		write(t, root, fmt.Sprintf("f%d.gr", i), "pub f()=>1")
@@ -102,4 +104,26 @@ func TestSourceBudget(t *testing.T) {
 		t.Fatal(err)
 	}
 	requireCode(t, entry, "E081")
+}
+
+func TestStandardModuleIsVirtual(t *testing.T) {
+	dir := t.TempDir()
+	src := `import t "std/text" import a "helper.gr" app 80 { GET "/" => {ret 200 {}} }`
+	entry := write(t, dir, "main.gr", src)
+	write(t, dir, "helper.gr", `import other "std/text" pub size(s)=>other.rune_count(s)`)
+	b, err := LoadSource(entry, src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(b.files) != 2 || len(b.Inputs.paths) != 1 || b.Inputs.paths[0] != "helper.gr" {
+		t.Fatalf("loaded physical files: %v", b.Inputs.paths)
+	}
+	if b.App.Imports[0].Target != b.App.Imports[1].Target.Imports[0].Target {
+		t.Fatal("expected one shared std/text module")
+	}
+	write(t, dir, "std/text", "broken")
+	write(t, dir, "std/text.gr", "broken")
+	if b.Inputs.Loaded != b.Inputs.Current() {
+		t.Fatal("watched local files for a virtual module")
+	}
 }

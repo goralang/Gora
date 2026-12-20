@@ -110,6 +110,21 @@ func load(entry, text string, info os.FileInfo, digest hash.Hash) (*Build, error
 	return b, err
 }
 
+// Each export selects a shared value operation. Qualified names only enter
+// scope through the import, never through a local file or a search path.
+var standardModules = map[string]map[string]string{
+	"std/text": {"byte_len": "byte_len", "rune_count": "std/text.rune_count", "split": "split"},
+}
+
+func (l *loader) register(rel string, lib *ast.Module, height int) dependency {
+	lib.Path = rel
+	lib.ID = len(l.App.Libraries) + 1
+	l.App.Libraries = append(l.App.Libraries, lib)
+	dep := dependency{lib, height}
+	l.loaded[rel] = dep
+	return dep
+}
+
 func (l *loader) visit(name string, m *ast.Module) (int, error) {
 	l.stack = append(l.stack, name)
 	defer func() { l.stack = l.stack[:len(l.stack)-1] }()
@@ -124,17 +139,28 @@ func (l *loader) visit(name string, m *ast.Module) (int, error) {
 		aliases[imp.Alias] = true
 		rel, ok := resolve(name, imp.Path)
 		if !ok {
-			return 0, &diag.Error{Code: "E077", Offset: imp.PathOffset, Arg: imp.Path}
+			code := "E077"
+			if strings.HasPrefix(imp.Path, "std/") && !strings.HasSuffix(imp.Path, ".gr") {
+				code = "E087"
+			}
+			return 0, &diag.Error{Code: code, Offset: imp.PathOffset, Arg: imp.Path}
 		}
 		if seen[rel] {
 			return 0, &diag.Error{Code: "E080", Offset: imp.PathOffset, Arg: imp.Path}
 		}
 		seen[rel] = true
+		dep, exists := l.loaded[rel]
+		if exports := standardModules[rel]; exports != nil {
+			if !exists {
+				dep = l.register(rel, &ast.Module{Builtins: exports}, 0)
+			}
+			imp.Target = dep.module
+			continue
+		}
 		if start := slices.Index(l.stack, rel); start >= 0 {
 			chain := strings.Join(l.stack[start:], " -> ") + " -> " + rel
 			return 0, &diag.Error{Code: "E079", Offset: imp.PathOffset, Arg: chain}
 		}
-		dep, exists := l.loaded[rel]
 		if len(l.stack)+dep.height > maxDepth {
 			return 0, limit(imp, fmt.Sprintf("%d levels", maxDepth))
 		}
@@ -147,11 +173,7 @@ func (l *loader) visit(name string, m *ast.Module) (int, error) {
 			if err != nil {
 				return 0, err
 			}
-			lib.Path = rel
-			lib.ID = len(l.App.Libraries) + 1
-			l.App.Libraries = append(l.App.Libraries, lib)
-			dep = dependency{lib, h}
-			l.loaded[rel] = dep
+			dep = l.register(rel, lib, h)
 		}
 		imp.Target = dep.module
 		height = max(height, dep.height+1)
@@ -164,7 +186,10 @@ func limit(imp *ast.Import, what string) error {
 }
 
 func resolve(from, raw string) (string, bool) {
-	if !strings.HasSuffix(raw, ".gr") || strings.HasPrefix(raw, "std/") || path.IsAbs(raw) ||
+	if strings.HasPrefix(raw, "std/") {
+		return raw, standardModules[raw] != nil
+	}
+	if !strings.HasSuffix(raw, ".gr") || path.IsAbs(raw) ||
 		strings.ContainsAny(raw, `\:`) || strings.IndexFunc(raw, unicode.IsControl) >= 0 {
 		return "", false
 	}

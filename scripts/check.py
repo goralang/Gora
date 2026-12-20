@@ -7,6 +7,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from example_files import example_files
+
 ROOT = Path(__file__).resolve().parents[1]
 SUFFIX = ".exe" if os.name == "nt" else ""
 
@@ -36,11 +38,12 @@ def main():
         gorac = dest / ("gorac" + SUFFIX)
         run("go", "build", "-o", gorac, "./cmd/gorac")
         run(gorac, "version")
-        examples = sorted(Path("examples").glob("*.gr"))
-        run(gorac, "fmt", "--check", *sorted(Path("examples").rglob("*.gr")))
+        examples, sources = example_files()
+        run(gorac, "fmt", "--check", *sources)
         for example in examples:
             run(gorac, "check", example)
-            run(gorac, "build", example, "-o", dest / (example.stem + SUFFIX))
+            name = "-".join(example.relative_to("examples").with_suffix("").parts)
+            run(gorac, "build", example, "-o", dest / (name + SUFFIX))
         for name, expected in [("modules", "42\n"), ("words", "中😀 7\nempty 0\n")]:
             actual = subprocess.check_output([dest / (name + SUFFIX)], cwd=dest, encoding="utf-8")
             if actual != expected:

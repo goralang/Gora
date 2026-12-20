@@ -1,0 +1,3 @@
+pub type Span { start: int, end: int, line: int, column: int }
+pub type Token { text: string, span: Span }
+pub type Diagnostic { code: string, text: string, span: Span }

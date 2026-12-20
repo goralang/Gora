@@ -18,6 +18,8 @@ import tempfile
 import time
 import zipfile
 
+from example_files import example_files
+
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = [(system, arch) for system in ("linux", "darwin", "windows")
            for arch in ("amd64", "arm64")]
@@ -31,8 +33,7 @@ EXAMPLE_FILES = [
     "examples/views/components/footer.html",
     "examples/views/components/card.html",
 ]
-LIBRARIES = ["examples/lib/helper.gr", "examples/lib/model.gr", "examples/lib/scan.gr"]
-FILES = [*EXAMPLE_FILES, *LIBRARIES, "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROADMAP.md", "CONTRIBUTING.md"]
+FILES = [*EXAMPLE_FILES, "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROADMAP.md", "CONTRIBUTING.md"]
 
 
 def output(*args):
@@ -43,7 +44,8 @@ def pack(folder, stem, exe, binary, windows):
     files = {exe: binary.read_bytes()}
     for name in FILES:
         files[name] = Path(name).read_bytes()
-    for item in sorted([*Path("examples").glob("*.gr"), *Path("docs").rglob("*.md")]):
+    _, sources = example_files()
+    for item in sorted([*sources, *Path("docs").rglob("*.md")]):
         files[item.as_posix()] = item.read_bytes()
     members = {f"{stem}/{name}": data for name, data in files.items()}
     if windows:
@@ -148,14 +150,14 @@ def smoke(folder, version, rev, host):
         if not (reported.startswith(f"gorac {version} ({rev[:12]},")
                 and reported.endswith(f", {system}/{arch})")):
             raise SystemExit(f"unexpected version: {reported}")
-        examples = sorted(Path("examples").glob("*.gr"))
-        if sorted((root / "examples").glob("*.gr")) != [root / f for f in examples]:
+        examples, sources = example_files()
+        if sorted((root / "examples").rglob("*.gr")) != [root / f for f in sources]:
             raise SystemExit("archive example list differs from source")
         css = Path("examples/assets/site.css")
-        for item in [*EXAMPLE_FILES, *LIBRARIES]:
+        for item in [*EXAMPLE_FILES, *sources]:
             if (root / item).read_bytes() != Path(item).read_bytes():
                 raise SystemExit(f"archive file differs from source: {item}")
-        run("fmt", "--check", *examples, *LIBRARIES)
+        run("fmt", "--check", *sources)
         for example in examples:
             run("check", example)
 
@@ -189,14 +191,22 @@ def smoke(folder, version, rev, host):
         if (root / "copy.txt").read_bytes() != (root / "examples/text.gr").read_bytes():
             raise SystemExit("archive copy example produced different bytes")
 
-        # Use exact LF bytes even when the runner checks out files with CRLF.
-        (deploy / "input.txt").write_bytes("// 中😀\nabc".encode("utf-8"))
-        output = subprocess.check_output(
-            [gorac, "run", root / "examples/positions.gr", "--", "input.txt"],
-            cwd=deploy, text=True, timeout=180,
-        )
-        if output != "word abc 11 14 2 1\n":
-            raise SystemExit(f"unexpected UTF-8 position: {output!r}")
+        # Build outside the archive without module downloads or a workspace.
+        offline = dict(os.environ, GOPROXY="off", GOWORK="off", GOTOOLCHAIN="local")
+        for entry in ("positions.gr", "positions/main.gr"):
+            exe = deploy / ("positions" + suffix)
+            subprocess.run([gorac, "build", root / "examples" / entry, "-o", exe],
+                           cwd=deploy, env=offline, check=True, timeout=180)
+            for text, code, expected in [
+                ("// 中😀\nabc", 0, "word abc 11 14 2 1"),
+                ("// 中😀\n  @", 1, "unexpected @ 13 14 2 3"),
+                ("// 中😀\n", 1, "eof 11 11 2 1"),
+            ]:
+                (deploy / "input.txt").write_bytes(text.encode("utf-8"))
+                result = subprocess.run([exe, "input.txt"], cwd=deploy, capture_output=True,
+                                        encoding="utf-8", timeout=15)
+                if result.returncode != code or result.stdout != expected + "\n" or result.stderr:
+                    raise SystemExit(f"{entry} failed on {text!r}: {result}")
         print(f"Verified {reported}, {len(examples)} examples, /ping, standalone site, copy and positions")
 
 

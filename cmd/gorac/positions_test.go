@@ -16,13 +16,17 @@ import (
 
 func TestPositionExample(t *testing.T) {
 	dir := t.TempDir()
-	exe := filepath.Join(dir, "positions")
-	if runtime.GOOS == "windows" {
-		exe += ".exe"
-	}
-	var stderr bytes.Buffer
-	if run([]string{"build", "../../examples/positions.gr", "-o", exe}, &stderr, &stderr) != 0 {
-		t.Fatal(stderr.String())
+	var programs []string
+	for _, entry := range []string{"positions.gr", "positions/main.gr"} {
+		exe := filepath.Join(dir, fmt.Sprintf("positions%d", len(programs)))
+		if runtime.GOOS == "windows" {
+			exe += ".exe"
+		}
+		var stderr bytes.Buffer
+		if run([]string{"build", filepath.Join("../../examples", entry), "-o", exe}, &stderr, &stderr) != 0 {
+			t.Fatal(stderr.String())
+		}
+		programs = append(programs, exe)
 	}
 	path := filepath.Join(dir, "input.txt")
 	check := func(t *testing.T, src string, code int, want string) {
@@ -30,10 +34,15 @@ func TestPositionExample(t *testing.T) {
 		if err := os.WriteFile(path, []byte(src), 0600); err != nil {
 			t.Fatal(err)
 		}
-		cmd := exec.Command(exe, path)
-		out, err := cmd.CombinedOutput()
-		if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != code || string(out) != want+"\n" {
-			t.Fatalf("positions: %v, output %.200q, want exit %d and %q", err, out, code, want)
+		for _, exe := range programs {
+			cmd := exec.Command(exe, path)
+			cmd.Dir = dir
+			var stdout, stderr bytes.Buffer
+			cmd.Stdout, cmd.Stderr = &stdout, &stderr
+			err := cmd.Run()
+			if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != code || stdout.String() != want+"\n" || stderr.Len() != 0 {
+				t.Fatalf("%s: %v, stdout %.200q, stderr %.200q, want exit %d and %q", exe, err, stdout.String(), stderr.String(), code, want)
+			}
 		}
 	}
 
@@ -84,6 +93,13 @@ func TestPositionExample(t *testing.T) {
 			}
 			check(t, tc.src, code, fmt.Sprintf("%s %d %d %d %d", prefix, tc.start, tc.end, tc.row, tc.col))
 		})
+	}
+	for _, exe := range programs {
+		cmd := exec.Command(exe)
+		out, err := cmd.CombinedOutput()
+		if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != 2 || string(out) != "usage: positions INPUT\n" {
+			t.Fatalf("%s: %v, usage %.200q", exe, err, out)
+		}
 	}
 	check(t, strings.Repeat(" ", 65535)+"x", 0, "word x 65535 65536 1 65536")
 	check(t, strings.Repeat(" ", 65533)+"😀", 1, "input exceeds 65536 bytes")

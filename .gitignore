@@ -1,5 +1,6 @@
 /.codex-attachments/
 /bin/
+/scripts/__pycache__/
 /gorac
 /gorac.exe
 /server

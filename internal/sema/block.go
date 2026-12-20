@@ -37,7 +37,7 @@ func (s scope) execute(block ast.Block) (any, error) {
 		var err error
 		switch {
 		case stmt.Effect != nil:
-			_, err = s.builtinCall(stmt.Effect, 0)
+			_, err = s.builtinCall(stmt.Effect, stmt.Effect.Text, 0)
 			if stmt.Effect.Text == "exit" {
 				result = true
 			}
@@ -189,13 +189,16 @@ func (s scope) call(e *ast.Expr, depth int) (any, error) {
 		}
 		return nil, problem("E040", e.Offset, e.Text)
 	}
+	if op := target.module.Builtins[e.Text]; op != "" {
+		return s.builtinCall(e, op, depth)
+	}
 	fn, ok := target.functions[e.Text]
 	if e.Qualifier != "" && (!ok || !fn.Public) {
 		return nil, problem("E083", e.Offset, e.Qualifier+"."+e.Text)
 	}
 	if !ok {
 		if builtin(e.Text) {
-			return s.builtinCall(e, depth)
+			return s.builtinCall(e, e.Text, depth)
 		}
 		return nil, problem("E021", e.Offset, e.Text)
 	}

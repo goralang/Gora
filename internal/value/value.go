@@ -203,6 +203,8 @@ var Arity = map[string]int{
 	"push": 2, "join": 2, "split": 2, "trim": 1, "lower": 1, "upper": 1,
 	"contains": 2, "starts_with": 2, "ends_with": 2, "replace": 3,
 	"is_alpha": 1, "is_digit": 1, "len": 1, "byte_len": 1,
+	// A qualified key keeps rune_count available as a user-defined name.
+	"std/text.rune_count": 1,
 }
 
 // Apply returns an error code so both callers can supply their own diagnostics.
@@ -286,6 +288,8 @@ func Apply(name string, args []any, checking bool, limit int) (any, string) {
 	}
 	a, b, c := str[0], str[1], str[2]
 	switch name {
+	case "std/text.rune_count":
+		return int64(utf8.RuneCountInString(a)), ""
 	case "byte_len":
 		return int64(len(a)), ""
 	case "is_alpha", "is_digit":

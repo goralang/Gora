@@ -34,7 +34,8 @@ func (m *Module) TypeName(name string) string {
 }
 
 type Module struct {
-	Path      string // normalized path relative to the entry directory
+	Builtins  map[string]string // standard library exports mapped to shared value operations
+	Path      string            // normalized path relative to the entry directory
 	Types     []Type
 	ID        int // 0 for the entry, then dependencies in stable postorder
 	Imports   []Import
@@ -149,8 +150,8 @@ type Statement struct {
 type Expr struct {
 	Qualifier       string // module alias on a qualified call
 	QualifierOffset int
-	Target          int  // resolved module ID for calls
-	PureBuiltin     bool // resolved by sema after collecting functions and types
+	Target          int    // resolved module ID for calls
+	PureBuiltin     string // operation selected by sema, independent of the caller's alias
 	Slice           bool
 	End             *Expr
 	Elements        []*Expr // non-nil for arrays

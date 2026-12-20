@@ -1,0 +1,59 @@
+import model "model.gr"
+import text "std/text"
+
+// Find the first ASCII identifier after whitespace and line comments.
+indent(line) => {
+    let~ n = 0
+    loop ch in text.split(line, "") {
+        if contains(" \t\r", ch) == false {
+            ret n
+        }
+        n = n + 1
+    }
+    ret n
+}
+
+word_length(rest) => {
+    let letters = "_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    let~ n = 0
+    loop ch in text.split(rest, "") {
+        if contains(letters, ch) == false {
+            if n == 0 {
+                ret 0
+            }
+            if contains("0123456789", ch) == false {
+                ret n
+            }
+        }
+        n = n + 1
+    }
+    ret n
+}
+
+pub scan(source): result[model.Token, model.Diagnostic] => {
+    let~ offset = 0
+    let~ row = 0
+    let~ column = 1
+    loop line in text.split(source, "\n") {
+        row = row + 1
+        let skip = indent(line)
+        let rest = line[skip..]
+        if text.rune_count(rest) > 0 {
+            if starts_with(rest, "//") == false {
+                let start = offset + text.byte_len(line[..skip])
+                let size = word_length(rest)
+                if size == 0 {
+                    let ch = rest[0]
+                    ret err(model.Diagnostic("unexpected", ch, model.Span(start, start + text.byte_len(ch), row, skip + 1)))
+                }
+                let word = rest[..size]
+                ret ok(model.Token(word, model.Span(start, start + text.byte_len(word), row, skip + 1)))
+            }
+        }
+        // A newline is one byte. A preceding CR belongs to line.
+        offset = offset + text.byte_len(line) + 1
+        column = text.rune_count(line) + 1
+    }
+    let end = text.byte_len(source)
+    ret err(model.Diagnostic("eof", "", model.Span(end, end, row, column)))
+}

@@ -19,14 +19,18 @@ func builtin(name string) bool {
 	return pure || effect
 }
 
-func (s scope) builtinCall(e *ast.Expr, depth int) (any, error) {
-	count, runtime := effects[e.Text]
+func (s scope) builtinCall(e *ast.Expr, op string, depth int) (any, error) {
+	name := e.Text
+	if e.Qualifier != "" {
+		name = e.Qualifier + "." + name
+	}
+	count, runtime := effects[op]
 	if !runtime {
-		e.PureBuiltin = true
-		count = value.Arity[e.Text]
+		e.PureBuiltin = op
+		count = value.Arity[op]
 	}
 	if count >= 0 && len(e.Args) != count {
-		return nil, problem("E022", e.Offset, e.Text)
+		return nil, problem("E022", e.Offset, name)
 	}
 	args := make([]any, len(e.Args))
 	for i, arg := range e.Args {
@@ -70,9 +74,9 @@ func (s scope) builtinCall(e *ast.Expr, depth int) (any, error) {
 			return result{signature: &ast.ResultType{OK: kind, Err: "string"}}, nil
 		}
 	}
-	v, code := value.Apply(e.Text, args, s.checking, s.budget)
+	v, code := value.Apply(op, args, s.checking, s.budget)
 	if code != "" {
-		return nil, problem(code, e.Offset, e.Text)
+		return nil, problem(code, e.Offset, name)
 	}
 	if !s.checking {
 		switch out := v.(type) {

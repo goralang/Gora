@@ -1,0 +1,36 @@
+// gorac run examples/positions/main.gr -- input.txt
+import scanner "scan.gr"
+import text "std/text"
+
+main() => {
+    let paths = args()
+    if len(paths) != 1 {
+        print("usage: positions INPUT")
+        exit(2)
+    }
+    read_file(paths[0]) ? {
+        ok(source) => {
+            if text.byte_len(source) > 65536 {
+                print("input exceeds 65536 bytes")
+                exit(1)
+            }
+            scanner.scan(source) ? {
+                ok(t) => {
+                    print("word", t.text, t.span.start, t.span.end, t.span.line, t.span.column)
+                }
+                err(d) => {
+                    if d.code == "eof" {
+                        print(d.code, d.span.start, d.span.end, d.span.line, d.span.column)
+                    } else {
+                        print(d.code, d.text, d.span.start, d.span.end, d.span.line, d.span.column)
+                    }
+                    exit(1)
+                }
+            }
+        }
+        err(reason) => {
+            print(reason)
+            exit(1)
+        }
+    }
+}

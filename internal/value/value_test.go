@@ -40,6 +40,7 @@ func TestBuiltins(t *testing.T) {
 		{"byte_len", []any{"e\u0301\x00"}, int64(4)},
 		{"lower", []any{"GÓRA"}, "góra"},
 		{"len", []any{"你😀a"}, int64(3)},
+		{"std/text.rune_count", []any{"中😀e\u0301"}, int64(4)},
 		{"contains", []any{"gora", "or"}, true},
 		{"starts_with", []any{"你好", "你"}, true},
 		{"ends_with", []any{"你好", "你"}, false},
