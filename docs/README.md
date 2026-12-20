@@ -2,7 +2,7 @@
 
 ## 使用 Gora
 
-本目录对应 [v0.3.0](https://github.com/goralang/Gora/releases/tag/v0.3.0)，包含命名视图。使用 [v0.2.0 发布包](https://github.com/goralang/Gora/releases/tag/v0.2.0) 时，请查阅[该版本文档](https://github.com/goralang/Gora/tree/v0.2.0/docs)。
+下列规范和示例对应 [v0.3.0](https://github.com/goralang/Gora/releases/tag/v0.3.0)，包含命名视图。使用 [v0.2.0 发布包](https://github.com/goralang/Gora/releases/tag/v0.2.0) 时，请查阅[该版本文档](https://github.com/goralang/Gora/tree/v0.2.0/docs)。
 
 | 你想做什么 | 从这里开始 |
 | --- | --- |
@@ -18,11 +18,13 @@
 | 你想做什么 | 从这里开始 |
 | --- | --- |
 | 确认版本范围、实现进度与发布条件 | [开发路线](../ROADMAP.md) |
-| 比较内联与命名视图，查看测试矩阵 | [命名视图设计](design/views.md) |
+| 运行 v0.3.0 对照程序，查看测试矩阵 | [命名视图设计](design/views.md) |
+| 参与 v0.4.0 开发，了解文件读取、诊断与部署要求 | [外部 HTML 视图草案](design/external-views.md) |
+| 了解何时开始用 Gora 编写 gorac，如何验证连续重建 | [自举方案](design/bootstrap.md) |
 | 运行测试和签署 DCO | [贡献指南](../CONTRIBUTING.md) |
 | 验证归档和发布版本 | [发布手册](RELEASING.md) |
 
 ## 长期设计与历史
 
-- [长期设计草案](design/README.md) 讨论服务级任务和静态类型映射，其中的代码尚未实现。
+- [设计索引](design/README.md) 区分已实现功能、版本提案和未排期的长期草案。
 - [原始设计稿](archive/v0.1.0/) 原样存档，文件名中的版本号代表设计阶段。判断程序能否编译时请查阅上面的语言规范。
