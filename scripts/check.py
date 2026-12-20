@@ -21,7 +21,8 @@ def main():
     args = parser.parse_args()
     os.chdir(ROOT)
     unformatted = subprocess.check_output(
-        ["gofmt", "-l", "cmd", "internal", "internal/codegen/runtime.go.tmpl"], text=True
+        ["gofmt", "-l", "cmd", "internal", *sorted(Path("internal/codegen").glob("*.go.tmpl"))],
+        text=True,
     )
     if unformatted:
         raise SystemExit("Run gofmt on:\n" + unformatted)

@@ -2,7 +2,7 @@
 
 ## 使用 Gora
 
-当前源码面向 v0.2.0，新增 HTML 响应和静态资源服务。使用已发布的编译器时请查阅 [v0.1.1 文档](https://github.com/goralang/Gora/tree/v0.1.1/docs)。
+当前源码面向 v0.2.0，新增 HTML 响应、静态资源服务和可选的 CORS 跨域访问。使用已发布的编译器时请查阅 [v0.1.1 文档](https://github.com/goralang/Gora/tree/v0.1.1/docs)。
 
 | 你想做什么 | 从这里开始 |
 | --- | --- |

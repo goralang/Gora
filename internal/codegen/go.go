@@ -3,12 +3,17 @@ package codegen
 
 import (
 	"bytes"
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"go/format"
+	"strings"
 
 	"github.com/goralang/Gora/internal/sema"
 )
+
+//go:embed cors.go.tmpl
+var corsSource string
 
 func Generate(app *sema.Service) ([]byte, error) {
 	var b bytes.Buffer
@@ -32,12 +37,22 @@ package main
 		if len(app.Routes) > 0 {
 			b.WriteString("import \"io\"\n")
 		}
+		if len(app.Statics) > 0 || len(app.Source.Origins) > 0 {
+			b.WriteString("import \"strings\"\n")
+		}
 		if len(app.Statics) > 0 {
-			b.WriteString("import (\"strings\"; \"time\")\n")
+			b.WriteString("import \"time\"\n")
 		}
 	}
 	if len(app.Statics) > 0 {
 		b.WriteString(staticHandler)
+	}
+	if len(app.Source.Origins) > 0 {
+		_, body, found := strings.Cut(corsSource, "// BEGIN CORS")
+		if !found {
+			panic("missing CORS source marker")
+		}
+		b.WriteString(body)
 	}
 	if app.Source.Port == nil {
 		b.WriteString("func main(){\ndefer finishCLI()\n")
@@ -84,8 +99,17 @@ func routes() http.Handler {
  })
 `, source.Pattern, mime, r.Status, body)
 	}
-	fmt.Fprintf(&b, `return mux
-}
+	if len(app.Source.Origins) > 0 {
+		b.WriteString("return withCORS(mux,map[string]bool{")
+		for _, origin := range app.Source.Origins {
+			fmt.Fprintf(&b, "%q:true,", origin)
+		}
+		b.WriteString("})\n")
+	} else {
+		b.WriteString("return mux\n")
+	}
+	fmt.Fprintf(&b, `}
+
 func main(){
  log.Fatal(http.ListenAndServe(":%d",routes()))
 }

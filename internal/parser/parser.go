@@ -152,8 +152,23 @@ func parse(tokens []lexer.Token, layout *Layout) (*ast.App, error) {
 	}
 	seen := map[string]bool{}
 	mux := http.NewServeMux()
-	for p.peek() == "GET" || p.peek() == "POST" || p.peek() == "static" {
+	for p.peek() == "GET" || p.peek() == "POST" || p.peek() == "static" || p.peek() == "cors" {
 		p.line()
+		if p.peek() == "cors" {
+			p.take()
+			raw, ok := p.literal()
+			origin := corsOrigin(raw)
+			if !ok || origin == "" {
+				return nil, p.fail("E051", "")
+			}
+			if seen[origin] {
+				return nil, p.fail("E052", origin)
+			}
+			seen[origin] = true
+			app.Origins = append(app.Origins, origin)
+			p.take()
+			continue
+		}
 		if p.peek() == "static" {
 			mount, err := p.static(seen, mux)
 			if err != nil {

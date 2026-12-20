@@ -1,4 +1,5 @@
 app 8080 {
+    cors "http://localhost:5173"
     static "/assets" => "assets"
 
     GET "/" => {
@@ -7,6 +8,10 @@ app 8080 {
 
     GET "/hello/:name" (req) => {
         ret 200 html "<h1>你好，{{.name}}</h1>", { name: req.name }
+    }
+
+    POST "/api/echo" (req) => {
+        ret 200 { received: req.json }
     }
 
     GET "/api/ping" => {

@@ -7,7 +7,8 @@ Gora 面向后端服务和命令行工具，使用简短英文词、无分号语
 ```ebnf
 program = { binding | function | typeDecl } [ service ] EOF ;
 typeDecl = "type" name "{" ident { "," ident } "}" ;
-service = "app" (number | name) "{" (route | mount) { route | mount } "}" ;
+service = "app" (number | name) "{" { cors } (route | mount) { route | mount | cors } "}" ;
+cors    = "cors" string ;
 mount   = "static" string "=>" string ;
 function = name "(" [ name { "," name } ] ")" "=>" (expr | block) ;
 route   = ("GET" | "POST") string [ "(" name ")" ] "=>" block ;
@@ -42,6 +43,27 @@ number  = "0" | nonzero { digit } ;
 - 文件以一个服务或无参数的命令行函数 `main()` 为入口。存在 `app` 时使用服务入口。服务端口为 1 至 65535 的整数，可直接填写或引用文件级变量。至少声明一条路由或静态资源挂载。
 - 路径为根路径 `/` 或以 `/` 开头的路径。段不能为空。静态段由 ASCII 字母、数字、下划线或连字符组成。参数段写成 `:id`。同一方法下不得重复声明路径。
 - 每条路由的所有执行路径均须返回 HTTP 响应。状态码取 200 至 599，排除 204、205、304。默认的 `ret number expr` 要求表达式产生 JSON 对象，例如 `ret 200 {}`。
+
+### 跨域访问（CORS）
+
+```gora
+app 8080 {
+    cors "http://localhost:5173"
+    cors "https://app.example.com"
+
+    POST "/api/echo" (req) => {
+        ret 200 { received: req.json }
+    }
+}
+```
+
+- 不声明 `cors` 时，生成的服务不添加跨域许可头。每条声明允许一个来源，作用于整个服务，包括 HTML、JSON、静态资源和错误响应。声明顺序不影响作用范围。
+- 来源是 HTTP 或 HTTPS 的字符串字面量，由协议、主机和可选端口组成。使用 ASCII 域名、标准 IPv4 或方括号内的 IPv6 地址，端口范围为 1 至 65535。不允许通配符、`null`、用户凭据、路径（包括末尾的 `/`）、查询参数或片段。编译器将协议和主机名转成小写，移除 HTTP 的 80 端口及 HTTPS 的 443 端口，拒绝规范化后重复的来源。
+- 普通请求照常执行。仅当唯一的 `Origin` 与允许列表中的值完全相同时，响应才带有该值的 `Access-Control-Allow-Origin`。协议、主机或端口不同就视为不同来源。服务不发送 `Access-Control-Allow-Credentials`。
+- 同时带有 `Origin` 和 `Access-Control-Request-Method` 的 OPTIONS 请求触发预检。来源必须获准，目标方法必须匹配已注册的 GET、HEAD 或 POST 路由，`Access-Control-Request-Headers` 可省略或仅列出 `Content-Type`（不区分大小写）。未开放 `Authorization` 或其他自定义请求头。
+- 预检成功返回 204，许可头列出对应来源、请求方法及获准的请求头。失败返回 403，不带许可头。预检不执行路由，也不检查挂载目录中某个文件是否存在。普通 OPTIONS 仍由路由器处理。
+
+[CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) 控制浏览器能否让跨域页面读取响应。请求仍可能到达服务并产生副作用，需要保护的接口应单独检查身份和权限。
 
 ### 静态资源
 

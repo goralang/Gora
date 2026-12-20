@@ -126,3 +126,11 @@ func TestHTMLRuntime(t *testing.T) {
 		GET "/log" => {print("visited") ret 200 {}}
 	}`, "page_test.go")
 }
+
+func TestStaticCORS(t *testing.T) {
+	testService(t, `app 80 {
+		cors "https://APP.example.com:443"
+		GET "/" => {ret 200 {ok:true}}
+		cors "http://localhost:8000"
+	}`, "cors_test.go")
+}

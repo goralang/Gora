@@ -75,3 +75,33 @@ curl -i http://127.0.0.1:8080/assets/missing.css
 ```
 
 在源码仓库运行 `go run ./cmd/gorac build examples/site.gr -o bin/site` 后，可以将 `bin/site` 单独复制到其他目录运行。修改资源后重新构建，使用 `gorac run` 时停止并重新运行即可。
+
+## 验证跨域 JSON 请求
+
+保持 [site.gr](../examples/site.gr) 运行。示例允许 `http://localhost:5173`。先模拟浏览器在发送 JSON 前的预检，再验证实际请求。
+
+```sh
+url=http://127.0.0.1:8080/api/echo
+curl -i -X OPTIONS "$url" \
+  -H 'Origin: http://localhost:5173' \
+  -H 'Access-Control-Request-Method: POST' \
+  -H 'Access-Control-Request-Headers: content-type'
+
+curl -i "$url" \
+  -H 'Origin: http://localhost:5173' \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Gora"}'
+```
+
+第一次返回 204，允许的方法是 POST，允许的请求头是 Content-Type。第二次返回 200 和 `{"received":{"name":"Gora"}}`。两次响应都应包含 `Access-Control-Allow-Origin: http://localhost:5173`。
+
+只把来源端口改为 5174，再次预检。
+
+```sh
+curl -i -X OPTIONS "$url" \
+  -H 'Origin: http://localhost:5174' \
+  -H 'Access-Control-Request-Method: POST' \
+  -H 'Access-Control-Request-Headers: content-type'
+```
+
+预期返回 403，响应中没有跨域许可头。`curl` 不执行浏览器的跨域限制，直接发出 POST 仍可能得到 200。可用[语言规范](spec/01-language.md)核对允许来源和请求头的规则。

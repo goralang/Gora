@@ -16,6 +16,7 @@ type App struct {
 	Port             *Expr
 	Routes           []Route
 	Statics          []Static
+	Origins          []string
 }
 
 type Static struct {

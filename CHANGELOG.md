@@ -2,6 +2,7 @@
 
 ## v0.2.0（开发中）
 
+- 新增可选的 `cors "http://localhost:5173"` 声明。支持多个明确来源、按路由检查 OPTIONS 预检和 JSON POST。默认关闭，E051、E052 分别提示无效和重复的来源。
 - 新增 `static "/assets" => "assets"`。资源随程序构建，支持 GET、HEAD、范围请求和按扩展名设置 MIME 类型。新增 E048 至 E050 诊断目录、文件类型和容量问题。
 - 新增路由响应 `ret 200 html "<h1>{{.name}}</h1>", { name: req.name }`，支持固定 HTML 和按上下文转义的字段插值。见[站点示例](examples/site.gr)。
 - 新增 E046、E047，检查占位符、HTML 上下文和字段对应关系。保留已有 JSON 返回语法及名为 `html` 的变量和函数。

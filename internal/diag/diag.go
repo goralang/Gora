@@ -64,6 +64,8 @@ var messages = map[string][2]string{
 	"E048": {"expected a literal static directory with relative path segments", "静态资源目录必须是由相对路径段组成的字符串字面量"},
 	"E049": {"cannot embed static path %q; check permissions, file type and symbolic links", "无法嵌入静态路径 %q，请检查权限、文件类型和符号链接"},
 	"E050": {"static assets exceed the limit of 16 MiB or 4096 files", "静态资源超过 16 MiB 或 4096 个文件的限制"},
+	"E051": {"expected a literal HTTP or HTTPS origin without path, query or credentials", "cors 需要 HTTP 或 HTTPS 来源字面量，不能含路径、查询参数或凭据"},
+	"E052": {"duplicate CORS origin %q", "重复的跨域来源 %q"},
 }
 
 func (e *Error) message(lang string) string {

@@ -92,3 +92,19 @@ func TestRequests(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestCORSDisabled(t *testing.T) {
+	mux := routes()
+	for _, method := range []string{"OPTIONS", "GET"} {
+		r := httptest.NewRequest(method, "/ping", nil)
+		r.Header.Set("Origin", "http://localhost:5173")
+		if method == "OPTIONS" {
+			r.Header.Set("Access-Control-Request-Method", "GET")
+		}
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		if w.Header().Get("Access-Control-Allow-Origin") != "" || w.Header().Get("Vary") != "" || method == "OPTIONS" && w.Code != 405 || method == "GET" && w.Code != 200 {
+			t.Errorf("%s: %v", method, w)
+		}
+	}
+}

@@ -109,5 +109,7 @@ gorac --lang=zh emit main.gr
 | E048 | 静态目录声明无效 | 使用相对于源文件的子目录字面量，如 `"public/assets"` |
 | E049 | 资源无法嵌入 | 检查目录是否存在、是否可读，移除符号链接和非常规文件 |
 | E050 | 资源超出总量限制 | 合计不超过 16 MiB 和 4096 个文件 |
+| E051 | CORS 来源无效 | 使用带协议的来源字面量，如 `"https://app.example.com"`，去掉路径和末尾斜线 |
+| E052 | CORS 来源重复 | 核对大小写和默认端口，保留一条声明 |
 
 [消息模板](https://github.com/goralang/Gora/blob/main/internal/diag/diag.go) 是双语文案的唯一实现来源。参见[解析测试](https://github.com/goralang/Gora/blob/main/internal/parser/parser_test.go)和[语义测试](https://github.com/goralang/Gora/blob/main/internal/sema/check_test.go)。
