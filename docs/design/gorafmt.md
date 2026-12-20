@@ -1,19 +1,19 @@
 # v0.8.0 开发设计 · 用 Gora 编写 gorafmt
 
-**P0、P1 已实现，P2、P3 待开发。** 目前可以运行[词法查看工具](../../examples/gorafmt/tokens.gr)。语法检查与排版仍由 `gorac fmt` 负责。
+**P0 至 P2 已实现，P3 待开发。** 目前可以运行[词法查看工具](../../examples/gorafmt/tokens.gr)和[独立格式化器](../../examples/gorafmt/main.gr)。
 
-本版计划交付一个能格式化自身源码的多文件 Gora 程序 `gorafmt`。它从单个 `.gr` 文件读取源码，用 Gora 完成扫描、语法判断、排版和输出校验。用户可以直接比较它与 [v0.7.0 的 `gorac fmt`](https://github.com/goralang/Gora/blob/v0.7.0/docs/spec/02-compiler.md) 的结果。
+`gorafmt` 是一个能格式化自身源码的多文件 Gora 程序。它从单个 `.gr` 文件读取源码，用 Gora 完成扫描、语法判断、排版和输出校验。用户可以直接比较它与 [v0.7.0 的 `gorac fmt`](https://github.com/goralang/Gora/blob/v0.7.0/docs/spec/02-compiler.md) 的结果。
 
-现有 `gorac fmt` 继续随编译器发布。构建 `gorafmt` 仍需 Go，生成的程序也包含 Go 运行时。工具运行时不得调用 `gorac fmt`、Go 解析器或外部格式化器。v0.9.0 再把可复用的扫描模块用于[实验性自举](bootstrap.md)，验证编译器前端和抽象语法树。
+现有 `gorac fmt` 继续随编译器发布。构建 `gorafmt` 仍需 Go，生成的程序也包含 Go 运行时。工具运行时无需调用 `gorac fmt`、Go 解析器或外部格式化器。v0.9.0 再把可复用的扫描模块用于[实验性自举](bootstrap.md)，验证编译器前端和抽象语法树。
 
-## 预期用法
+## 开发版用法
 
-以下命令是开发完成后的验收步骤。计划将入口和库文件放在 `examples/gorafmt/` 下，随发布包提供源码。当前稳定版尚未包含这个目录。
+在仓库根目录使用 Go 1.22 或更高版本构建工具。当前稳定版 v0.7.0 尚未包含这些源码。
 
 ```sh
-./gorac build examples/gorafmt/main.gr -o gorafmt
-./gorafmt examples/positions/model.gr
-./gorafmt --check examples/gorafmt/main.gr
+go run ./cmd/gorac build examples/gorafmt/main.gr -o bin/gorafmt
+./bin/gorafmt examples/positions/model.gr
+./bin/gorafmt --check examples/gorafmt/main.gr
 ```
 
 | 调用或结果 | 标准输出 | 标准错误 | 退出码 |
@@ -93,7 +93,7 @@ Linux amd64、Go 1.27.5，使用 P3 的两组输入。分别用 v0.7.0 的 `loop
 
 相同字节数下，保留大量短片段比保留一条长注释占用更多内存。P2 需要测量排版后重新扫描时两份词法单元同时驻留的开销。
 
-## P2 · 语法判断与排版
+## P2 已实现 · 语法判断与排版
 
 按单文件解析入口或库，支持 `pub` 声明。不加载导入依赖、HTML 模板或静态资源，不执行用户程序。解析只需记录排版所需的语法信息，完整的编译器语法树留给 v0.9.0。
 
@@ -105,6 +105,16 @@ Linux amd64、Go 1.27.5，使用 P3 的两组输入。分别用 v0.7.0 的 `loop
 | 字面量与注释 | 保留转义拼写、字符串内的 `//`、行尾与独立行注释，覆盖只有注释的文件 |
 
 每层缩进四个空格，保留已有分行，连续空行最多留一行，去掉首尾空行，最后补一个 LF。空文件输出一个 LF。按现有格式化规则去掉行尾注释末尾的空格和制表符。完成排版后重新扫描，比较词法单元种类和原文，核对去除行尾空白后的注释内容、顺序及其相邻词法单元。校验通过后再输出，避免中途失败留下半份源码。
+
+### 模块分工与验收
+
+1. [语法规则](../../examples/gorafmt/grammar.gr)按当前词和后续词区分语句、表达式与声明。每条规则返回当前词的排版标记和后续需要匹配的规则。空数组表示跳过可选项，再用同一个词匹配下一条规则。
+2. [语法检查](../../examples/gorafmt/syntax.gr)暂时跳过空白和注释，用栈跟踪嵌套与期望的后续规则，记录换行、紧邻和前缀运算符。单独检查字段、参数是否重名以及表达式与块的嵌套深度。[服务声明检查](../../examples/gorafmt/service.gr)处理端口、路由、静态目录与跨域来源。
+3. [排版模块](../../examples/gorafmt/format.gr)导出 `source(input)`。它按原始词序插入空白，保留字符串原文，以相邻词的行号差决定已有分行。二次扫描后，跳过空白，依次核对种类、原文和去掉行尾空白的注释。成功返回 `ok(output)`，失败返回带位置的诊断。[入口](../../examples/gorafmt/main.gr)负责读文件、处理 `--check` 与输出。
+
+运行 `go test ./cmd/gorac -run TestGoraFormatter -count=1` 对照 [Go 版格式化器](https://github.com/goralang/Gora/blob/v0.7.0/internal/formatter/format.go)。[回归测试](https://github.com/goralang/Gora/blob/main/cmd/gorac/gorafmt_test.go)覆盖两种模式、错误码和行列、输入文件不变以及重复格式化。`python3 scripts/check.py` 还会清空工具进程的 `PATH`，用构建好的 `gorafmt --check` 检查全部示例。P2 验收时共 35 个源码文件，含工具自身的 8 个文件。
+
+格式化要先后扫描输入和输出。两次扫描分别受 P1 片段上限约束，并共享命令行程序的累计迭代预算。输入能单独通过词法扫描，不保证格式化时也能通过。Linux amd64 上，P3 的 16,384 行样例单次运行输出与 `gorac fmt` 一致，峰值内存约 158 MiB。P3 将按统一方法复测。
 
 ### 错误定位基线
 
@@ -121,6 +131,6 @@ Linux amd64、Go 1.27.5，使用 P3 的两组输入。分别用 v0.7.0 的 `loop
 
 - **正确性。** 以 v0.7.0 的 26 个示例源码文件（含库）、[格式化测试](https://github.com/goralang/Gora/blob/v0.7.0/internal/formatter/format_test.go)、上面的正反例和 `gorafmt` 自身全部源码为基础。对成功输入逐字节比较 `gorac fmt` 与 `gorafmt`，再次格式化结果必须不变。对错误输入和参数错误分别核对两种模式的输出、退出码和输入文件内容。将每次发现的差异缩成最小回归样例。
 - **性能。** 在 `main()=>{` 与 `}` 之间分别放入 1,024、4,096、16,384 行 `print("中😀")`，另测相同字节规模的单行注释。使用已构建的程序，先核对输出，再预热一次、测量五次。记录平台、工具版本、输入字节数、耗时中位数与峰值内存，区分扫描和完整格式化。输入扩大四倍时若开销接近十六倍，先排查重复切片、拼接与数组复制。
-- **分发。** 在 `scripts/example_files.py` 登记入口与依赖，把对照测试接入 `python3 scripts/check.py`。解压本机发布包后离线构建工具，从不同工作目录复测成功与失败样例。运行工具时从 `PATH` 移除 `go` 和 `gorac`，核对输出和退出码。此检查只验证工具能独立执行，移除 Go 运行时另按[长期路线](../../ROADMAP.md)验收。
+- **分发。** 入口与依赖已在 `scripts/example_files.py` 登记。扩展 `python3 scripts/check.py` 的逐字节输出对照。解压本机发布包后离线构建工具，从不同工作目录复测成功与失败样例。运行工具时从 `PATH` 移除 `go` 和 `gorac`，核对输出和退出码。此检查只验证工具能独立执行，移除 Go 运行时另按[长期路线](../../ROADMAP.md)验收。
 
 完成各阶段后更新[路线图](../../ROADMAP.md)和本页进度。新增语言或标准库能力通过测试后再写入正式规范，保留示例输入、预期结果和测量方法供 v0.9.0 复用。

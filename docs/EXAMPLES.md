@@ -2,6 +2,32 @@
 
 先按[快速开始](../README.md)准备 Go 1.22+ 和编译器。下面的命令在解压目录中执行，使用 POSIX shell。从源码构建时将 `./gorac` 换为 `./bin/gorac`。
 
+## 用 gorafmt 格式化单个文件（v0.8.0-dev）
+
+在源码仓库根目录构建 [gorafmt](../examples/gorafmt/main.gr)。以下命令只在临时目录写入测试文件。
+
+```sh
+work=$(mktemp -d)
+go run ./cmd/gorac build examples/gorafmt/main.gr -o "$work/gorafmt"
+printf '// 中文😀\r\nmain()=>{let~ n= - 2 // 数值\r\nprint("a // b",n+1)}' > "$work/input.gr"
+"$work/gorafmt" "$work/input.gr" > "$work/formatted.gr"
+cat "$work/formatted.gr"
+"$work/gorafmt" --check "$work/formatted.gr"
+"$work/gorafmt" --check examples/gorafmt/main.gr
+```
+
+预期输出如下，两个检查命令都应静默退出并返回 0。
+
+```gora
+// 中文😀
+main() => {
+    let~ n = -2 // 数值
+    print("a // b", n + 1)
+}
+```
+
+`--check` 遇到格式差异时只输出输入路径并返回 1。语法错误或读取失败也返回 1，诊断写入标准错误，标准输出为空。参数错误返回 2。两种模式均只读，重定向时请使用不同的输出路径。批量检查和原地写回继续使用 `gorac fmt`。
+
 ## 查看词法单元与还原原文（v0.8.0-dev）
 
 在仓库根目录构建[词法查看工具](../examples/gorafmt/tokens.gr)。它用 [Gora 词法器](../examples/gorafmt/lexer.gr)扫描单个 UTF-8 文件，不解析语句，也不加载被扫描文件的依赖。
