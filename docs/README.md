@@ -2,7 +2,7 @@
 
 ## 使用 Gora
 
-下列规范和示例对应稳定版 [v0.8.0](https://github.com/goralang/Gora/releases/tag/v0.8.0)，包括[源码扫描](../examples/source.gr)、[词法单元查看和还原](../examples/gorafmt/tokens.gr)及[单文件格式化](../examples/gorafmt/main.gr)。
+当前规范对应稳定版 [v0.8.0](https://github.com/goralang/Gora/releases/tag/v0.8.0)，包括[源码扫描](../examples/source.gr)、[词法单元查看和还原](../examples/gorafmt/tokens.gr)及[单文件格式化](../examples/gorafmt/main.gr)。v0.9.0-dev 另提供[编译器词法单元示例](../examples/frontend.gr)。
 
 | 你想做什么 | 从这里开始 |
 | --- | --- |
@@ -18,7 +18,7 @@
 | 你想做什么 | 从这里开始 |
 | --- | --- |
 | 确认版本范围、实现进度与发布条件 | [开发路线](../ROADMAP.md) |
-| 开始 v0.9.0 实验性自举，查词法、语法树和诊断的对照方法 | [用 Gora 实现编译器前端（规划中）](design/frontend.md) |
+| 查看 v0.9.0 的词法对照结果、语法树和诊断计划 | [用 Gora 实现编译器前端（P0 已实现）](design/frontend.md) |
 | 查看 v0.8.0 的格式化对照样例、性能与分发验收 | [用 Gora 编写 gorafmt（P0 至 P3 已实现）](design/gorafmt.md) |
 | 查看 v0.7.0 容器和文件读写示例、类型索引验收与性能测试 | [容器与文件处理设计](design/containers.md) |
 | 了解 v0.6.0 的模块、导入、多文件构建和文本标准库 | [本地模块设计与验收用例](design/modules.md) |

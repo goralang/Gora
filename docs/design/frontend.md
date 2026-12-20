@@ -1,6 +1,6 @@
 # v0.9.0 开发设计 · 用 Gora 实现编译器前端
 
-**状态为规划中，P0 至 P3 均待开发。** 当前稳定版是 [v0.8.0](https://github.com/goralang/Gora/releases/tag/v0.8.0)。本文中的 `frontend` 命令和输出是拟定的验收接口，现有版本尚未提供。
+**v0.9.0-dev 已实现 P0，P1 至 P3 待开发。** [实验性前端](../../examples/frontend.gr)已提供 `--tokens`，用法见[示例指南](../EXAMPLES.md)。`--ast` 和 `--library` 仍是设计中的接口。稳定版 [v0.8.0](https://github.com/goralang/Gora/releases/tag/v0.8.0) 尚未附带前端工具。
 
 本轮要交付一个用 Gora 写的多文件命令行工具。给它一份 `.gr` 源码，它能独立输出编译器使用的词法单元、解析后的抽象语法树（AST）或首个前端错误。验收时用这个工具逐文件解析自身源码，和 Go 版逐项对照。
 
@@ -8,29 +8,30 @@
 
 ## 交付物与边界
 
-计划把入口放在 `examples/frontend.gr`，解析模块放在 `examples/frontend/`。入口目录是 `examples/`，因此子模块可以通过 `../gorafmt/lexer.gr` 复用[扫描器](../../examples/gorafmt/lexer.gr)和[位置记录](../../examples/gorafmt/model.gr)，符合[本地导入规则](../spec/01-language.md)。保持 `gorafmt`、`tokens --restore` 和 `gorac fmt` 的现有行为。
+[命令行入口](../../examples/frontend.gr)负责参数、文件和诊断。[扫描模块](../../examples/frontend/scan.gr)通过 `../gorafmt/lexer.gr` 复用[扫描器](../../examples/gorafmt/lexer.gr)，保留词法单元的种类、原文和完整位置，供后续解析使用。[输出模块](../../examples/frontend/output.gr)负责 JSON 转义、大小检查和拼接。所有依赖均位于入口目录 `examples/` 内，符合[本地导入规则](../spec/01-language.md)。保持 `gorafmt`、`tokens --restore` 和 `gorac fmt` 的现有行为。
 
-| 计划调用 | 成功输出 | v0.8.0 对照入口 |
+| 调用与进度 | 成功输出 | v0.8.0 对照入口 |
 | --- | --- | --- |
-| `frontend --tokens FILE.gr` | 按顺序排列的 `[原文, 起始字节]` 数组，包含 EOF | [`lexer.Scan`](https://github.com/goralang/Gora/blob/v0.8.0/internal/lexer/lexer.go) |
-| `frontend --ast FILE.gr` | 入口程序的语法树，根为 `App` | [`parser.Parse`](https://github.com/goralang/Gora/blob/v0.8.0/internal/parser/parser.go) |
-| `frontend --ast --library FILE.gr` | 库文件的语法树，根为 `Module` | [`parser.ParseLibrary(source, 0)`](https://github.com/goralang/Gora/blob/v0.8.0/internal/parser/parser.go) |
+| 已实现 `frontend --tokens FILE.gr` | 按顺序排列的 `[原文, 起始字节]` 数组，包含 EOF | [`lexer.Scan`](https://github.com/goralang/Gora/blob/v0.8.0/internal/lexer/lexer.go) |
+| 待开发 `frontend --ast FILE.gr` | 入口程序的语法树，根为 `App` | [`parser.Parse`](https://github.com/goralang/Gora/blob/v0.8.0/internal/parser/parser.go) |
+| 待开发 `frontend --ast --library FILE.gr` | 库文件的语法树，根为 `Module` | [`parser.ParseLibrary(source, 0)`](https://github.com/goralang/Gora/blob/v0.8.0/internal/parser/parser.go) |
 
 - 单次只读一个 UTF-8 普通文件。成功时标准输出为一个 JSON 值及末尾 LF，标准错误为空，退出 0。只在完整结果通过检查后输出。文件或源码错误退出 1，参数错误退出 2，均只写标准错误，输入文件保持原样。
 - 对照范围止于单文件解析完成。库文件采用文件内偏移。禁止根据解析失败自动切换入口与库。`parser.Formatting` 会尝试另一套语法，`gorac check` 还会加载依赖并做语义检查，两者都不适合作为 AST 基准。
 - 不读取被分析文件引用的模块、模板或静态资源，不执行其中的用户代码。`import m "missing.gr" main()=>{}` 和 `main()=>{print(missing)}` 均应建树成功。导入缺失和名称未定义继续由后续阶段报告。
 - 工具运行时只使用 Gora 模块和通用标准库。Go 版扫描器、解析器与对照代码只用于测试。构建仍需 Go，程序内含 Go 运行时。
 
-## P0 · 对齐词法单元与位置
+## P0 已实现 · 对齐词法单元与位置
 
-先打通 `--tokens`。添加入口和模块时同步更新示例清单。直接调用 `lexer.scan`，跳过 `space` 和 `comment`，保留其他片段的原文与起始字节。源字符串保留引号与转义拼写。EOF 原文为空，偏移等于输入总字节数。Go 版只有 `Text` 和 `Offset` 两个字段，种类、结束偏移与行列另用固定样例核对。
+`--tokens` 直接调用 `lexer.scan`，跳过 `space` 和 `comment`，保留其他片段的原文与起始字节。源字符串保留引号与转义拼写。EOF 原文为空，偏移等于输入总字节数。Go 版只有 `Text` 和 `Offset` 两个字段，种类、结束偏移与行列另用固定样例核对。
 
-现在就能在 v0.8.0 源码仓库根目录运行下面的命令，查看过滤前的片段。第一行是注释，第二行是换行片段。新工具的输出从 `main` 开始。
+在 v0.9.0-dev 仓库根目录对照两个工具。第一条 `go run` 命令保留注释和换行，第二条从 `main` 开始输出。
 
 ```sh
 work=$(mktemp -d)
 printf '// 中😀\r\nmain()=>{}' > "$work/input.gr"
 go run ./cmd/gorac run examples/gorafmt/tokens.gr -- "$work/input.gr"
+go run ./cmd/gorac run examples/frontend.gr -- --tokens "$work/input.gr"
 ```
 
 以下输入中 `\r\n` 表示实际的 CRLF，末尾没有换行。
@@ -39,7 +40,7 @@ go run ./cmd/gorac run examples/gorafmt/tokens.gr -- "$work/input.gr"
 // 中😀\r\nmain()=>{}
 ```
 
-计划中的 `frontend --tokens` 应输出以下 JSON。
+`frontend --tokens` 输出以下 JSON。
 
 ```json
 [["main",12],["(",16],[")",17],["=>",18],["{",20],["}",21],["",22]]
@@ -48,6 +49,14 @@ go run ./cmd/gorac run examples/gorafmt/tokens.gr -- "$work/input.gr"
 `main` 在第 2 行第 1 列，EOF 在第 2 行第 11 列。列按 Unicode 码点从 1 起算。空文件只输出 `[["",0]]`。另测制表符、组合字符、字符串中的 `//`、`< -` 与 `<-`、非法转义和未闭合字符串。
 
 **验收。** 在 [v0.8.0 示例集](https://github.com/goralang/Gora/tree/v0.8.0/examples)的 35 份源码上逐项比较。实测 21 个入口、14 个库，共 13,239 个词法单元，含 35 个 EOF。最多的是 [grammar.gr](../../examples/gorafmt/grammar.gr)，共 3,035 个。总数用于复核基线，测试仍须逐文件核对原文与偏移。新增文件随[示例清单](https://github.com/goralang/Gora/blob/v0.8.0/scripts/example_files.py)进入测试，不能把历史数量当作当前清单上限。
+
+### P0 验收结果
+
+运行 `go test ./cmd/gorac -run 'TestGora(FrontendTokens|Lexer)' -count=1`。[前端对照测试](https://github.com/goralang/Gora/blob/main/cmd/gorac/frontend_test.go)与[扫描器测试](https://github.com/goralang/Gora/blob/main/cmd/gorac/lexer_test.go)共用输入，分别核对编译器词法单元和保留空白、注释的完整片段。P0 共验证 38 份源码（22 个入口、16 个库），包含前端自己的 3 份源码。13,811 个词法单元的原文和起始字节与 Go 版逐项一致。重复运行的 JSON 字节一致。
+
+- 扫描先于过滤，空白和注释计入 131,072 个片段的上限，EOF 不计入。输入最多 16 MiB，单个片段最多 8 MiB。
+- JSON 总长最多 16 MiB，包含引号、转义、偏移、分隔符和末尾 LF。检查每一对加入后的大小，超限时报告 E018，指向首个放不下的片段，标准输出为空。测试覆盖恰好达到上限和加入 EOF 时超限。超长词法单元转义后可能占据几乎全部预算，因此大于 8 MiB 的输出对单独拼接，避免数组槽位额外占用预算。
+- 在 Linux amd64 上通过 `python3 scripts/check.py --race` 和 `python3 scripts/package.py --native`。从解压包离线构建，在清空 `PATH` 的环境中核对中文、表情、CRLF、EOF 和非法字符。P3 再加入 AST 和整套分发对照。
 
 ## P1 · 构建命令行入口和库的语法树
 

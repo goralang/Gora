@@ -2,6 +2,27 @@
 
 先按[快速开始](../README.md)准备 Go 1.22+ 和编译器。下面的命令在解压目录中执行，使用 POSIX shell。从源码构建时将 `./gorac` 换为 `./bin/gorac`。
 
+## 查看编译器词法单元（v0.9.0-dev）
+
+在源码仓库根目录构建[实验性前端](../examples/frontend.gr)。稳定版 v0.8.0 尚未附带此示例。
+
+```sh
+work=$(mktemp -d)
+go run ./cmd/gorac build examples/frontend.gr -o "$work/frontend"
+printf '// 中😀\r\nmain()=>{}' > "$work/input.gr"
+"$work/frontend" --tokens "$work/input.gr"
+```
+
+标准输出是一个 JSON 数组，每对元素分别表示词法单元的原文和从 0 开始的 UTF-8 字节偏移。
+
+```json
+[["main",12],["(",16],[")",17],["=>",18],["{",20],["}",21],["",22]]
+```
+
+工具跳过空白和注释，保留字符串的引号与转义拼写。最后的空串表示文件结尾，偏移等于原文件字节数。只扫描指定文件，不检查语法或加载导入。需要查看空白、注释和行列时使用下方的词法查看工具。
+
+成功返回 0。读取或扫描失败、结果超过 16 MiB 时返回 1，诊断写到标准错误。参数错误返回 2。两种失败都不会输出部分 JSON 或修改输入。上限和对照方法见[前端设计](design/frontend.md)。
+
 ## 用 gorafmt 格式化单个文件（v0.8.0）
 
 发布包包含 [gorafmt](../examples/gorafmt/main.gr) 的入口和库源码。以下命令在 v0.8.0 解压目录执行，需要本机 Go 1.22+。在源码仓库可将 `./gorac` 换成 `go run ./cmd/gorac`。构建完成后，`gorafmt` 可以单独复制到其他目录运行。

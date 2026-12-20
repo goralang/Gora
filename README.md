@@ -105,7 +105,8 @@ app 8080 {
 - 在发布包解压目录运行 `./gorac run examples/source.gr -- --spans examples/main.gr`，用 v0.8.0 的[源码扫描工具](examples/source.gr)查看每个码点的字节范围和行列。
 - 运行 `./gorac run examples/gorafmt/tokens.gr -- examples/main.gr`，用 [Gora 版词法器](examples/gorafmt/lexer.gr)查看词法单元、空白、注释和位置。[示例指南](docs/EXAMPLES.md)介绍了如何逐字节还原输入。
 - 用 `./gorac build examples/gorafmt/main.gr -o gorafmt` 构建 [Gora 版格式化器](examples/gorafmt/main.gr)。运行 `./gorafmt --check examples/gorafmt/main.gr` 检查它自己的入口。发布包附带源码，支持[离线构建后独立运行](docs/EXAMPLES.md)。
-- 查看 [v0.8.0 格式化器的验收记录](docs/design/gorafmt.md)。[v0.9.0 计划](docs/design/frontend.md)复用其扫描器，用 Gora 编写能解析自身源码的编译器前端。后续步骤见[自举与移除 Go 依赖方案](docs/design/bootstrap.md)。
+- 在源码仓库运行 `go run ./cmd/gorac run examples/frontend.gr -- --tokens examples/main.gr`，用 v0.9.0-dev 的[实验性前端](examples/frontend.gr)查看编译器词法单元的原文和字节偏移。
+- 查看 [v0.8.0 格式化器的验收记录](docs/design/gorafmt.md)、[v0.9.0 前端开发进度](docs/design/frontend.md)和[自举与移除 Go 依赖方案](docs/design/bootstrap.md)。
 
 ## 社区与贡献
 

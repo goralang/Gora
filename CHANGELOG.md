@@ -1,5 +1,9 @@
 # 变更记录
 
+## v0.9.0 · 开发中
+
+- 新增[用 Gora 编写的实验性前端](examples/frontend.gr)。`frontend --tokens FILE.gr` 输出包含原文和 UTF-8 起始字节偏移的 JSON 数组，跳过空白与注释，保留 EOF。用法及限制见[示例指南](docs/EXAMPLES.md)。正式 `gorac` 仍使用 Go 版前端。
+
 ## [v0.8.0](https://github.com/goralang/Gora/releases/tag/v0.8.0) · 2026-12-20
 
 - 新增[用 Gora 编写的独立格式化器](examples/gorafmt/main.gr)，支持单文件输出和 `--check`。输出前逐个复核词法单元与注释顺序，无需保存第二份片段数组。两种模式都不修改输入文件。
