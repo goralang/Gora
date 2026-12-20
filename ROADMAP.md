@@ -1,8 +1,8 @@
 # Gora 开发路线
 
-**v0.3.0 开发版已支持多条路由复用同一份 HTML。** 页面结构在文件级声明一次，每条路由只决定状态码和要显示的数据。本版沿用 Go 标准库、单个 `.gr` 源文件和单个可执行文件的部署方式。
+**v0.3.0 已支持多条路由复用同一份 HTML。** 页面结构在文件级声明一次，每条路由只决定状态码和要显示的数据。本版沿用 Go 标准库、单个 `.gr` 源文件和单个可执行文件的部署方式。
 
-当前稳定版为 [v0.2.0](https://github.com/goralang/Gora/releases/tag/v0.2.0)。该版支持内联 HTML、静态资源、JSON API 和可选的 CORS。试用 `view` 需要从当前源码构建，见[示例指南](docs/EXAMPLES.md)。
+当前稳定版为 [v0.3.0](https://github.com/goralang/Gora/releases/tag/v0.3.0)。运行命名视图、静态资源、JSON API 和 CORS 示例的方法见[示例指南](docs/EXAMPLES.md)。
 
 ## 为什么先做服务端视图
 

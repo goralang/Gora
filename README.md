@@ -2,7 +2,7 @@
 
 Gora 是一门面向 HTTP 服务和命令行工具的实验性语言。编译器 `gorac` 将单个 `.gr` 文件转译成只依赖 Go 标准库的 Go 程序。
 
-[下载 v0.2.0](https://github.com/goralang/Gora/releases/tag/v0.2.0) · [示例指南](docs/EXAMPLES.md) · [文档索引](docs/README.md) · [变更记录](CHANGELOG.md) · [开发路线](ROADMAP.md)
+[下载 v0.3.0](https://github.com/goralang/Gora/releases/tag/v0.3.0) · [示例指南](docs/EXAMPLES.md) · [文档索引](docs/README.md) · [变更记录](CHANGELOG.md) · [开发路线](ROADMAP.md)
 
 ## 运行第一个服务
 
@@ -43,9 +43,7 @@ curl http://127.0.0.1:8080/ping
 
 ## 试用站点与命名视图
 
-停止上面的服务后，使用 v0.2.0 发布包的读者可在解压目录运行 `./gorac run examples/site.gr`。[稳定版示例](https://github.com/goralang/Gora/blob/v0.2.0/examples/site.gr) 使用内联 HTML。
-
-当前源码为 **v0.3.0-dev**。从仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`，打开[首页](http://127.0.0.1:8080/)与[问候页](http://127.0.0.1:8080/hello/Gora)。两个路由通过 `view` 共用同一份页面结构。
+停止上面的服务后，在 v0.3.0 发布包的解压目录运行 `./gorac run examples/site.gr`，或在源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。打开[首页](http://127.0.0.1:8080/)与[问候页](http://127.0.0.1:8080/hello/Gora)。两个路由通过 `view` 共用同一份页面结构。
 
 ```gora
 view greeting => "<h1>你好，{{.name}}</h1>"

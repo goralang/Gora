@@ -1,6 +1,6 @@
 # 变更记录
 
-## v0.3.0（开发中）
+## [v0.3.0](https://github.com/goralang/Gora/releases/tag/v0.3.0) · 2026-12-20
 
 - 新增文件级命名视图。路由通过 `ret 200 view greeting, { name: req.name }` 复用页面，保留内联 HTML、JSON、`view()` 函数和同名变量的写法。
 - 编译器检查未使用的声明和未选中的分支。E053 表示视图未定义，E054 表示命令行程序缺少视图所需的服务入口。字段不匹配沿用 E047。

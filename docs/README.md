@@ -2,7 +2,7 @@
 
 ## 使用 Gora
 
-本目录对应 **v0.3.0 开发版**，包含命名视图。使用 [v0.2.0 发布包](https://github.com/goralang/Gora/releases/tag/v0.2.0) 时，请查阅[稳定版文档](https://github.com/goralang/Gora/tree/v0.2.0/docs)。
+本目录对应 [v0.3.0](https://github.com/goralang/Gora/releases/tag/v0.3.0)，包含命名视图。使用 [v0.2.0 发布包](https://github.com/goralang/Gora/releases/tag/v0.2.0) 时，请查阅[该版本文档](https://github.com/goralang/Gora/tree/v0.2.0/docs)。
 
 | 你想做什么 | 从这里开始 |
 | --- | --- |
@@ -13,7 +13,7 @@
 | 理解静态响应和运行时代码如何生成 | [Go 转译映射](spec/03-go.md) |
 | 确认版本变化与迁移限制 | [变更记录](../CHANGELOG.md) |
 
-## 参与 v0.3.0 开发
+## 参与开发
 
 | 你想做什么 | 从这里开始 |
 | --- | --- |
