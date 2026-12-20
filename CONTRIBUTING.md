@@ -10,7 +10,7 @@
 - 修改模块加载或跨文件检查时，先运行 `go test ./internal/modules ./cmd/gorac`，再按[本地模块设计](docs/design/modules.md)验证[跨文件类型与结果转发](examples/words.gr)。修改 `std/text` 时同时验证[多文件定位工具](examples/positions/main.gr)和[单文件基线](examples/positions.gr)。新增多文件示例时在[示例清单](https://github.com/goralang/Gora/blob/main/scripts/example_files.py)登记入口与依赖。
 - 修改命名类型或结果检查时，对照[类型与结果设计](docs/design/types-and-results.md)中的旧语法和[字段标注示例](examples/fields.gr)，保留两种构造方式和字符串错误的兼容测试。每项约束都要覆盖编译期已知值和运行时输入。
 - 修改视图功能时，先运行[命名视图对照程序](docs/design/views.md)，再按[外部视图设计](docs/design/external-views.md)补充回归测试。
-- 参与长期编译器工作时，请参考[自举方案](docs/design/bootstrap.md)中的对照方法。
+- 参与编译器迁移时，请参考[自举与独立构建方案](docs/design/bootstrap.md)。用 `.gr` 输入、预期输出和诊断描述语言行为，便于不同后端复用同一套测试。将生成的 Go 源码单独放在 Go 后端测试中检查。
 
 尚在讨论的语法放在设计草案中，实现并通过测试后再更新[当前规范](docs/spec/01-language.md)。
 

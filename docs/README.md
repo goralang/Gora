@@ -23,7 +23,7 @@
 | 了解 v0.5.0 的字段约束、嵌套类型、结构化错误与 UTF-8 定位 | [类型与结果设计](design/types-and-results.md) |
 | 运行 v0.3.0 对照程序，查看测试矩阵 | [命名视图设计](design/views.md) |
 | 了解 v0.4.0 的外部文件、布局、组件、条件和列表 | [外部 HTML 视图设计](design/external-views.md) |
-| 了解何时开始用 Gora 编写 gorac，如何验证连续重建 | [自举方案](design/bootstrap.md) |
+| 了解如何用 Gora 编写 gorac，以及如何验证工具链和应用已摆脱 Go 依赖 | [自举与独立构建方案](design/bootstrap.md) |
 | 运行测试和签署 DCO | [贡献指南](../CONTRIBUTING.md) |
 | 验证归档和发布版本 | [发布手册](RELEASING.md) |
 
