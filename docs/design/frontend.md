@@ -1,6 +1,6 @@
 # v0.9.0 开发设计 · 用 Gora 实现编译器前端
 
-**v0.9.0-dev 已实现 P0 和 P1，P2、P3 待开发。** [实验性前端](../../examples/frontend.gr)已支持词法单元、命令行入口和库文件的语法树，命令见[示例指南](../EXAMPLES.md)。服务语法留给 P2。稳定版 [v0.8.0](https://github.com/goralang/Gora/releases/tag/v0.8.0) 尚未附带前端工具。
+**v0.9.0-dev 已实现 P0 至 P2，下一步是 P3 的全量自动对照、性能测量和分发验证。** [实验性前端](../../examples/frontend.gr)可输出命令行入口、HTTP 服务和库文件的词法单元、语法树或首个诊断，命令见[示例指南](../EXAMPLES.md)。稳定版 [v0.8.0](https://github.com/goralang/Gora/releases/tag/v0.8.0) 尚未附带前端工具。
 
 本轮要交付一个用 Gora 写的多文件命令行工具。给它一份 `.gr` 源码，它能独立输出编译器使用的词法单元、解析后的抽象语法树（AST）或首个前端错误。验收时用这个工具逐文件解析自身源码，和 Go 版逐项对照。
 
@@ -13,7 +13,7 @@
 | 调用与进度 | 成功输出 | v0.8.0 对照入口 |
 | --- | --- | --- |
 | 已实现 `frontend --tokens FILE.gr` | 按顺序排列的 `[原文, 起始字节]` 数组，包含 EOF | [`lexer.Scan`](https://github.com/goralang/Gora/blob/v0.8.0/internal/lexer/lexer.go) |
-| 已实现 `frontend --ast FILE.gr` | 命令行入口程序的语法树，根为 `App` | [`parser.Parse`](https://github.com/goralang/Gora/blob/v0.8.0/internal/parser/parser.go) |
+| 已实现 `frontend --ast FILE.gr` | 命令行入口或 HTTP 服务的语法树，根为 `App` | [`parser.Parse`](https://github.com/goralang/Gora/blob/v0.8.0/internal/parser/parser.go) |
 | 已实现 `frontend --ast --library FILE.gr` | 库文件的语法树，根为 `Module` | [`parser.ParseLibrary(source, 0)`](https://github.com/goralang/Gora/blob/v0.8.0/internal/parser/parser.go) |
 
 - 单次只读一个 UTF-8 普通文件。成功时标准输出为一个 JSON 值及末尾 LF，标准错误为空，退出 0。只在完整结果通过检查后输出。文件或源码错误退出 1，参数错误退出 2，均只写标准错误，输入文件保持原样。
@@ -60,7 +60,7 @@ go run ./cmd/gorac run examples/frontend.gr -- --tokens "$work/input.gr"
 
 ## P1 已实现 · 构建命令行入口和库的语法树
 
-[解析模块](../../examples/frontend/parser.gr)接收已过滤的词法单元和库模式标志。`parser.parse(ts, library)` 返回 `ok(nodes)` 或 `err(diagnostic)`。它与 `gorafmt` 共用[语法检查](../../examples/gorafmt/syntax.gr)，固定解析模式，并要求命令行入口声明 `main`。`gorafmt` 继续允许尝试另一种语法。P1 遇到视图、布局、组件或 `app` 声明时返回 `[unsupported-service]`，不输出部分语法树。
+[解析模块](../../examples/frontend/parser.gr)接收已过滤的词法单元和库模式标志。`parser.parse(ts, library)` 返回 `ok(nodes)` 或 `err(diagnostic)`。它与 `gorafmt` 共用[语法检查](../../examples/gorafmt/syntax.gr)，固定解析模式，并要求命令行入口声明 `main`。`gorafmt` 继续允许尝试另一种语法。服务声明的处理见下方 P2。
 
 1. [索引模块](../../examples/frontend/tree.gr)用显式栈配对括号，记录每一级可见的比较、加减、乘除取余运算符的最右位置。[表达式模块](../../examples/frontend/expr.gr)在当前区间选最低优先级的最右运算符为根，因此同级运算左结合。跳过整组括号时，内部逗号不会分隔外层参数。
 2. [声明模块](../../examples/frontend/declarations.gr)按导入、类型、函数和全局绑定分组。[语句模块](../../examples/frontend/statements.gr)区分声明与赋值、数组追加与下标写入、分支、循环、结果匹配及返回。表达式函数生成隐式返回，其位置取表达式根节点的位置。
@@ -88,15 +88,19 @@ go run ./cmd/gorac run examples/frontend.gr -- --tokens "$work/input.gr"
 
 运行 `go test ./cmd/gorac -run TestGoraFrontendAST -count=1`。[对照测试](https://github.com/goralang/Gora/blob/main/cmd/gorac/frontend_ast_test.go)从同一份 UTF-8 源码分别取得 Go 与 Gora 版的结果，逐字段比较，另核对重复执行的输出字节。测试覆盖左结合与优先级、空参数和空容器、模块调用和成员访问、切片、省略端点、下标写入、匹配分支顺序及深度边界。
 
-- P1 的 43 份源码中，14 个命令行入口和 21 个库的 AST 逐项一致，包括前端自己的入口和 7 个模块。其余 8 个服务入口均明确报告暂不支持。全部 43 份源码仍通过词法与格式化回归。
+- P1 的 43 份源码中，14 个命令行入口和 21 个库的 AST 逐项一致，包括前端自己的入口和 7 个模块。其余 8 个服务入口在 P2 加入 AST 对照。全部 43 份源码仍通过词法与格式化回归。
 - 已保留两个偏移和语法角色的回归用例。`f()=>({})` 的隐式返回定位到 `{`。`(<-c)?{ok(x)=>ret x err(e)=>ret e}` 的左侧是接收表达式，整条语句为结果匹配。
 - `python3 scripts/check.py --race` 和 `python3 scripts/package.py --native` 在 Linux amd64 通过。[独立运行测试](https://github.com/goralang/Gora/blob/main/scripts/check_frontend.py)在空 `PATH` 下验证入口与库的正例、模式用错时的 E076 和输入不变。P3 将加入完整性能与分发对照。
 
-## P2 · 补齐服务语法和首个诊断
+## P2 已实现 · 服务语法树和首个诊断
 
-覆盖 `view`、`layout`、`component`、`app`、端口、静态目录、CORS、路由参数、响应、通道和并发块。保留 Go 解析阶段已有的字面量检查、重复路由和路由冲突检查。用[服务规则](../../examples/gorafmt/service.gr)和 [Go 路由测试](https://github.com/goralang/Gora/blob/v0.8.0/internal/parser/routes_test.go)核对边界，不能依赖启动 HTTP 服务来验证源码。
+[服务模块](../../examples/frontend/service.gr)把 `view`、`layout`、`component` 声明放入 `Views`。`app` 的端口、路由、静态目录和 CORS 来源分别写入 `Port`、`Routes`、`Statics` 和 `Origins`，各数组保留声明顺序。无需启动服务或读取模板与静态资源。
 
-词法分析先扫描完整文件，再进入语法分析。对照首个错误的阶段、错误码、文件内起始字节和行列。工具可沿用 `[E003] input.gr:1:21 [25, 25)` 的显示格式。Go 诊断没有统一的结束字节，范围终点用固定样例检查。文案翻译不影响判定。
+- 路径先解码再生成模式。根路径对应 `GET /{$}`，`GET "/u/:id/p/:slug"` 对应 `GET /u/{id}/p/{slug}` 和 `Params=["id","slug"]`。静态目录 `"/assets"` 对应 `GET /assets/{file...}`。复用[服务规则](../../examples/gorafmt/service.gr)检查字面量、重复路径和冲突，边界见 [Go 路由测试](https://github.com/goralang/Gora/blob/v0.8.0/internal/parser/routes_test.go)。
+- 来源按协议、主机和端口规范化。例如 `HTTPS://Example.COM:443` 保存为 `https://example.com`。IPv6 使用小写十六进制，压缩最长的连续零组，等长时取第一段，单个零组不压缩。等价来源重复声明报 E052。
+- 路由的 `ret` 记录状态码和响应值。`ret 200 view home` 与 `ret 200 html "hi"` 没有显式数据时，`Value.Fields` 为空数组，偏移指向视图名或 HTML 字符串。`view(x)` 和 `html()` 仍按函数调用处理。路由体与函数体共用通道收发、关闭、`go` 块和结果匹配的语句节点。
+
+词法分析先扫描完整文件，再进入语法分析。对照测试对错误输入同时运行 `--tokens` 和相应的 AST 模式，核对首个错误的阶段、错误码、文件内起始字节和行列。工具使用 `[E003] input.gr:1:21 [25, 25)` 的显示格式。Go 诊断没有统一的结束字节，范围终点用固定样例检查。文案翻译不影响判定。
 
 | 模式 | 输入（末尾无换行） | 预期结果 |
 | --- | --- | --- |
@@ -109,11 +113,15 @@ go run ./cmd/gorac run examples/frontend.gr -- --tokens "$work/input.gr"
 | 入口 | `app 0{}` | E006，字节 4 |
 | 入口 | `app 80{GET "/"=>{}GET "/"=>{}}` | E009，字节 22，定位到第二个路径 |
 
-**验收。** 35 份基线源码和新增源码均按各自角色通过 AST 对照。增加截断、缺分隔符、重复字段、路径冲突、非法来源和深度边界测试。`main()=>{let x=` 后接 255 对包围 `1` 的圆括号再接 `}` 应成功，改为 256 对时应报 E018，起始字节 271。另用 `main()=>{let =1 @}` 验证扫描完整文件时先报告 `@` 的词法错误，不能提前停在 `=` 的语法错误。
+### P2 验收结果
+
+- 按示例清单对照了 v0.8.0 的 35 份源码和 P2 的 44 份源码。当前 14 个命令行入口、8 个服务入口和 22 个库的 AST 均与 Go 版逐字段一致，包括前端自己的入口和 8 个模块。在空 `PATH` 下重复执行，输出字节一致。
+- `go test ./cmd/gorac -run TestGoraFrontendAST -count=1` 覆盖截断、缺分隔符、重复字段、路径冲突、非法来源和深度边界。`main()=>{let x=` 后接 255 对包围 `1` 的圆括号再接 `}` 成功，改为 256 对时报 E018，起始字节 271。`main()=>{let =1 @}` 先报告 `@` 的词法错误 E001。另用固定样例核对 UTF-8、EOF、重复路径和深度错误的完整字节范围。
+- Linux amd64 上通过 `python3 scripts/check.py --race` 和 `python3 scripts/package.py --native`。解压包离线构建前端后，[独立运行测试](https://github.com/goralang/Gora/blob/main/scripts/check_frontend.py)在空 `PATH` 下核对服务 AST 和重复路由的 E009，验证失败时标准输出为空，输入不变。
 
 ## P3 · 自身源码、性能与分发
 
-1. **自动对照。** 把全量对照接入 `go test` 和 `python3 scripts/check.py`。从清单区分入口与库，逐文件运行两个前端，覆盖工具自身、`gorafmt`、服务和错误样例。对每处差异保存最小输入、模式、期望与实测结果。未解释的差异会阻止验收。
+1. **自动对照。** 在已有 `go test` 逐文件对照的基础上，将示例清单接入 `python3 scripts/check.py` 的前端检查。按清单区分入口与库，逐文件运行两个前端，覆盖工具自身、`gorafmt`、服务和错误样例。对每处差异保存最小输入、模式、期望与实测结果。未解释的差异会阻止验收。
 2. **测量开销。** 复用[格式化器的测量输入](gorafmt.md#开销与复测)，分别测 `--tokens` 和 `--ast`。先校对结果，再预热一次、测五次，记录平台、版本、输入字节、词法单元数、节点数、输出字节、耗时中位数和最高峰值内存。覆盖长表达式与接近深度限制的块。若某档触及资源上限，记录首个失败规模、退出码和诊断，单列分析。
 3. **验证分发。** 用解压后的 `gorac` 在包外离线构建工具，切换工作目录、清空 `PATH` 后运行。核对成功和失败样例的标准输出、标准错误、退出码和文件内容。保留现有编译器、格式化器和三系统解压回归。
 

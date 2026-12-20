@@ -25,7 +25,7 @@ printf '// 中😀\r\nmain()=>{}' > "$work/input.gr"
 
 ## 查看入口和库的语法树（v0.9.0-dev）
 
-在源码仓库根目录构建前端。`--ast` 用于命令行入口，`--ast --library` 用于单个库文件。两种模式都不会执行用户代码或加载导入。
+在源码仓库根目录构建前端。`--ast` 用于命令行入口或 HTTP 服务，`--ast --library` 用于单个库文件。两种模式都不会执行用户代码或加载导入。
 
 ```sh
 work=$(mktemp -d)
@@ -46,7 +46,25 @@ printf 'pub type T{x}' > "$work/model.gr"
 {"Types":[{"Name":"T","Offset":9,"Public":true,"Fields":[{"Name":"x","Offset":11,"Kind":"","KindOffset":0}]}]}
 ```
 
-把上面的 `model.gr` 当作入口会在 `pub` 处报告 E076。工具不会改用另一种模式重试。当前版本遇到视图或 `app` 声明会在标准错误报告 `[unsupported-service]`，退出 1，标准输出为空。服务入口的词法单元仍可用 `--tokens` 查看。
+把上面的 `model.gr` 当作入口会在 `pub` 处报告 E076。工具不会改用另一种模式重试。
+
+可以用同一个工具查看[站点示例](../examples/site.gr)的路由。下面的命令不启动服务，也不读取模板或静态文件。最后一行用 Python 3 提取第二条路由的模式和参数。
+
+```sh
+"$work/frontend" --ast examples/site.gr > "$work/site.json"
+python3 -c 'import json, sys
+route = json.load(open(sys.argv[1]))["Routes"][1]
+print(route["Pattern"], route["Params"])' "$work/site.json"
+```
+
+输出为 `GET /hello/{name} ['name']`。把同一个路径注册两次可验证错误定位。以下命令的最后一步预期退出 1，标准输出为空。
+
+```sh
+printf 'app 80{GET "/"=>{}GET "/"=>{}}' > "$work/input.gr"
+(cd "$work" && ./frontend --ast input.gr)
+```
+
+标准错误为 `[E009] input.gr:1:23 [22, 25)`。字节范围包含第二个路径的引号，结束位置不包含在内。
 
 要验证工具能解析自己的源码，继续运行以下命令。两个文件分别记录入口和解析模块的抽象语法树。
 
