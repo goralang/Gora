@@ -16,7 +16,7 @@ app 8080 {
 }
 ```
 
-`check`、`fmt` 和 `emit` 可以独立使用。`run` 和 `build` 需要在 PATH 中找到 Go 1.22 或更高版本。
+`check`、`fmt` 和 `emit` 可以独立使用。`run`、`build` 和开发版的 `dev` 需要在 PATH 中找到 Go 1.22 或更高版本。
 
 **使用发布包**　按系统和架构下载并解压，进入包含 `gorac` 和 `examples` 的目录。Windows PowerShell 下将 `./gorac` 换成 `.\gorac.exe`。
 
@@ -63,6 +63,17 @@ app 8080 {
 
 首页在编译时生成，问候页按请求填入名字并转义。[完整站点](examples/site.gr) 还提供静态资源、JSON API 和可选的 CORS。验证步骤见[示例指南](docs/EXAMPLES.md)。
 
+## 保存文件后自动重启
+
+在仓库根目录构建 v0.4.0-dev 并启动本地服务。先停止占用 8080 端口的示例。
+
+```sh
+go build -o bin/gorac ./cmd/gorac
+./bin/gorac dev examples/site.gr
+```
+
+打开[本地站点](http://127.0.0.1:8080/)，修改并保存[导航组件](examples/views/components/nav.html)。终端再次显示 `serving` 后刷新页面。`dev` 只监听本机，跟踪入口、外部模板和静态资源。构建失败时上一版服务继续运行，修正并保存即可重试。按 Ctrl+C 停止。更多用法见[编译器手册](docs/spec/02-compiler.md)。
+
 ## 命令速查
 
 以下假定 `gorac` 已加入 PATH。完整参数、中文诊断和退出码见[编译器手册](docs/spec/02-compiler.md)。
@@ -77,6 +88,7 @@ app 8080 {
 | `gorac emit main.gr` | 输出独立 Go 源码 |
 | `gorac build main.gr -o program` | 构建可执行文件 |
 | `gorac run main.gr -- arg` | 运行程序并传递参数 |
+| `gorac dev examples/site.gr` | 本地监听 HTTP 项目并自动重启，需 v0.4.0-dev |
 
 ## 继续学习与开发
 

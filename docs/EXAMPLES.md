@@ -54,6 +54,20 @@ cmp "$work/input.txt" "$work/output.txt"
 
 程序应报告复制了 6 个码点，`cmp` 成功时没有输出。省略两个路径会打印用法并返回退出码 2。文件读写失败返回 1。
 
+## 保存并自动重启
+
+v0.4.0-dev 支持 `gorac dev`。从仓库根目录执行下面的命令。若使用已解压的开发包，直接运行 `./gorac --lang=zh dev examples/site.gr`。
+
+```sh
+go build -o bin/gorac ./cmd/gorac
+./bin/gorac --lang=zh dev examples/site.gr
+```
+
+1. 看到 `serving` 后，打开[首页](http://127.0.0.1:8080/)和[文章列表](http://127.0.0.1:8080/articles)。开发模式只绑定本机 IPv4 地址。
+2. 在 [nav.html](../examples/views/components/nav.html) 中将“文章”改为“站点文章”并保存。等终端出现新的进程号，再刷新两页。修改 [site.css](../examples/assets/site.css) 也会触发重建。
+3. 试着把 [greeting.html](../examples/views/greeting.html) 的 `{{.name}}` 改成 `{{.missing}}`。此时终端应报告 E047，原服务仍能响应。还原该占位符并保存后，新进程会自动启动。
+4. 还原示例文件，按 Ctrl+C 停止服务。监听范围和端口冲突处理见[编译器手册](spec/02-compiler.md)。
+
 ## 在同一个服务提供 HTML、静态资源和 JSON
 
 当前 [site.gr](../examples/site.gr) 需要 v0.4.0-dev。停止其他服务后，从仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。使用 v0.3.0 发布包时，在解压目录运行 `./gorac run examples/site.gr`，示例使用[字符串视图](https://github.com/goralang/Gora/blob/v0.3.0/examples/site.gr)。
@@ -81,7 +95,7 @@ curl -i http://127.0.0.1:8080/articles/components
 curl -i http://127.0.0.1:8080/articles/missing
 ```
 
-前三个请求返回 200，最后一个返回带导航和页脚的 404 页面。将 `nav.html` 中的“文章”改成“站点文章”，停止并重新运行服务。确认首页与以上四个页面的导航同步更新。
+前三个请求返回 200，最后一个返回带导航和页脚的 404 页面。将 `nav.html` 中的“文章”改成“站点文章”，使用 `dev` 时等待自动重启，使用 `run` 时停止并重新运行服务。确认首页与以上四个页面的导航同步更新。
 
 ### 预览文章的标签列表
 

@@ -11,9 +11,9 @@
 | P0 · 发布必需 | 外部 HTML 声明、相对路径检查、编译期嵌入、跨文件诊断 | 从其他目录构建站点，移走模板和资源后，首页、动态问候页和 CSS 仍可访问。字段检查和转义与 v0.3.0 一致 |
 | P1 · 开发版已实现 | 共享布局、嵌套组件和字段映射 | 修改一处导航，重新构建后首页、文章列表、详情页和文章 404 页同步更新 |
 | P1 · 开发版已实现 | 布尔条件与只读标量列表 | 使用 `POST /preview` 验证标签显示、隐藏、空数组、转义、类型检查和工作量限制 |
-| P2 · 独立排期 | `gorac dev` 监听文件变化并重启 | 能追踪模板依赖，处理构建失败，退出时回收子进程 |
+| P2 · 开发版已实现 | `gorac dev` 监听文件变化并重启 | 能追踪模板依赖，处理构建失败，退出时回收子进程 |
 
-**开发进度**　v0.4.0-dev 已实现 P0 和 P1。[开发版站点](examples/site.gr) 通过[共享布局](examples/views/layouts/base.html)和[卡片组件](examples/views/components/card.html)展示多页面复用。后续先按[外部视图设计](docs/design/external-views.md)和[发布手册](docs/RELEASING.md)完成跨平台验收。P2 不作为 v0.4.0 的发布条件。
+**开发进度**　v0.4.0-dev 已实现 P0、P1 和 P2。[开发版站点](examples/site.gr) 通过[共享布局](examples/views/layouts/base.html)和[卡片组件](examples/views/components/card.html)展示多页面复用。开发时可用 `gorac dev examples/site.gr` 监听变更。发布前按[外部视图设计](docs/design/external-views.md)和[发布手册](docs/RELEASING.md)完成跨平台验收。
 
 ## 长期路线 · 用 Gora 编写 gorac
 
