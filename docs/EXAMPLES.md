@@ -83,6 +83,24 @@ curl -i http://127.0.0.1:8080/articles/missing
 
 前三个请求返回 200，最后一个返回带导航和页脚的 404 页面。将 `nav.html` 中的“文章”改成“站点文章”，停止并重新运行服务。确认首页与以上四个页面的导航同步更新。
 
+### 预览文章的标签列表
+
+[文章模板](../examples/views/article.html) 根据 `showTags` 决定是否显示标签区。`range` 将每个标签传给 `tag` 组件，空列表使用 `else` 提示。运行开发版站点后，向 `/preview` 发送以下请求即可预览 HTML，服务不会保存文章。
+
+```sh
+curl -i -H 'Content-Type: application/json' \
+  -d '{"title":"第一篇文章","body":"正文","showTags":true,"tags":["Gora","A&B"]}' \
+  http://127.0.0.1:8080/preview
+```
+
+| 修改请求字段 | 预期响应 |
+| --- | --- |
+| 按原样发送 | 200，正文包含 `<li>Gora</li><li>A&amp;B</li>` |
+| `"tags":[]` | 200，标签区显示“暂无标签” |
+| `"showTags":false` | 200，正文中没有标签区。仍需提供 `tags` 字段 |
+| `"showTags":"false"` | 500，字符串不能作为模板布尔条件 |
+| `"tags":[{"name":"Gora"}]` | 400，逐字段读取 JSON 数组只接受支持的标量 |
+
 ### 静态资源与独立部署
 
 首页和问候页都通过 `/assets/site.css` 加载[样式表](../examples/assets/site.css)。`static "/assets" => "assets"` 左边是 URL 前缀，右边是相对于 `site.gr` 的目录。下面三次请求应分别返回 200 和 CSS 正文、200 和响应头、404。

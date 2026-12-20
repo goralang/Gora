@@ -45,7 +45,7 @@ curl http://127.0.0.1:8080/ping
 
 停止上面的服务后，在 v0.3.0 发布包的解压目录运行 `./gorac run examples/site.gr`，或在源码仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。打开[首页](http://127.0.0.1:8080/)与[问候页](http://127.0.0.1:8080/hello/Gora)。两个路由通过 `view` 共用同一份页面结构。
 
-**v0.4.0-dev** 的[站点源码](examples/site.gr) 使用 `view greeting layout base => file "views/greeting.html"`。首页、[文章列表](http://127.0.0.1:8080/articles)和详情页共享[布局](examples/views/layouts/base.html)。修改[导航组件](examples/views/components/nav.html)后重新构建即可更新所有页面。v0.3.0 请使用发布包自带的示例。下面的字符串写法在两个版本中均可用。
+**v0.4.0-dev** 的[站点源码](examples/site.gr) 使用 `view greeting layout base => file "views/greeting.html"`。首页、[文章列表](http://127.0.0.1:8080/articles)和详情页共享[布局](examples/views/layouts/base.html)。修改[导航组件](examples/views/components/nav.html)后重新构建即可更新所有页面。[文章详情](examples/views/article.html) 使用 `{{if .showTags}}` 和 `{{range .tags}}` 渲染标签，也可通过 `POST /preview` 预览。v0.3.0 请使用发布包自带的示例。下面的字符串写法在两个版本中均可用。
 
 ```gora
 view greeting => "<h1>你好，{{.name}}</h1>"

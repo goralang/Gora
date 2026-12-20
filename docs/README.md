@@ -19,7 +19,7 @@
 | --- | --- |
 | 确认版本范围、实现进度与发布条件 | [开发路线](../ROADMAP.md) |
 | 运行 v0.3.0 对照程序，查看测试矩阵 | [命名视图设计](design/views.md) |
-| 参与 v0.4.0 开发，了解外部文件、布局和组件 | [外部 HTML 视图设计](design/external-views.md) |
+| 参与 v0.4.0 开发，了解外部文件、布局、组件、条件和列表 | [外部 HTML 视图设计](design/external-views.md) |
 | 了解何时开始用 Gora 编写 gorac，如何验证连续重建 | [自举方案](design/bootstrap.md) |
 | 运行测试和签署 DCO | [贡献指南](../CONTRIBUTING.md) |
 | 验证归档和发布版本 | [发布手册](RELEASING.md) |
