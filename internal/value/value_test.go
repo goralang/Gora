@@ -1,6 +1,7 @@
 package value
 
 import (
+	"encoding/json"
 	"reflect"
 	"testing"
 )
@@ -69,4 +70,21 @@ func FuzzTextSlice(f *testing.F) {
 			t.Fatalf("unexpected slice %v, %s", got, code)
 		}
 	})
+}
+
+func TestNestedJSONSize(t *testing.T) {
+	leaf := Record{Name: "Leaf", Fields: map[string]any{"a": "<&中😀", "b": []any{true, None{}, int64(-1)}}}
+	root := map[string]any{"first": leaf, "second": leaf, "n": false}
+	fields, n := NestedJSON(root)
+	data, err := json.Marshal(fields)
+	if err != nil || len(data) != n {
+		t.Fatalf("expected %d bytes, got %s, %v", n, data, err)
+	}
+	field := fields["first"].(map[string]any)
+	if !reflect.DeepEqual(field, leaf.Fields) {
+		t.Fatal(field)
+	}
+	if _, ok := root["first"].(Record); !ok {
+		t.Fatal("mutated source record")
+	}
 }

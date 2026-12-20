@@ -55,7 +55,12 @@ func (s scope) builtinCall(e *ast.Expr, depth int) (any, error) {
 					return nil, problem("E014", e.Args[i].Offset, e.Text)
 				}
 			}
-			return result{}, nil
+			// Both file operations return string errors even when forwarded.
+			kind := "string"
+			if e.Text == "write_file" {
+				kind = "none"
+			}
+			return result{signature: &ast.ResultType{OK: kind, Err: "string"}}, nil
 		}
 	}
 	v, code := value.Apply(e.Text, args, s.checking, s.budget)

@@ -231,6 +231,18 @@ func match(v any) result {
 	}
 	return r
 }
+func checkedResult(v any, okKind, errKind string) result {
+	r := match(v)
+	kind := errKind
+	if r.success {
+		kind = okKind
+	}
+	if !MatchesType(r.value, kind) {
+		panic(failure(500))
+	}
+	return r
+}
+
 func makeError(v any) result {
 	if _, ok := v.(string); !ok {
 		panic(failure(500))
@@ -409,6 +421,14 @@ func (c *request) respond(status int, value any) {
 			log.Print(err)
 		}
 		return
+	}
+	if rec, ok := value.(Record); ok {
+		fields, n := NestedJSON(rec.Fields)
+		if n < 0 {
+			panic(failure(500))
+		}
+		c.charge(n)
+		value = fields
 	}
 	sendJSON(c.w, status, value)
 }

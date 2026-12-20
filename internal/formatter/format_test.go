@@ -7,6 +7,13 @@ import (
 
 func TestSource(t *testing.T) {
 	for _, tc := range []struct{ src, want string }{
+		{`type Token{span:Span}
+type Span{start:int,end:int}
+result(x) : result [ Token , string ] =>ok(Token(x))
+main()=>{}`, `type Token { span: Span }
+type Span { start: int, end: int }
+result(x): result[Token, string] => ok(Token(x))
+main() => {}`},
 		{`type Item{start :int,text:string,valid:bool,extra}
 main()=>{let t=Item{valid:true,extra:none,text:"hi",start:1}}`, `type Item { start: int, text: string, valid: bool, extra }
 main() => {

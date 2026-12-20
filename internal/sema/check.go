@@ -33,25 +33,21 @@ type binding struct {
 	worker  bool
 }
 
-type recordType struct {
-	ast.Type
-	kinds map[string]string
-}
-
 type program struct {
 	app           *ast.App
 	pages         []*ast.Expr
 	views         map[string]*ast.Expr
 	templates     map[*ast.Expr]*pageTemplate
-	types         map[string]recordType
+	types         map[string]*recordType
 	functions     map[string]ast.Function
 	globals       map[string]binding
 	budget, steps int
 }
 
 type scope struct {
-	route  *ast.Route
-	worker bool
+	returns *ast.ResultType
+	route   *ast.Route
+	worker  bool
 	*program
 	local    map[string]binding
 	parent   *scope
@@ -71,7 +67,7 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 		app:       app,
 		views:     make(map[string]*ast.Expr, len(app.Views)),
 		templates: make(map[*ast.Expr]*pageTemplate),
-		types:     make(map[string]recordType),
+		types:     make(map[string]*recordType),
 		functions: make(map[string]ast.Function),
 		globals:   make(map[string]binding),
 		budget:    16 << 20,
@@ -81,18 +77,8 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 	if err := p.resolveViews(&files); err != nil {
 		return nil, err
 	}
-	for _, typ := range app.Types {
-		if _, exists := p.types[typ.Name]; exists || builtin(typ.Name) {
-			return nil, problem("E012", typ.Offset, typ.Name)
-		}
-		kinds := make(map[string]string, len(typ.Fields))
-		for _, field := range typ.Fields {
-			if field.Kind != "" && fieldPlaceholder(field.Kind) == nil {
-				return nil, problem("E070", field.KindOffset, field.Kind)
-			}
-			kinds[field.Name] = field.Kind
-		}
-		p.types[typ.Name] = recordType{Type: typ, kinds: kinds}
+	if err := p.resolveTypes(); err != nil {
+		return nil, err
 	}
 	for _, fn := range app.Functions {
 		if _, exists := p.types[fn.Name]; exists || builtin(fn.Name) {
@@ -103,6 +89,14 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 		}
 		if _, ok := p.functions[fn.Name]; ok {
 			return nil, problem("E012", fn.Offset, fn.Name)
+		}
+		if sig := fn.Result; sig != nil {
+			if p.placeholder(sig.OK) == nil {
+				return nil, problem("E073", sig.OKOffset, sig.OK)
+			}
+			if sig.Err != "string" && (fieldPlaceholder(sig.Err) != nil || p.types[sig.Err] == nil) {
+				return nil, problem("E073", sig.ErrOffset, sig.Err)
+			}
 		}
 		p.functions[fn.Name] = fn
 	}
@@ -115,10 +109,11 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 	}
 	for _, fn := range app.Functions {
 		frame := p.frame(true)
+		frame.returns = fn.Result
 		for _, name := range fn.Params {
 			frame.local[name] = binding{}
 		}
-		if app.Port == nil && fn.Name == "main" {
+		if app.Port == nil && fn.Name == "main" && fn.Result == nil {
 			out, err := frame.execute(fn.Body)
 			app.MainFallsThrough = out == nil
 			if err != nil {
@@ -250,17 +245,11 @@ func (s scope) assign(stmt ast.Statement) error {
 			// A mutable string used as a field key may change after this point.
 			v = ""
 		case value.Record:
-			// Only annotated fields have a stable type after reassignment.
-			// A binding may share the initializer with another variable.
-			rec.Fields = make(map[string]any, len(rec.Fields))
-			for name, kind := range s.types[rec.Name].kinds {
-				rec.Fields[name] = fieldPlaceholder(kind)
-			}
-			v = rec
+			v = s.types[rec.Name].shape
 		case map[string]any:
 			v = map[string]any(nil)
 		case result:
-			v = result{}
+			v = result{dynamic: true}
 		}
 	}
 	if !s.checking || stmt.Declare {

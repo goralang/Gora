@@ -10,7 +10,7 @@ import (
 type Error struct {
 	Code             string
 	Offset           int    // zero-based UTF-8 byte offset
-	Expected, Actual string // field types for E071
+	Expected, Actual string // expected and actual types for E071/E075
 	Arg              string
 	Template         *TemplateLocation // Offset still points to the path in the .gr source
 }
@@ -90,8 +90,12 @@ var messages = map[string][2]string{
 	"E067": {"invalid if/range block; check else, end and the 32-level nesting limit", "模板条件或列表块无效，请检查 else、end 和 32 层嵌套限制"},
 	"E068": {"invalid list scope; use {{.}} in a range body and do not nest ranges", "列表作用域无效，请在 range 正文中使用 {{.}}，禁止嵌套 range"},
 	"E069": {"a template field cannot be both a list and a scalar", "同一模板字段不能同时用作列表和标量"},
-	"E070": {"unknown field type %q, expected int, string or bool", "未知字段类型 %q，请使用 int、string 或 bool"},
+	"E070": {"unknown field type %q", "未知字段类型 %q"},
 	"E071": {"field %q expects %s, got %s", "字段 %q 需要 %s，实际为 %s"},
+	"E072": {"cyclic record types: %q", "命名类型循环引用 %q"},
+	"E073": {"invalid result type %q, use a scalar or record for ok and string or a record for err", "无效的结果类型 %q，ok 需要标量或命名类型，err 需要 string 或命名类型"},
+	"E074": {"expected an ok or err result on return", "函数应返回 ok 或 err 结果"},
+	"E075": {"result branch %q expects %s, got %s", "结果分支 %q 需要 %s，实际为 %s"},
 }
 
 func (e *Error) message(lang string) string {
@@ -100,7 +104,7 @@ func (e *Error) message(lang string) string {
 	if lang == "zh" {
 		s = pair[1]
 	}
-	if e.Code == "E071" {
+	if e.Code == "E071" || e.Code == "E075" {
 		return fmt.Sprintf(s, e.Arg, e.Expected, e.Actual)
 	}
 	if strings.Contains(s, "%q") {

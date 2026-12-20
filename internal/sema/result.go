@@ -7,69 +7,16 @@ import (
 )
 
 type result struct {
-	success bool
-	value   any
+	signature *ast.ResultType // a call with both branches known during validation
+	dynamic   bool            // payloads lost through reassignment
+	success   bool
+	value     any
 }
 
 // A nil placeholder means the type is not known yet during validation.
 func scalar(v any) bool { return value.IsScalar(v) }
 
-func fieldType(v any) string {
-	switch x := v.(type) {
-	case value.None:
-		return "none"
-	case []any:
-		return "array"
-	case value.Record:
-		return "record " + x.Name
-	case result:
-		return "result"
-	case channel:
-		return "channel"
-	case requestFields:
-		return "request"
-	case map[string]any:
-		return "object"
-	}
-	return value.ScalarType(v)
-}
-
-// During validation the constructor guarantees the field's type even when
-// its initializer is a parameter or a request value checked at runtime.
-func fieldPlaceholder(kind string) any {
-	switch kind {
-	case "int":
-		return int64(0)
-	case "string":
-		return ""
-	case "bool":
-		return false
-	}
-	return nil
-}
-
-func (s scope) object(e *ast.Expr, depth int, kinds map[string]string) (map[string]any, error) {
-	body := make(map[string]any, len(e.Fields))
-	for _, field := range e.Fields {
-		v, err := s.eval(field.Value, depth+1)
-		if err != nil {
-			return nil, err
-		}
-		if kind := kinds[field.Key]; kind != "" {
-			if s.checking && v == nil {
-				v = fieldPlaceholder(kind)
-			} else if actual := fieldType(v); actual != kind {
-				return nil, &diag.Error{Code: "E071", Offset: field.Value.Offset, Arg: e.Text + "." + field.Key, Expected: kind, Actual: actual}
-			}
-		} else if _, array := v.([]any); !array && !scalar(v) {
-			return nil, problem("E014", field.Value.Offset, field.Key)
-		}
-		body[field.Key] = v
-	}
-	return body, nil
-}
-
-func (s scope) construct(e *ast.Expr, depth int) (any, error) {
+func (s scope) construct(e *ast.Expr, depth int, typedReturn bool) (any, error) {
 	if len(e.Args) != 1 {
 		return nil, problem("E022", e.Offset, e.Text)
 	}
@@ -77,21 +24,63 @@ func (s scope) construct(e *ast.Expr, depth int) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if e.Text == "err" {
+	if e.Text == "err" && !typedReturn {
 		if _, ok := v.(string); !ok && v != nil {
 			return nil, problem("E027", e.Args[0].Offset, "")
+		}
+		if s.checking && v == nil {
+			v = ""
 		}
 	}
 	return result{success: e.Text == "ok", value: v}, nil
 }
 
+// A direct constructor only supplies one branch. Forwarding an annotated
+// call must preserve both possible payloads, even in an unused function.
+func (s scope) checkResult(e *ast.Expr, v any) error {
+	if s.checking && v == nil {
+		return nil
+	}
+	r, ok := v.(result)
+	if !ok {
+		return problem("E074", e.Offset, "")
+	}
+	if r.dynamic {
+		return nil
+	}
+	mismatch := func(branch, want, got string, at int) error {
+		return &diag.Error{Code: "E075", Offset: at, Arg: branch, Expected: want, Actual: got}
+	}
+	if sig := r.signature; sig != nil {
+		if sig.OK != s.returns.OK {
+			return mismatch("ok", s.returns.OK, sig.OK, e.Offset)
+		}
+		if sig.Err != s.returns.Err {
+			return mismatch("err", s.returns.Err, sig.Err, e.Offset)
+		}
+		return nil
+	}
+	branch, kind := "err", s.returns.Err
+	if r.success {
+		branch, kind = "ok", s.returns.OK
+	}
+	if r.value != nil && !value.MatchesType(r.value, kind) {
+		at := e.Offset
+		if e.Text == branch && len(e.Args) == 1 {
+			at = e.Args[0].Offset
+		}
+		return mismatch(branch, kind, fieldType(r.value), at)
+	}
+	return nil
+}
+
 func (s scope) match(m *ast.Match) (any, error) {
-	value, err := s.eval(m.Value, 0)
+	matched, err := s.eval(m.Value, 0)
 	if err != nil {
 		return nil, err
 	}
-	r, ok := value.(result)
-	if !ok && value != nil {
+	r, ok := matched.(result)
+	if !ok && matched != nil {
 		return nil, problem("E026", m.Value.Offset, "")
 	}
 	allReturn := true
@@ -101,10 +90,22 @@ func (s scope) match(m *ast.Match) (any, error) {
 		}
 		payload := r.value
 		if s.checking {
-			// An error always carries a string. A success type may depend on a call.
-			if !arm.Success {
+			switch {
+			case !ok || r.dynamic:
+				payload = nil
+			case r.signature != nil:
+				kind := r.signature.Err
+				if arm.Success {
+					kind = r.signature.OK
+				}
+				if kind == "none" {
+					payload = value.None{} // write_file success
+				} else {
+					payload = s.placeholder(kind)
+				}
+			case !arm.Success:
 				payload = ""
-			} else if !r.success {
+			case !r.success:
 				payload = nil
 			}
 		}

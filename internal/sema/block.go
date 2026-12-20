@@ -23,6 +23,7 @@ func (s scope) child() scope {
 	next.parent = &s
 	next.route, next.worker = s.route, s.worker
 	next.calls = s.calls
+	next.returns = s.returns
 	return next
 }
 
@@ -101,11 +102,28 @@ func (s scope) ret(r *ast.Return) (any, error) {
 			return nil, problem("E053", r.View.Offset, r.View.Text)
 		}
 	}
-	v, err := s.eval(r.Value, 0)
+	var v any
+	var err error
+	if s.returns != nil && r.Value.Text == "err" && r.Value.Args != nil {
+		// Only the outer constructor in a typed return may carry a record.
+		// Count the constructor just as eval counts other expression nodes.
+		s.steps--
+		if s.steps < 0 {
+			return nil, problem("E018", r.Value.Offset, "")
+		}
+		v, err = s.construct(r.Value, 0, true)
+	} else {
+		v, err = s.eval(r.Value, 0)
+	}
 	if err != nil {
 		return nil, err
 	}
 	if r.Status == 0 {
+		if s.returns != nil {
+			if err := s.checkResult(r.Value, v); err != nil {
+				return nil, err
+			}
+		}
 		if s.checking {
 			return true, nil
 		}
@@ -119,6 +137,13 @@ func (s scope) ret(r *ast.Return) (any, error) {
 		return nil, problem("E028", r.Value.Offset, "")
 	}
 	if !s.checking {
+		if fields, n := value.NestedJSON(body); n != 0 {
+			if n < 0 || n > s.budget {
+				return nil, problem("E018", r.Value.Offset, "")
+			}
+			s.budget -= n
+			return Route{Status: r.Status, Body: fields}, nil
+		}
 		for key, value := range body {
 			s.budget -= len(key)
 			if items, ok := value.([]any); ok {
@@ -140,7 +165,7 @@ func (s scope) ret(r *ast.Return) (any, error) {
 
 func (s scope) call(e *ast.Expr, depth int) (any, error) {
 	if e.Text == "ok" || e.Text == "err" {
-		return s.construct(e, depth)
+		return s.construct(e, depth, false)
 	}
 	if builtin(e.Text) {
 		return s.builtinCall(e, depth)
@@ -159,6 +184,7 @@ func (s scope) call(e *ast.Expr, depth int) (any, error) {
 		return nil, problem("E018", e.Offset, "")
 	}
 	frame := s.frame(s.checking)
+	frame.returns = fn.Result
 	frame.calls = s.calls + 1
 	for i, arg := range e.Args {
 		v, err := s.eval(arg, depth+1)
@@ -169,6 +195,9 @@ func (s scope) call(e *ast.Expr, depth int) (any, error) {
 	}
 	// Function bodies are validated once, independently of their callers.
 	if s.checking {
+		if fn.Result != nil {
+			return result{signature: fn.Result}, nil
+		}
 		return nil, nil
 	}
 	return frame.execute(fn.Body)

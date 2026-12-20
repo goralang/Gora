@@ -56,11 +56,15 @@ func expr(e *ast.Expr) string {
 	case e.Fields != nil:
 		var fields []string
 		for _, f := range e.Fields {
-			fields = append(fields, fmt.Sprintf("%q:c.item(%s)", f.Key, expr(f.Value)))
+			v := expr(f.Value)
+			if e.Text == "{" {
+				v = "c.item(" + v + ")"
+			}
+			fields = append(fields, fmt.Sprintf("%q:%s", f.Key, v))
 		}
 		object := "map[string]any{" + strings.Join(fields, ",") + "}"
 		if e.Text != "{" {
-			return fmt.Sprintf("record_%s(%s)", e.Text, object)
+			return fmt.Sprintf("c.record_%s(%s)", e.Text, object)
 		}
 		return object
 	case e.Text == "none":
@@ -87,7 +91,20 @@ func expr(e *ast.Expr) string {
 	}
 }
 
-func emitBlock(b *bytes.Buffer, block ast.Block) {
+func returnExpr(e *ast.Expr, sig *ast.ResultType) string {
+	if sig == nil {
+		return expr(e)
+	}
+	var v string
+	if e.Text == "err" && e.Args != nil {
+		v = "result{false," + expr(e.Args[0]) + "}"
+	} else {
+		v = expr(e)
+	}
+	return fmt.Sprintf("checkedResult(%s,%q,%q)", v, sig.OK, sig.Err)
+}
+
+func emitBlock(b *bytes.Buffer, block ast.Block, sig *ast.ResultType) {
 	for _, stmt := range block.Statements {
 		switch {
 		case stmt.Effect != nil:
@@ -102,11 +119,11 @@ func emitBlock(b *bytes.Buffer, block ast.Block) {
 			}
 		case stmt.Loop != nil:
 			fmt.Fprintf(b, "{next:=c.iterator(%s)\n for { item,more:=next(); if !more{break}; var v_%s any=item; _=v_%s\n", expr(stmt.Value), stmt.Name, stmt.Name)
-			emitBlock(b, *stmt.Loop)
+			emitBlock(b, *stmt.Loop, sig)
 			b.WriteString("} }\n")
 		case stmt.Go != nil:
 			b.WriteString("c.spawn(func(c *request){\n")
-			emitBlock(b, *stmt.Go)
+			emitBlock(b, *stmt.Go, sig)
 			b.WriteString("})\n")
 		case stmt.Send != nil:
 			fmt.Fprintf(b, "c.send(%s,%s)\n", expr(stmt.Send), expr(stmt.Value))
@@ -115,7 +132,7 @@ func emitBlock(b *bytes.Buffer, block ast.Block) {
 		case stmt.Return != nil:
 			r := stmt.Return
 			if r.Status == 0 {
-				fmt.Fprintf(b, "return %s\n", expr(r.Value))
+				fmt.Fprintf(b, "return %s\n", returnExpr(r.Value, sig))
 			} else {
 				body := expr(r.Value)
 				if r.HTML != nil {
@@ -130,10 +147,10 @@ func emitBlock(b *bytes.Buffer, block ast.Block) {
 		case stmt.Branch != nil:
 			br := stmt.Branch
 			fmt.Fprintf(b, "if condition(%s){\n", expr(br.Condition))
-			emitBlock(b, br.Then)
+			emitBlock(b, br.Then, sig)
 			if len(br.Else.Statements) > 0 {
 				b.WriteString("} else {\n")
-				emitBlock(b, br.Else)
+				emitBlock(b, br.Else, sig)
 			}
 			b.WriteString("}\n")
 		case stmt.Match != nil:
@@ -148,7 +165,7 @@ func emitBlock(b *bytes.Buffer, block ast.Block) {
 					b.WriteString("} else {\n")
 				}
 				fmt.Fprintf(b, "var v_%s any=matched.value\n_ = v_%s\n", arm.Name, arm.Name)
-				emitBlock(b, arm.Body)
+				emitBlock(b, arm.Body, sig)
 			}
 			b.WriteString("}\n")
 		case stmt.Declare:
@@ -189,10 +206,14 @@ func (c *request) render(page viewTemplate, fields map[string]any) htmlBody {
 	for _, typ := range app.Types {
 		// Both constructor forms reach the same check after their arguments
 		// have been evaluated once in source order.
-		fmt.Fprintf(b, "func record_%s(fields map[string]any) Record {\n", typ.Name)
+		fmt.Fprintf(b, "func(c *request) record_%s(fields map[string]any) Record {\n", typ.Name)
 		for _, field := range typ.Fields {
 			if field.Kind != "" {
-				fmt.Fprintf(b, "if ScalarType(fields[%q]) != %q {panic(failure(500))}\n", field.Name, field.Kind)
+				fmt.Fprintf(b, "if !MatchesType(fields[%q],%q) {panic(failure(500))}\n", field.Name, field.Kind)
+			}
+			switch field.Kind {
+			case "", "int", "string", "bool":
+				fmt.Fprintf(b, "c.item(fields[%q])\n", field.Name)
 			}
 		}
 		fmt.Fprintf(b, "return Record{%q,fields}\n}\n", typ.Name)
@@ -200,9 +221,9 @@ func (c *request) render(page viewTemplate, fields map[string]any) htmlBody {
 		for _, field := range typ.Fields {
 			fmt.Fprintf(b, "v_%s any,", field.Name)
 		}
-		fmt.Fprintf(b, ")any{return record_%s(map[string]any{", typ.Name)
+		fmt.Fprintf(b, ")any{return c.record_%s(map[string]any{", typ.Name)
 		for _, field := range typ.Fields {
-			fmt.Fprintf(b, "%q:c.item(v_%s),", field.Name, field.Name)
+			fmt.Fprintf(b, "%q:v_%s,", field.Name, field.Name)
 		}
 		b.WriteString("})}\n")
 	}
@@ -224,7 +245,7 @@ func (c *request) render(page viewTemplate, fields map[string]any) htmlBody {
 			fmt.Fprintf(b, "v_%s any,", name)
 		}
 		b.WriteString(")any{\nc.enter()\ndefer c.leave()\n")
-		emitBlock(b, fn.Body)
+		emitBlock(b, fn.Body, fn.Result)
 		if fn.Name == "main" && app.MainFallsThrough {
 			b.WriteString("return None{}\n")
 		}
@@ -243,6 +264,6 @@ func emitHandler(b *bytes.Buffer, r ast.Route) {
 	if r.Request != "" {
 		fmt.Fprintf(b, "var v_%s any=c\n_ = v_%s\n", r.Request, r.Request)
 	}
-	emitBlock(b, r.Body)
+	emitBlock(b, r.Body, nil)
 	b.WriteString("})\n")
 }

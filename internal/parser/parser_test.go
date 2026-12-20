@@ -8,6 +8,11 @@ import (
 func TestDiagnostics(t *testing.T) {
 	for _, tc := range []struct{ src, code string }{
 		{"@", "E001"},
+		{`f():int=>1 main()=>{}`, "E005"},
+		{`f():result[,string]=>ok(1) main()=>{}`, "E005"},
+		{`f():result[int]=>ok(1) main()=>{}`, "E005"},
+		{`f():result[int,]=>ok(1) main()=>{}`, "E005"},
+		{`f():result[int,string=>ok(1) main()=>{}`, "E003"},
 		{`type Span { start: } main()=>{}`, "E005"},
 		{`type Span { start: 1 } main()=>{}`, "E005"},
 		{`type Span { start: int, start: string } main()=>{}`, "E010"},

@@ -125,3 +125,35 @@ main() => {
 		t.Fatalf("exit=%d stdout=%q stderr=%q", code, out.String(), stderr.String())
 	}
 }
+
+func TestResultCLI(t *testing.T) {
+	var out, stderr bytes.Buffer
+	if code := run([]string{"run", "../../examples/diagnostics.gr"}, &out, &stderr); code != 0 || out.String() != "abc 11 14\nempty 缺少单词 11 11\n" {
+		t.Fatalf("exit=%d stdout=%q stderr=%q", code, out.String(), stderr.String())
+	}
+	out.Reset()
+	stderr.Reset()
+	file := filepath.Join(t.TempDir(), "result.gr")
+	err := os.WriteFile(file, []byte(`
+    type Failure {msg:string}
+    probe(x):result[bool,Failure]=>{print("called") ret ok(x)}
+    forward(x):result[bool,Failure]=>{
+        probe(x) ? {
+            ok(b)=>ret ok(b)
+            err(e)=>ret err(e)
+        }
+    }
+    main()=>{
+        forward(false) ? {
+            ok(b)=>{print(b)}
+            err(e)=>{print(e.msg)}
+        }
+        let bad=probe(args()[0])
+    }`), 0600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if code := run([]string{"run", file, "--", "false"}, &out, &stderr); code != 1 || !strings.Contains(stderr.String(), "Gora runtime error") || out.String() != "called\nfalse\ncalled\n" {
+		t.Fatalf("exit=%d stdout=%q stderr=%q", code, out.String(), stderr.String())
+	}
+}

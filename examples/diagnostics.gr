@@ -1,0 +1,33 @@
+// gorac run examples/diagnostics.gr
+type Token { text: string, span: Span }
+type Diagnostic { code: string, message: string, span: Span }
+type Span { start: int, end: int }
+
+read_word(text, start, end): result[Token, Diagnostic] => word(text, start, end)
+
+word(text, start, end): result[Token, Diagnostic] => {
+    let span = Span(start, end)
+    if len(text) == 0 {
+        ret err(Diagnostic("empty", "缺少单词", span))
+    }
+    ret ok(Token { span: span, text: text })
+}
+
+show(text, start, end) => {
+    let item = read_word(text, start, end)
+    item ? {
+        ok(t) => {
+            print(t.text, t.span.start, t.span.end)
+            ret true
+        }
+        err(d) => {
+            print(d.code, d.message, d.span.start, d.span.end)
+            ret false
+        }
+    }
+}
+
+main() => {
+    let found = show("abc", 11, 14)
+    let missing = show("", 11, 11)
+}

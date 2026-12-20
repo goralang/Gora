@@ -4,6 +4,7 @@ package value
 import (
 	"encoding/json"
 	"io"
+	"reflect"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -97,6 +98,65 @@ type Record struct {
 
 func (r Record) MarshalJSON() ([]byte, error) { return json.Marshal(r.Fields) }
 
+// NestedJSON strips the type tags and computes the exact JSON length before
+// expansion. Reuse each immutable field map, but count it at every reference.
+// Flat records keep their original accounting. A negative size means overflow.
+func NestedJSON(fields map[string]any) (map[string]any, int) {
+	nested := false
+	for _, v := range fields {
+		if _, ok := v.(Record); ok {
+			nested = true
+			break
+		}
+	}
+	if !nested {
+		return fields, 0
+	}
+	type object struct {
+		fields map[string]any
+		size   int
+	}
+	const limit = 16 << 20
+	// reflect.Value identifies a map without comparing its contents.
+	seen := map[reflect.Value]object{}
+	var expand func(map[string]any) object
+	expand = func(src map[string]any) object {
+		id := reflect.ValueOf(src)
+		if obj, ok := seen[id]; ok {
+			return obj
+		}
+		obj := object{fields: make(map[string]any, len(src)), size: 2}
+		for name, v := range src {
+			if len(obj.fields) > 0 {
+				obj.size++
+			}
+			obj.size += len(name) + 3 // identifier, quotes and colon
+			if child, ok := v.(Record); ok {
+				sub := expand(child.Fields)
+				if sub.size < 0 {
+					return object{size: -1}
+				}
+				obj.fields[name] = sub.fields
+				obj.size += sub.size
+			} else {
+				encoded, err := json.Marshal(v)
+				if err != nil || len(encoded) > limit {
+					return object{size: -1}
+				}
+				obj.fields[name] = v
+				obj.size += len(encoded)
+			}
+			if obj.size > limit {
+				return object{size: -1}
+			}
+		}
+		seen[id] = obj
+		return obj
+	}
+	obj := expand(fields)
+	return obj.fields, obj.size
+}
+
 func SameKind(a, b any) bool {
 	x, ok := a.(Record)
 	if !ok {
@@ -118,6 +178,17 @@ func ScalarType(v any) string {
 		return "bool"
 	}
 	return ""
+}
+
+// MatchesType preserves nominal identity even for records named after scalars.
+func MatchesType(v any, kind string) bool {
+	switch kind {
+	case "int", "string", "bool":
+		return ScalarType(v) == kind
+	default:
+		r, ok := v.(Record)
+		return ok && r.Name == kind
+	}
 }
 
 func IsScalar(v any) bool {

@@ -29,6 +29,13 @@ func (p *parser) function() (ast.Function, error) {
 	if err := p.expect(")"); err != nil {
 		return fn, err
 	}
+	if p.peek() == ":" {
+		sig, err := p.resultType()
+		if err != nil {
+			return fn, err
+		}
+		fn.Result = sig
+	}
 	if err := p.expect("=>"); err != nil {
 		return fn, err
 	}
@@ -43,6 +50,31 @@ func (p *parser) function() (ast.Function, error) {
 	}
 	fn.Body.Statements = []ast.Statement{{Offset: value.Offset, Return: &ast.Return{Value: value}}}
 	return fn, nil
+}
+
+func (p *parser) resultType() (*ast.ResultType, error) {
+	p.take() // colon
+	if err := p.expect("result"); err != nil {
+		return nil, err
+	}
+	p.tight()
+	if err := p.expect("["); err != nil {
+		return nil, err
+	}
+	if !keyPattern.MatchString(p.peek()) {
+		return nil, p.fail("E005", "success type")
+	}
+	sig := &ast.ResultType{OK: p.peek(), OKOffset: p.tokens[0].Offset}
+	p.take()
+	if err := p.expect(","); err != nil {
+		return nil, err
+	}
+	if !keyPattern.MatchString(p.peek()) {
+		return nil, p.fail("E005", "error type")
+	}
+	sig.Err, sig.ErrOffset = p.peek(), p.tokens[0].Offset
+	p.take()
+	return sig, p.expect("]")
 }
 
 func (p *parser) block(route bool, depth int) (ast.Block, error) {

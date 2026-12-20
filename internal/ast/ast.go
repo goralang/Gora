@@ -48,7 +48,13 @@ type Route struct {
 	Body                  Block
 }
 
+type ResultType struct {
+	OK, Err             string
+	OKOffset, ErrOffset int
+}
+
 type Function struct {
+	Result *ResultType
 	Name   string
 	Offset int
 	Params []string
