@@ -2,6 +2,28 @@
 
 先按[快速开始](../README.md)准备 Go 1.22+ 和编译器。下面的命令在解压目录中执行，使用 POSIX shell。从源码构建时将 `./gorac` 换为 `./bin/gorac`。
 
+## 从源码生成类型索引（v0.7.0-dev）
+
+在仓库根目录执行以下命令。请选择可替换的输出文件，示例会在成功时覆盖 `index.txt`。
+
+```sh
+go run ./cmd/gorac check examples/symbols/main.gr
+go run ./cmd/gorac run examples/symbols/main.gr -- examples/positions/model.gr index.txt
+cat index.txt
+```
+
+```text
+Span start end line column
+Token text span
+Diagnostic code text span
+```
+
+[入口](../examples/symbols/main.gr)调用 `fs.read_lines` 读取[输入文件](../examples/positions/model.gr)，[解析模块](../examples/symbols/parse.gr)用[词法单元和节点](../examples/symbols/model.gr)表示声明。工具按源码顺序遍历声明树，最后用 `fs.write_lines` 写出索引。
+
+工具只接受单行的 `[pub] type 名称 { 字段: 类型, ... }`，忽略空行与整行 `//` 注释。一个类型至少有一个字段，每个字段都需要类型名。只识别 ASCII 标识符，不解析函数、导入或多行声明，也不检查类型引用是否存在。
+
+在输入副本第四行重复第一行，会打印 `duplicate type Span 4 10`。行列从 1 开始，列按 Unicode 码点计。参数数量错误退出 2，文件或声明错误退出 1，成功退出 0。失败后原有索引保持不变，空输入成功生成空文件。
+
 ## 按写入顺序读取字典（v0.7.0-dev）
 
 [dict.gr](../examples/dict.gr) 需要开发版。在源码仓库根目录执行以下命令。

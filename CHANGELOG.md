@@ -6,6 +6,8 @@
 - 局部 `let~` 字典支持 `table[key] = value`，写入保留其他绑定的旧值。见[符号表示例](examples/dict.gr)。
 - 数组和字典可嵌套并保存跨模块命名记录。支持 `xs[i] = value` 替换与 `xs[] = value` 追加，保留切片、循环、参数和通道快照。`push` 仍返回新数组。见[声明树示例](examples/tree.gr)。
 - 容器嵌套最多 64 层，按展开内容检查重复引用。匿名响应字段支持嵌套数组和记录数组，请求 JSON 与模板列表沿用原有约束。
+- 新增命令行标准库 `std/fs`。`fs.read_lines` 识别 LF 和 CRLF，`fs.write_lines` 在每个字符串后写入 LF，成功后才替换目标文件。HTTP 服务调用这两个接口时报 E044。
+- 新增[类型索引工具](examples/symbols/main.gr)，按声明顺序写出类型和字段名。重复声明或语法错误会报告行列并保留已有索引。
 
 ## [v0.6.0](https://github.com/goralang/Gora/releases/tag/v0.6.0) · 2026-12-20
 

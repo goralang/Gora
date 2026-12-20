@@ -25,9 +25,11 @@ python3 scripts/package.py
 
 `python3 scripts/package.py --native` 只打包本机目标，测试结束后清理临时归档。默认的六平台打包也会对支持的本机目标执行同一测试。
 
-测试先核对本机归档的 SHA-256，再解压到临时目录。使用包内编译器检查版本、提交和平台，核对示例清单、格式与语义。随后分别复制 `main.gr` 和 `site.gr` 换用临时端口，从解压目录外构建，移除解压副本中的 HTML 和 CSS 后在独立目录运行。验证 `/ping`、`/api/ping`、首页与问候页的正文一致性、动态转义、文章列表卡片、详情页的标签列表，以及各页与 404 页共享的导航、页脚及 CSS 文件内容。最后运行 `copy.gr` 逐字节比对文件。
+测试先核对本机归档的 SHA-256，再解压到临时目录。使用包内编译器检查版本、提交和平台，核对示例清单、格式与语义。随后分别复制 `main.gr` 和 `site.gr` 换用临时端口，从解压目录外构建，移除解压副本中的 HTML 和 CSS 后在独立目录运行。验证 `/ping`、`/api/ping`、首页与问候页的正文一致性、动态转义、文章列表卡片、详情页的标签列表，以及各页与 404 页共享的导航、页脚及 CSS 文件内容。运行 `copy.gr` 逐字节比对文件。
 
 [示例清单](https://github.com/goralang/Gora/blob/main/scripts/example_files.py)区分程序入口与库文件。打包时核对所有源码，格式化检查覆盖两类文件，语义检查只传入入口。解压测试在包外目录设置 `GOPROXY=off`、`GOWORK=off` 和 `GOTOOLCHAIN=local`，分别构建 `positions.gr` 与 `positions/main.gr`。验证中文和表情注释后出现标识符、非法字符和文件结尾时的标准输出、标准错误与退出码。
+
+再离线构建 `symbols/main.gr`。[索引检查](https://github.com/goralang/Gora/blob/main/scripts/check_symbols.py)用包内的 `positions/model.gr` 逐字节核对索引，再输入重复类型，要求退出 1、报告 `duplicate type Span 4 10`、旧索引不变且无临时文件残留。
 
 `python3 scripts/package.py --verify dist/<版本>` 可复测同一提交和工作区状态生成的开发包。正式包在对应标签的干净检出上追加 `--tag <版本>`。此操作会执行包内程序，仅用于可信来源的归档。
 

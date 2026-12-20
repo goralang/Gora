@@ -19,7 +19,7 @@ Go 模块为 `github.com/goralang/Gora`。编译器读取一个 `.gr` 入口及�
 
 ## 命令行
 
-`check`、`emit`、`build`、`run` 和 `dev` 只接收一个入口路径，按[本地模块规则](01-language.md)加载依赖。`fmt` 按文件解析入口或库，无需依赖存在。`dev` 要求入口声明 HTTP 服务。`std/text` 和 `std/dict` 由编译器提供，既不读取也不监听同名的磁盘文件。
+`check`、`emit`、`build`、`run` 和 `dev` 只接收一个入口路径，按[本地模块规则](01-language.md)加载依赖。`fmt` 按文件解析入口或库，无需依赖存在。`dev` 要求入口声明 HTTP 服务。`std/text`、`std/dict` 和 `std/fs` 由编译器提供，既不读取也不监听同名的磁盘文件。
 
 ```sh
 gorac version
@@ -127,7 +127,7 @@ gorac --lang=zh emit main.gr
 | E041 | 遗漏字段 | 补齐必需字段，仅未标注字段可用 `none` 表示缺失 |
 | E042 | 构造字段未声明 | 核对 type 中的字段名 |
 | E043 | main 声明了参数 | 改用 args() |
-| E044 | 在不合适的位置调用运行时操作 | 检查 HTTP 文件级初始化和命令行专用操作 |
+| E044 | 在不合适的位置调用运行时操作 | 检查 HTTP 文件级初始化。`args`、`exit` 和 `std/fs` 操作只允许用于命令行程序，导入的库同样受限 |
 | E045 | HTTP 文件路径不是字符串字面量 | 使用固定路径，命令行工具可使用运行时路径 |
 | E046 | HTML 上下文或占位符无效 | 使用 `{{.name}}`，检查引号和属性边界 |
 | E047 | HTML 字段和占位符不匹配 | 补上缺失的字段或删除未引用的字段 |
@@ -170,6 +170,6 @@ gorac --lang=zh emit main.gr
 | E084 | 语义检查时仍有未解析的模块 | 编译器集成时应先通过 `internal/modules` 加载依赖 |
 | E085 | 引用的类型不存在或未公开 | 检查导入别名、类型名和 `pub type` 声明 |
 | E086 | 公开字段或结果签名引用了私有类型 | 公开相关类型，或将引用它的声明改为私有 |
-| E087 | 未知标准库模块 | 检查固定路径 `"std/text"` 或 `"std/dict"`。标准库成员不存在时报 E083，参数个数或类型错误分别报 E022、E014 |
+| E087 | 未知标准库模块 | 检查固定路径 `"std/text"`、`"std/dict"` 或 `"std/fs"`。标准库成员不存在时报 E083，参数个数或类型错误分别报 E022、E014 |
 
 [消息模板](https://github.com/goralang/Gora/blob/main/internal/diag/diag.go) 是双语文案的唯一实现来源。参见[解析测试](https://github.com/goralang/Gora/blob/main/internal/parser/parser_test.go)和[语义测试](https://github.com/goralang/Gora/blob/main/internal/sema/check_test.go)。
