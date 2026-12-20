@@ -70,11 +70,15 @@ CORS 默认关闭。[站点示例](examples/site.gr) 在 `app` 中声明 `cors "
 | `gorac build main.gr -o program` | 构建可执行文件 |
 | `gorac run main.gr -- arg` | 运行程序并传递参数 |
 
+## v0.3.0 开发方向
+
+下一版计划引入**命名视图**，让首页和动态问候页复用同一份 HTML。路由传入数据，服务端沿用现有转义规则生成页面。`view` 仍是[设计草案](docs/design/views.md)，当前发布版请使用上面的 `ret 200 html`。
+
 ## 继续学习与开发
 
 - [运行示例](docs/EXAMPLES.md)，从函数和结果匹配到 JSON 请求、通道和文件复制。
 - [查阅语言规范](docs/spec/01-language.md)，了解当前语法、作用域和运行时限制。
-- [查看下一阶段](ROADMAP.md)，了解建站能力的验收条件和后续计划。
+- [查看开发路线](ROADMAP.md)，了解首个开发任务、实现顺序和发布验收条件。
 
 ## 社区与贡献
 
