@@ -8,21 +8,48 @@ import (
 
 func TestSite(t *testing.T) {
 	mux := routes()
-	const html = "text/html; charset=utf-8"
-	greeting := func(name string) string {
-		return `<!doctype html><html lang="zh"><meta charset="utf-8"><title>Gora</title><link rel="stylesheet" href="/assets/site.css"><h1>你好，` + name + `</h1></html>`
-	}
-	for _, tc := range []struct{ path, mime, body string }{
-		{"/", html, greeting("Gora")},
-		{"/hello/%3Cb%3E%26%22%27", html, greeting("&lt;b&gt;&amp;&#34;&#39;")},
-		{"/hello/Gora", html, greeting("Gora")},
-		{"/api/ping", "application/json; charset=utf-8", `{"status":"ok"}`},
+	var home string
+	for _, tc := range []struct {
+		path        string
+		status      int
+		title, body string
+	}{
+		{"/", 200, "Gora", "<h1>你好，Gora</h1>"},
+		{"/hello/%3Cb%3E%26%22%27", 200, "Gora", "<h1>你好，&lt;b&gt;&amp;&#34;&#39;</h1>"},
+		{"/hello/Gora", 200, "Gora", "<h1>你好，Gora</h1>"},
+		{"/articles", 200, "文章", `<a href="/articles/layouts">共享布局</a>`},
+		{"/articles/layouts", 200, "共享布局", "<h1>共享布局</h1>"},
+		{"/articles/components", 200, "复用组件", "<h1>复用组件</h1>"},
+		{"/articles/unknown", 404, "文章不存在", "<h1>没有找到这篇文章</h1>"},
 	} {
 		w := httptest.NewRecorder()
 		mux.ServeHTTP(w, httptest.NewRequest("GET", tc.path, nil))
-		if w.Code != 200 || w.Header().Get("Content-Type") != tc.mime || w.Body.String() != tc.body {
-			t.Errorf("%s: %d %v %q", tc.path, w.Code, w.Header(), w.Body.String())
+		body := w.Body.String()
+		if w.Code != tc.status || w.Header().Get("Content-Type") != "text/html; charset=utf-8" || strings.Contains(body, "{{") {
+			t.Errorf("%s: %d %v %q", tc.path, w.Code, w.Header(), body)
 		}
+		for _, part := range []string{tc.body, "<title>" + tc.title + "</title>", `href="/assets/site.css"`, "<nav ", "<main>", "<footer>goralang"} {
+			if strings.Count(body, part) != 1 {
+				t.Errorf("%s: expected one %q in %s", tc.path, part, body)
+			}
+		}
+		switch tc.path {
+		case "/":
+			home = body
+		case "/hello/Gora":
+			if home != body {
+				t.Error("static and dynamic greeting differ")
+			}
+		case "/articles":
+			if !strings.Contains(body, `<a href="/articles/components">复用组件</a>`) {
+				t.Error("second card missing")
+			}
+		}
+	}
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("GET", "/api/ping", nil))
+	if w.Code != 200 || w.Header().Get("Content-Type") != "application/json; charset=utf-8" || w.Body.String() != `{"status":"ok"}` {
+		t.Fatal(w)
 	}
 }
 
@@ -43,7 +70,7 @@ func TestAssets(t *testing.T) {
 	if w := request("POST", "/assets/site.css"); w.Code != 405 {
 		t.Fatalf("POST: %v", w)
 	}
-	for _, path := range []string{"/views/greeting.html", "/assets/", "/assets/missing.css", "/assets/%2e%2e/site.gr", "/assets/..%2fsite.gr", "/assets/%252e%252e%252fsite.gr", "/assets/..%5Csite.gr", "/assets/.env", "/assets2/site.css"} {
+	for _, path := range []string{"/views/greeting.html", "/views/layouts/base.html", "/views/components/nav.html", "/assets/", "/assets/missing.css", "/assets/%2e%2e/site.gr", "/assets/..%2fsite.gr", "/assets/%252e%252e%252fsite.gr", "/assets/..%5Csite.gr", "/assets/.env", "/assets2/site.css"} {
 		if w := request("GET", path); w.Code != 404 {
 			t.Errorf("%s: got %d", path, w.Code)
 		}

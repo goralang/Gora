@@ -72,28 +72,9 @@ func CheckDir(app *ast.App, dir string) (*Service, error) {
 		budget:    16 << 20,
 		steps:     1000000,
 	}
-	files := viewLoader{dir: dir, remaining: 16 << 20, byPath: make(map[string]*ast.Expr)}
-	for _, decl := range app.Views {
-		name := decl.Name
-		if app.Port == nil {
-			return nil, problem("E054", name.Offset, name.Text)
-		}
-		if p.views[name.Text] != nil {
-			return nil, problem("E012", name.Offset, name.Text)
-		}
-		if decl.File != nil {
-			html, err := files.load(decl.File, app.Statics, p)
-			if err != nil {
-				return nil, err
-			}
-			p.views[name.Text] = html
-			continue
-		}
-		p.views[name.Text] = decl.HTML
-		// Validate even unused declarations, before resolving any references.
-		if _, err := p.preparePage(decl.HTML); err != nil {
-			return nil, err
-		}
+	files := viewLoader{dir: dir, remaining: 16 << 20, byPath: make(map[string]*viewSource)}
+	if err := p.resolveViews(&files); err != nil {
+		return nil, err
 	}
 	for _, typ := range app.Types {
 		if _, exists := p.types[typ.Name]; exists || builtin(typ.Name) {

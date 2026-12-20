@@ -21,7 +21,16 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = [(system, arch) for system in ("linux", "darwin", "windows")
            for arch in ("amd64", "arm64")]
-EXAMPLE_FILES = ["examples/assets/site.css", "examples/views/greeting.html"]
+EXAMPLE_FILES = [
+    "examples/assets/site.css",
+    "examples/views/greeting.html",
+    "examples/views/articles.html",
+    "examples/views/article.html",
+    "examples/views/layouts/base.html",
+    "examples/views/components/nav.html",
+    "examples/views/components/footer.html",
+    "examples/views/components/card.html",
+]
 FILES = [*EXAMPLE_FILES, "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROADMAP.md", "CONTRIBUTING.md"]
 
 
@@ -65,13 +74,13 @@ def pack(folder, stem, exe, binary, windows):
     return path
 
 
-def get(port, path):
+def get(port, path, expected=200):
     # Use a direct connection so proxy settings cannot redirect the probe.
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
     try:
         conn.request("GET", path)
         response = conn.getresponse()
-        if response.status != 200:
+        if response.status != expected:
             raise SystemExit(f"{path} returned {response.status}")
         return response.read()
     finally:
@@ -100,6 +109,12 @@ def check_server(server, port, css=None):
                 raise SystemExit("home and greeting do not share the same page")
             if b"&lt;b&gt;&amp;" not in get(port, "/hello/%3Cb%3E%26"):
                 raise SystemExit("greeting did not escape the supplied name")
+            articles = get(port, "/articles")
+            if not all(link in articles for link in (b'/articles/layouts', b'/articles/components')):
+                raise SystemExit("article cards missing")
+            for page in (home, articles, get(port, "/articles/layouts"), get(port, "/articles/missing", 404)):
+                if not all(page.count(part) == 1 for part in (b"<nav ", b"<footer>", b"/assets/site.css")):
+                    raise SystemExit("shared layout is missing or repeated")
             if get(port, "/assets/site.css") != css:
                 raise SystemExit("standalone server returned a different stylesheet")
     finally:

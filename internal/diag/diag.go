@@ -73,12 +73,19 @@ var messages = map[string][2]string{
 	"E051": {"expected a literal HTTP or HTTPS origin without path, query or credentials", "cors 需要 HTTP 或 HTTPS 来源字面量，不能含路径、查询参数或凭据"},
 	"E052": {"duplicate CORS origin %q", "重复的跨域来源 %q"},
 	"E053": {"undefined view %q", "未定义的视图 %q"},
-	"E054": {"view %q requires an app", "视图 %q 需要 app 服务入口"},
+	"E054": {"template declaration %q requires an app", "模板声明 %q 需要 app 服务入口"},
 	"E055": {"expected a relative .html view path, got %q", "视图路径必须是相对的 .html 文件路径，收到 %q"},
 	"E056": {"cannot read view %q; check file existence, permissions, type and symbolic links", "无法读取视图 %q，请检查文件是否存在、权限、类型和符号链接"},
 	"E057": {"view %q is not valid UTF-8", "视图 %q 不是有效的 UTF-8 文件"},
 	"E058": {"view files exceed the 16 MiB limit at %q", "读取 %q 时视图文件总大小超过 16 MiB 限制"},
 	"E059": {"view %q overlaps a public static directory", "视图 %q 与公开静态资源目录重叠"},
+	"E060": {"expected a declared layout named %q", "未找到名为 %q 的布局声明"},
+	"E061": {"expected a declared component named %q", "未找到名为 %q 的组件声明"},
+	"E062": {"use {{content}} exactly once in a layout and nowhere else", "每个布局必须且只能包含一个 {{content}}，其他位置禁止使用"},
+	"E063": {"cyclic component reference to %q", "组件 %q 存在循环引用"},
+	"E064": {"invalid component reference or field binding %q", "无效的组件引用或字段映射 %q"},
+	"E065": {"missing or unused binding for component field %q", "组件字段 %q 的映射缺失或未使用"},
+	"E066": {"view composition exceeds depth, reference or size limit", "视图组合超过嵌套深度、引用次数或大小限制"},
 }
 
 func (e *Error) message(lang string) string {

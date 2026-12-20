@@ -21,9 +21,11 @@ type App struct {
 }
 
 type View struct {
-	Name *Expr
-	HTML *Expr // inline HTML literal
-	File *Expr // alternative path literal, resolved during checking
+	Kind   string // view, layout or component
+	Name   *Expr
+	Layout *Expr // optional layout name on a view
+	HTML   *Expr // inline HTML literal
+	File   *Expr // alternative path literal, resolved during checking
 }
 
 type Static struct {

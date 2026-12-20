@@ -12,6 +12,17 @@ main() => {
     let~ n = -2 // hi
     print("a // b", n + 1)
 }`},
+		{`layout base=>"<main>{{content}}</main>"
+component title=>file"title.html"
+view home layout base=>"{{component title}}"
+app 80{GET "/"=>{ret 200 view home}}`, `layout base => "<main>{{content}}</main>"
+component title => file "title.html"
+view home layout base => "{{component title}}"
+app 80 {
+    GET "/" => {
+        ret 200 view home
+    }
+}`},
 		{`view hello=>file"missing.html"
 app 80{GET "/"=>{ret 200 view hello}}`, `view hello => file "missing.html"
 app 80 {

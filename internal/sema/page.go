@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/goralang/Gora/internal/ast"
-	"github.com/goralang/Gora/internal/diag"
 	"github.com/goralang/Gora/internal/value"
 )
 
@@ -30,18 +29,11 @@ func (p *program) preparePage(literal *ast.Expr) (*pageTemplate, error) {
 	if err != nil {
 		return nil, err
 	}
-	return p.compilePage(literal, text, "")
+	return p.compilePage(literal, text, func(int) error { return problem("E046", literal.Offset, "") })
 }
 
-func (p *program) compilePage(literal *ast.Expr, text, path string) (*pageTemplate, error) {
+func (p *program) compilePage(literal *ast.Expr, text string, invalid func(int) error) (*pageTemplate, error) {
 	page := &pageTemplate{text: text, used: make(map[string]bool)}
-	invalid := func(pos int) error {
-		d := &diag.Error{Code: "E046", Offset: literal.Offset}
-		if path != "" {
-			d.Template = &diag.TemplateLocation{Path: path, Source: text, Offset: pos}
-		}
-		return d
-	}
 	last := 0
 	rest := page.text
 	for {

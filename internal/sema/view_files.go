@@ -1,7 +1,6 @@
 package sema
 
 import (
-	"encoding/json"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -21,7 +20,7 @@ type viewFile struct {
 type viewLoader struct {
 	dir       string
 	remaining int64
-	byPath    map[string]*ast.Expr
+	byPath    map[string]*viewSource
 	inputs    []viewFile
 }
 
@@ -35,13 +34,16 @@ func (s *Service) IsViewFile(info os.FileInfo) bool {
 	return false
 }
 
-func (l *viewLoader) load(file *ast.Expr, mounts []ast.Static, p *program) (*ast.Expr, error) {
+func (l *viewLoader) load(file *ast.Expr, mounts []ast.Static) (*viewSource, error) {
 	name, err := stringLiteral(file)
 	if err != nil {
 		return nil, err
 	}
 	if cached := l.byPath[name]; cached != nil {
-		return cached, nil
+		// Share bytes, but diagnostics must point at this declaration.
+		src := *cached
+		src.offset = file.Offset
+		return &src, nil
 	}
 	if !fs.ValidPath(name) || !filepath.IsLocal(name) || !strings.HasSuffix(name, ".html") ||
 		strings.ContainsAny(name, `\:`) || strings.IndexFunc(name, unicode.IsControl) >= 0 {
@@ -76,17 +78,8 @@ func (l *viewLoader) load(file *ast.Expr, mounts []ast.Static, p *program) (*ast
 		return nil, problem("E057", file.Offset, name)
 	}
 	l.remaining -= int64(len(data))
-	// Lower to the same string literal representation used by inline views.
-	text := string(data)
-	quoted, err := json.Marshal(text)
-	if err != nil {
-		return nil, err
-	}
-	literal := &ast.Expr{Text: string(quoted), Offset: file.Offset}
-	if _, err := p.compilePage(literal, text, path); err != nil {
-		return nil, err
-	}
-	l.byPath[name] = literal
+	src := &viewSource{text: string(data), path: path, offset: file.Offset}
+	l.byPath[name] = src
 	l.inputs = append(l.inputs, viewFile{name, file.Offset, info})
-	return literal, nil
+	return src, nil
 }

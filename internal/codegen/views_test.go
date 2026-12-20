@@ -44,6 +44,10 @@ app 8080 {
 	}
 	external := strings.Replace(source, `"<h1>你好，{{.name}}</h1>"`, `file "hello.html"`, 1)
 	testServiceDir(t, external, "greeting_test.go", dir)
+	composed := strings.Replace(source, `view greeting => "<h1>你好，{{.name}}</h1>"`, `layout frame => "<h1>{{content}}</h1>"
+component hello => "你好，{{.person}}"
+view greeting layout frame => "{{component hello person=.name}}"`, 1)
+	testService(t, composed, "greeting_test.go")
 }
 
 func TestViewLimits(t *testing.T) {
@@ -61,6 +65,12 @@ app 8080 {
     GET "/fixed" (req) => { ret 202 view fixed }
 }`
 	testService(t, source, "view_limits_test.go")
+	// An action in a different file/fragment must inherit the surrounding URL context.
+	composed := strings.Replace(source, `view link => "<a href=\"{{.x}}\">{{.x}}</a>"`,
+		`component field => "{{.value}}"
+layout anchor => "<a href=\"{{component field value=.x}}\">{{content}}</a>"
+view link layout anchor => "{{component field value=.x}}"`, 1)
+	testService(t, composed, "view_limits_test.go")
 
 	dir := t.TempDir()
 	for _, file := range []struct{ name, text string }{

@@ -114,17 +114,24 @@ func parse(tokens []lexer.Token, layout *Layout) (*ast.App, error) {
 			app.Types = append(app.Types, typ)
 			continue
 		}
-		// Preserve view(...) functions and assignments to a variable called view.
-		if p.peek() == "view" && p.tokens[1].Text != "(" && p.tokens[1].Text != "=" {
+		// Declaration keywords remain legal as function and variable names.
+		kind := p.peek()
+		if (kind == "view" || kind == "layout" || kind == "component") && p.tokens[1].Text != "(" && p.tokens[1].Text != "=" {
 			p.take()
 			if !ident(p.peek()) {
-				return nil, p.fail("E005", "view name")
+				return nil, p.fail("E005", kind+" name")
 			}
-			name := p.node()
+			decl := ast.View{Kind: kind, Name: p.node()}
+			if kind == "view" && p.peek() == "layout" {
+				p.take()
+				if !ident(p.peek()) {
+					return nil, p.fail("E005", "layout name")
+				}
+				decl.Layout = p.node()
+			}
 			if err := p.expect("=>"); err != nil {
 				return nil, err
 			}
-			decl := ast.View{Name: name}
 			if p.peek() == "file" {
 				p.take()
 				if !strings.HasPrefix(p.peek(), `"`) {

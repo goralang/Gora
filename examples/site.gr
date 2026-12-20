@@ -1,15 +1,37 @@
-view greeting => file "views/greeting.html"
+layout base => file "views/layouts/base.html"
+component nav => file "views/components/nav.html"
+component footer => file "views/components/footer.html"
+component card => file "views/components/card.html"
+
+view greeting layout base => file "views/greeting.html"
+view articles layout base => file "views/articles.html"
+view article layout base => file "views/article.html"
+view missing layout base => "<h1>没有找到这篇文章</h1><a href=\"/articles\">返回文章列表</a>"
 
 app 8080 {
     cors "http://localhost:5173"
     static "/assets" => "assets"
 
     GET "/" => {
-        ret 200 view greeting, { name: "Gora" }
+        ret 200 view greeting, { title: "Gora", name: "Gora" }
     }
 
     GET "/hello/:name" (req) => {
-        ret 200 view greeting, { name: req.name }
+        ret 200 view greeting, { title: "Gora", name: req.name }
+    }
+
+    GET "/articles" => {
+        ret 200 view articles, { title: "文章", first: "共享布局", firstSlug: "layouts", second: "复用组件", secondSlug: "components" }
+    }
+
+    GET "/articles/:slug" (req) => {
+        if req.slug == "layouts" {
+            ret 200 view article, { title: "共享布局", body: "打开 views/layouts/base.html，在正文前加一行站点公告。重新构建后，首页和所有文章都会显示这条公告。" }
+        }
+        if req.slug == "components" {
+            ret 200 view article, { title: "复用组件", body: "文章列表两次使用同一张卡片。修改 views/components/card.html，重新构建后，两张卡片都会更新。" }
+        }
+        ret 404 view missing, { title: "文章不存在" }
     }
 
     POST "/api/echo" (req) => {

@@ -29,6 +29,9 @@ app 80 {GET "/" => {ret 200 view greeting, {name: "Gora"}}}`
 		t.Fatalf("external declaration: %+v %v", app, err)
 	}
 	for _, bad := range []string{
+		`view home layout "x" => "" app 1 {GET "/" => {ret 200 {}}}`,
+		`component x layout y => "" app 1 {GET "/" => {ret 200 {}}}`,
+		`layout x => file path app 1 {GET "/" => {ret 200 {}}}`,
 		`view hello => file path app 1 {GET "/" => {ret 200 view hello}}`,
 		`view hello => file "a"+"b" app 1 {GET "/" => {ret 200 view hello}}`,
 		`view hello => file() app 1 {GET "/" => {ret 200 view hello}}`,
