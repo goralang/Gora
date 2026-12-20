@@ -4,11 +4,11 @@
 
 ## 用 gorafmt 格式化单个文件（v0.8.0-dev）
 
-在源码仓库根目录构建 [gorafmt](../examples/gorafmt/main.gr)。以下命令只在临时目录写入测试文件。
+开发包包含 [gorafmt](../examples/gorafmt/main.gr) 的入口和库源码。以下命令在 v0.8.0-dev 解压目录执行，需要本机 Go 1.22+。在源码仓库可将 `./gorac` 换成 `go run ./cmd/gorac`。构建完成后，`gorafmt` 可以单独复制到其他目录运行。
 
 ```sh
 work=$(mktemp -d)
-go run ./cmd/gorac build examples/gorafmt/main.gr -o "$work/gorafmt"
+./gorac build examples/gorafmt/main.gr -o "$work/gorafmt"
 printf '// 中文😀\r\nmain()=>{let~ n= - 2 // 数值\r\nprint("a // b",n+1)}' > "$work/input.gr"
 "$work/gorafmt" "$work/input.gr" > "$work/formatted.gr"
 cat "$work/formatted.gr"

@@ -29,6 +29,8 @@ python3 scripts/package.py
 
 [示例清单](https://github.com/goralang/Gora/blob/main/scripts/example_files.py)区分程序入口与库文件。打包时核对所有源码，格式化检查覆盖两类文件，语义检查只传入入口。解压测试在包外目录设置 `GOPROXY=off`、`GOWORK=off` 和 `GOTOOLCHAIN=local`，分别构建 `positions.gr` 与 `positions/main.gr`。验证中文和表情注释后出现标识符、非法字符和文件结尾时的标准输出、标准错误与退出码。
 
+离线构建 `source.gr`、`gorafmt/tokens.gr` 和 `gorafmt/main.gr`。核对源码输出与码点位置，用 `tokens --restore` 还原词法器源码。运行[格式化对照](https://github.com/goralang/Gora/blob/main/scripts/check_gorafmt.py)时切换到新的临时目录，清空 `PATH`，对解压出的全部 `.gr` 源码逐字节比较 `gorafmt` 与包内 `gorac fmt` 的输出，再检查重复格式化、`--check`、诊断、退出码和输入文件内容。包中提供 `gorafmt` 源码，构建需要本机 Go 工具链，运行构建好的工具无需安装 `gorac` 或 Go。
+
 再离线构建 `symbols/main.gr`。[索引检查](https://github.com/goralang/Gora/blob/main/scripts/check_symbols.py)用包内的 `positions/model.gr` 逐字节核对索引，再输入重复类型，要求退出 1、报告 `duplicate type Span 4 10`、旧索引不变且无临时文件残留。
 
 `python3 scripts/package.py --verify dist/<版本>` 可复测同一提交和工作区状态生成的开发包。正式包在对应标签的干净检出上追加 `--tag <版本>`。此操作会执行包内程序，仅用于可信来源的归档。
