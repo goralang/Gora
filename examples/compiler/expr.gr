@@ -28,6 +28,9 @@ field(file, sym, name, at, code) => {
 }
 
 builtin(name) => {
+    if name == "std/num.parse_int" {
+        ret "result:int:string"
+    }
     if name == "std/driver.events" {
         ret ""
     }
@@ -95,7 +98,7 @@ pub parameter(op, i) => {
     if op == "len" {
         ret "array string"
     }
-    if op == "exit" {
+    if tree.one(op, "exit std/num.format_int") {
         ret "int"
     }
     if i == 0 {

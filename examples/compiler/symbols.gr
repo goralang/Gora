@@ -11,7 +11,7 @@ pub arity(name) => {
     if tree.one(name, "args std/dict.new chan std/driver.events") {
         ret 0
     }
-    if tree.one(name, "std/data.kind std/data.encode std/data.decode_string len byte_len trim lower upper is_alpha is_digit read_file exit ok err std/text.rune_count std/io.write_stdout std/io.write_stderr std/fs.read_lines std/dict.keys") {
+    if tree.one(name, "std/data.kind std/data.encode std/data.decode_string len byte_len trim lower upper is_alpha is_digit read_file exit ok err std/num.parse_int std/num.format_int std/text.rune_count std/io.write_stdout std/io.write_stderr std/fs.read_lines std/dict.keys") {
         ret 1
     }
     if tree.one(name, "std/driver.call std/fs.read_local std/data.render_html push join split contains starts_with ends_with write_file std/fs.write_lines std/dict.has") {

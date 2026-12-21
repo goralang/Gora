@@ -12,6 +12,34 @@ extern void os_end(void *);
 extern void exit(int) __attribute__((noreturn));
 static V error(const char *reason) { return result(name_of(reason),0); }
 static V ok(V value) { return result(value,1); }
+
+// ASCII decimal only. Keep the accumulator nonpositive so INT64_MIN
+// is representable. A malformed suffix takes precedence over overflow.
+API V num_parse_int(V v) {
+    Node *s = text(v);
+    int negative = s->len && s->bytes[0]=='-';
+    I i = negative || (s->len && s->bytes[0]=='+');
+    I low = negative ? -9223372036854775807LL-1 : -9223372036854775807LL;
+    int invalid = i==s->len, overflow = 0;
+    I n = 0;
+    for (; i<s->len; ++i) {
+        int d = s->bytes[i]-'0';
+        if (d<0 || d>9) { invalid=1; break; }
+        if (n<(low+d)/10) overflow=1;
+        if (!overflow) n=n*10-d;
+    }
+    drop(v);
+    if (invalid) return error("invalid integer");
+    if (overflow) return error("integer overflow");
+    return ok(integer(negative ? n : -n));
+}
+API V num_format_int(V v) {
+    V out = fresh(STRING);
+    display(node(out),integer(number(v)),0,0);
+    spend(node(out)->len);
+    return out;
+}
+
 static int valid(Node *p) {
     for (I i=0;i<p->len;) {
         int c=p->bytes[i];
