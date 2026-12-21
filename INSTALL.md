@@ -1,0 +1,20 @@
+# Gora 2.0 · LLVM 工具链
+
+在空目录解压完整归档，先运行 `./gorac version`。Windows 以 Developer PowerShell 启动，使用 `.\gorac.exe`。构建应用需要 Clang、链接器和系统开发文件，详见[平台安装说明](docs/guides/llvm.md)。
+
+## 快速开始
+
+```sh
+./gorac fmt --check examples/words.gr
+./gorac check examples/modules.gr
+./gorac run examples/modules.gr
+./gorac dev examples/site.gr
+```
+
+第三条输出 `42`。最后一条启动本地服务，访问 [首页](http://127.0.0.1:8080/)，按 Ctrl+C 结束。
+
+- 保留 `internal/llvm`。普通应用构建后可单独部署。
+- 用 `python3 -I bootstrap/bootstrap.py --evidence evidence` [离线重建](docs/guides/llvm.md#自举编译器)。需要 Python 3.10+，请另存一份可信归档和校验清单。
+- 查阅[示例](docs/EXAMPLES.md)、[语言规范](docs/spec/01-language.md)、[命令行和错误码](docs/spec/02-compiler.md)与[迁移说明](docs/MIGRATING.md)。
+
+许可和版权声明见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。

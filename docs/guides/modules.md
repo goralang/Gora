@@ -12,7 +12,7 @@
 ./gorac run examples/modules.gr
 ```
 
-在 v1.8.0 中，运行 `./gorac --backend=llvm run examples/modules.gr` 也会输出 `42`。`words.gr`、`dict.gr` 和 `tree.gr` 也能用 LLVM 运行。LLVM 也能构建读取文件的索引工具，见[执行方式](../EXAMPLES.md#选择执行方式)。
+上述命令分别检查格式、检查语义、构建并运行。前两条无需安装 Clang。
 
 编译时只传入口文件。库中的 `pub twice(n) => n + n` 去掉 `pub` 后，入口的 `twice` 调用处会报告 E083。导入路径和限制见[语言规范](../spec/01-language.md)。
 
@@ -49,7 +49,7 @@ app 8080 {
 }
 ```
 
-运行 `./gorac --lang=zh dev preview.gr`，看到 `serving` 后访问 [http://127.0.0.1:8080/abc](http://127.0.0.1:8080/abc)。响应中 `span.end` 为 `3`。在 `examples/lib/model.gr` 中把 `Span` 暂时改为私有类型，保存后会出现 E086，已有服务仍然可用。恢复 `pub type Span` 并保存，等待新的 `serving` 提示。无需修改 `preview.gr`。按 Ctrl+C 停止服务。
+运行 `./gorac --lang=zh dev preview.gr`，看到 `serving` 后访问 [http://127.0.0.1:8080/abc](http://127.0.0.1:8080/abc)。响应中 `span.end` 为 `3`。在 `examples/lib/model.gr` 中把 `Span` 暂时改为私有类型，保存后会出现 E086，已有服务仍然可用。恢复 `pub type Span` 并保存，重新请求确认结果。无需修改 `preview.gr`。按 Ctrl+C 停止服务。
 
 ## 从源码生成类型索引
 

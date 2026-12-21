@@ -1,35 +1,28 @@
+import subprocess
+import tempfile
 import unittest
+from copy import deepcopy
+from pathlib import Path
 from unittest.mock import patch
 
 import check_repo
+from release_audit import pending
 import version
 
 
 class TestSelection(unittest.TestCase):
     def test_paths(self):
-        for paths, expected in [
-            (["README.md", "docs/guides/http.md", ".github/ISSUE_TEMPLATE/config.yml"], (False, False)),
-            (["internal/parser/parser.go", "README.md"], (True, False)),
-            (["internal/llvm/values.ll"], (True, True)),
-            (["internal/llvm/darwin.ll"], (True, True)),
-            (["internal/llvm/runtime.ll"], (True, True)),
-            (["internal/codegen/runtime.go.tmpl"], (True, True)),
-            (["internal/value/containers.go"], (True, True)),
-            (["internal/value/value.go"], (True, True)),
-            (["go.mod"], (True, False)),
-            (["scripts/package.py"], (True, True)),
-            ([".github/workflows/release.yml"], (True, True)),
-            (["examples/assets/site.css"], (True, True)),
-            (["cmd/gorac/VERSION"], (True, True)),
-            (["new-file"], (True, False)),
-        ]:
-            with self.subTest(paths=paths):
-                self.assertEqual(check_repo.checks(paths), expected)
+        self.assertFalse(check_repo.checks(["README.md", "docs/guides/http.md", ".github/ISSUE_TEMPLATE/config.yml"]))
+        for path in ("VERSION", "toolchain/seed.ll.gz", "internal/llvm/runtime/ranges.inc",
+                     "internal/llvm/windows.ll", "examples/gorac.gr", "scripts/standalone.py",
+                     ".github/workflows/release.yml", "examples/assets/site.css", "new-file"):
+            with self.subTest(path=path):
+                self.assertTrue(check_repo.checks([path, "README.md"]))
 
     def test_links(self):
         text = """[local](../file.md#section) [web](https://example.org) `Ok[T](v)`
-```go
-func f[T any](v T) {}
+```gr
+main()=>{print(1)}
 ```
 [file](a%20b.md) [local](#发布前检查)"""
         self.assertEqual(list(check_repo.links(text)), [
@@ -68,6 +61,46 @@ class TestVersion(unittest.TestCase):
             git.return_value.stdout = "different"
             with self.assertRaises(ValueError):
                 version.build_version(*args, False, tag=args[0])
+
+
+class TestCutover(unittest.TestCase):
+    def test_rehearsal(self):
+        # A disposable local Git repository and a separate, simulated
+        # Release inventory. No remote, credentials or release API.
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+
+            def git(*args, data=None):
+                return subprocess.check_output(["git", *args], cwd=repo, input=data).strip()
+
+            git("init", "--quiet")
+            tags = ["v1.3.0", "v1.4.0-rc.1", "v1.8.0", "v2.0.0", "v2.1.0", "unclassified"]
+            for tag in [*tags, "v1.5.0"]:
+                oid = git("hash-object", "-w", "--stdin", data=tag.encode()).decode()
+                git("update-ref", "refs/tags/" + tag, oid)
+            before = git("show-ref", "--tags")
+            snapshot = {i: {"tag_name": name, "draft": i == 2, "prerelease": i == 1,
+                            "assets": [f"archive-{i}"]} for i, name in enumerate(tags)}
+            current = deepcopy(snapshot)
+            reviewed = {0, 1, 2}
+            with self.assertRaises(ValueError):
+                pending(snapshot, current, reviewed, verified=False)
+            for protected in (3, 4, 5, 99):
+                with self.assertRaises(ValueError):
+                    pending(snapshot, current, reviewed | {protected}, verified=True)
+            self.assertEqual(pending(snapshot, current, reviewed, verified=True), [0, 1, 2])
+            del current[0]  # interrupt after the first simulated operation
+            changed = deepcopy(current)
+            changed[1]["assets"].append("new")
+            with self.assertRaises(ValueError):
+                pending(snapshot, changed, reviewed, verified=True)
+            resume = pending(snapshot, current, reviewed, verified=True)
+            self.assertEqual(resume, [1, 2])
+            for key in resume:
+                del current[key]
+            self.assertEqual(pending(snapshot, current, reviewed, verified=True), [])
+            self.assertEqual(current, {k: snapshot[k] for k in (3, 4, 5)})
+            self.assertEqual(before, git("show-ref", "--tags"))
 
 
 if __name__ == "__main__":

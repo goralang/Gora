@@ -4,7 +4,7 @@
 
 ## 维护范围
 
-- **过渡期**　请用[当前稳定版](https://github.com/goralang/Gora/releases/latest)复现常规问题。LLVM 原型的问题请注明源码提交、后端和工具链版本。优先处理阻碍[下一个里程碑](ROADMAP.md#开发顺序)的问题。
+- **正式发布前**　[当前稳定版](https://github.com/goralang/Gora/releases/latest)和主分支使用不同的工具链。报告候选版问题时附提交、Clang 版本与目标系统。
 - **从 v2.0.0 正式发布起**　仅维护基于 LLVM 的 Gora 编译器。所有更早版本停止维护，不受理旧版专属缺陷、功能、兼容适配、安全回移和补丁 PR。仍影响受支持版本的问题请在新版复现后报告。
 - **历史版本**　清理旧 Release 后仍可按 [Git 标签](https://github.com/goralang/Gora/tags)查找源码和同版说明。旧编译器二进制和校验附件不再提供。升级前请阅读[迁移指南](docs/MIGRATING.md)。
 

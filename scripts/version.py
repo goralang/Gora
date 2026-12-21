@@ -4,14 +4,14 @@ from pathlib import Path
 import re
 import subprocess
 
-VERSION = Path(__file__).resolve().parents[1] / "cmd/gorac/VERSION"
+VERSION = Path(__file__).resolve().parents[1] / "VERSION"
 NUMBER = r"(?:0|[1-9][0-9]*)"
 
 
 def target_version():
     value = VERSION.read_text(encoding="ascii").strip()
     if not re.fullmatch(rf"v{NUMBER}\.{NUMBER}\.{NUMBER}", value):
-        raise ValueError("cmd/gorac/VERSION must contain vMAJOR.MINOR.PATCH without leading zeros")
+        raise ValueError("VERSION must contain vMAJOR.MINOR.PATCH without leading zeros")
     return value
 
 

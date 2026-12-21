@@ -1,157 +1,412 @@
+// Independent compiler entry. Only the driver imports the host process ABI.
+import host "std/driver"
 import io "std/io"
 import modules "compiler/modules.gr"
 import src "compiler/source.gr"
+import format "gorafmt/format.gr"
+import model "gorafmt/model.gr"
+import tree "frontend/tree.gr"
 
-runtimeFile(path) => {
+usage() => src.fail("usage: gorac [--lang=en|zh] version | fmt [-w|--check] FILE... | check|ir|emit|dev FILE.gr | build FILE.gr [-o PROGRAM] | run FILE.gr [-- ARGS...]", 2)
+
+log(message) => io.write_stderr("gorac: " + message + "\n")
+
+write(s) => {
+    io.write_stdout(s) ? {
+        ok(done) => ret 0
+        err(reason) => ret src.fail(reason, 1)
+    }
+}
+
+read(path) => {
     read_file(path) ? {
-        ok(data) => ret data
+        ok(s) => ret s
         err(reason) => ret src.fail(path + ": " + reason, 1)
     }
 }
 
-shared(path) => {
-    let parts = split(runtimeFile(path), "// BEGIN SHARED VALUES")
-    if len(parts) != 2 {
-        ret src.fail("invalid runtime source: " + path, 1)
+root() => {
+    let self = host.call("self", [])
+    if self == "" {
+        ret src.fail("cannot locate gorac", 1)
     }
-    ret parts[1]
+    let parts = split(replace(self, "\\", "/"), "/")
+    ret join(parts[..len(parts) - 1], "/") + "/"
 }
 
-section(base, name, marker) => {
-    let chunks = split(runtimeFile(base + "codegen/" + name + ".go.tmpl"), "// BEGIN " + marker)
-    if len(chunks) != 2 {
-        ret src.fail("invalid runtime section: " + name, 1)
+suffix() => {
+    if host.call("platform", []) == "windows" {
+        ret ".exe"
     }
-    ret chunks[1]
+    ret ""
 }
 
-runtime(root, program) => {
-    let base = root + "/internal/"
-    let core = runtimeFile(base + "codegen/runtime.go.tmpl")
-    let values = shared(base + "value/value.go")
-    let containers = shared(base + "value/containers.go")
-    let baseRuntime = core[len("package main")..] + values + containers
-    if program.http {
-        let~ imports = "package main\nimport (\"encoding/base64\";\"mime\";\"path\")\n"
-        let~ server = section(base, "cors", "CORS") + section(base, "static", "STATIC")
-        if contains(program.code, "\nvar page") {
-            imports = imports + "import \"html/template\"\n"
-            server = server + section(base, "render", "RENDER")
+runtime(base) => {
+    let~ platform = host.call("platform", [])
+    if platform == "linux" {
+        platform = "posix"
+    }
+    ret read(base + "runtime.ll") + read(base + "values.ll") + read(base + platform + ".ll")
+}
+
+compile(entry, target, dest) => {
+    let base = root() + "internal/llvm/"
+    let~ prelude = ""
+    if tree.one(target, "llvm llvm-dev") {
+        prelude = runtime(base)
+    }
+    let program = modules.program(entry, target, prelude)
+    if dest != "" {
+        let~ files = [dest, host.call("self", []), base + "host.o"]
+        loop name in ["runtime", "values", "posix", "darwin", "windows"] {
+            files[] = base + name + ".ll"
         }
-        let assets = "func asset(s string)string{b,err:=base64.StdEncoding.DecodeString(s);if err!=nil{panic(err)};return string(b)}\n"
-        ret imports + baseRuntime + server + assets
-    }
-    if program.tools {
-        let tools = split(runtimeFile(base + "codegen/tools.go.tmpl"), "// BEGIN TOOL FUNCTIONS")
-        if len(tools) != 2 {
-            ret src.fail("invalid tools runtime", 1)
+        loop path in program.inputs {
+            files[] = path
         }
-        ret tools[0] + baseRuntime + tools[1]
-    }
-    ret "package main" + baseRuntime
-}
-
-nativeRuntime(root, http) => {
-    let~ headers = []
-    loop name in ["values", "unicode", "text", "io", "files", "json", "escape", "html"] {
-        headers[] = runtimeFile(root + "/internal/native/" + name + ".hpp")
-    }
-    if http {
-        loop name in ["network", "input", "tasks", "static", "http"] {
-            headers[] = runtimeFile(root + "/internal/native/" + name + ".hpp")
+        let error = host.call("protect", files)
+        if error != "" {
+            ret src.fail(error + ": " + dest, 1)
         }
     }
-    ret join(headers, "")
+    if target == "llvm-check" {
+        ret 0
+    }
+    if target == "ir" {
+        ret write("{\"version\":1,\"modules\":[" + program.code + "]}\n")
+    }
+    if program.http == false {
+        let started = write(prelude)
+    }
+    ret write(program.code)
 }
 
-main() => {
-    let~ backend = ""
-    let~ target = ""
-    let~ argv = []
-    let usage = "usage: gorac-gr [--lang=en|zh] [--backend=go|native|llvm] [--target=windows|darwin] check FILE.gr | emit FILE.gr REPO_ROOT"
-    loop arg in args() {
-        if arg == "--target=windows" {
-            if target != "" {
-                ret src.fail(usage, 2)
+formatted(path, input, mode) => {
+    format.source(input) ? {
+        err(d) => ret src.fail(model.describe(path, d), 1)
+        ok(output) => {
+            if mode == "" {
+                ret write(output)
             }
-            target = "windows"
-        } else if arg == "--target=darwin" {
-            if target != "" {
-                ret src.fail(usage, 2)
+            if input == output {
+                ret 0
             }
-            target = "darwin"
-        } else if arg == "--backend=llvm" {
-            if backend != "" {
-                ret src.fail(usage, 2)
+            if mode == "--check" {
+                print(path)
+                ret 1
             }
-            backend = "llvm"
-        } else if arg == "--backend=native" {
-            if backend != "" {
-                ret src.fail(usage, 2)
+            write_file(path, output) ? {
+                ok(done) => ret 0
+                err(reason) => ret src.fail(path + ": " + reason, 1)
             }
-            backend = "native"
-        } else if arg == "--backend=go" {
-            if backend != "" {
-                ret src.fail(usage, 2)
+        }
+    }
+}
+
+fmt(paths) => {
+    let~ mode = ""
+    let~ files = []
+    loop path in paths {
+        if tree.one(path, "--check -w") {
+            if mode != "" {
+                ret usage()
             }
-            backend = "go"
-        } else if arg != "--lang=en" {
-            if arg != "--lang=zh" {
-                if starts_with(arg, "-") {
-                    ret src.fail(usage, 2)
+            mode = path
+        } else {
+            if starts_with(path, "-") {
+                ret usage()
+            }
+            if ends_with(path, ".gr") == false {
+                ret usage()
+            }
+            files[] = path
+        }
+    }
+    if len(files) == 0 {
+        ret usage()
+    }
+    if mode == "" {
+        if len(files) != 1 {
+            ret usage()
+        }
+    }
+    let~ status = 0
+    loop path in files {
+        if formatted(path, read(path), mode) != 0 {
+            status = 1
+        }
+    }
+    ret status
+}
+
+temp(dest) => {
+    let dir = host.call("temp", [dest])
+    if dir == "" {
+        ret src.fail("cannot create temporary build directory", 1)
+    }
+    ret dir + "/"
+}
+
+status(s) => {
+    let~ code = 0
+    loop c in s {
+        let~ i = 0
+        loop digit in "0123456789" {
+            if c == digit {
+                code = code * 10 + i
+            }
+            i = i + 1
+        }
+    }
+    ret code
+}
+
+// Run the frontend in a child so a rejected edit cannot stop dev. Redirect
+// directly to disk so large embedded files never need a single IR string.
+generate(dir, name, lang, entry, dest, mode) => {
+    let ir = dir + name + ".ll"
+    let errors = dir + "emit.err"
+    let result = host.call("emit", [ir, errors, host.call("self", []), lang, "_emit", entry, mode, dest])
+    if result != "0" {
+        if host.call("equal", [errors, dir + "last.err"]) == "" {
+            let diagnostic = read(errors)
+            let sent = io.write_stderr(diagnostic)
+            let saved = host.call("move", [errors, dir + "last.err"])
+        }
+        ret ""
+    }
+    ret host.call("kind", [ir])
+}
+
+link(input, output, kind) => {
+    let~ flags = [host.call("clang", []), "-Wno-override-module", "-O1"]
+    if host.call("platform", []) == "windows" {
+        let~ cpu = "x86_64"
+        if host.call("arch", []) == "arm64" {
+            cpu = "aarch64"
+        }
+        flags[] = "--target=" + cpu + "-pc-windows-msvc"
+        flags[] = "-Wl,/STACK:16777216"
+        flags[] = "-Wl,/Brepro"
+    }
+    flags[] = input
+    if kind == "compiler" {
+        flags[] = root() + "internal/llvm/host.o"
+    }
+    flags[] = "-o"
+    flags[] = output
+    if host.call("exec", flags) != "0" {
+        let sent = log("Clang link failed. Check CLANG, the system linker and SDK.")
+        ret false
+    }
+    ret true
+}
+
+build(entry, lang, dest, running, pass) => {
+    let~ directory = dest
+    if running == false {
+        if directory == "" {
+            directory = "."
+        }
+    }
+    let dir = temp(directory)
+    let kind = generate(dir, "a", lang, entry, dest, "llvm")
+    if kind == "" {
+        ret 1
+    }
+    let binary = dir + "0" + suffix()
+    if link(dir + "a.ll", binary, kind) == false {
+        ret 1
+    }
+    if running {
+        let~ argv = [binary]
+        loop arg in pass {
+            argv[] = arg
+        }
+        ret status(host.call("exec", argv))
+    }
+    let~ output = dest
+    if output == "" {
+        output = "server" + suffix()
+        if tree.one(kind, "cli compiler") {
+            output = "program" + suffix()
+        }
+        let checked = generate(dir, "b", lang, entry, output, "llvm")
+        if checked == "" {
+            ret 1
+        }
+        if host.call("equal", [dir + "a.ll", dir + "b.ll"]) == "" {
+            ret src.fail("inputs changed during build", 1)
+        }
+    }
+    if host.call("move", [binary, output]) != "ok" {
+        ret src.fail("cannot publish executable: " + output, 1)
+    }
+    ret 0
+}
+
+start(dir, slot, port) => {
+    if host.call("start", [slot, dir + slot + suffix(), dir + "ready"]) == "yes" {
+        let sent = io.write_stderr("gorac dev: serving http://127.0.0.1:" + port + "\n")
+        ret true
+    }
+    let failed = log("cannot start service on port " + port)
+    ret false
+}
+
+reload(dir, lang, entry, active, old, port) => {
+    let~ slot = "0"
+    if active == "0" {
+        slot = "1"
+    }
+    if link(dir + "a.ll", dir + slot + suffix(), port) == false {
+        ret active
+    }
+    let latest = generate(dir, "b", lang, entry, "", "llvm-dev")
+    if latest != port {
+        ret active
+    }
+    if host.call("equal", [dir + "a.ll", dir + "b.ll"]) == "" {
+        ret active
+    }
+    if old == port {
+        let stopped = host.call("stop", [active])
+    }
+    if start(dir, slot, port) {
+        if old != "" {
+            if old != port {
+                let stopped = host.call("stop", [active])
+            }
+        }
+        let saved = host.call("move", [dir + "a.ll", dir + "current.ll"])
+        ret slot
+    }
+    if old == port {
+        let restored = start(dir, active, old)
+    }
+    ret active
+}
+
+dev(entry, lang) => {
+    let initial = read(entry)
+    let dir = temp("")
+    if host.call("emit", [dir + "a.ll", dir + "emit.err", host.call("clang", []), "--version"]) != "0" {
+        ret src.fail("cannot run Clang. Check CLANG.", 1)
+    }
+    let~ active = ""
+    let~ port = ""
+    let~ alive = false
+    loop tick in host.events() {
+        let next = generate(dir, "a", lang, entry, "", "llvm-dev")
+        if tree.one(next, "cli compiler") {
+            if active == "" {
+                ret src.fail("dev requires an HTTP app", 1)
+            }
+            let ignored = log("dev requires an HTTP app")
+        } else if next != "" {
+            if host.call("equal", [dir + "a.ll", dir + "current.ll"]) == "" {
+                let replacement = reload(dir, lang, entry, active, port, next)
+                if active != replacement {
+                    active = replacement
+                    port = next
+                    alive = true
                 }
-                argv[] = arg
             }
         }
-    }
-    if target != "" {
-        if backend != "llvm" {
-            ret src.fail(usage, 2)
-        }
-    }
-    if len(argv) < 2 {
-        ret src.fail(usage, 2)
-    }
-    if ends_with(argv[1], ".gr") == false {
-        ret src.fail(usage, 2)
-    }
-    if len(argv) == 2 {
-        if argv[0] == "check" {
-            let~ mode = "check"
-            if backend == "llvm" {
-                mode = "llvm-check"
+        if alive {
+            if host.call("alive", [active]) == "" {
+                let notice = log("dev service exited")
+                alive = false
             }
-            let checked = modules.program(argv[1], mode, "")
+        }
+        if host.call("wait", []) == "stop" {
             ret 0
         }
     }
-    if len(argv) == 3 {
-        if argv[0] == "emit" {
-            let~ prelude = ""
-            if backend == "llvm" {
-                let base = argv[2] + "/internal/llvm/"
-                let~ ioFile = "posix.ll"
-                if target != "" {
-                    ioFile = target + ".ll"
-                }
-                prelude = runtimeFile(base + "runtime.ll") + runtimeFile(base + "values.ll") + runtimeFile(base + ioFile)
-            }
-            let program = modules.program(argv[1], backend, prelude)
-            if backend == "llvm" {
-                if program.http {
-                    // Service resources were streamed with the prelude.
-                    prelude = ""
-                }
-            } else if backend == "native" {
-                prelude = nativeRuntime(argv[2], program.http)
-            } else {
-                prelude = runtime(argv[2], program)
-            }
-            io.write_stdout(prelude + program.code) ? {
-                err(reason) => ret src.fail(reason, 1)
-                ok(done) => ret 0
+    ret 0
+}
+
+execute(argv) => {
+    if len(argv) == 5 {
+        if argv[1] == "_emit" {
+            if tree.one(argv[3], "llvm llvm-dev") {
+                ret compile(argv[2], argv[3], argv[4])
             }
         }
     }
-    ret src.fail(usage, 2)
+    let~ lang = "--lang=en"
+    let~ flags = []
+    let~ pass = []
+    let~ tail = false
+    loop arg in argv {
+        if tail {
+            pass[] = arg
+        } else if arg == "--" {
+            tail = true
+        } else if tree.one(arg, "--lang=en --lang=zh") {
+            lang = arg
+        } else if starts_with(arg, "--backend") {
+            ret src.fail("gorac uses LLVM. Remove " + arg + ". See docs/MIGRATING.md.", 2)
+        } else {
+            flags[] = arg
+        }
+    }
+    if len(flags) == 0 {
+        ret usage()
+    }
+    let cmd = flags[0]
+    if tail {
+        if cmd != "run" {
+            ret usage()
+        }
+    }
+    if cmd == "fmt" {
+        ret fmt(flags[1..])
+    }
+    if len(flags) == 1 {
+        if tree.one(cmd, "version -v --version") {
+            print(host.call("version", []))
+            ret 0
+        }
+        ret usage()
+    }
+    let entry = flags[1]
+    if starts_with(entry, "-") {
+        ret usage()
+    }
+    if ends_with(entry, ".gr") == false {
+        ret usage()
+    }
+    if len(flags) == 2 {
+        if cmd == "check" {
+            ret compile(entry, "llvm-check", "")
+        }
+        if cmd == "ir" {
+            ret compile(entry, "ir", "")
+        }
+        if cmd == "emit" {
+            ret compile(entry, "llvm", "")
+        }
+        if cmd == "dev" {
+            ret dev(entry, lang)
+        }
+        if tree.one(cmd, "build run") {
+            ret build(entry, lang, "", cmd == "run", pass)
+        }
+    }
+    if len(flags) == 4 {
+        if cmd == "build" {
+            if flags[2] == "-o" {
+                if flags[3] != "" {
+                    ret build(entry, lang, flags[3], false, [])
+                }
+            }
+        }
+    }
+    ret usage()
+}
+
+main() => {
+    let code = execute(args())
+    exit(code)
 }

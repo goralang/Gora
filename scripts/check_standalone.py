@@ -47,7 +47,7 @@ def smoke(root, work, env, version, revision):
     out.write_bytes(b"existing")
     for args, config, marker, code in [
             (["build", src, "-o", out], dict(env, CLANG=str(work / "missing-clang")), b"Clang", 1),
-            (["--backend=go", "check", src], env, b"LLVM", 2),
+            *[([f"--backend={old}", "check", src], env, b"LLVM", 2) for old in ("go", "native", "llvm")],
             (["--lang=fr", "check", src], env, b"usage:", 2),
             (["dev", src], env, b"HTTP", 1)]:
         p = subprocess.run([exe, *args], env=config, cwd=work, capture_output=True, timeout=30)
@@ -153,6 +153,29 @@ def listening(port):
         return sock.connect_ex(("127.0.0.1", port)) == 0
 
 
+def check_index(exe, work, root):
+    check_symbols(exe, root / "examples/positions/model.gr")
+    source, dest = work / "input.gr", work / "out"
+    dest.write_bytes(b"previous")
+    for data, message in [
+        ("// 中\r\n  type A { 中: int }".encode(), b"expected field name 2 12"),
+        (b"type A{x:int,x:int}", b"duplicate field x 1 14"),
+        (b"\xf0\x80\x80\x80", b"invalid UTF-8"),
+        (b"\xed\xa0\x80", b"invalid UTF-8"),
+        (b"\n"*65537, b"too many lines"),
+    ]:
+        source.write_bytes(data)
+        expect(work, exe, source, dest, code=1, output=message + b"\n")
+    source.write_bytes(b"type X{x:int}")
+    if os.name == "nt":
+        return
+    link = work / "link"
+    link.symlink_to(dest)
+    expect(work, exe, source, link, code=1, output=b"expected a regular file\n")
+    if dest.read_bytes() != b"previous" or not link.is_symlink() or list(work.glob(".gora-*")):
+        raise SystemExit("failed write changed a file or left temporary output")
+
+
 def regression(root, work, env):
     from runtime_cases import check_files, check_tools, tools_probe
     work.mkdir()
@@ -165,9 +188,9 @@ def regression(root, work, env):
     for i, case in enumerate(cases):
         folder = work / str(i)
         folder.mkdir()
-        diagnose(exe, folder, None, *prepare_error(folder, *case))
-    check_files(exe, work / "private", None)
-    limits = check_limits(work / "limits", None, None, [exe], extensive=True)
+        diagnose(exe, folder, *prepare_error(folder, *case))
+    check_files(exe, work / "private")
+    limits = check_limits(work / "limits", exe)
     expect(work, exe, "check", ROOT / "scripts/testdata/bootstrap/fold/main.gr", env=EMPTY)
     print(f"Verified {len(cases)} bilingual diagnostics", flush=True)
 
@@ -189,8 +212,8 @@ def regression(root, work, env):
         elif name != "gorac":
             targets[name] = src
     targets["service"], port = service_source(staging)
-    targets.update(core=CORE / "main.gr", arithmetic=SOURCE, values=VALUES,
-                   tools=ROOT / "scripts/testdata/native_tools.gr", io=ROOT / "scripts/testdata/llvm/tools.gr")
+    targets.update(edge=SOURCE.with_name("edge.gr"), core=CORE / "main.gr", arithmetic=SOURCE, values=VALUES,
+                   tools=ROOT / "scripts/testdata/llvm/files.gr", io=ROOT / "scripts/testdata/llvm/tools.gr")
     with ThreadPoolExecutor(max_workers=2) as pool:
         programs = dict(zip(targets, pool.map(build, targets.items())))
     shutil.rmtree(staging)
@@ -200,11 +223,17 @@ def regression(root, work, env):
         if [[status, mime, sha(body)] for status, mime, body in replies] != fixtures["http"][name]:
             raise SystemExit(f"HTTP response differs from baseline: {name}")
     check_program(programs.pop("core"), work, EMPTY)
+    edge = programs.pop("edge")
+    expect(work, edge, "--backend=go", env=EMPTY, code=23, output=(
+        "中\x007 --backend=go 0 -2 -1\nABÉΣ iç true true 😀\n.中.😀. xx\n2\n1\n3\n4\n"
+        "1 2 7\n0\n9\n[9 8 [9 1]] [0 1] [9 1 [9 1]] x,self\n6 0\n").encode())
+    for case in ("overflow", "divide", "zero", "boundary", "deep", "nested"):
+        expect(work, edge, case, env=EMPTY, code=1, error=RUNTIME_ERROR)
     expect(work, programs.pop("arithmetic"), code=23, output=EXPECTED, env=EMPTY)
     expect(work, programs.pop("values"), output=VALUE_OUTPUT, env=EMPTY)
     tools_probe(programs.pop("tools"), work)
     check_tools(work, programs.pop("io"), programs["copy"], programs["symbols-main"])
-    check_symbols(programs.pop("symbols-main"), root / "examples/positions/model.gr")
+    check_index(programs.pop("symbols-main"), work, root)
     check_source(programs.pop("source"))
     frontend = programs.pop("frontend")
     frontend_cases(frontend)

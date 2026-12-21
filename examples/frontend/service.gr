@@ -80,7 +80,7 @@ response(ts, ix, lo, hi) => {
         let target = lo + 2
         children[] = tree.Job(edge, "Expr", target, target + 1)
         if target + 1 == hi {
-            // Without explicit data the Go parser anchors {} at the target.
+            // Anchor implicit empty data at the response target.
             children[] = tree.Job("Value", "EmptyData", target, target + 1)
         } else {
             children[] = tree.Job("Value", "Expr", target + 2, hi)

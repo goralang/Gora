@@ -90,8 +90,12 @@ def rebuild(work, evidence):
             run(compiler, "emit", source, stdout=out)
         data = ir.read_bytes()
         info["ir"][stage] = sha(data)
+        # A source checkout can develop a new compiler using the previous
+        # verified seed. Published builds also require equality with Stage 0.
+        if "-dev+" in info["version"] and stage in ("L1", "L2"):
+            expected = data
         if data != expected:
-            raise SystemExit(f"{stage} IR differs from pinned seed: {sha(data)} != {sha(expected)}")
+            raise SystemExit(f"{stage} IR mismatch: {sha(data)} != {sha(expected)}")
         if stage == "replay":
             break
         binary = work / (stage + SUFFIX)
@@ -107,7 +111,7 @@ def rebuild(work, evidence):
     (evidence / "manifest.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
     os.replace(host, LIB / "host.o")
     os.replace(compiler, ROOT / ("gorac" + SUFFIX))
-    print(banner, "L1=L2=L3=replay", sha(expected), flush=True)
+    print(banner, "L2=L3=replay", sha(expected), flush=True)
 
 
 if __name__ == "__main__":

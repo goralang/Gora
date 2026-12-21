@@ -1,6 +1,7 @@
 """Build or verify a native, offline LLVM distribution. Never publishes a release."""
 
 import argparse
+import gzip
 import json
 import os
 from pathlib import Path
@@ -29,17 +30,18 @@ def inputs(host, version, revision):
     files = {name: ROOT / name for name in ("LICENSE", "NOTICE")}
     for name in ("bootstrap.py", "seed.json", "seed.ll.gz", "host.c"):
         files["bootstrap/" + name] = ROOT / "toolchain" / name
-    files["README.md"] = ROOT / "toolchain/README.md"
+    files["README.md"] = ROOT / "INSTALL.md"
     for lib in ("values", "runtime", "posix" if system == "linux" else system):
         name = f"internal/llvm/{lib}.ll"
         files[name] = ROOT / name
     for source in (ROOT / "examples").rglob("*"):
         name = source.relative_to(ROOT).as_posix()
-        if source.suffix in (".gr", ".html", ".css") and name not in (
-                "examples/compiler/native.gr", "examples/compiler/site.gr"):
+        if source.suffix in (".gr", ".html", ".css"):
             files[name] = source
-    files["examples/gorac.gr"] = ROOT / "toolchain/gorac.gr"
-    files["examples/compiler/emit.gr"] = ROOT / "toolchain/emit.gr"
+    for name in ("MIGRATING.md", "EXAMPLES.md", "spec/01-language.md", "spec/02-compiler.md",
+                 "spec/04-compatibility.md", "guides/cli.md", "guides/modules.md", "guides/http.md",
+                 "guides/site.md", "guides/tools.md", "guides/frontend.md", "guides/llvm.md"):
+        files["docs/" + name] = ROOT / "docs" / name
     data = {name: path.read_bytes() for name, path in files.items()}
     data["bootstrap/manifest.json"] = dump(dict(version=version, revision=revision, target=host,
                                                   files={k: sha(v) for k, v in data.items()}))
@@ -108,16 +110,21 @@ def filename(version, host):
     return f"gorac_{version}_{host.replace('/', '_')}" + (".zip" if host.startswith("windows") else ".tar.gz")
 
 
-def build(base, out, host, version, revision):
-    from check_standalone import regression, dev, smoke
-    receipt = out / "evidence"
-    receipt.mkdir(parents=True, exist_ok=True)
-    root = base / "first"
+def stage(root, host, version, revision):
     data = inputs(host, version, revision)
     for name, content in data.items():
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
+    return data
+
+
+def build(base, out, host, version, revision):
+    from check_standalone import regression, dev, smoke
+    receipt = out / "evidence"
+    receipt.mkdir(parents=True, exist_ok=True)
+    root = base / "first"
+    data = stage(root, host, version, revision)
 
     def bootstrap(folder, env, log, corrupt=False):
         command = [sys.executable, "-I", "-B", folder / "bootstrap/bootstrap.py", "--evidence", log]
@@ -166,6 +173,8 @@ def build(base, out, host, version, revision):
     (restored / "internal/llvm/host.o").unlink()
     other = isolated(base / "fresh")
     second = bootstrap(restored, other, receipt / "recovery")
+    if len(set(first["bin"].values()) | set(second["bin"].values())) != 1:
+        raise SystemExit("native compiler mismatch between generations or offline recovery")
     if first["ir"] != second["ir"]:
         raise SystemExit("offline rebuild IR mismatch")
     smoke(restored, base / "retest", other, version, revision)
@@ -194,6 +203,13 @@ def collect(folder, evidence, version, revision, verify):
         if (report["target"], report["version"], report["revision"], report["archive"], report["files"],
             report["body"]) != (host, version, revision, digest, hashes, expected):
             raise SystemExit(f"receipt mismatch for {host}")
+        source = inputs(host, version, revision)
+        system = host.split("/")[0]
+        prefix = b"".join(source["internal/llvm/" + name + ".ll"] for name in (
+            "runtime", "values", "posix" if system == "linux" else system))
+        body = gzip.decompress(source["bootstrap/seed.ll.gz"])
+        if sha(body) != expected or sha(prefix + body) != report["ir"]["L3"]:
+            raise SystemExit(f"IR differs from checked-in bootstrap material: {host}")
         info = evidence / ("llvm-" + host.replace("/", "-"))
         if not (info / "dependencies.txt").stat().st_size:
             raise SystemExit(f"missing dependency record: {host}")
@@ -207,6 +223,9 @@ def collect(folder, evidence, version, revision, verify):
                 if sha((sub / (stage + ".ll")).read_bytes()) != report["ir"][stage]:
                     raise SystemExit(f"invalid IR evidence for {host} {stage}")
         binary = "gorac.exe" if host.startswith("windows") else "gorac"
+        if (set(report["binaries"]) != {"L1", "L2", "L3"} or report["recovered"] != report["binaries"]
+                or len(set(report["binaries"].values())) != 1):
+            raise SystemExit(f"compiler rebuild mismatch: {host}")
         if hashes[binary] != report["binaries"]["L3"]:
             raise SystemExit(f"archived compiler is not L3: {host}")
         if len(set(report["ir"].values())) != 1 or len(report["ir"]) != 4:
@@ -223,6 +242,12 @@ def collect(folder, evidence, version, revision, verify):
         checksums.write_bytes("".join(lines).encode())
 
 
+def checkout(tag=None, rc=None):
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT).decode().strip()
+    dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT))
+    return build_version(target_version(), revision, dirty, tag, rc), revision
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--print-version", action="store_true")
@@ -234,9 +259,7 @@ if __name__ == "__main__":
     parser.add_argument("--evidence", type=Path)
     parser.add_argument("--verify", action="store_true")
     args = parser.parse_args()
-    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT).decode().strip()
-    dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT))
-    version = build_version(target_version(), revision, dirty, args.tag, args.rc)
+    version, revision = checkout(args.tag, args.rc)
     if args.print_version:
         print(version)
     elif args.collect and args.evidence:

@@ -27,8 +27,7 @@ def measure(gorac, tokens, formatter, work):
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp).resolve()
-        gorac = work / "gorac"
-        subprocess.run(["go", "build", "-o", gorac, "./cmd/gorac"], cwd=ROOT, check=True)
+        gorac = ROOT / "dist/sdk/gorac"
         for entry in ("tokens", "main"):
             subprocess.run([gorac, "build", f"examples/gorafmt/{entry}.gr", "-o", work / entry],
                            cwd=ROOT, check=True)

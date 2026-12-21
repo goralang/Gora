@@ -1,4 +1,4 @@
-# Run only in Windows CI. Select the native compiler, including on Arm64.
+# Run only in Windows CI. Select the native linker and SDK, including on Arm64.
 $ErrorActionPreference = 'Stop'
 $arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
 $vswhere = Join-Path "${env:ProgramFiles(x86)}" 'Microsoft Visual Studio\Installer\vswhere.exe'
@@ -12,4 +12,3 @@ foreach ($line in $vars) {
         Add-Content -Path $env:GITHUB_ENV -Value $line -Encoding utf8
     }
 }
-Add-Content -Path $env:GITHUB_ENV -Value 'CXX=cl.exe' -Encoding utf8

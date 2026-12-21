@@ -1,8 +1,7 @@
-name: Go
+name: LLVM
 on:
   pull_request:
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read
@@ -16,7 +15,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.scope.outputs.code }}
-      package: ${{ steps.scope.outputs.package }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -33,54 +31,26 @@ jobs:
           else
             python3 scripts/check_repo.py
             echo 'code=true' >> "$GITHUB_OUTPUT"
-            echo 'package=true' >> "$GITHUB_OUTPUT"
           fi
 
   test:
     needs: plan
     if: needs.plan.outputs.code == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest]
-        go: ['1.22.x', stable]
-        include:
-          - os: windows-latest
-            go: stable
-          - os: macos-latest
-            go: stable
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v7
-        with:
-          go-version: ${{ matrix.go }}
-          cache-dependency-path: go.mod
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Verify compiler and examples
-        run: >-
-          python scripts/check.py
-          ${{ matrix.os == 'ubuntu-latest' && matrix.go == 'stable' && '--race --native-backend full' || '' }}
-          ${{ matrix.os == 'macos-latest' && '--native-backend smoke' || '' }}
-      - name: Bootstrap in a clean workspace and rehearse Go recovery
-        if: matrix.os == 'ubuntu-latest' && matrix.go == 'stable'
-        run: python scripts/rebuild.py --out dist/bootstrap
-      - name: Retain generated sources, differences and logs
-        if: always() && matrix.os == 'ubuntu-latest' && matrix.go == 'stable'
-        uses: actions/upload-artifact@v7
+      - name: Rebuild, package, recover and test the LLVM toolchain
+        run: python -u scripts/standalone.py
+      - uses: actions/upload-artifact@v7
+        if: failure()
         with:
           name: bootstrap-evidence
-          path: |
-            dist/bootstrap/**/*.go
-            dist/bootstrap/**/*.diff
-            dist/bootstrap/**/*.log
-            dist/bootstrap/**/*.json
-          retention-days: 7
+          path: dist/standalone/evidence/
           if-no-files-found: warn
-      - name: Test the unpacked native archive
-        if: github.event_name != 'push' && matrix.go == 'stable' && needs.plan.outputs.package == 'true'
-        run: python scripts/package.py --native
+          retention-days: 7

@@ -2,25 +2,24 @@
 
 [全部示例](../EXAMPLES.md) · [安装与构建](../../README.md)
 
-当前源码的 C++17 后端可用 `./bin/gorac --backend=native build examples/site.gr -o site-native` 生成独立站点。运行 `./site-native` 后会监听所有网络接口的 8080 端口。布局、组件、页面和公开资源都已嵌入，更新文件后需要重建。自动重启仍使用 Go 后端。使用 LLVM 时执行 `./bin/gorac --backend=llvm build examples/site.gr -o site`，见[独立运行步骤](llvm.md#服务与站点)。
+模板、布局、组件和公开资源都会嵌入程序。`dev` 自动检查改动，`build` 生成可单独部署的站点。
 
 ## 保存并自动重启
 
-从仓库根目录执行下面的命令。若使用已解压的发布包，直接运行 `./gorac --lang=zh dev examples/site.gr`。
+从解压目录启动开发服务。
 
 ```sh
-go build -o bin/gorac ./cmd/gorac
-./bin/gorac --lang=zh dev examples/site.gr
+./gorac --lang=zh dev examples/site.gr
 ```
 
 1. 看到 `serving` 后，打开[首页](http://127.0.0.1:8080/)和[文章列表](http://127.0.0.1:8080/articles)。开发模式只绑定本机 IPv4 地址。
-2. 在 [nav.html](../../examples/views/components/nav.html) 中将“文章”改为“站点文章”并保存。等终端出现新的进程号，再刷新两页。修改 [site.css](../../examples/assets/site.css) 也会触发重建。
-3. 试着把 [greeting.html](../../examples/views/greeting.html) 的 `{{.name}}` 改成 `{{.missing}}`。此时终端应报告 E047，原服务仍能响应。还原该占位符并保存后，新进程会自动启动。
+2. 在 [nav.html](../../examples/views/components/nav.html) 中将“文章”改为“站点文章”并保存。等终端出现新的 `serving` 提示，再刷新两页。修改 [site.css](../../examples/assets/site.css) 也会触发重建。
+3. 试着把 [greeting.html](../../examples/views/greeting.html) 的 `{{.name}}` 改成 `{{.missing}}`。此时终端应报告 E047，原服务仍能响应。还原占位符后，若生成的 IR 未变，服务会继续运行。
 4. 还原示例文件，按 Ctrl+C 停止服务。监听范围和端口冲突处理见[编译器手册](../spec/02-compiler.md)。
 
 ## 在同一个服务提供 HTML、静态资源和 JSON
 
-停止其他服务后，从仓库根目录启动 [site.gr](../../examples/site.gr)，运行 `go run ./cmd/gorac run examples/site.gr`。在发布包解压目录运行 `./gorac run examples/site.gr`。
+停止其他服务后，运行 `./gorac run examples/site.gr`。普通服务监听所有网络接口。
 
 `site.gr` 声明了 `view greeting layout base => file "views/greeting.html"`。编辑 [greeting.html](../../examples/views/greeting.html) 中的标题即可同时修改两条路由。不要将模板放进公开的 `assets` 目录。访问 `/views/greeting.html` 会返回 404。
 
@@ -75,7 +74,7 @@ curl -I http://127.0.0.1:8080/assets/site.css
 curl -i http://127.0.0.1:8080/assets/missing.css
 ```
 
-在源码仓库运行 `go run ./cmd/gorac build examples/site.gr -o bin/site` 后，可以将 `bin/site` 单独复制到其他目录运行。修改 HTML 或 CSS 后重新构建，使用 `gorac run` 时停止并重新运行即可。
+运行 `./gorac build examples/site.gr -o site` 后，可将程序单独复制到其他目录。修改 HTML 或 CSS 后重新构建。
 
 ## 验证跨域 JSON 请求
 

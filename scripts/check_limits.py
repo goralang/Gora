@@ -1,4 +1,4 @@
-"""Paired accept/reject cases for the Go seed and self-hosted compilers."""
+"""Paired accept/reject cases for the installed compiler."""
 
 import os
 import subprocess
@@ -7,15 +7,13 @@ ISOLATED = dict(os.environ, PATH="")
 MIB = 1 << 20
 
 
-def diagnose(exe, work, root, prefix, offset, seed=False, note=None, flags=()):
+def diagnose(exe, work, prefix, offset, note=None):
     """Exercise both commands and both languages without running generated code."""
     messages = []
-    expected = prefix if seed else prefix + f"[{offset}] ".encode()
+    expected = prefix + f"[{offset}] ".encode()
     for lang in ("en", "zh"):
         for command in ("check", "emit"):
-            args = [exe, *flags, "--lang=" + lang, command, "main.gr"]
-            if root is not None and not seed and command == "emit":
-                args.append(root)
+            args = [exe, "--lang=" + lang, command, "main.gr"]
             result = subprocess.run(args, cwd=work, env=ISOLATED, capture_output=True, timeout=30)
             first = result.stderr.split(b"\n", 1)[0]
             if (result.returncode != 1 or result.stdout or not first.startswith(expected)
@@ -34,10 +32,9 @@ def diagnose(exe, work, root, prefix, offset, seed=False, note=None, flags=()):
         raise SystemExit(f"{exe}: missing localized diagnostic for {work.name}: {messages!r}")
 
 
-def check_limits(work, root, seed, stages, extensive=False, flags=()):
+def check_limits(work, exe):
     work.mkdir()
     source = work / "main.gr"
-    compilers = ([seed] if seed else []) + list(stages)
     total = 0
 
     def probe(label, entry, code=None, name="main.gr", note=None):
@@ -49,14 +46,12 @@ def check_limits(work, root, seed, stages, extensive=False, flags=()):
             path.write_bytes(before + after)
             lines = before.decode().split("\n")
             prefix = f"[{code}] {name}:{len(lines)}:{len(lines[-1]) + 1} ".encode()
-        for exe in compilers:
-            if code:
-                diagnose(exe, work, root, prefix, len(before), seed=exe == seed, note=note, flags=flags)
-            else:
-                result = subprocess.run([exe, *flags, "check", source.name], cwd=work, env=ISOLATED,
-                                        capture_output=True, timeout=90)
-                if result.returncode or result.stdout or result.stderr:
-                    raise SystemExit(f"{label}: {exe} rejected a valid input: {result.stderr[:300]!r}")
+            diagnose(exe, work, prefix, len(before), note=note)
+        else:
+            result = subprocess.run([exe, "check", source.name], cwd=work, env=ISOLATED,
+                                    capture_output=True, timeout=90)
+            if result.returncode or result.stdout or result.stderr:
+                raise SystemExit(f"{label}: {exe} rejected a valid input: {result.stderr[:300]!r}")
         total += 1
 
     for n in (255, 256):
@@ -111,32 +106,29 @@ def check_limits(work, root, seed, stages, extensive=False, flags=()):
                         '"{{component c' + str(i+1) + '}}"\n' for i in range(n-1))
         probe("components", chain + f'component c{n-1}=>"ok"\n' +
               'view t=>"{{component c0}}" app 80{GET "/"=>{ret 200 view t}}', "E066" if n > 32 else None)
-    if extensive:
-        # Only run the large file fixtures in the clean rebuild job.
-        compilers = ([seed] if seed else []) + [stages[-1]]
-        for n in (23, 24):
-            probe("static string budget", 'app 80{GET "/"=>{let~ s="a" loop k in "' + "k" * n +
-                  '"{s=s' + ("|" if n == 24 else "") + '+s} ret 200 {n:len(s)}}}',
-                  "E018" if n == 24 else None)
-        probe("HTML escape budget", 'view page=>"' + "{{.x}}" * 300 +
-              '" app 1{GET "/"=>{ret 200 view |page,{x:"' + "&" * 12000 + '"}}}', "E018")
-        (work / "assets").mkdir()
-        for name, size, entry, code in [
-            ("lib.gr", 8, 'import lib |"lib.gr" main()=>{}', "E081"),
-            ("x.html", 16, 'view t=>file |"x.html" app 80{GET "/"=>{ret 200 view t}}', "E058"),
-            ("assets/data", 16, 'app 80{static "/data"=>|"assets"}', "E050"),
-        ]:
-            path = work / name
-            path.write_bytes(b"//" + b"a" * (size * MIB - 2))
-            probe(name, entry.replace("|", ""))
-            with path.open("ab") as f:
-                f.write(b"x")
-            probe(name, entry, code)
-            path.unlink()
-        for i in range(4096):
-            (work / f"assets/{i}").touch()
-        probe("4096 assets", 'app 80{static "/data"=>"assets"}')
-        (work / "assets/extra").touch()
-        probe("4097 assets", 'app 80{static "/data"=>|"assets"}', "E050")
+    for n in (23, 24):
+        probe("static string budget", 'app 80{GET "/"=>{let~ s="a" loop k in "' + "k" * n +
+              '"{s=s' + ("|" if n == 24 else "") + '+s} ret 200 {n:len(s)}}}',
+              "E018" if n == 24 else None)
+    probe("HTML escape budget", 'view page=>"' + "{{.x}}" * 300 +
+          '" app 1{GET "/"=>{ret 200 view |page,{x:"' + "&" * 12000 + '"}}}', "E018")
+    (work / "assets").mkdir()
+    for name, size, entry, code in [
+        ("lib.gr", 8, 'import lib |"lib.gr" main()=>{}', "E081"),
+        ("x.html", 16, 'view t=>file |"x.html" app 80{GET "/"=>{ret 200 view t}}', "E058"),
+        ("assets/data", 16, 'app 80{static "/data"=>|"assets"}', "E050"),
+    ]:
+        path = work / name
+        path.write_bytes(b"//" + b"a" * (size * MIB - 2))
+        probe(name, entry.replace("|", ""))
+        with path.open("ab") as f:
+            f.write(b"x")
+        probe(name, entry, code)
+        path.unlink()
+    for i in range(4096):
+        (work / f"assets/{i}").touch()
+    probe("4096 assets", 'app 80{static "/data"=>"assets"}')
+    (work / "assets/extra").touch()
+    probe("4097 assets", 'app 80{static "/data"=>|"assets"}', "E050")
     print(f"Verified {total} boundary and external template cases", flush=True)
     return total

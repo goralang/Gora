@@ -1,4 +1,4 @@
-"""Exercise the same HTTP routes in the native seed and rebuilt compiler."""
+"""Exercise the LLVM HTTP runtime through real sockets."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
 from http.client import HTTPConnection
@@ -22,13 +22,13 @@ def service_source(work):
     (assets / "sub/空 格.bin").write_bytes(bytes(range(256))*40)
     (assets / ".secret").write_bytes(b"private")
     (assets / "status").write_bytes(b"shadowed")
-    template = Path(__file__).parent / "testdata/native_http.gr"
+    template = Path(__file__).parent / "testdata/llvm/http.gr"
     source = work / "server.gr"
     source.write_text(template.read_text(encoding="utf-8").replace("app 8080", f"app {port}"), encoding="utf-8")
     return source, port
 
 
-def probe(port, native=True):
+def probe(port):
     def check(method, path, status, want=None, body=None, headers=None, mime="application/json"):
         conn = HTTPConnection("127.0.0.1", port, timeout=10)
         try:
@@ -53,8 +53,7 @@ def probe(port, native=True):
     headers = check("PUT", "/pair/a/all", 405, mime="text/plain")
     if headers.get("Allow") != "GET, HEAD, POST":
         raise AssertionError(headers)
-    # Older Go versions use 301 for path cleanup. Native always preserves the method.
-    redirect = 307 if native else (301, 307)
+    redirect = 307
     clean = check("GET", "/pair//a/./all?k=v", redirect, mime="text/html")
     check("POST", "/pair//a/all", redirect, b"", b"{}", mime=None)
     if clean.get("Location") != "/pair/a/all?k=v":
@@ -142,34 +141,32 @@ def probe(port, native=True):
               f'{{"absent":true,"count":2,"id":"{i}","total":{i+1}}}'.encode(),
               f'{{"group":{{"items":[{i},1]}}}}'.encode())
 
-    if native:
-        for request, status in (
-            (b"GET / HTTP/1.0\r\n\r\n", 200),
-            (b"GET / HTTP/1.1\r\n\r\n", 400),
-            (b"GET /%z0 HTTP/1.1\r\nHost: localhost\r\n\r\n", 400),
-            (b"GET / HTTP/1.1\r\nHost: localhost\r\nBad Name: x\r\n\r\n", 400),
-            (b"POST /raw HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\nContent-Length: 1\r\n\r\n", 400),
-            (b"POST /raw HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\nContent-Length: 0\r\n\r\n", 400),
-            (b"POST /raw HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\n\r\nZ\r\n", 400),
-            (b"GET / HTTP/1.1\r\nHost: localhost\r\nX-Test: " + b"x"*65536 + b"\r\n\r\n", 431),
-        ):
-            with socket.create_connection(("127.0.0.1", port), 5) as client:
-                client.sendall(request)
-                with client.makefile("rb") as stream:
-                    line = stream.readline()
-                    if not line.startswith(f"HTTP/1.1 {status} ".encode()):
-                        raise AssertionError(f"expected {status}, got {line!r}")
-    if native:
-        # Abandon more blocked handlers than the listener has slots. A
-        # follow-up request must complete before their five-second deadline.
-        for _ in range(12):
-            with socket.create_connection(("127.0.0.1", port), 5) as client:
-                client.sendall(b"GET /timeout HTTP/1.1\r\nHost: localhost\r\n\r\n")
-        with closing(HTTPConnection("127.0.0.1", port, timeout=4)) as conn:
-            conn.request("GET", "/")
-            response = conn.getresponse()
-            if response.status != 200 or response.read() != b'{"home":true}':
-                raise AssertionError("abandoned handlers blocked the listener")
+    for request, status in (
+        (b"GET / HTTP/1.0\r\n\r\n", 200),
+        (b"GET / HTTP/1.1\r\n\r\n", 400),
+        (b"GET /%z0 HTTP/1.1\r\nHost: localhost\r\n\r\n", 400),
+        (b"GET / HTTP/1.1\r\nHost: localhost\r\nBad Name: x\r\n\r\n", 400),
+        (b"POST /raw HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\nContent-Length: 1\r\n\r\n", 400),
+        (b"POST /raw HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\nContent-Length: 0\r\n\r\n", 400),
+        (b"POST /raw HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\n\r\nZ\r\n", 400),
+        (b"GET / HTTP/1.1\r\nHost: localhost\r\nX-Test: " + b"x"*65536 + b"\r\n\r\n", 431),
+    ):
+        with socket.create_connection(("127.0.0.1", port), 5) as client:
+            client.sendall(request)
+            with client.makefile("rb") as stream:
+                line = stream.readline()
+                if not line.startswith(f"HTTP/1.1 {status} ".encode()):
+                    raise AssertionError(f"expected {status}, got {line!r}")
+    # Abandon more blocked handlers than the listener has slots. A
+    # follow-up request must complete before their five-second deadline.
+    for _ in range(12):
+        with socket.create_connection(("127.0.0.1", port), 5) as client:
+            client.sendall(b"GET /timeout HTTP/1.1\r\nHost: localhost\r\n\r\n")
+    with closing(HTTPConnection("127.0.0.1", port, timeout=4)) as conn:
+        conn.request("GET", "/")
+        response = conn.getresponse()
+        if response.status != 200 or response.read() != b'{"home":true}':
+            raise AssertionError("abandoned handlers blocked the listener")
 
     # A slow client must not monopolize the listener or another request's budget.
     with socket.create_connection(("127.0.0.1", port), 5) as slow:
@@ -195,9 +192,9 @@ def running(binary, port, env):
         process.terminate()
         process.wait(timeout=10)
 
-def check_service(binary, port, env, native=True):
+def check_service(binary, port, env):
     with running(binary, port, env):
-        probe(port, native)
+        probe(port)
     print("Verified HTTP routing, JSON, templates, assets, ranges, CORS, tasks, cancellation and timeouts")
 
 

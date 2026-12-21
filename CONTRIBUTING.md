@@ -1,13 +1,13 @@
 # 参与 Gora
 
-开发重点是[LLVM 工具链](docs/design/llvm.md)。请注明改动对应的里程碑。迁移期保留 Go 与 C++17 作为行为对照，新增回归应提供独立预期。自 v2.0.0 正式发布起，不再受理旧编译器或旧版专属维护 PR，详见[支持范围](SUPPORT.md)。
+开发重点是[LLVM 工具链](docs/design/llvm.md)。请注明改动对应的里程碑。新增回归要提供独立预期。自 v2.0.0 正式发布起，不再受理旧编译器或旧版专属维护 PR，详见[支持范围](SUPPORT.md)。
 
 欢迎修正文档、补充示例、复现缺陷或改进编译器。请遵守[行为准则](CODE_OF_CONDUCT.md)。使用问题见[获取帮助](SUPPORT.md)，漏洞请[私下报告](SECURITY.md)。
 
 ## 准备改动
 
 1. 从最新 `main` 创建分支。较大的语法改动先对照[路线图](ROADMAP.md)与[兼容规则](docs/spec/04-compatibility.md)，提交最小程序和预期行为。
-2. 用 `gorac fmt -w 文件.gr` 或 `gofmt -w 文件.go` 整理改动。新增示例时更新[清单](https://github.com/goralang/Gora/blob/main/scripts/example_files.py)。尚未实现的语法放在[设计草案](docs/design/README.md)。
+2. 先用 `python3 scripts/build.py` 构建，再用 `./dist/sdk/gorac fmt -w 文件.gr` 整理源码。新增示例时同步更新[测试输入](toolchain/fixtures.json)与[验收脚本](scripts/check_standalone.py)。涉及编译器源码的改动请核对[引导材料](docs/design/bootstrap.md)。
 3. 按[测试指南](docs/TESTING.md)选择检查。提交 PR 时说明目的、验证结果和兼容性影响。第三方内容需注明来源、许可并保留必要声明。
 
 ## 每个提交都需作者签署

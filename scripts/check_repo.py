@@ -1,27 +1,22 @@
-"""Offline documentation checks and PR test selection. No Go toolchain required."""
+"""Offline documentation checks and PR test selection."""
 
 import argparse
 from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 from urllib.parse import unquote, urlsplit
 
-from package import FILES
+from standalone import stage, TARGETS
 from version import target_version
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def checks(paths):
-    code = package = False
-    for path in paths:
-        if path.endswith(".md") or path in {"LICENSE", "NOTICE"} or path.startswith(".github/ISSUE_TEMPLATE/"):
-            continue
-        code = True
-        if path in FILES or path.startswith((".github/workflows/", "scripts/", "toolchain/", "cmd/gorac/VERSION", "examples/")):
-            package = True
-    return code, package
+    return any(path == "INSTALL.md" or not (path.endswith(".md") or path.startswith(".github/ISSUE_TEMPLATE/"))
+               for path in paths)
 
 
 def links(source):
@@ -40,21 +35,31 @@ def headings(text):
         yield re.sub(r"[^\w -]", "", title.lower()).strip().replace(" ", "-")
 
 
-def check_docs():
-    for name in FILES:
-        if not (ROOT / name).is_file():
-            raise SystemExit(f"missing package file: {name}")
-    pages = sorted([*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md"), *(ROOT / ".github").rglob("*.md")])
+def check_links(root, pages):
     errors = []
     for page in pages:
         for href, anchor in links(page.read_text(encoding="utf-8")):
             dest = (page.parent / href).resolve() if href else page
-            if not dest.is_relative_to(ROOT) or not dest.exists():
-                errors.append(f"{page.relative_to(ROOT)}: broken link {href}")
+            if not dest.is_relative_to(root) or not dest.exists():
+                errors.append(f"{page.relative_to(root)}: broken link {href}")
             elif anchor and dest.suffix == ".md" and anchor not in headings(dest.read_text(encoding="utf-8")):
-                errors.append(f"{page.relative_to(ROOT)}: missing heading {href}#{anchor}")
+                errors.append(f"{page.relative_to(root)}: missing heading {href}#{anchor}")
     if errors:
         raise SystemExit("\n".join(errors))
+
+
+def check_docs():
+    for host in TARGETS:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            stage(root, host, target_version(), "0" * 40)
+            check_links(root, sorted(root.rglob("*.md")))
+    for file in subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0"):
+        if (ROOT / file).is_file() and (file.endswith((".go", ".go.tmpl", ".hpp", ".cpp", ".cxx")) or
+                                         file in {"go.mod", "go.sum", "examples/compiler/native.gr"}):
+            raise SystemExit(f"retired toolchain input: {file}")
+    pages = sorted([*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md"), *(ROOT / ".github").rglob("*.md")])
+    check_links(ROOT, pages)
     print(f"Checked {len(pages)} Markdown files and package inputs for {target_version()}", file=sys.stderr)
 
 
@@ -67,6 +72,5 @@ if __name__ == "__main__":
         # Include deleted paths, even when a source file was renamed to documentation.
         names = subprocess.check_output(["git", "diff", "--name-only", "--no-renames", "-z",
                                          args.base, "HEAD", "--"], cwd=ROOT)
-        code, package = checks(p.decode(errors="replace") for p in names.split(b"\0") if p)
+        code = checks(p.decode(errors="replace") for p in names.split(b"\0") if p)
         print(f"code={str(code).lower()}")
-        print(f"package={str(package).lower()}")

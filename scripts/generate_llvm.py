@@ -1,7 +1,7 @@
 """Regenerate the checked-in 64-bit LLVM runtime with Clang 23.
 
-Only the runtime maintainer needs a C frontend. Both Gora compilers embed
-the same standalone LLVM IR, without invoking a tool during check or emit.
+Only the runtime maintainer needs a C frontend. Gora embeds
+the standalone LLVM IR, without invoking a tool during check or emit.
 """
 
 from pathlib import Path
@@ -65,9 +65,8 @@ def generate():
     source = (LLVM / "runtime/values.c").read_text()
     for name in ("tools", "html", "tasks", "input", "http", "assets", "server"):
         source += "\n" + (LLVM / f"runtime/{name}.c").read_text()
-    table = (ROOT / "internal/native/unicode.hpp").read_text()
-    ranges = table.split("ranges[] = {")[1].split("};")[0]
-    source = source.replace('#include "ranges.inc"', ranges.replace("false", "0").replace("true", "1"))
+    ranges = (LLVM / "runtime/ranges.inc").read_text(encoding="ascii")
+    source = source.replace('#include "ranges.inc"', ranges)
     api = re.findall(r"^API (\w+) (\w+)\((.*?)\)", source, re.M)
     shim, wrappers = zip(*(bridge(*entry) for entry in api))
     ir = compile_ir(source + "\n" + "\n".join(shim))

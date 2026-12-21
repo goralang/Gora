@@ -1,107 +1,40 @@
-# gorac 命令与诊断 · v1.9.0
-
-[命令行](#命令行) · [开发模式](#开发模式) · [定位与错误码](#定位与错误码) · [v2 迁移](../MIGRATING.md)
-
-## 独立候选包
-
-独立包按 [LLVM 驱动说明](../guides/llvm.md)执行。它默认输出 LLVM IR，支持下文的中英文源码诊断。参数、`ir` 格式和开发模式差异见[迁移清单](../MIGRATING.md)。
-
-## 当前引导编译器
-
-本页记录 1.x 引导编译器的行为。Gora 版的实现和限制见[自举指南](../guides/bootstrap.md)。v2.0.0 计划只保留 Gora 版并切换到 LLVM。
-
-Go 模块为 `github.com/goralang/Gora`。编译器读取一个 `.gr` 入口及其导入的本地模块、外部视图和静态资源，按以下顺序处理。
-
-| 位置 | 职责 |
-| --- | --- |
-| [cmd/gorac](https://github.com/goralang/Gora/tree/main/cmd/gorac) | 处理参数、读写文件、调用所选工具链、报告退出状态 |
-| [internal/modules](https://github.com/goralang/Gora/tree/main/internal/modules) | 按导入顺序深度优先加载依赖，记录每个文件的源码、身份和字节范围 |
-| [internal/lexer](https://github.com/goralang/Gora/tree/main/internal/lexer) | 扫描整个文件，保留每个词法单元的起始字节偏移及 EOF |
-| [internal/parser](https://github.com/goralang/Gora/tree/main/internal/parser) | 递归下降解析，同时检查端口、路径、状态码和重复项 |
-| [internal/ast](https://github.com/goralang/Gora/tree/main/internal/ast) | 保存服务、路由、语句及带字节偏移的表达式树 |
-| [internal/formatter](https://github.com/goralang/Gora/tree/main/internal/formatter) | 利用解析器提供的语句边界与运算符角色调整空白，核对格式化前后的词法单元 |
-| [internal/sema](https://github.com/goralang/Gora/tree/main/internal/sema) | 按声明顺序解析名称、检查类型与赋值权限，计算端口及响应字段 |
-| [internal/value](https://github.com/goralang/Gora/tree/main/internal/value) | 编译期和运行时共用的码点索引、切片、字符串、数组与字典操作 |
-| [internal/lower](https://github.com/goralang/Gora/tree/main/internal/lower) | 将检查结果转换为[目标无关的 IR](../design/ir.md)，固定槽位、调用目标、求值顺序与静态响应 |
-| [internal/ir](https://github.com/goralang/Gora/tree/main/internal/ir) | 定义中间表示，检查指令操作数、作用域、控制流与服务引用 |
-| [internal/codegen](https://github.com/goralang/Gora/tree/main/internal/codegen) | 生成独立 Go 源码并调用 go/format |
-| [internal/native](https://github.com/goralang/Gora/tree/main/internal/native) | 将命令行程序和受支持的 HTTP 服务转译为带运行时的 C++17 源码 |
-| [internal/llvm](https://github.com/goralang/Gora/tree/main/internal/llvm) | 生成 LLVM IR，嵌入值、工具、HTTP、通道、模板与平台运行时 |
-| [internal/diag](https://github.com/goralang/Gora/tree/main/internal/diag) | 将错误码和偏移渲染为带源码定位的中英文诊断 |
-
-入口及其依赖各自完成扫描和解析后，先登记视图、布局和组件，解析静态引用并检查组合后的页面和未使用的声明。收集全部类型后检查字段引用与循环，再登记函数签名、验证函数体，按顺序初始化文件级变量，最后检查路由。无文件操作或打印语句的服务中，未使用并发且无请求绑定的路由直接求值，其他路由转换为可执行的 IR 语句块，交由选定后端生成源码。语义检查会遍历未调用的函数和未选中的分支，验证名称、实参数量、匹配分支是否完整、返回路径与不可达语句。
+# gorac 命令与诊断
 
 ## 命令行
 
-`check`、`ir`、`emit`、`build`、`run` 和 `dev` 只接收一个入口路径，按[本地模块规则](01-language.md)加载依赖。`fmt` 按文件解析入口或库，无需依赖存在。`dev` 要求入口声明 HTTP 服务。`std/text`、`std/dict`、`std/fs`、`std/data` 和 `std/io` 由编译器提供，既不读取也不监听同名的磁盘文件。
+以下路径以[安装目录](../guides/llvm.md)为基准。`--lang=en` 为源码诊断默认值，`--lang=zh` 使用中文。日志、系统工具和外部程序可使用自己的语言。
 
-```sh
-gorac version
-gorac fmt main.gr
-gorac fmt -w main.gr other.gr
-gorac fmt --check main.gr other.gr
-gorac check main.gr
-gorac ir main.gr
-gorac emit main.gr
-gorac build main.gr -o server
-gorac run main.gr
-gorac dev examples/site.gr
-gorac run examples/copy.gr -- input.txt output.txt
-gorac --lang=zh emit main.gr
-```
+| 调用 | 行为 |
+| --- | --- |
+| `gorac version` | 显示版本、完整提交、LLVM 和宿主平台。也接受 `--version`、`-v` |
+| `gorac fmt FILE.gr` | 将单个入口或库的格式化结果写入标准输出 |
+| `gorac fmt --check FILE...` | 列出格式不同的路径，存在差异时退出 1 |
+| `gorac fmt -w FILE...` | 对变化的文件逐个写入同目录临时文件再替换，语法错误时保留原文件 |
+| `gorac check FILE.gr` | 加载依赖并检查语义、静态表达式、模板和资源 |
+| `gorac ir FILE.gr` | 输出按依赖顺序组织的 Gora IR 调试 JSON |
+| `gorac emit FILE.gr` | 将包含宿主运行时的 LLVM IR 写到标准输出 |
+| `gorac build FILE.gr [-o PATH]` | 调用 Clang 编译和链接，成功后替换输出。默认输出 `program` 或 `server`，Windows 默认带 `.exe` |
+| `gorac run FILE.gr [-- ARGS...]` | 构建并运行临时程序，将分隔符后的参数原样传给程序，转发退出码 |
+| `gorac dev FILE.gr` | 构建并监视 HTTP 服务，按 Ctrl+C 退出 |
 
-- `version`、`--version` 和 `-v` 输出编译器版本、提交短哈希、Go 版本及平台。源码构建显示开发版本，找不到提交信息时标记为 `unknown`。开发包、候选包与正式包的区别见[版本号](../VERSIONING.md)。
-- `fmt` 仅要求语法正确，默认接收一个文件并输出格式化源码。`-w` 对每个有变化的普通文件先写同目录临时文件再替换，保留权限位。`--check` 仅列出有差异的路径。两种模式都支持多文件，互斥。各文件独立处理，语法错误的文件保持原样。
-- 格式化使用四个空格缩进和 LF 换行，保留注释、字面量及已有的分行，连续空行压缩为一个。格式化后校验词法单元序列。
-- `check` 完成语义检查和 IR 校验后退出，不生成文件，成功时静默。
-- `ir` 将已校验的 [Gora IR](../design/ir.md) 以 JSON 写入标准输出，不接受 `--backend` 或 `-o`。格式用于同版调试，包含已嵌入的公开资源。
-- `check`、`emit`、`build` 和 `run` 可选 `--backend=go`（默认）、[`--backend=native`](../guides/native.md) 或 [`--backend=llvm`](../guides/llvm.md)。后两种模式额外检查支持范围，成功后才会调用外部工具。
-- `emit` 仅向标准输出写入源码。默认输出 Go，原生模式输出 C++17，LLVM 模式输出 `.ll` 文本。
-- `build` 在临时目录编译，默认输出到当前目录的 `server`（服务）或 `program`（命令行）。仅该命令接受 `-o`，可覆盖已有的目标程序。禁止以入口、依赖源码、外部视图文件或目录为输出，指向同一文件的硬链接也会被拒绝。
-- `run` 在临时目录构建并前台运行，退出时清理临时目录。分隔符 `--` 后的参数原样传递给程序。默认后端的构建、运行和 `dev` 需要 Go 1.22+。原生构建和运行需要系统 C++17 工具链，Windows 使用 MSVC。LLVM 模式使用 Clang 及系统链接器。
-- `dev` 用于本机开发 HTTP 服务。接受一个 `.gr` 入口和可选的 `--lang`，不接受 `-o` 或 `--` 参数。命令行工具请使用 `run`。
-- `--lang=en` 为默认值，`--lang=zh` 切换源码诊断。命令用法、系统及外部工具链消息保留原文。
-- 单次命令成功返回 0，源码、文件、构建或服务启动失败返回 1，参数错误返回 2。格式不一致时 `fmt --check` 返回 1。运行的命令行程序正常结束时，gorac run 透传其退出码。
+格式化之外的源码命令只接收一个入口。普通成功退出 0，源码、输入或构建错误退出 1，用法错误退出 2。`--backend` 已移除。`-o` 显式指定完整文件名，父目录须已存在。不要将 `emit` 或 `fmt` 的输出重定向回输入文件，shell 可能先截断它。
 
 ## 开发模式
 
-运行 `gorac --lang=zh dev examples/site.gr`。当标准错误出现 `gorac dev: serving http://127.0.0.1:8080` 和进程号时，本地服务已绑定端口。端口取自 `app`。服务沿用启动命令时的工作目录。保存后等待新的 `serving` 提示，再手动刷新浏览器。
+运行 `./gorac --lang=zh dev examples/site.gr`。看到 `gorac dev: serving http://127.0.0.1:8080` 后访问站点。仅接受本机 IPv4 连接。部署时用 `build`，普通 HTTP 服务监听所有网络接口。
 
-| 操作 | 行为 |
-| --- | --- |
-| 保存入口、直接或间接导入的库、外部视图、布局或组件 | 约每 250 毫秒检查一次，连续两次采样一致后重建。每轮从入口重新查找依赖。移除导入后不再监听已无引用的库 |
-| 增删、重命名或修改 `static` 目录中的资源 | 递归跟踪挂载目录，跳过点开头的文件和子目录，不跟随依赖路径中的符号链接 |
-| 修改无关文件 | 不监视整个仓库。未声明的模板、未导入的 `.gr` 文件和程序运行时读取的数据不会触发重启，除非它们在静态挂载目录内 |
-| 构建期间再次编辑 | 构建完成后再次核对输入，丢弃过期结果，等最新内容稳定再重建 |
-| 解析、检查或构建失败 | 打印诊断并等待修正。若已有服务则保留上一版。已发现的依赖路径继续受监视。补齐缺失文件或修复出错的库即可重试，无需保存入口 |
-| 切换端口 | 新服务成功监听后再停止旧服务。若新端口被占用，释放端口并重新保存入口即可重试 |
-| 原端口重启 | 构建成功后停止旧进程，再启动新进程。切换时连接可能中断，内存状态会重置。启动失败会尝试重新启动上一版 |
-| 服务意外退出 | 报告退出状态，等待下一次保存，避免反复重启 |
-| 按 Ctrl+C 或发送 SIGTERM | 取消构建，停止并回收服务进程，清理开发临时目录，正常退出返回 0 |
-
-启动时入口不可读、Go 工具链不可用、临时目录创建失败或入口是 `main()` 命令行程序时返回 1。进入监听后可修复的错误不会结束开发命令。`--lang=zh` 用于源码诊断，生命周期日志和外部工具消息保持原文。`dev` 的监听地址固定为 `127.0.0.1`，普通 `run` 和 `build` 的监听规则保持不变。
+驱动每轮等待约 250 毫秒，启动子进程重新读取入口、导入、模板与资源，比较产生的 IR。内容变化才链接，启动前再次核对输入。语法、语义或链接错误期间已运行的服务继续响应。端口改变时先等待新进程成功监听，再停止旧进程。同端口切换会短暂中断，启动失败时尝试恢复旧程序。入口首次不可读、缺少 Clang 或入口仅有 `main` 时退出 1。
 
 ## 定位与错误码
 
-[Gora 版编译器](../guides/bootstrap.md)也支持 `--lang=en` 与 `--lang=zh`。首行在行列后附加方括号内的文件字节偏移。外部模板的动作错误另注明声明位置。下文的源码摘录与箭头由默认编译器输出。
-
-跨版本保留的诊断信息和固定反例见 [1.x 核心兼容规则](04-compatibility.md#首个诊断)。
-
-外部模板中的 E046、组件引用、插槽和控制块错误指向相应的 HTML 文件，另附 `.gr` 的声明路径位置。非法占位符指向开头的 `{{`，未闭合的 HTML 上下文可指向文件结尾。文件读取错误指向 `.gr` 的路径字面量，传值错误仍指向调用点。可确定的条件或列表字段类型错误报 E014。动态请求中读取不支持的 JSON 字段返回 400，读取成功但模板类型不匹配返回 500。
-
-诊断写入标准错误。缺失文件和循环导入指向导入路径，依赖内部的错误显示该文件的路径和源码。每个文件的 EOF 占用独立位置，显示诊断前换算为文件内的偏移。遇到阶段内首个错误即停止。内部偏移从 0 开始，以 UTF-8 字节计数。展示行、列从 1 开始，遇到 LF 换行，列按 Unicode 码点计算。CRLF 占两个字节，只换行一次。箭头指向出错词首或 EOF。制表符保留，宽字符可能造成终端显示偏移。
+诊断写到标准错误。行列从 1 开始，换行按 LF 计算，列按 Unicode 码点计算。方括号内是从文件开头起算的 UTF-8 字节偏移，从 0 开始。CRLF 占两个字节。以下两条是 `app 0{}` 的同一错误。
 
 ```text
-[E006] main.gr:1:5  invalid port number
-  1 | app 0 {
-    |     ^
+[E006] main.gr:1:5 [4] invalid port number
+[E006] main.gr:1:5 [4] 无效的端口号
 ```
 
-```text
-[E006] main.gr:1:5  无效的端口号
-  1 | app 0 {
-    |     ^
-```
+依赖文件的错误定位在该文件。外部模板的动作错误指向 HTML 文件，另附声明位置。读取失败指向路径，传值错误指向调用点。`fmt` 的语法诊断使用半开字节区间。详见[兼容范围](04-compatibility.md)。
 
 | 编码 | 触发条件 | 修复建议 |
 | --- | --- | --- |
@@ -188,11 +121,10 @@ gorac --lang=zh emit main.gr
 | E081 | 依赖超过 32 层、128 个文件或合计 8 MiB | 缩短依赖链或减少源码体积 |
 | E082 | 模块别名未定义或被局部值遮蔽 | 检查当前文件的导入与作用域 |
 | E083 | 库中没有对应公开函数 | 核对函数名及 `pub` 声明 |
-| E084 | 语义检查时仍有未解析的模块 | 编译器集成时应先通过 `internal/modules` 加载依赖 |
+| E084 | 语义检查时仍有未解析的模块 | 编译器集成时应先通过 `examples/compiler/modules.gr` 加载依赖 |
 | E085 | 引用的类型不存在或未公开 | 检查导入别名、类型名和 `pub type` 声明 |
 | E086 | 公开字段或结果签名引用了私有类型 | 公开相关类型，或将引用它的声明改为私有 |
 | E087 | 未知标准库模块 | 检查固定路径 `"std/text"`、`"std/dict"`、`"std/fs"`、`"std/data"` 或 `"std/io"`。标准库成员不存在时报 E083，参数个数或类型错误分别报 E022、E014 |
-| E088 | 原生后端暂不支持该功能 | 参阅[原生后端范围](../guides/native.md#工具链与边界)，或改用 `--backend=go` |
-| E089 | LLVM 后端暂不支持该功能 | 参阅 [LLVM 支持范围](../guides/llvm.md#当前限制)，或切换后端 |
+| E089 | LLVM 无法降低该操作 | 请附最小源码、版本及复现步骤报告问题 |
 
-[消息模板](https://github.com/goralang/Gora/blob/main/internal/diag/diag.go) 定义 Go 引导编译器的双语文案。[自举编译器](../../examples/compiler/messages.gr)另有对应实现。参见[解析测试](https://github.com/goralang/Gora/blob/main/internal/parser/parser_test.go)和[语义测试](https://github.com/goralang/Gora/blob/main/internal/sema/check_test.go)。
+E088 已退役，保留编号。消息定义见[双语诊断](../../examples/compiler/messages.gr)。

@@ -1,58 +1,44 @@
 # Gora
 
-Gora 是一门用于编写命令行工具和 HTTP 服务的语言。一个 `.gr` 文件就能启动服务，也可以把模块、模板和静态资源构建成独立程序。
+Gora 用于编写命令行工具和 HTTP 服务。编译器由 Gora 编写，从 Gora IR 生成 LLVM IR，再调用 Clang 和系统链接器构建本机可执行程序。
 
-[下载稳定版](https://github.com/goralang/Gora/releases/latest) · [文档](docs/README.md) · [示例](docs/EXAMPLES.md) · [开发计划](ROADMAP.md) · [变更记录](CHANGELOG.md)
+**主分支已切换到 v2.0.0，正式版尚未发布。** [已发布版本](https://github.com/goralang/Gora/releases/latest)与主分支的命令不同。升级请先读[迁移清单](docs/MIGRATING.md)。
 
-**v2.0.0 将只提供用 Gora 编写、以 LLVM 为唯一后端的 `gorac`。** 届时退役 Go 版编译器、Go 与 C++17 后端，结束所有旧版维护。旧 GitHub Release 和附件将清空，Git 标签全部保留。已有项目请看[迁移指南](docs/MIGRATING.md)。
-
-| 使用场景 | 选择 |
-| --- | --- |
-| 使用已发布版本 | [v1.3.0 源码与文档](https://github.com/goralang/Gora/tree/v1.3.0) · 默认 Go，C++17 可构建命令行工具 |
-| 试用 LLVM | v1.9.0 [独立工具链](docs/guides/llvm.md)包含 Gora 版驱动、23 个示例和离线恢复材料。运行 `python3 scripts/standalone.py` 构建本机包，无需 Go 或 C++17 |
-| 开发完整应用 | 当前源码可选 LLVM、Go 或 C++17。`dev` 仍需要 Go |
-
-## 快速开始
-
-1. 下载对应平台的归档，按 [SHA256SUMS](https://github.com/goralang/Gora/releases/latest/download/SHA256SUMS) 校验后解压。Linux、macOS（`darwin`）、Windows 各有 `amd64` 和 `arm64` 版本。
-2. 在解压目录执行下面的命令。Windows PowerShell 使用 `.\gorac.exe`。`version` 和 `check` 可独立运行，当前稳定版的 `run` 默认需要 Go 1.22+。
-
-```sh
-./gorac version
-./gorac check examples/modules.gr
-./gorac run examples/modules.gr
-```
-
-[示例](examples/modules.gr)从本地模块导入 `twice`，程序输出 `42`。
+[文档](docs/README.md) · [示例](docs/EXAMPLES.md) · [语言规范](docs/spec/01-language.md) · [命令与错误码](docs/spec/02-compiler.md) · [变更记录](CHANGELOG.md)
 
 ## 从源码构建
 
-在仓库根目录使用 Go 1.22+ 构建当前引导编译器。最后一条命令需要 Clang 和系统链接器。
+准备 Git、Python 3.10+、Clang 和[本机开发环境](docs/guides/llvm.md#选择平台)。在仓库根目录执行以下命令。构建只使用仓库内的引导材料与本机工具。
 
 ```sh
-go build -o bin/gorac ./cmd/gorac
-./bin/gorac ir examples/modules.gr
-./bin/gorac --backend=llvm run examples/modules.gr
+python3 scripts/build.py
+./dist/sdk/gorac version
+./dist/sdk/gorac run examples/modules.gr
 ```
 
-`ir` 输出 [Gora IR](docs/design/ir.md) 的 JSON。最后一条命令将同一个程序编译为机器码并运行，输出 `42`。继续运行 `./bin/gorac --backend=llvm run examples/words.gr`，可验证跨模块记录、Unicode 码点和结构化错误，输出 `中😀 7` 和 `empty 0`。
+最后一条输出 `42`。Windows 在对应架构的 Developer PowerShell 中运行 `python scripts/build.py` 和 `.\dist\sdk\gorac.exe version`。保留编译器旁的 `internal/llvm` 目录。
 
-## 启动本地服务
+## 快速开始
 
-[examples/main.gr](examples/main.gr) 定义了一个返回 JSON 的路由。
+将下列内容保存为 `hello.gr`。
 
 ```gora
-app 8080 {
-    GET "/ping" => {
-        ret 200 { status: "ok" }
-    }
+main() => {
+    print("你好，Gora")
 }
 ```
 
-在解压目录运行 `./gorac dev examples/main.gr`，源码用户将命令中的 `./gorac` 换成 `./bin/gorac`。打开 [127.0.0.1:8080/ping](http://127.0.0.1:8080/ping)，应看到 `{"status":"ok"}`。修改并保存后自动重建，按 Ctrl+C 停止。`dev` 只监听本机，`run` 默认监听所有网络接口。
+```sh
+./dist/sdk/gorac check hello.gr
+./dist/sdk/gorac run hello.gr
+./dist/sdk/gorac build hello.gr -o hello
+./dist/sdk/gorac dev examples/site.gr
+```
 
-## 参与项目
+等待 `serving` 后打开 [本地站点](http://127.0.0.1:8080/)。修改模板或资源会触发重建。按 Ctrl+C 停止。使用独立包时将 `./dist/sdk/gorac` 替换为 `./gorac`。
 
-[贡献与 DCO](CONTRIBUTING.md) · [获取帮助](SUPPORT.md) · [报告漏洞](SECURITY.md) · [行为准则](CODE_OF_CONDUCT.md)
+## 项目维护
 
-Gora 由 [goralang 社区](https://github.com/goralang) 维护，采用 [Apache License 2.0](LICENSE)。版权与署名见 [NOTICE](NOTICE)。
+[开发计划](ROADMAP.md) · [编译器设计](docs/design/README.md) · [测试](docs/TESTING.md) · [参与贡献](CONTRIBUTING.md) · [支持范围](SUPPORT.md) · [安全报告](SECURITY.md)
+
+采用 [Apache License 2.0](LICENSE)，版权声明见 [NOTICE](NOTICE)。

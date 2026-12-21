@@ -4,7 +4,7 @@
 
 ## 试用字段标注
 
-在解压目录运行 [fields.gr](../../examples/fields.gr)。`fields.gr` 和 `diagnostics.gr` 也可用 [LLVM](llvm.md) 运行。同版 LLVM 后端也能运行文件复制和位置扫描示例。
+在解压目录运行 [fields.gr](../../examples/fields.gr)，观察命名字段与基础类型的输出。
 
 ```sh
 ./gorac check examples/fields.gr
@@ -64,9 +64,7 @@ printf '// 中😀\nabc' > "$work/input.txt"
 # word abc 11 14 2 1
 ```
 
-可以用上面的 `unexpected` 和 `eof` 输入继续测试。列号按 `text.rune_count` 计算，字节范围按 `text.byte_len` 计算，`text.split` 用于拆分行和单个码点。标准库随编译器提供，默认构建使用本地 Go 工具链和三个 `.gr` 文件。
-
-两个版本都接受一个不超过 64 KiB 的 UTF-8 文件。它跳过空格、制表符、回车、换行和 `//` 行注释，读取第一个 ASCII 标识符后停止。首字符必须为英文字母或下划线，后续还可包含数字。只检查这一种词法单元，数字开头、标点和引号等字符都按 `unexpected` 报告。找到标识符返回 0，遇到意外字符、文件结尾、输入过大或读取失败返回 1，参数数量错误返回 2。
+两个版本都接受不超过 64 KiB 的 UTF-8 文件。扫描跳过空白和 `//` 行注释，读取第一个 ASCII 标识符后停止。位置扫描按 Unicode 码点计算列号，按 UTF-8 字节数计算文件范围。`text.rune_count` 与 `text.byte_len` 的差别见[语言规范](../spec/01-language.md)。
 
 ## 运行命令行工具
 

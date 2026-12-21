@@ -1,4 +1,4 @@
-// Interpret the checked tree, never the generated Go source. A frame has
+// Interpret the checked tree before code generation. A frame has
 // its own module, lexical scopes and call arguments. Values are snapshots.
 import dict "std/dict"
 import model "../gorafmt/model.gr"

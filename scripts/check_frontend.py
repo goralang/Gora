@@ -5,58 +5,6 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
-from typing import NamedTuple
-
-ROOT = Path(__file__).resolve().parents[1]
-
-
-class VerifiedOutput(NamedTuple):
-    command: list
-    data: bytes
-    count: int
-
-
-def build_verifier(work):
-    # This test-only reference runs separately from the standalone tool.
-    verifier = work / ("verify.exe" if os.name == "nt" else "verify")
-    subprocess.run(["go", "build", "-o", verifier, "./internal/frontendtest/verify"],
-                   cwd=ROOT, env=dict(os.environ, GOPROXY="off", GOWORK="off", GOTOOLCHAIN="local"),
-                   check=True, timeout=180)
-    return verifier
-
-
-def verify_source(executable, verifier, work, path, library):
-    source = path.read_bytes()
-    role = "library" if library else "entry"
-    flags = ["--ast", "--library"] if library else ["--ast"]
-    commands = [[executable, "--tokens", path], [executable, *flags, path]]
-    outputs = []
-    for command in commands:
-        result = subprocess.run(command, cwd=work, env=dict(os.environ, PATH=""), capture_output=True, timeout=60)
-        if result.returncode or result.stderr or path.read_bytes() != source:
-            raise SystemExit(f"{path} ({role}) {command[1]} failed or modified input: "
-                             f"exit {result.returncode}, stderr {result.stderr[:300]!r}")
-        outputs.append(result.stdout)
-    reference = subprocess.run([verifier, role, path], cwd=work, input=b"".join(outputs),
-                               capture_output=True, timeout=60)
-    if reference.returncode or reference.stderr:
-        raise SystemExit(f"{path} ({role}) disagrees with Go: {reference.stderr.decode(errors='replace')}")
-    tokens, nodes = map(int, reference.stdout.split())
-    return VerifiedOutput(commands[0], outputs[0], tokens), VerifiedOutput(commands[1], outputs[1], nodes)
-
-
-def check_frontend(executable, root, entries, sources):
-    with tempfile.TemporaryDirectory() as tmp:
-        work = Path(tmp).resolve()
-        verifier = build_verifier(work)
-        tokens = nodes = 0
-        for item in sources:
-            scan, tree = verify_source(executable, verifier, work, root / item, item not in entries)
-            tokens += scan.count
-            nodes += tree.count
-        frontend_cases(executable)
-        print(f"Verified frontend against Go on {len(entries)} entries and {len(sources) - len(entries)} libraries "
-              f"({tokens} tokens, {nodes} AST objects), including standalone diagnostics")
 
 
 def frontend_cases(executable):

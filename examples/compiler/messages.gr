@@ -262,9 +262,6 @@ pub describe(code, language) => {
     if code == "E087" {
         ret ["unknown standard library module %q", "未知标准库模块 %q"][language]
     }
-    if code == "E088" {
-        ret ["native backend does not support %q", "原生后端暂不支持 %q"][language]
-    }
     if code == "E089" {
         ret ["LLVM backend does not support %q", "LLVM 后端暂不支持 %q"][language]
     }

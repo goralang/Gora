@@ -1,16 +1,14 @@
 # 运行示例
 
-在解压目录执行 `./gorac version`。在源码仓库请先[构建编译器](../README.md#从源码构建)，将 `./gorac` 换成 `./bin/gorac`。指南使用 POSIX shell，修改示例前请保留副本。
+以下指南以独立包解压目录为工作目录，使用 POSIX shell。先运行 `./gorac version` 核对平台。在源码仓库运行 `python3 scripts/build.py` 后，将 `./gorac` 换成 `./dist/sdk/gorac`。Windows 使用 Developer PowerShell 和 `.\gorac.exe`。
 
 ## 选择执行方式
 
-| 当前源码 | 命令 | 预期 |
+| 目标 | 命令 | 预期 |
 | --- | --- | --- |
-| 默认 Go 1.22+ | `./gorac run examples/words.gr` | 依次输出 `中😀 7` 和 `empty 0` |
-| C++17 过渡后端 | `./gorac --backend=native run examples/words.gr` | 与 Go 输出相同 |
-| LLVM，需 Clang | `./gorac --backend=llvm run examples/words.gr` | 与 Go 输出相同 |
-
-v1.3.0 正式包仅支持前两种方式，服务使用 Go。当前源码的 [C++17 后端](guides/native.md)也已覆盖服务。[LLVM 后端](guides/llvm.md)可运行全部 15 个命令行示例和 8 个服务。试用站点可执行 `./gorac --backend=llvm run examples/site.gr`。
+| 直接运行 | `./gorac run examples/words.gr` | 依次输出 `中😀 7` 和 `empty 0` |
+| 保留程序 | `./gorac build examples/modules.gr -o modules` | 执行 `./modules` 输出 `42` |
+| 调试页面 | `./gorac dev examples/site.gr` | 浏览器访问 `http://127.0.0.1:8080/` |
 
 ## 按任务选例子
 
@@ -22,6 +20,6 @@ v1.3.0 正式包仅支持前两种方式，服务使用 Go。当前源码的 [C+
 | [站点与热重载](guides/site.md) | 页面、布局、组件、静态资源和跨域请求 |
 | [源码工具与格式化](guides/tools.md) | 运行 gorafmt、还原词法单元和检查码点位置 |
 | [前端](guides/frontend.md) | 查看词法单元、语法树和首个诊断 |
-| [编译器自举](guides/bootstrap.md) | 检查多文件程序、生成目标代码与连续重建 |
+| [编译器自举](guides/llvm.md#自举编译器) | 检查多文件程序、生成目标代码与连续重建 |
 
 服务示例使用 8080 端口。`dev` 只监听本机，`run` 默认监听所有网络接口。切换示例前按 Ctrl+C 停止。

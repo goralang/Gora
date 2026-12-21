@@ -81,7 +81,7 @@ def check_compat(gorac):
 
         shutil.copytree(CORE, work / "src")
         program = work / ("core.exe" if os.name == "nt" else "core")
-        offline = dict(os.environ, GOPROXY="off", GOWORK="off", GOTOOLCHAIN="local")
+        offline = dict(os.environ)
         for args in (["check", "src/main.gr"], ["build", "src/main.gr", "-o", program]):
             result = subprocess.run([gorac, *args], cwd=work, env=offline, capture_output=True, timeout=180)
             if result.returncode or result.stdout or result.stderr:

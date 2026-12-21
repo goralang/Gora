@@ -18,7 +18,7 @@ pub control(op, at) => action(op, at, "", 0, [])
 pub type Route { pattern: string, request: string, concurrent: bool }
 pub type Mount { pattern: string, dir: string, at: int }
 
-// Verify the stack and block layout before dispatching to either backend.
+// Verify the stack and block layout before emitting debug JSON or LLVM IR.
 // Scope, types and termination have already been checked during lowering.
 validBlock(actions) => {
     let~ blocks = []

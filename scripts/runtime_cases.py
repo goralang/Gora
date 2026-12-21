@@ -68,7 +68,7 @@ def verify_arch(binary):
         raise SystemExit(f"unexpected LLVM target {actual:#x} on {platform.machine()}")
 
 
-def check_files(compiler, folder, root, flags=()):
+def check_files(compiler, folder):
     """Reject aliases of private input before producing any source."""
     folder.mkdir()
     source = folder / "main.gr"
@@ -79,7 +79,7 @@ def check_files(compiler, folder, root, flags=()):
 
     def reject(code, text):
         source.write_bytes(text.encode())
-        result = subprocess.run([compiler, *flags, "emit", source.name, *([root] if root else [])], env=ISOLATED, cwd=folder,
+        result = subprocess.run([compiler, "emit", source.name], env=ISOLATED, cwd=folder,
                                 capture_output=True, timeout=30)
         if result.returncode != 1 or result.stdout or not result.stderr.startswith(f"[{code}] ".encode()):
             raise SystemExit(f"{text}: expected {code}, got {result}")

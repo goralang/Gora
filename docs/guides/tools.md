@@ -4,9 +4,9 @@
 
 ## 用 gorafmt 格式化单个文件
 
-只需格式化普通源码时，直接运行 `./gorac fmt examples/modules.gr`。下面的步骤还会构建并验证用 Gora 编写的工具，属于 [LLVM 自举的测试输入](../design/llvm.md)。
+只需格式化普通源码时，直接运行 `./gorac fmt examples/modules.gr`。下面的步骤可单独构建格式化工具。
 
-1.x 发布包包含 [gorafmt](../../examples/gorafmt/main.gr) 的入口和库源码。以下命令在解压目录执行，需要本机 Go 1.22+。在源码仓库可将 `./gorac` 换成 `go run ./cmd/gorac`。构建完成后，`gorafmt` 可以单独复制到其他目录运行。
+[gorafmt](../../examples/gorafmt/main.gr) 与编译器共享格式化模块，构建后可单独运行。
 
 ```sh
 work=$(mktemp -d)
@@ -62,7 +62,7 @@ eof 27 27 2 16 ||
 cmp examples/gorafmt/lexer.gr "$work/copy.gr"
 ```
 
-两种模式均不修改输入。成功退出 0，参数错误退出 2。读取或扫描失败时退出 1，标准输出为空。词法错误写入标准错误，例如 `[E001] input.gr:1:22 [26, 27)`。原型的资源上限与对照方法见[格式化器设计](../design/gorafmt.md)。
+两种模式都只读。成功退出 0，参数错误退出 2，读取或扫描失败退出 1。词法错误写入标准错误，例如 `[E001] input.gr:1:22 [26, 27)`。
 
 ## 原样输出源码和查看码点位置
 

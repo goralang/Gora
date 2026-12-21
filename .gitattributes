@@ -1,18 +1,17 @@
 * text=auto
 *.gr text eol=lf
-*.go text eol=lf
-*.tmpl text eol=lf
 *.sh text eol=lf
 *.py text eol=lf
 *.css text eol=lf
 *.html text eol=lf
-*.hpp text eol=lf
 *.ll text eol=lf
 *.c text eol=lf
 internal/llvm/*.ll linguist-generated=true
 
 toolchain/seed.ll.gz binary
-toolchain/README.md text eol=lf
 toolchain/seed.json text eol=lf
 LICENSE text eol=lf
 NOTICE text eol=lf
+*.inc text eol=lf
+*.md text eol=lf
+VERSION text eol=lf

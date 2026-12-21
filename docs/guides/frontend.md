@@ -1,12 +1,12 @@
-# 实验性前端
+# 查看词法单元和语法树
 
 [全部示例](../EXAMPLES.md) · [安装与构建](../../README.md)
 
 ## 查看编译器词法单元
 
-这里的 `frontend` 只输出词法单元、语法树和诊断。完整编译流程见[自举指南](bootstrap.md)，LLVM 下的重建计划见[实施方案](../design/llvm.md)。
+[frontend.gr](../../examples/frontend.gr) 只输出词法单元、语法树和诊断。查看语义分析后的程序请用 `gorac ir`。
 
-1.x 发布包附带[实验性前端](../../examples/frontend.gr)源码。用包内的 `gorac` 和本机 Go 工具链离线构建后，生成的 `frontend` 可独立运行。
+用包内的 `gorac` 和 Clang 构建一次，即可单独运行这个工具。
 
 ```sh
 work=$(mktemp -d)
@@ -23,7 +23,7 @@ printf '// 中😀\r\nmain()=>{}' > "$work/input.gr"
 
 工具跳过空白和注释，保留字符串的引号与转义拼写。最后的空串表示文件结尾，偏移等于原文件字节数。只扫描指定文件，不检查语法或加载导入。需要查看空白、注释和行列时使用[词法查看工具](tools.md#查看词法单元与还原原文)。
 
-成功返回 0。读取或扫描失败、结果超过 16 MiB 时返回 1，诊断写到标准错误。参数错误返回 2。两种失败都不会输出部分 JSON 或修改输入。上限和对照方法见[前端设计](../design/frontend.md)。
+成功返回 0。读取、扫描失败或结果超过 16 MiB 时返回 1，诊断写到标准错误。参数错误返回 2。失败时不会输出部分 JSON 或修改输入。
 
 ## 查看入口和库的语法树
 
@@ -75,4 +75,4 @@ printf 'app 80{GET "/"=>{}GET "/"=>{}}' > "$work/input.gr"
 "$work/frontend" --ast --library examples/frontend/parser.gr > "$work/parser.json"
 ```
 
-JSON 用于[前端对照测试](../design/frontend.md)，字段仍可能随开发调整。需要验证名称、类型和导入关系时使用 `gorac check`。
+这里的 JSON 仅供调试，字段可能随实现调整。验证名称、类型和导入关系请使用 `gorac check`。

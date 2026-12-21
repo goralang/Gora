@@ -5,9 +5,29 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+from typing import NamedTuple
 
 from bench_tools import inputs, program, sample
-from check_frontend import ROOT, build_verifier, verify_source
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Output(NamedTuple):
+    command: list
+    data: bytes
+    count: int
+
+
+def measure_input(frontend, work, path, library):
+    import json
+    outputs = []
+    for flags in (["--tokens"], ["--ast"] + (["--library"] if library else [])):
+        command = [frontend, *flags, path]
+        raw = subprocess.check_output(command, cwd=work, timeout=60)
+        parsed = json.loads(raw)
+        count = len(parsed) if flags[0] == "--tokens" else raw.count(b'"Offset":')
+        outputs.append(Output(command, raw, count))
+    return outputs
 
 
 def cases():
@@ -16,12 +36,12 @@ def cases():
     yield "if", 255, b"main()=>{" + b"if true{" * 255 + b"}" * 256
 
 
-def check_limit(frontend, verifier, work, path):
+def check_limit(frontend, work, path):
     # Each statement contributes five fragments including its trailing LF.
     # The surrounding function contributes eight more. EOF is free.
     lines = (131072 - 8) // 5
     path.write_bytes(program(lines))
-    scan, tree = verify_source(frontend, verifier, work, path, False)
+    scan, tree = measure_input(frontend, work, path, False)
     print(f"limit: {lines} lines OK ({scan.count} tokens, {tree.count} nodes)")
     source = program(lines + 1)
     path.write_bytes(source)
@@ -38,23 +58,21 @@ def check_limit(frontend, verifier, work, path):
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp).resolve()
-        gorac, frontend, path = work / "gorac", work / "frontend", work / "bench.gr"
-        subprocess.run(["go", "build", "-o", gorac, "./cmd/gorac"], cwd=ROOT, check=True)
+        gorac, frontend, path = ROOT / "dist/sdk/gorac", work / "frontend", work / "bench.gr"
         subprocess.run([gorac, "build", "examples/frontend.gr", "-o", frontend], cwd=ROOT, check=True)
-        verifier = build_verifier(work)
         print(subprocess.check_output([gorac, "version"], text=True).strip())
-        print("case scale bytes | tokens bytes ms KiB | AST_nodes bytes ms KiB")
+        print("case scale bytes | tokens bytes ms KiB | AST_offsets bytes ms KiB")
         for name, scale, source in cases():
             path.write_bytes(source)
             print(f"{name} {scale} {len(source)}", end="", flush=True)
             # Comment-only files are empty modules, not executable programs.
-            for command, expected, count in verify_source(frontend, verifier, work, path, name == "comment"):
+            for command, expected, count in measure_input(frontend, work, path, name == "comment"):
                 timing = sample(command, expected, work, verified=True)
                 print(f" | {count} {len(expected)} {timing}", end="", flush=True)
             print(flush=True)
             if path.read_bytes() != source:
                 raise SystemExit(f"modified benchmark input: {name} {scale}")
-        check_limit(frontend, verifier, work, path)
+        check_limit(frontend, work, path)
 
 
 if __name__ == "__main__":
