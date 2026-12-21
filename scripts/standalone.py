@@ -204,8 +204,8 @@ def collect(folder, evidence, version, revision, verify):
         report = json.loads((evidence / ("llvm-" + host.replace("/", "-")) / "result.json").read_bytes())
         hashes = unpack(path, host, version, revision, None)
         digest = sha(path.read_bytes())
-        if report["tests"] != dict(examples=23, services=8, responses=32, sources=59, diagnostics=98,
-                                    limits=39, failures=24, dev=True, recovery=True):
+        if report["tests"] != dict(examples=23, services=8, responses=32, sources=60, diagnostics=98,
+                                    limits=39, failures=24, type_warnings=[19, 17], dev=True, recovery=True):
             raise SystemExit(f"incomplete regression results for {host}")
         if (report["target"], report["version"], report["revision"], report["archive"], report["files"],
             report["body"]) != (host, version, revision, digest, hashes, expected):

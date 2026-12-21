@@ -14,7 +14,7 @@ pub fail(message, status) => {
     exit(status)
 }
 
-language() => {
+pub language() => {
     let~ lang = 0
     loop arg in args() {
         if arg == "--lang=zh" {
@@ -26,7 +26,7 @@ language() => {
     ret lang
 }
 
-position(file, offset) => {
+pub position(file, offset) => {
     let lines = split(text.byte_slice(file.source, 0, offset), "\n")
     let col = len(lines[len(lines) - 1]) + 1
     ret file.path + ":" + model.decimal(len(lines)) + ":" + model.decimal(col)

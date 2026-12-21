@@ -8,12 +8,12 @@ MIB = 1 << 20
 
 
 def diagnose(exe, work, prefix, offset, note=None):
-    """Exercise both commands and both languages without running generated code."""
+    """Check that optional warnings never precede or change a compiler error."""
     messages = []
     expected = prefix + f"[{offset}] ".encode()
     for lang in ("en", "zh"):
-        for command in ("check", "emit"):
-            args = [exe, "--lang=" + lang, command, "main.gr"]
+        for command in (["check"], ["check", "--warn-types"], ["emit"]):
+            args = [exe, "--lang=" + lang, *command, "main.gr"]
             result = subprocess.run(args, cwd=work, env=ISOLATED, capture_output=True, timeout=30)
             first = result.stderr.split(b"\n", 1)[0]
             if (result.returncode != 1 or result.stdout or not first.startswith(expected)
@@ -24,10 +24,11 @@ def diagnose(exe, work, prefix, offset, note=None):
                 where = "视图声明于" if lang == "zh" else "view declared at"
                 if not result.stderr.rstrip().endswith(f"{where} {note}".encode()):
                     raise SystemExit(f"wrong declaration location: {result.stderr[:300]!r}")
-            if command == "check":
+            if command == ["check"]:
                 messages.append(first)
-            elif messages[-1] != first:
-                raise SystemExit(f"{exe}: check and emit differ for {work.name}")
+                baseline = result.stderr
+            elif result.stderr != baseline:
+                raise SystemExit(f"{exe}: {command} differs from check for {work.name}")
     if messages[0] == messages[1] or not any('\u4e00' <= ch <= '\u9fff' for ch in messages[1].decode()):
         raise SystemExit(f"{exe}: missing localized diagnostic for {work.name}: {messages!r}")
 

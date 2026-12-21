@@ -9,6 +9,7 @@ import body "body.gr"
 import emit "emit.gr"
 import llvm "llvm.gr"
 import ir "ir.gr"
+import warnings "warnings.gr"
 import resources "resources.gr"
 
 path(file, current, raw, at) => {
@@ -203,6 +204,15 @@ visit(root, name, file, stack, loaded, http, target, prelude) => {
     }
     if target == "ir" {
         code = emit.generate(file, root, unit)
+    } else if target == "warn-types" {
+        // Defer warnings until the entire import graph has passed normal checks.
+        if library {
+            exports["$id"] = prefix[..len(prefix) - 1]
+            exports["$file"] = file
+            exports["$functions"] = unit["functions"]
+        } else {
+            let checkedTypes = warnings.check(file, unit, modules)
+        }
     } else if target != "llvm-check" {
         code = llvm.generate(file, root, unit, prefix, name, modules, prelude, parsed[1])
     }

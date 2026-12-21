@@ -19,6 +19,7 @@ from check_limits import diagnose, check_limits
 from runtime_cases import EMPTY, EXPECTED, VALUE_OUTPUT, SOURCE, VALUES, verify_arch
 from runtime_cases import expect
 from check_source import check_source
+from check_type_warnings import check_type_warnings
 from check_symbols import check_symbols
 from cli_cases import cli_cases
 from diagnostics import EXTRA, FAILURES, EDGE_ERRORS, STRING, ZERO, marked, runtime_error
@@ -284,6 +285,7 @@ def regression(root, work, env):
         verify_arch(binary)
         return binary
 
+    type_cases = check_type_warnings(exe, work / "warnings", env)
     check_runtime_locations(exe, work, build)
     staging = work / "staging"
     shutil.copytree(root / "examples", staging / "examples")
@@ -291,6 +293,7 @@ def regression(root, work, env):
     for src in entries:
         name = "-".join(src.relative_to(root / "examples").with_suffix("").parts)
         expect(work, exe, "check", src, env=EMPTY)
+        expect(work, exe, "check", "--warn-types", src, env=EMPTY)
         if name in SERVICES:
             targets[name], ports[name] = service_entry(staging, name)
         elif name != "gorac":
@@ -344,4 +347,4 @@ def regression(root, work, env):
         list(pool.map(failure, enumerate(FAILURES)))
     return dict(examples=len(entries), services=len(ports), responses=sum(map(len, SERVICES.values())),
                 sources=len(sources), diagnostics=len(cases), limits=limits, failures=len(FAILURES),
-                dev=True, recovery=True)
+                type_warnings=type_cases, dev=True, recovery=True)

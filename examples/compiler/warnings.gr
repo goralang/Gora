@@ -1,0 +1,360 @@
+// Optional analysis over validated Gora IR. A fact has either a known
+// kind or "". Only facts crossing a call boundary can produce W001.
+import dict "std/dict"
+import io "std/io"
+import model "../gorafmt/model.gr"
+import tree "../frontend/tree.gr"
+import src "source.gr"
+import expr "expr.gr"
+
+type Fact { kind: string, caller: string, site: int, fn: string, param: string }
+
+local(kind) => Fact(kind, "", 0, "", "")
+slot(depth, name) => model.decimal(depth) + ":" + name
+owner(id) => split(id, "_")[0]
+nameOf(id) => id[len(owner(id)) + 1..]
+
+display(files, kind) => {
+    if starts_with(kind, "m") {
+        ret files[owner(kind)].path + "." + nameOf(kind)
+    }
+    if starts_with(kind, "result:") {
+        ret "result"
+    }
+    ret kind
+}
+
+location(file, at) => src.position(file, at) + " [" + model.decimal(at) + "] "
+
+report(files, module, at, operation, issue) => {
+    let fact = issue[0]
+    let lang = src.language()
+    let got = display(files, fact.kind)
+    let~ want = display(files, issue[1])
+    if contains(issue[1], " ") {
+        want = join(split(want, " "), [" or ", " 或 "][lang])
+    }
+    let~ subject = fact.fn + "(" + fact.param + ")"
+    if fact.param == "" {
+        subject = subject + [" return value", " 的返回值"][lang]
+    }
+    let message = subject + [" expects ", " 需要 "][lang] + want + [", got ", "，实际为 "][lang] + got
+    let call = location(files[fact.caller], fact.site)
+    let note = ["type required by ", "类型约束来自 "][lang] + operation + [" at ", "，位置 "][lang]
+    let origin = location(files[module], at)
+    // Normal validation has already completed. Like the error path, report
+    // only the first finding, but keep the successful check status.
+    ret io.write_stderr("[W001] " + call + message + "\n  " + note + trim(origin) + "\n")
+}
+
+require(value, want) => {
+    if value.caller != "" {
+        if value.kind != "" {
+            if want != "" {
+                if tree.one(value.kind, want) == false {
+                    ret [value, want]
+                }
+            }
+        }
+    }
+    ret []
+}
+
+binary(op, a, b) => {
+    let~ allowed = "int"
+    if tree.one(op, "== !=") {
+        // none is comparable to any value. A dynamic side could be none.
+        if a.kind == "" {
+            ret []
+        }
+        if b.kind == "" {
+            ret []
+        }
+        if a.kind == "none" {
+            ret []
+        }
+        if b.kind == "none" {
+            ret []
+        }
+        allowed = "int string bool"
+    } else if op == "+" {
+        allowed = "int string"
+    }
+    // A known local operand fixes the overload. Otherwise the first
+    // operand constrains the second at this call only.
+    if allowed != "int" {
+        if b.caller == "" {
+            if tree.one(b.kind, allowed) {
+                ret require(a, b.kind)
+            }
+        }
+        if tree.one(a.kind, allowed) {
+            ret require(b, a.kind)
+        }
+    }
+    let left = require(a, allowed)
+    if len(left) > 0 {
+        ret left
+    }
+    ret require(b, allowed)
+}
+
+conflict(s, args, expected) => {
+    if s.op == "binary" {
+        ret binary(s.text, args[0], args[1])
+    }
+    if s.op == "err" {
+        ret require(args[0], "string")
+    }
+    if tree.one(s.op, "ok typed_err") {
+        if expected != "" {
+            let parts = split(expected, ":")
+            if s.op == "ok" {
+                ret require(args[0], parts[1])
+            }
+            ret require(args[0], parts[2])
+        }
+    }
+    if s.op == "field" {
+        if tree.one(args[0].kind, "int bool none string array dict") {
+            ret require(args[0], "record object request")
+        }
+    }
+    if tree.one(s.op, "index slice") {
+        let base = args[0]
+        let~ key = ""
+        if tree.one(base.kind, "array string") {
+            key = "int"
+        } else if s.op == "slice" {
+            ret require(base, "array string")
+        } else if base.kind != "" {
+            if starts_with(base.kind, "m") == false {
+                let issue = require(base, "array string dict object")
+                if len(issue) > 0 {
+                    ret issue
+                }
+            }
+            key = "string"
+        }
+        loop bound in args[1..] {
+            let issue = require(bound, key)
+            if len(issue) > 0 {
+                ret issue
+            }
+        }
+    }
+    if tree.one(s.op, "record intrinsic exit") {
+        let~ i = 0
+        loop value in args {
+            if s.op == "record" {
+                let issue = require(value, s.kinds[i])
+                if len(issue) > 0 {
+                    ret issue
+                }
+            } else if value.caller != "" {
+                if expr.argument(s.text, i, value.kind) == false {
+                    ret [value, expr.parameter(s.text, i)]
+                }
+            }
+            i = i + 1
+        }
+    }
+    ret []
+}
+
+// Forwarded parameters retain the original call site. A new call gets its
+// own bindings, so independently valid int and string calls never unify.
+bind(sym, args, module, at) => {
+    let~ scope = dict.new()
+    let~ i = 0
+    loop param in sym.names {
+        let~ value = args[i]
+        if value.param == "" {
+            value = Fact(value.kind, module, at, nameOf(sym.id), param)
+        }
+        scope[slot(1, param)] = value
+        i = i + 1
+    }
+    ret scope
+}
+
+// Share a finite step allowance across all calls, without invoking user
+// code. Recursive edges and overly deep call chains yield unknown values.
+invoke(files, functions, module, s, args, active, fuel) => {
+    if len(active) >= 16 {
+        ret [local(s.kind), fuel]
+    }
+    loop id in active {
+        if s.text == id {
+            ret [local(s.kind), fuel]
+        }
+    }
+    let target = functions[s.text]
+    let scope = bind(target[0], args, module, s.at)
+    let result = walk(files, functions, owner(s.text), target[1], scope, push(active, s.text), fuel)
+    let~ kind = result[0].kind
+    if s.kind != "" {
+        kind = s.kind
+    }
+    ret [Fact(kind, module, s.at, nameOf(s.text), ""), result[1]]
+}
+
+expression(files, functions, module, steps, scope, active, budget, expected) => {
+    let~ stack = []
+    let~ fuel = budget
+    loop s in steps {
+        if fuel <= 0 {
+            ret [local(""), 0]
+        }
+        fuel = fuel - 1
+        let cut = len(stack) - s.n
+        let args = stack[cut..]
+        stack = stack[..cut]
+        let~ value = local(s.kind)
+        if s.op == "load" {
+            let key = slot(s.depth, s.text)
+            if dict.has(scope, key) {
+                value = scope[key]
+            }
+        } else if s.op == "call" {
+            let result = invoke(files, functions, module, s, args, active, fuel)
+            value = result[0]
+            fuel = result[1]
+        } else {
+            let~ resultType = ""
+            if s.at == steps[len(steps) - 1].at {
+                resultType = expected
+            }
+            let issue = conflict(s, args, resultType)
+            if len(issue) > 0 {
+                let warned = report(files, module, s.at, displayOp(s), issue)
+                ret [local(""), 0]
+            }
+            if s.op == "binary" {
+                if value.kind == "" {
+                    // Successful dynamic addition preserves the operand type.
+                    value = local(args[0].kind)
+                    if value.kind == "" {
+                        value = local(args[1].kind)
+                    }
+                }
+            }
+        }
+        stack[] = value
+    }
+    ret [stack[0], fuel]
+}
+
+displayOp(s) => {
+    if s.op == "record" {
+        ret nameOf(s.text)
+    }
+    if tree.one(s.op, "slice index") {
+        ret "[]"
+    }
+    if s.op == "typed_err" {
+        ret "err"
+    }
+    if s.text == "" {
+        ret s.op
+    }
+    ret s.text
+}
+
+// Never impose the requirements of a conditional arm on every caller.
+// A possible early return also invalidates a later return-type prediction.
+walk(files, functions, module, actions, initial, active, budget) => {
+    let~ scope = initial
+    let~ fuel = budget
+    let~ skip = 0
+    loop item in actions {
+        if fuel <= 0 {
+            ret [local(""), 0, scope]
+        }
+        fuel = fuel - 1
+        let a = item[0]
+        let op = a.op
+        if skip == 0 {
+            let~ value = local("")
+            let~ expected = ""
+            if op == "return" {
+                expected = a.name
+            }
+            loop steps in item[1] {
+                let result = expression(files, functions, module, steps, scope, active, fuel, expected)
+                value = result[0]
+                fuel = result[1]
+                if fuel == 0 {
+                    ret [local(""), 0, scope]
+                }
+            }
+            if op == "return" {
+                ret [value, fuel, scope]
+            }
+            if tree.one(op, "let var") {
+                scope[slot(a.depth, a.name)] = value
+            }
+            let~ want = ""
+            if op == "if" {
+                want = "bool"
+            } else if op == "loop" {
+                want = "array string channel"
+            }
+            let~ issue = require(value, want)
+            if op == "set" {
+                let key = slot(a.depth, a.name)
+                if dict.has(scope, key) {
+                    // Assignment checks the runtime tag, not the payload
+                    // signature of a result.
+                    let prior = scope[key]
+                    if starts_with(prior.kind, "result") == false {
+                        issue = require(value, prior.kind)
+                        if len(issue) == 0 {
+                            issue = require(prior, value.kind)
+                        }
+                    }
+                }
+            }
+            if len(issue) > 0 {
+                let warned = report(files, module, a.at, op, issue)
+                ret [local(""), 0, scope]
+            }
+        } else if tree.one(op, "return respond render") {
+            ret [local(""), fuel, scope]
+        }
+        if tree.one(op, "if match loop") {
+            skip = skip + 1
+        } else if tree.one(op, "end end_loop") {
+            skip = skip - 1
+        }
+    }
+    ret [local(""), fuel, scope]
+}
+
+pub check(file, unit, modules) => {
+    let~ files = dict.new()
+    let~ functions = dict.new()
+    files["m0"] = file
+    loop path in dict.keys(modules) {
+        if path != "$size" {
+            let dep = modules[path]
+            files[dep["$id"]] = dep["$file"]
+            loop fn in dep["$functions"] {
+                functions[fn[0].id] = fn
+            }
+        }
+    }
+    loop fn in unit["functions"] {
+        functions[fn[0].id] = fn
+    }
+    let globals = walk(files, functions, "m0", unit["globals"], dict.new(), [], 30000)
+    let~ fuel = globals[1]
+    if dict.has(functions, "m0_main") {
+        let checked = walk(files, functions, "m0", functions["m0_main"][1], globals[2], ["m0_main"], fuel)
+    }
+    loop route in unit["routes"] {
+        let result = walk(files, functions, "m0", route[1], globals[2], [], fuel)
+        fuel = result[1]
+    }
+    ret true
+}

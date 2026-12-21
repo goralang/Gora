@@ -7,7 +7,7 @@ import format "gorafmt/format.gr"
 import model "gorafmt/model.gr"
 import tree "frontend/tree.gr"
 
-usage() => src.fail("usage: gorac [--lang=en|zh] version | fmt [-w|--check] FILE... | check|ir|emit|dev FILE.gr | build FILE.gr [-o PROGRAM] | run FILE.gr [-- ARGS...]", 2)
+usage() => src.fail("usage: gorac [--lang=en|zh] version | fmt [-w|--check] FILE... | check [--warn-types] FILE.gr | ir|emit|dev FILE.gr | build FILE.gr [-o PROGRAM] | run FILE.gr [-- ARGS...]", 2)
 
 log(message) => io.write_stderr("gorac: " + message + "\n")
 
@@ -69,7 +69,7 @@ compile(entry, target, dest) => {
             ret src.fail(error + ": " + dest, 1)
         }
     }
-    if target == "llvm-check" {
+    if tree.one(target, "llvm-check warn-types") {
         ret 0
     }
     if target == "ir" {
@@ -370,6 +370,15 @@ execute(argv) => {
         }
         ret usage()
     }
+    let~ target = "llvm-check"
+    if cmd == "check" {
+        if len(flags) == 3 {
+            if flags[1] == "--warn-types" {
+                target = "warn-types"
+                flags = [cmd, flags[2]]
+            }
+        }
+    }
     let entry = flags[1]
     if starts_with(entry, "-") {
         ret usage()
@@ -379,7 +388,7 @@ execute(argv) => {
     }
     if len(flags) == 2 {
         if cmd == "check" {
-            ret compile(entry, "llvm-check", "")
+            ret compile(entry, target, "")
         }
         if cmd == "ir" {
             ret compile(entry, "ir", "")

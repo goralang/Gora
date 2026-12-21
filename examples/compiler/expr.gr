@@ -88,46 +88,57 @@ pub element(kind) => {
     ret tree.one(kind, "bool int string none array dict")
 }
 
+pub parameter(op, i) => {
+    if tree.one(op, "std/data.encode std/data.kind print ok err") {
+        ret ""
+    }
+    if op == "len" {
+        ret "array string"
+    }
+    if op == "exit" {
+        ret "int"
+    }
+    if i == 0 {
+        if tree.one(op, "join push") {
+            ret "array"
+        }
+        if tree.one(op, "std/dict.keys std/dict.has") {
+            ret "dict"
+        }
+    } else {
+        if op == "std/text.byte_slice" {
+            ret "int"
+        }
+        if op == "std/data.render_html" {
+            ret "dict"
+        }
+        if op == "std/fs.read_tree" {
+            if i == 2 {
+                ret "array"
+            }
+        }
+        if tree.one(op, "std/fs.write_lines std/driver.call") {
+            ret "array"
+        }
+        if op == "push" {
+            ret "element"
+        }
+    }
+    ret "string"
+}
+
 pub argument(op, i, kind) => {
     if kind == "" {
         ret true
     }
-    if tree.one(op, "std/data.encode std/data.kind print ok err") {
+    let want = parameter(op, i)
+    if want == "" {
         ret true
     }
-    if op == "len" {
-        ret tree.one(kind, "array string")
+    if want == "element" {
+        ret element(kind)
     }
-    if op == "exit" {
-        ret kind == "int"
-    }
-    if i == 0 {
-        if tree.one(op, "join push") {
-            ret kind == "array"
-        }
-        if tree.one(op, "std/dict.keys std/dict.has") {
-            ret kind == "dict"
-        }
-    } else {
-        if op == "std/text.byte_slice" {
-            ret kind == "int"
-        }
-        if op == "std/data.render_html" {
-            ret kind == "dict"
-        }
-        if op == "std/fs.read_tree" {
-            if i == 2 {
-                ret kind == "array"
-            }
-        }
-        if tree.one(op, "std/fs.write_lines std/driver.call") {
-            ret kind == "array"
-        }
-        if op == "push" {
-            ret element(kind)
-        }
-    }
-    ret kind == "string"
+    ret tree.one(kind, want)
 }
 
 resolve(file, n, env, locals, shape) => {

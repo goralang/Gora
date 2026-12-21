@@ -13,8 +13,8 @@
       "62f6acd9f4058001de19c8720375996eee5f4b33ce2f410db1d46a75c0d29f8b"
     ],
     "examples/compiler/expr.gr": [
-      "65eb3a0ecc87d2231cd6603d1cb1a0be174529e1863540511d6d14e6752760fb",
-      "738a43ab29eaba443a43acc71bcdf53597798abd48e91bfca523caed2e5a89ce"
+      "1d3f2f221c24eef84b2e28d693ac96a5dbb15d4590459a24d118dd0533c55a3f",
+      "90ae92fbd177a101684dbc812f93ba60cd706bdb8d94a51502dfd4d66a1b0ac5"
     ],
     "examples/compiler/fold.gr": [
       "2503b1459034cb643af3be58ad88de0329c5b25c86e5e8c8ab94558aaf84f3dd",
@@ -37,16 +37,16 @@
       "05532e5862e40d502638f67d48326d291aea817cfe89c9fac8f3d54b73949fe8"
     ],
     "examples/compiler/modules.gr": [
-      "b7012313e59d587ba0130f644c71a74ef996820f30fd2229f35fef7557af947e",
-      "977b56d267c600f2c5295e8452e417ff5f55fd8434201a6ca8db73239f69de67"
+      "84a5b3c5bb1d78f6ff50ffe5f9ff1981962eea631f72e84cdf96c74365736920",
+      "90b8bba69839f6fe6ebd1f6a3555c2d079fdcc3e5854c614eceee20ab80ebc5b"
     ],
     "examples/compiler/resources.gr": [
       "a40f330ce66c422d8413cbf68bcf1937b8fbcb13126e13afd877da8b3ccb3830",
       "443249f5b662ab3619de3133080633ae60be431409d1905d666ac3351b52d76e"
     ],
     "examples/compiler/source.gr": [
-      "8b3513f3da79eb5d416cee5800d249b1775973d79e7e3780225d1aca7c591464",
-      "92e54291c4bdb8bf0433bcadf9f676af55684a060ae2e794f6dc8c529fa043a1"
+      "89e1a54f791a644d7a51f8433d0be07f632a23a35b4efc05799a07784cd5268b",
+      "b5ec44d0ef54caa3db32907d4b7ee8a81ebad80e5d3367ee9268aa3a66533007"
     ],
     "examples/compiler/symbols.gr": [
       "bf8d0abe0548e5ed9e8c9825ff44c4d595ed7d39cb3ab8f416a568cbcb3da8ed",
@@ -59,6 +59,10 @@
     "examples/compiler/views.gr": [
       "d6b8528922d919fec2a4146b3454357206eda33bf7737c06b4498c1d4526ed22",
       "23be06d8657097bc09f33ea7500cfe0de03978bbe5b1a24d5092906f227c964e"
+    ],
+    "examples/compiler/warnings.gr": [
+      "0004aee9aeced5a14314f47bb711f9441c8d84266e805c4fa4dac57513bf1ced",
+      "774105eccaf13955d4b9a66fa4d2e7d5c819fe5b60b0192c6c8a627143fc5318"
     ],
     "examples/copy.gr": [
       "aae627627f1a00d7687ba214d6c889145972a2206c45949fc4ab8d0cec67f09b",
@@ -121,8 +125,8 @@
       "311dd8727e066c293bc17089860db77b1cbf62b8d5b47dee23c11a441ef3df52"
     ],
     "examples/gorac.gr": [
-      "b556a5aba8611a9dd735821ba7e4c042243d1b2a9c44b5de82e89b012874868c",
-      "bd6e2039dbbcf1a83d77967ca9a2f62094f18a4ded8e870e584705edadcc2676"
+      "303edd43915d4e74d6e6febbc5307634cc6d44956bfabbe01af078133e3b780b",
+      "77f022d595a59373a9835e922d27ada76779d6bebf4d5f48b4c0eb9026aefdb6"
     ],
     "examples/gorafmt/format.gr": [
       "fd8d95c56a8bc383d559771b9dcb59c935e28e7cf8c9b3bd8b0333e764fc8aa8",
