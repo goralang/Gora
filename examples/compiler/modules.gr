@@ -62,13 +62,13 @@ read(name, file, at) => {
 
 readLocal(root, rel, file, at) => {
     fs.read_local(root, rel) ? {
-        ok(source) => {
-            if root == "./" {
-                ret src.File(rel, source)
+        ok(source) => ret src.File(src.localPath(root, rel), source)
+        err(reason) => {
+            if reason == "file too large" {
+                ret src.reject(file, at, "E081", rel)
             }
-            ret src.File(root + rel, source)
+            ret src.reject(file, at, "E078", rel)
         }
-        err(reason) => ret src.reject(file, at, "E078", rel)
     }
 }
 
@@ -100,10 +100,10 @@ visit(root, name, file, stack, loaded, http) => {
         if n.kind == "Import" {
             let alias = src.get(n, "Alias")
             let at = src.get(n, "PathOffset")
-            let rel = path(file, name, src.decode(file, at, src.get(n, "Path")), at)
             if dict.has(imports, "@" + alias) {
                 ret src.reject(file, src.at(n), "E012", alias)
             }
+            let rel = path(file, name, src.decode(file, at, src.get(n, "Path")), at)
             if dict.has(seen, rel) {
                 ret src.reject(file, at, "E080", rel)
             }
@@ -169,16 +169,30 @@ visit(root, name, file, stack, loaded, http) => {
         }
     }
     exports["$height"] = height
-    exports["$http"] = serviceMode
     exports["$tools"] = tools
     if serviceMode {
         if library {
             exports["$unit"] = fold.unit(file, nodes, env)
         }
     }
-    exports["$code"] = body.generate(file, nodes, env, root, modules)
-    modules[name] = exports
-    ret modules
+    let code = body.generate(file, nodes, env, root, modules)
+    if library {
+        exports["$code"] = code
+        modules[name] = exports
+        ret modules
+    }
+    // The entry can include 16 MiB of binary assets in Base64. Keep it
+    // outside the dictionaries used for dependency signatures.
+    let~ chunks = []
+    loop key in dict.keys(modules) {
+        if key != "$size" {
+            chunks[] = modules[key]["$code"]
+            if modules[key]["$tools"] {
+                tools = true
+            }
+        }
+    }
+    ret Program(join(chunks, "") + code, serviceMode, tools)
 }
 
 pub type Program { code: string, http: bool, tools: bool }
@@ -191,16 +205,5 @@ pub program(entry) => {
         root = join(parts[..len(parts) - 1], "/") + "/"
     }
     let mainFile = read(entry, src.File(entry, ""), 0)
-    let modules = visit(root, name, mainFile, [], dict.new(), false)
-    let~ chunks = []
-    let~ tools = false
-    loop key in dict.keys(modules) {
-        if key != "$size" {
-            chunks[] = modules[key]["$code"]
-            if modules[key]["$tools"] {
-                tools = true
-            }
-        }
-    }
-    ret Program(join(chunks, ""), modules[name]["$http"], tools)
+    ret visit(root, name, mainFile, [], dict.new(), false)
 }

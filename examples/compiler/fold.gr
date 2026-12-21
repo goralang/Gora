@@ -142,14 +142,14 @@ bind(file, nodes, n, sym, args) => {
     ret fields
 }
 
-operation(unit, n, args, edge) => {
+operation(unit, n, args, edge, arena) => {
     let nodes = unit["nodes"]
     let file = unit["file"]
     let env = unit["env"]
     let at = n.properties[3]
     let name = n.properties[1]
     if edge == "Elements" {
-        ret args
+        ret values.array(file, at, len(arena), args)
     }
     if name == "{" {
         ret values.wrap("object", bind(file, nodes, n, none, args))
@@ -157,7 +157,7 @@ operation(unit, n, args, edge) => {
     if tree.one(edge, "Args Fields") {
         let op = expr.standard(env, n.properties[5], name)
         if op != "" {
-            ret values.apply(file, at, op, args)
+            ret values.apply(file, at, op, args, arena)
         }
     }
     if n.properties[11] != "" {
@@ -180,7 +180,7 @@ operation(unit, n, args, edge) => {
             bounds[child.edge] = args[i]
             i = i + 1
         }
-        ret values.index(file, at, args[0], bounds["Index"], bounds["End"], n.properties[9])
+        ret values.index(file, at, values.unpack(args[0], arena), bounds["Index"], bounds["End"], n.properties[9])
     }
     if edge == "Right" {
         ret values.binary(file, at, name, 0, args[0])
@@ -188,7 +188,7 @@ operation(unit, n, args, edge) => {
     ret values.binary(file, at, name, args[0], args[1])
 }
 
-response(unit, n, v) => {
+response(unit, n, v, arena) => {
     let nodes = unit["nodes"]
     let file = unit["file"]
     let item = nodes[n.first]
@@ -200,13 +200,20 @@ response(unit, n, v) => {
             ret src.reject(file, at, "E028", kind)
         }
     }
-    let fields = values.plain(v)
+    let fields = values.plain(v, arena)
+    let~ size = 0
+    loop key in dict.keys(fields) {
+        size = size + byte_len(key) + values.cost(fields[key])
+    }
     if item.edge == "Value" {
-        ret [status, "application/json", src.json(file, at, fields)]
+        ret [status, "application/json", src.json(file, at, fields), size, false]
     }
     let page = unit["env"]["$pages"][views.key(item)]
+    if dict.has(page, "size") {
+        ret [status, "text/html", page["literal"], page["size"], true]
+    }
     let html = views.render(file, at, page, fields)
-    ret [status, "text/html", html]
+    ret [status, "text/html", html, byte_len(html) + size, false]
 }
 
 verifyResult(file, at, sym, v) => {
@@ -224,7 +231,7 @@ verifyResult(file, at, sym, v) => {
     ret v
 }
 
-assign(file, nodes, stmt, stack, args) => {
+assign(file, nodes, stmt, stack, args, arena) => {
     let name = stmt.properties[3]
     let at = stmt.properties[1]
     let v = args[len(args) - 1]
@@ -232,7 +239,7 @@ assign(file, nodes, stmt, stack, args) => {
         ret put(stack, len(stack) - 1, name, v)
     }
     let i = find(stack, name)
-    let old = stack[i][name]
+    let old = values.unpack(stack[i][name], arena)
     if stmt.properties[9] {
         ret put(stack, i, name, values.update(file, at, old, none, true, v))
     }
@@ -256,6 +263,7 @@ fuel() => {
 // Continuations and saved scopes are flat arrays. Recursive user calls
 // consume one explicit frame each, independently of expression nesting.
 run(entry, modules, globals, start, budget) => {
+    let~ arena = globals["$arrays"]
     let~ frames = []
     let~ scope = [dict.new()]
     let~ todo = [start]
@@ -270,7 +278,7 @@ run(entry, modules, globals, start, budget) => {
             let file = unit["file"]
             let nodes = unit["nodes"]
             if len(todo) == 0 {
-                ret [operands[0], Budget(steps, bytes)]
+                ret [operands[0], Budget(steps, bytes), arena]
             }
             let job = todo[len(todo) - 1]
             todo = todo[..len(todo) - 1]
@@ -345,7 +353,7 @@ run(entry, modules, globals, start, budget) => {
                         todo = [Task("block", unit[sym.id], 0)]
                     }
                 } else {
-                    let value = operation(unit, n, args, edge)
+                    let value = operation(unit, n, args, edge, arena)
                     if values.kind(value) == "string" {
                         if edge != "Left" {
                             bytes = bytes - byte_len(value)
@@ -354,7 +362,10 @@ run(entry, modules, globals, start, budget) => {
                             bytes = bytes - byte_len(value)
                         }
                     } else if values.kind(value) == "array" {
-                        if name != "[" {
+                        if edge == "Elements" {
+                            arena[] = args
+                            bytes = bytes - value.bytes
+                        } else if edge == "Args" {
                             bytes = bytes - values.cost(value)
                         }
                     }
@@ -407,7 +418,7 @@ run(entry, modules, globals, start, budget) => {
                 if bytes < 0 {
                     ret src.reject(file, src.at(n), "E018", "bytes")
                 }
-                scope = assign(file, nodes, n, scope, args)
+                scope = assign(file, nodes, n, scope, args, arena)
             } else if op == "branch" {
                 let test = operands[len(operands) - 1]
                 operands = operands[..len(operands) - 1]
@@ -435,7 +446,7 @@ run(entry, modules, globals, start, budget) => {
             } else if op == "leave" {
                 scope = scope[..len(scope) - 1]
             } else if op == "loop" {
-                let seq = operands[len(operands) - 1]
+                let seq = values.unpack(operands[len(operands) - 1], arena)
                 if tree.one(values.kind(seq), "string array") == false {
                     ret src.reject(file, src.at(nodes[n.first]), "E033", "loop")
                 }
@@ -457,8 +468,8 @@ run(entry, modules, globals, start, budget) => {
             } else if op == "return" {
                 let v = operands[len(operands) - 1]
                 if n.kind == "Response" {
-                    let result = response(unit, n, v)
-                    bytes = bytes - byte_len(result[2])
+                    let result = response(unit, n, v, arena)
+                    bytes = bytes - result[3]
                     if bytes < 0 {
                         ret src.reject(file, src.at(nodes[n.first]), "E018", "response")
                     }
@@ -487,6 +498,7 @@ pub initialize(unit, modules) => {
     let nodes = unit["nodes"]
     let file = unit["file"]
     let~ globals = dict.new()
+    globals["$arrays"] = []
     let~ budget = Budget(1000000, 16777216)
     let~ i = nodes[0].first
     loop n in src.children(nodes, nodes[0]) {
@@ -494,6 +506,7 @@ pub initialize(unit, modules) => {
             let name = src.get(n, "Name")
             let result = run(unit, modules, globals, Task("eval", n.first, 0), budget)
             budget = result[1]
+            globals["$arrays"] = result[2]
             let value = result[0]
             if dict.has(globals, name) {
                 let valid = values.checked(file, src.at(n), values.kind(globals[name]), value, "E014")
@@ -503,6 +516,7 @@ pub initialize(unit, modules) => {
         if n.edge == "Port" {
             let result = run(unit, modules, globals, Task("eval", i, 0), budget)
             budget = result[1]
+            globals["$arrays"] = result[2]
             let port = result[0]
             let at = src.at(n)
             let valid = values.checked(file, at, "int", port, "E006")
@@ -524,7 +538,10 @@ pub handler(unit, modules, globals, route, budget) => {
     let body = route.first + route.count - 1
     let result = run(unit, modules, globals, Task("block", body, 0), budget)
     let value = result[0]
-    let payload = src.json(unit["file"], 0, value[2])
+    let~ payload = value[2]
+    if value[4] == false {
+        payload = src.json(unit["file"], 0, value[2])
+    }
     let pattern = src.quote(src.get(route, "Pattern"))
     let code = "mux.HandleFunc(" + pattern + ",func(w http.ResponseWriter,r *http.Request){\nw.Header().Set(\"Content-Type\",\"" + value[1] + "; charset=utf-8\")\nw.WriteHeader(" + value[0] + ")\n_,_=io.WriteString(w," + payload + ")})\n"
     ret [code, result[1]]

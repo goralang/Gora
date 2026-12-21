@@ -4,7 +4,13 @@ import src "source.gr"
 import views "views.gr"
 
 pub server(file, nodes, root, pages, handlers) => {
+    let~ prefix = ""
     let~ out = []
+    let plain = pages["$plain"]
+    loop path in dict.keys(plain) {
+        let page = plain[path]
+        prefix = prefix + views.constant(file, root, path, page)
+    }
     let body = join(handlers, "")
     loop n in nodes {
         if n.kind == "Response" {
@@ -24,6 +30,7 @@ pub server(file, nodes, root, pages, handlers) => {
     let~ origins = []
     let~ bytes = 0
     let~ count = 0
+    let~ buffered = 0
     let private = pages["$private"]
     loop n in src.children(nodes, nodes[0]) {
         if n.edge == "Origins" {
@@ -32,11 +39,6 @@ pub server(file, nodes, root, pages, handlers) => {
         if n.kind == "Static" {
             let dir = src.get(n, "Directory")
             let at = src.at(n)
-            loop path in dict.keys(private) {
-                if starts_with(path, dir + "/") {
-                    ret src.reject(file, private[path], "E059", path)
-                }
-            }
             out[] = "mux.HandleFunc(" + src.quote(src.get(n, "Pattern")) + ",staticFiles(map[string]string{\n"
             fs.read_tree(root, dir, dict.keys(private)) ? {
                 err(reason) => {
@@ -59,7 +61,15 @@ pub server(file, nodes, root, pages, handlers) => {
                         if bytes > 16777216 {
                             ret src.reject(file, at, "E050", dir)
                         }
-                        out[] = src.json(file, at, entry[0]) + ":asset(\"" + entry[1] + "\"),\n"
+                        let line = src.json(file, at, entry[0]) + ":asset(\"" + entry[1] + "\"),\n"
+                        buffered = buffered + byte_len(line)
+                        if buffered > 1048576 {
+                            buffered = 0
+                            prefix = prefix + join(out, "") + line
+                            out = []
+                        } else {
+                            out[] = line
+                        }
                     }
                 }
             }
@@ -73,5 +83,5 @@ pub server(file, nodes, root, pages, handlers) => {
     else {
         out[] = "return mux}\n"
     }
-    ret join(out, "")
+    ret prefix + join(out, "")
 }

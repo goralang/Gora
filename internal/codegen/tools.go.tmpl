@@ -136,6 +136,9 @@ func renderHTML(pattern, data any) result {
 		return makeError("invalid template")
 	}
 	body, err := RenderPage(t, d.fields, maxFile)
+	if err == io.ErrShortWrite {
+		return makeError("rendered HTML too large")
+	}
 	if err != nil {
 		return makeError("cannot render template")
 	}

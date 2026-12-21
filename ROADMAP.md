@@ -4,11 +4,15 @@
 
 当前稳定版 [v1.1.0](https://github.com/goralang/Gora/releases/tag/v1.1.0) 附带能编译自身的实验性编译器。默认编译器和发布流程仍使用 Go 版。语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
 
+## v1.2.0 开发中 · 在 Go 后端上自举
+
+Gora 版编译器能独立检查并生成下一代的 Go 源码。每代可执行文件仍由 Go 工具链构建。验收覆盖连续三代、Stage 3 复编、双语首错、资源边界和[从 Go 版恢复](docs/guides/bootstrap.md#干净重建与回退)。默认 CLI、归档构建和正式发布继续使用 Go 版。
+
 ## v1.1.0 已完成 · 编译自身
 
 [实验性编译器](examples/gorac.gr)已用 Gora 完成模块加载、语义检查、Go 代码生成和命令行流程。支持静态求值、通道、视图和站点资源。见[运行指南](docs/guides/bootstrap.md)与[验收方案](docs/design/bootstrap.md)。
 
-[正式包](https://github.com/goralang/Gora/actions/runs/50709694270)在 Linux、macOS 和 Windows 的 amd64 与 arm64 上均已重建至 Stage 3。各平台的 G2 与 G3 逐字节一致，六个平台的源码摘要相同。切换默认工具链前还需对照极限资源边界、完善诊断并演练回退。
+[正式包](https://github.com/goralang/Gora/actions/runs/50709694270)在 Linux、macOS 和 Windows 的 amd64 与 arm64 上均已重建至 Stage 3。各平台的 G2 与 G3 逐字节一致，六个平台的源码摘要相同。
 
 ## v1.0.0 已完成 · 固定自举兼容范围
 

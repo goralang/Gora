@@ -84,3 +84,13 @@ func TestRequestScope(t *testing.T) {
 		}
 	}
 }
+
+// Only a caller bypassing the module loader can pass an unresolved import.
+func TestUnresolvedImportDiagnostic(t *testing.T) {
+	const source = "import m \"lib.gr\"\nmain()=>{}"
+	_, err := analyze(source)
+	d, ok := err.(*diag.Error)
+	if !ok || d.Code != "E084" || d.Offset != strings.Index(source, "\"") {
+		t.Fatalf("unexpected unresolved import diagnostic: %v", err)
+	}
+}

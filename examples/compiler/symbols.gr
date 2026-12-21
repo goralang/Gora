@@ -115,23 +115,40 @@ signature(file, nodes, n, env, sym) => {
 
 // The local type graph may contain forward edges. Imported types have
 // already been checked and cannot depend on this module.
-visitType(file, nodes, types, state, name, at) => {
+visitType(file, nodes, types, state, name) => {
     if state[name] == "done" {
         ret state
     }
-    if state[name] == "active" {
-        ret src.reject(file, at, "E072", name)
-    }
     let~ marks = state
     marks[name] = "active"
-    loop f in src.children(nodes, types[name]) {
-        let kind = src.get(f, "Kind")
-        if dict.has(types, kind) {
-            marks = visitType(file, nodes, types, marks, kind, src.get(f, "KindOffset"))
+    let~ stack = [[name, 0]]
+    // Each iteration visits one field or finishes one record.
+    loop tick in nodes {
+        let top = stack[len(stack) - 1]
+        stack = stack[..len(stack) - 1]
+        let current = top[0]
+        let item = types[current]
+        if top[1] == item.count {
+            marks[current] = "done"
+            if len(stack) == 0 {
+                ret marks
+            }
+        } else {
+            stack[] = [current, top[1] + 1]
+            let f = nodes[item.first + top[1]]
+            let kind = src.get(f, "Kind")
+            if dict.has(types, kind) {
+                if marks[kind] == "active" {
+                    ret src.reject(file, src.get(f, "KindOffset"), "E072", kind)
+                }
+                if marks[kind] != "done" {
+                    marks[kind] = "active"
+                    stack[] = [kind, 0]
+                }
+            }
         }
     }
-    marks[name] = "done"
-    ret marks
+    ret src.reject(file, 0, "E018", "types")
 }
 
 // Register all local names before resolving fields and result signatures.
@@ -172,7 +189,7 @@ pub collect(file, nodes, imports, prefix) => {
     let~ state = dict.new()
     loop n in decls {
         if n.kind == "Type" {
-            state = visitType(file, nodes, types, state, src.get(n, "Name"), src.at(n))
+            state = visitType(file, nodes, types, state, src.get(n, "Name"))
         }
     }
     ret env

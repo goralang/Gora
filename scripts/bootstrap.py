@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Rebuild the experimental Gora compiler through Stage 3 and test its output."""
+"""Rebuild the Gora compiler through Stage 3 and test its output."""
 
 import argparse
+import difflib
 import hashlib
 import os
 from pathlib import Path
@@ -10,6 +11,7 @@ import subprocess
 import tempfile
 
 from example_files import example_files
+from check_limits import check_limits, diagnose
 from check_frontend import check_frontend
 from check_gorafmt import check_gorafmt
 from check_source import check_source
@@ -73,6 +75,35 @@ EXTRA = [
     ("E077", 'import x |"../escape.gr" main()=>{}'),
     ("E080", 'import x "lib.gr" import y |"./lib.gr" main()=>{}', 'pub f()=>1'),
     ("E083", 'import m "lib.gr" main()=>{print(m.|hidden())}', 'hidden()=>1'),
+    ("E005", 'main()=>{let |=1}'),
+    ("E007", 'app 80{GET |"/a//b"=>{ret 200 {}}}'),
+    ("E008", 'app 80{GET "/"=>{ret |204 {}}}'),
+    ("E010", 'type T{a:int,|a:int} main()=>{}'),
+    ("E017", 'let~ x=0 f()=>{|x=1 ret x} main()=>{}'),
+    ("E021", 'main()=>{print(|missing())}'),
+    ("E024", 'main()=>{ok(1) ? {ok(x)=>{}|}}'),
+    ("E025", 'main()=>{ok(1) ? {ok(x)=>{} |ok(y)=>{}}}'),
+    ("E027", 'main()=>{let x=err(|1)}'),
+    ("E028", 'app 80{GET "/"=>{ret 200 |1}}'),
+    ("E029", 'type T{x:int} main()=>{print(T(1).|missing)}'),
+    ("E030", 'app 80{GET |"/:json"=>{ret 200 {}}}'),
+    ("E031", 'app 80{GET "/:x/a"=>{ret 200 {}} GET |"/b/:y"=>{ret 200 {}}}'),
+    ("E033", 'main()=>{loop i in |1{}}'),
+    ("E040", 'main()=>{let x=|Missing{a:1}}'),
+    ("E041", 'type T{x:int,y:int} main()=>{let x=|T{x:1}}'),
+    ("E043", '|main(x)=>{}'),
+    ("E048", 'app 80{static "/pub"=>|"../assets"}'),
+    ("E051", 'app 80{cors |"*"}'),
+    ("E052", 'app 80{cors "http://example.org" cors |"http://example.org"}'),
+    ("E054", 'view |t=>"ok" main()=>{}'),
+    ("E059", 'view t=>file |"public/a.html" app 80{static "/p"=>"public"}'),
+    ("E064", 'view t=>|"{{component}}" app 80{GET "/"=>{ret 200 view t}}'),
+    ("E070", 'type T{x:|Missing} main()=>{}'),
+    ("E073", 'f():result[int,|int]=>ok(1) main()=>{}'),
+    ("E074", 'f():result[int,string]=>|1 main()=>{}'),
+    ("E082", 'main()=>{print(|m.f())}'),
+    ("E085", 'import m "lib.gr" type T{x:|m.Hidden} main()=>{}', 'type Hidden{x:int}'),
+    ("E086", 'import m "lib.gr" main()=>{}', 'type Hidden{x:int} pub type Shown{x:|Hidden}'),
 ]
 
 
@@ -90,17 +121,18 @@ def compile_source(compiler, source, dest, root, seed=False):
     dest.write_bytes(result.stdout)
 
 
-def verify(compiler, work, root):
+def verify(compiler, work, root, reference=None):
     for i, case in enumerate(ERRORS + EXTRA):
         folder = work / str(i)
         folder.mkdir()
         prefix, offset = prepare_error(folder, *case)
-        expected = prefix + f"[{offset}] ".encode()
-        for args in (["check", "main.gr"], ["emit", "main.gr", ROOT]):
-            result = subprocess.run([compiler, *args], cwd=folder, env=ISOLATED,
-                                    timeout=15, capture_output=True)
-            if result.returncode != 1 or result.stdout or not result.stderr.startswith(expected):
-                raise SystemExit(f"{case!r}: expected {expected!r}, got {result}")
+        if reference:
+            diagnose(reference, folder, root, prefix, offset, seed=True)
+        diagnose(compiler, folder, root, prefix, offset)
+    for args in (["--lang=fr", "check", "main.gr"], ["emit", "main.gr"], ["check", "main.txt"]):
+        result = subprocess.run([compiler, *args], cwd=work, env=ISOLATED, capture_output=True, timeout=15)
+        if result.returncode != 2 or result.stdout or not result.stderr.startswith(b"usage:"):
+            raise SystemExit(f"unexpected usage result: {result}")
     result = subprocess.run([compiler, "check", root / "examples/gorac.gr"], cwd=work, env=ISOLATED,
                             timeout=90, capture_output=True)
     if result.returncode or result.stdout or result.stderr:
@@ -113,8 +145,7 @@ def verify(compiler, work, root):
     compile_source(compiler, root / "examples/requests.gr", work / "requests.go", root)
     shutil.copyfile(FIXTURES / "routes_test.go", work / "routes_test.go")
     go(["go", "test", "-count=1", "requests.go", "routes_test.go"], work)
-    print(f"{compiler.name}: verified CLI, HTTP and {len(ERRORS) + len(EXTRA)} diagnostics")
-
+    print(f"{compiler.name}: verified CLI, HTTP and {len(ERRORS) + len(EXTRA)} bilingual diagnostics")
 
 
 def check_service(seed, compiler, root, work, name, source):
@@ -226,12 +257,22 @@ def check_examples(seed, compiler, root, work):
     print(f"Stage 3 verified all {len(entries)} examples, static evaluation and binary assets")
 
 
-def bootstrap(work, seed, root=ROOT):
-    go(["go", "version"], ROOT)
-    if seed is None:
-        seed = work / ("stage0" + SUFFIX)
-        go([*BUILD, seed, "./cmd/gorac"], ROOT)
-    subprocess.run([seed, "version"], cwd=work, env=ISOLATED, check=True, timeout=15)
+class SourceMismatch(Exception):
+    """A compiler did not reproduce the expected Go source."""
+
+
+def require_same(expected, actual, report):
+    a, b = expected.read_bytes(), actual.read_bytes()
+    if a != b:
+        diff = difflib.unified_diff(a.decode(errors="replace").splitlines(True),
+                                    b.decode(errors="replace").splitlines(True),
+                                    fromfile=str(expected), tofile=str(actual))
+        report.write_text("".join(diff), encoding="utf-8")
+        raise SourceMismatch(f"{expected} and {actual} differ, see {report}")
+    report.write_bytes(b"")
+
+
+def rebuild(work, seed, root):
     compiler = seed
     stages = []
     for i in (1, 2, 3):
@@ -241,21 +282,36 @@ def bootstrap(work, seed, root=ROOT):
         compile_source(compiler, root / "examples/gorac.gr", source, root, seed=i == 1)
         data = source.read_bytes()
         print(f"G{i}: {len(data)} bytes, SHA-256 {hashlib.sha256(data).hexdigest()}", flush=True)
-        if i == 3 and data != (work / "2/G2.go").read_bytes():
-            raise SystemExit("G2 and G3 differ; use --out to keep both files for comparison")
+        if i == 3:
+            require_same(work / "2/G2.go", source, work / "G2-G3.diff")
         compiler = folder / (f"stage{i}" + SUFFIX)
         go([*BUILD, compiler, source], folder)
         stages.append(compiler)
+    # Have the last compiler reproduce its own input without invoking Stage 0.
+    compile_source(compiler, root / "examples/gorac.gr", work / "replay.go", root)
+    require_same(source, work / "replay.go", work / "G3-replay.diff")
+    return stages
+
+
+def bootstrap(work, seed, root=ROOT, extensive=False):
+    go(["go", "version"], ROOT)
+    if seed is None:
+        seed = work / ("stage0" + SUFFIX)
+        go([*BUILD, seed, "./cmd/gorac"], ROOT)
+    subprocess.run([seed, "version"], cwd=work, env=ISOLATED, check=True, timeout=15)
+    stages = rebuild(work, seed, root)
     for stage in stages:
-        verify(stage, stage.parent, root)
-    check_examples(seed, compiler, root, work)
-    return hashlib.sha256(data).hexdigest()
+        verify(stage, stage.parent, root, seed if stage == stages[0] else None)
+    check_limits(work / "limits", root, seed, stages, extensive)
+    check_examples(seed, stages[-1], root, work)
+    return hashlib.sha256((work / "2/G2.go").read_bytes()).hexdigest()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage0", type=Path, help="trusted Go-based gorac (default: build from checkout)")
     parser.add_argument("--out", type=Path, help="new directory in which to keep sources and binaries")
+    parser.add_argument("--extensive", action="store_true", help="also test large file and directory limits")
     args = parser.parse_args()
     seed = args.stage0.resolve() if args.stage0 else None
     if args.out:
@@ -265,7 +321,7 @@ if __name__ == "__main__":
         if args.out.exists():
             parser.error("--out requires a new directory")
         args.out.mkdir(parents=True)
-        bootstrap(args.out.resolve(), seed)
+        bootstrap(args.out.resolve(), seed, extensive=args.extensive)
     else:
         with tempfile.TemporaryDirectory() as tmp:
-            bootstrap(Path(tmp).resolve(), seed)
+            bootstrap(Path(tmp).resolve(), seed, extensive=args.extensive)

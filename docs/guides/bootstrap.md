@@ -1,10 +1,10 @@
 # 用 Gora 编译 Gora
 
-[v1.1.0](https://github.com/goralang/Gora/releases/tag/v1.1.0) 包含[实验性编译器](../../examples/gorac.gr)。它能检查并转译自己的源码。默认的 `gorac` 和发布构建仍使用 Go 实现。当前源码使用 v1.1.0 新增的 `std/data` 和 `std/fs` 接口。请使用同一提交的 Go 版引导，v1.0.0 及更早的二进制缺少这些接口。
+v1.2.0 开发版的[自举编译器](../../examples/gorac.gr)能检查自己的源码并生成下一代的 Go 源码。每代都需要 Go 1.22+ 将生成物构建成可执行文件。默认命令、发布和回退保留 Go 实现。请使用同一提交的引导编译器、示例和运行时。
 
 ## 手动编译一次
 
-在 v1.1.0 正式包的解压目录中执行。源码仓库用户先运行 `go build -o bin/gorac ./cmd/gorac`，将第一行的 `./gorac` 换成 `./bin/gorac`。请使用空闲的输出文件名，shell 重定向会清空已有文件。
+在本版归档的解压目录中执行。源码仓库用户先运行 `go build -o bin/gorac ./cmd/gorac`，将第一行的 `./gorac` 换成 `./bin/gorac`。请使用空闲的输出文件名，shell 重定向会清空已有文件。
 
 ```sh
 ./gorac build examples/gorac.gr -o gorac-gr
@@ -22,19 +22,30 @@ go build -o stage2 stage2.go
 ```
 
 - `check FILE.gr` 检查入口及依赖，成功时两路输出为空。`emit FILE.gr ROOT` 将单个 Go 源文件写到标准输出。`ROOT` 是包含 `internal/` 的可信源码或解压目录，与入口目录相互独立。
-- 两个命令都不调用外部编译器。源码错误退出 1，标准错误中包含首个诊断。例子 `[E011] main.gr:1:16 [15] missing` 的方括号数字是从 0 开始的字节偏移。参数错误退出 2。
+- 两个命令都不调用外部编译器。用 `./gorac-gr --lang=zh check main.gr` 切换到中文，默认英文。源码错误退出 1，标准错误报告首错。`[E011] main.gr:1:16 [15]` 表示第 1 行第 16 列，文件内字节偏移为 15。参数错误退出 2。
 - 只对可信源码和运行时使用这套实验工具。导入路径按入口目录归一化，随后逐级核对大小写并拒绝符号链接。请在构建期间保持源码目录不变。运行时源码直接进入生成文件。
 
 ## 自动复测
 
-仓库根目录需要 Go 1.22+ 和 Python 3.9+。默认从当前检出构建 Stage 0。第二条命令改用已校验的 v1.1.0 正式包中的可执行文件，并保留各代产物。请按平台替换解压路径，并指定尚不存在的输出目录。
+以下命令在源码仓库根目录运行，另需 Python 3.9+。指定的输出目录必须尚不存在。
 
 ```sh
-python3 scripts/bootstrap.py
-python3 scripts/bootstrap.py --stage0 ../gorac_v1.1.0_linux_amd64/gorac --out ../gora-rebuild
+python3 scripts/bootstrap.py --out dist/stages
+python3 scripts/check.py --race
 ```
 
-[脚本](https://github.com/goralang/Gora/blob/main/scripts/bootstrap.py)在独立目录中构建三代，检查 `2/G2.go` 与 `3/G3.go` 逐字节一致，随后测试每一代的输出和诊断。重建时关闭模块下载，运行编译器时清空 PATH。故障定位和后续验收见[自举方案](../design/bootstrap.md)。
+[自举脚本](https://github.com/goralang/Gora/blob/main/scripts/bootstrap.py)从当前检出构建 Stage 0。可用 `--stage0 PATH` 指向已校验的同版 Go 版编译器。依次检查 `2/G2.go`、`3/G3.go` 和 Stage 3 生成的 `replay.go` 逐字节相等。每代都验证 CLI、HTTP 和双语诊断。第二条命令运行含竞态检测的全量回归，需本机支持 Go 竞态检测。
+
+## 干净重建与回退
+
+```sh
+python3 scripts/rebuild.py --out dist/bootstrap
+```
+
+1. [演练脚本](https://github.com/goralang/Gora/blob/main/scripts/rebuild.py)从干净检出复制构建输入，记录提交、文件摘要和构建参数。关闭 Go 模块下载、工作区及自动工具链下载，使用独立空缓存，运行各代编译器时清空 PATH。本地试改可加 `--working-tree`，清单会标记未提交的输入。
+2. 首轮完成三代重建、复编和扩展边界检查。脚本只改动 G3 的测试副本，要求同一个比较函数拒绝它。预期差异见 `fault.diff`。
+3. 第二轮从同一份源码、全新的目录和空缓存重建 Go 版。先验证核心兼容、站点检查和命令行构建，再重新自举，比较两轮的工具链信息与各代源码。
+4. 查看 `manifest.json`、`primary/` 和 `recovery/` 中的日志与生成物。只有全部通过才写入 `passed`。真实差异会终止验证。保留现场，暂停切换和发布，使用上一稳定版或从保留源码执行 `go build -o bin/gorac ./cmd/gorac` 恢复。修复后在新目录重新验收。
 
 ## 编译站点
 
@@ -50,6 +61,6 @@ go build -o site site.go
 
 ## 当前边界
 
-验收覆盖全部示例，包括通道、视图、静态目录和 CORS。实验命令只提供 `check` 和 `emit`。格式化、构建、开发模式和双语报错仍使用默认编译器。生成程序仍需 Go 工具链构建。
+自举范围是语义分析、转译和连续重建。格式化、构建、运行和开发模式继续使用默认编译器。验收覆盖全部示例，包括通道、视图、静态目录和 CORS。
 
-示例对照不涵盖任意程序的所有错误优先级、外部模板的精确错误位置或极限资源消耗。实验编译器作为普通 Gora 程序运行，极深语法树和大规模展开还受宿主程序自身的运行时限制。出现差异请保留最小输入、编译器版本与两份诊断。
+外部模板动作按原文件报告位置，并附带声明位置。多重错误的优先级、HTML 上下文转义错误和极端资源组合仍可能与 Go 版不同。Gora 版自身也受普通命令行程序的迭代和容器预算限制。遇到差异请保留最小输入、版本及两份诊断。

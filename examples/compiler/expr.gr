@@ -162,7 +162,7 @@ pub argument(op, i, kind) => {
     ret kind == "string"
 }
 
-call(file, nodes, n, env, locals, shape, expected) => {
+resolve(file, n, env, locals, shape) => {
     let name = n.properties[1]
     let at = n.properties[3]
     let alias = n.properties[5]
@@ -199,6 +199,16 @@ call(file, nodes, n, env, locals, shape, expected) => {
             ret src.reject(file, at, "E022", name)
         }
     }
+    ret [op, count, sym, dict.has(env, "$http")]
+}
+
+call(file, nodes, n, shape, expected, target, inputs) => {
+    let op = target[0]
+    let count = target[1]
+    let sym = target[2]
+    let name = n.properties[1]
+    let at = n.properties[3]
+    let named = shape == "Fields"
     let~ args = []
     let~ i = 0
     loop child in src.children(nodes, n) {
@@ -214,10 +224,10 @@ call(file, nodes, n, env, locals, shape, expected) => {
         } else if sym.record {
             want = sym.kinds[i]
         }
-        let value = build(file, nodes, arg, env, locals, "")
+        let value = inputs[i]
         let pos = arg.properties[3]
         if i == 0 {
-            if dict.has(env, "$http") {
+            if target[3] {
                 if tree.one(op, "read_file write_file") {
                     if starts_with(arg.properties[1], "\"") == false {
                         ret src.reject(file, at, "E045", op)
@@ -337,25 +347,93 @@ pub index(file, at, base, key, slice) => {
 
 // Expr properties follow frontend/expr.gr. A zero-argument call has a
 // trailing Args marker, distinguishing it from reading the same name.
-pub build(file, nodes, n, env, locals, expected) => {
+shape(nodes, n) => {
+    if n.count > 0 {
+        ret nodes[n.first].edge
+    }
+    if len(n.properties) > 12 {
+        ret n.properties[12]
+    }
+    ret ""
+}
+
+// Enter a parent before its arguments (scope and arity errors come first).
+// On exit the last n.count values are its operands in source order.
+pub build(file, nodes, root, env, locals, expected) => {
+    let~ todo = [[root, 0, 0, false, []]]
+    let~ values = []
+    loop tick in nodes {
+        loop step in "ab" {
+            let i = len(todo) - 1
+            let job = todo[i]
+            todo = todo[..i]
+            let n = job[0]
+            let depth = job[1]
+            let edge = shape(nodes, n)
+            if job[3] {
+                let cut = len(values) - n.count
+                let~ want = ""
+                if depth == 0 {
+                    want = expected
+                }
+                let value = combine(file, nodes, n, env, locals, edge, want, job[4], values[cut..])
+                values = values[..cut]
+                values[] = value
+            } else {
+                if depth >= 256 {
+                    ret src.reject(file, src.at(n), "E018", "depth")
+                }
+                let~ arrays = 0
+                if edge == "Elements" {
+                    arrays = job[2] + 1
+                    if arrays > 64 {
+                        ret src.reject(file, src.at(n), "E018", "[]")
+                    }
+                }
+                let~ target = []
+                if tree.one(edge, "Fields Args") {
+                    target = resolve(file, n, env, locals, edge)
+                }
+                todo[] = [n, depth, arrays, true, target]
+                let~ pos = n.first + n.count
+                loop arg in src.children(nodes, n) {
+                    pos = pos - 1
+                    let~ child = nodes[pos]
+                    if edge == "Fields" {
+                        child = nodes[child.first]
+                    }
+                    if edge == "Right" {
+                        if child.properties[1] == "9223372036854775808" {
+                            values[] = Value("int64(-9223372036854775808)", "int")
+                        } else {
+                            todo[] = [child, depth + 1, arrays, false, []]
+                        }
+                    } else {
+                        todo[] = [child, depth + 1, arrays, false, []]
+                    }
+                }
+            }
+            if len(todo) == 0 {
+                ret values[0]
+            }
+        }
+    }
+    ret src.reject(file, src.at(root), "E018", "depth")
+}
+
+combine(file, nodes, n, env, locals, edge, expected, callee, inputs) => {
     let name = n.properties[1]
     let at = n.properties[3]
-    let~ edge = ""
-    if n.count > 0 {
-        edge = nodes[n.first].edge
-    } else if len(n.properties) > 12 {
-        edge = n.properties[12]
-    }
     if edge == "" {
         ret leaf(file, name, at, locals)
     }
     if tree.one(edge, "Fields Args") {
-        ret call(file, nodes, n, env, locals, edge, expected)
+        ret call(file, nodes, n, edge, expected, callee, inputs)
     }
     if edge == "Elements" {
         let~ items = []
         loop child in src.children(nodes, n) {
-            let item = build(file, nodes, child, env, locals, "")
+            let item = inputs[len(items)]
             if element(item.kind) == false {
                 ret src.reject(file, src.at(child), "E014", "[]")
             }
@@ -368,13 +446,13 @@ pub build(file, nodes, n, env, locals, expected) => {
         if dict.has(locals, "$route") == false {
             ret src.reject(file, src.at(target), "E036", name)
         }
-        let ch = build(file, nodes, target, env, locals, "")
+        let ch = inputs[0]
         let valid = require(file, src.at(target), "channel", ch.kind, "E035")
         ret Value("c.receive(" + ch.code + ")", "")
     }
     let~ left = Value("int64(0)", "int")
     if edge == "Left" {
-        left = build(file, nodes, nodes[n.first], env, locals, "")
+        left = inputs[0]
     }
     if n.properties[11] != "" {
         let~ kind = ""
@@ -408,8 +486,10 @@ pub build(file, nodes, n, env, locals, expected) => {
             slice = "true"
             kind = left.kind
         }
+        let~ i = 0
         loop child in nodes[n.first + 1..n.first + n.count] {
-            let bound = build(file, nodes, child, env, locals, "")
+            i = i + 1
+            let bound = inputs[i]
             let validIndex = index(file, at, left.kind, bound.kind, n.properties[9])
             if child.edge == "Index" {
                 lo = bound.code
@@ -425,7 +505,7 @@ pub build(file, nodes, n, env, locals, expected) => {
             ret Value("int64(-9223372036854775808)", "int")
         }
     }
-    let right = build(file, nodes, last, env, locals, "")
+    let right = inputs[n.count - 1]
     let~ kind = "bool"
     if tree.one(name, "== !=") {
         if left.kind != "none" {

@@ -53,8 +53,24 @@ runtime(root, program) => {
 }
 
 main() => {
-    let argv = args()
-    let usage = "usage: gorac-gr check FILE.gr | emit FILE.gr REPO_ROOT"
+    let~ argv = []
+    let usage = "usage: gorac-gr [--lang=en|zh] check FILE.gr | emit FILE.gr REPO_ROOT"
+    loop arg in args() {
+        if arg != "--lang=en" {
+            if arg != "--lang=zh" {
+                if starts_with(arg, "-") {
+                    ret src.fail(usage, 2)
+                }
+                argv[] = arg
+            }
+        }
+    }
+    if len(argv) < 2 {
+        ret src.fail(usage, 2)
+    }
+    if ends_with(argv[1], ".gr") == false {
+        ret src.fail(usage, 2)
+    }
     if len(argv) == 2 {
         if argv[0] == "check" {
             let checked = modules.program(argv[1])
