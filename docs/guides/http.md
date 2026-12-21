@@ -89,3 +89,37 @@ wait "$pid" && ./server
 重启后从另一个终端再次请求 `/ping`，确认响应内容。Windows PowerShell 可用 `$env:GORA_HTTP_SHUTDOWN_MS = "8000"`，前台按 Ctrl+C 后等进程退出再运行 `.\server.exe`。直接强杀进程会跳过收尾。
 
 [开发模式](../spec/02-compiler.md#开发模式)自动处理切换。同端口重建期间会有短暂空窗。生产环境若要求不中断服务，应先让另一实例通过健康检查，再将流量从旧实例移开。
+
+## HTTP 服务统计
+
+主分支重新编译的服务可设置 `GORA_HTTP_STATS=1`。不设置或设为 `0` 时关闭，不创建统计线程。其他值在监听前报 R005，退出 1。以下命令在 Linux 或 macOS 上将标准错误写入单独的日志。请放在站点公开目录以外。
+
+```sh
+./gorac build examples/main.gr -o server
+GORA_HTTP_STATS=1 ./server 2>service.log
+```
+
+在另一个终端执行 `curl -fsS http://127.0.0.1:8080/ping`，等一秒再按 Ctrl+C 停服。Windows PowerShell 可先执行 `$env:GORA_HTTP_STATS = "1"`，再运行 `.\\server.exe 2>service.log`。用 `Remove-Item Env:GORA_HTTP_STATS` 清除设置。
+
+每秒左右写一行 JSON，关闭时再尝试写一次最终快照。标准错误还包含普通诊断。只解析完整且 `event` 等于 `gora.http` 的 JSON 行。以下是一次正常关闭的示例。
+
+```json
+{"event":"gora.http","state":"graceful","pid":1234,"uptime_ms":2300,"limit":12,"active":0,"peak":1,"admitted":1,"completed":1,"overload_rejected":0,"start_failures":0,"shutdown_rejected":0,"read_timeouts":0,"write_timeouts":0,"request_timeouts":0,"drain_active":0,"drain_ms":0}
+```
+
+| 字段 | 口径 |
+| --- | --- |
+| `pid`、`uptime_ms` | 服务进程号、从启动统计到采样的毫秒数。重启和开发模式替换进程都会重置统计 |
+| `limit`、`active`、`peak` | 名额上限、当前已占用名额、进程内峰值。排队连接不占名额 |
+| `admitted`、`completed` | 累计取得名额、处理并清理完毕的连接。完成包含错误响应和客户端断开 |
+| `overload_rejected` | 满载等待预算耗尽而拒绝的连接数。按服务端决定计数，不能据此确认对端收到了 503 |
+| `start_failures` | 已取得名额，因请求分配、初始化锁或启动工作线程失败而归还的次数 |
+| `shutdown_rejected` | 关闭时已接受但尚未取得名额的连接数，不含内核队列中的连接 |
+| `read_timeouts`、`write_timeouts` | 读取请求超时次数、向已接入连接写入响应超时次数。两项可以发生在同一连接上 |
+| `request_timeouts` | 请求内并发执行期限耗尽次数，包括通道等待。应用主动返回 408、503 或 504 不会增加上述超时或过载计数 |
+| `state` | `running` 运行中，`draining` 正在收尾，`graceful` 正常关闭，`timeout` 关闭超时。收尾很快时可能直接看到最终状态 |
+| `drain_active`、`drain_ms` | 开始关闭时的活动连接数和已收尾的毫秒数。关闭超时时 `active` 是仍未释放的名额数 |
+
+同一快照满足 `admitted = active + completed + start_failures`。计算每秒接入量时，取同一进程相邻两次 `admitted` 的差值除以时间差。按进程的最后状态统计关闭结果，缺少最终快照时应另查进程退出状态。强杀、标准错误拥堵或写入失败都可能使记录缺失。
+
+统计不增加 HTTP 路由，不采集客户端地址、路径、查询参数、请求头、正文、响应内容或源码位置。字段与数值范围固定，普通诊断和应用日志仍可能带有源码位置或业务数据。限制日志读取权限，转发时仅提取需要的统计字段。
