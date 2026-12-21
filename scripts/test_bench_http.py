@@ -6,7 +6,45 @@ from unittest.mock import patch
 
 import bench_http as bench
 import bench_overload as overload
+import bench_soak as soak
 from check_http_stats import COUNTERS, snapshots
+
+
+class TestSoak(unittest.TestCase):
+    def test_overload_and_recovery(self):
+        row = dict(steady=dict(attempts=100, outcomes={"ok": 100}),
+                   full=dict(stalled=12, attempts=32, outcomes={"busy": 32}),
+                   recovery=dict(attempts=512, successes=512))
+        soak.check_cycle(row)
+        for key, changes in (("steady", dict(outcomes={"ok": 99, "busy": 1})),
+                             ("full", dict(outcomes={"busy": 31, "TimeoutError": 1})),
+                             ("full", dict(stalled=11)), ("recovery", dict(successes=511))):
+            with self.subTest(key=key, changes=changes), self.assertRaises(AssertionError):
+                soak.check_cycle({**row, key: {**row[key], **changes}})
+
+    def test_cycle_snapshots(self):
+        def idle(count, rejected):
+            return dict(dict.fromkeys(COUNTERS, 0), state="running", active=0, peak=12,
+                        admitted=count, completed=count, overload_rejected=rejected)
+
+        cycles = [dict(steady=dict(attempts=n)) for n in (100, 200)]
+        a, b = idle(624, 32), idle(1348, 64)
+        final = dict(b, state="graceful")
+        soak.reconcile(cycles, [a, a, b, final])
+        self.assertEqual([r["stats"] for r in cycles], [a, b])
+        for rows in ([a, final], [b, final], [dict(a, active=1, completed=623), b, final],
+                     [idle(624, 31), b, final], [idle(625, 32), b, final],
+                     [a, b, dict(final, read_timeouts=1)]):
+            with self.assertRaises(AssertionError):
+                soak.reconcile(cycles, rows)
+
+    def test_idle_boundaries(self):
+        idle = dict(threads=2, fds=4, rss_kib=3000)
+        sample = dict(idle=idle)
+        soak.check_idle(idle, [sample, dict(idle=dict(idle, rss_kib=7096))])
+        for changed in (dict(threads=3), dict(fds=5), dict(rss_kib=7097)):
+            with self.assertRaises(AssertionError):
+                soak.check_idle(idle, [sample, dict(idle={**idle, **changed}), sample])
 
 
 class TestLoad(unittest.TestCase):

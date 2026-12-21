@@ -129,7 +129,7 @@ def slow(port, pid, idle, count):
                 c.connect()
                 c.sock.sendall(b"GET / HTTP/1.1\r\nHost: localhost\r\n")
             active.append(c)
-        held = wait_for(pid, count + 1, idle["fds"] + count)
+        held = wait_for(pid, count + idle["threads"], idle["fds"] + count)
         with ThreadPoolExecutor(LANES) as pool:
             waves = [wave(pool, port, LANES, .75) for _ in range(2)]
         start = now()
@@ -144,7 +144,7 @@ def slow(port, pid, idle, count):
                 if not reply.startswith(b"HTTP/1.1 200 ") or not reply.endswith(b'{"home":true}'):
                     raise AssertionError(reply[:100])
                 c.close()
-    wait_for(pid, 1, idle["fds"])
+    wait_for(pid, idle["threads"], idle["fds"])
     elapsed = sum(t for _, t in waves)
     return dict(stats([r for rows, _ in waves for r in rows], elapsed), stalled=count, held=held,
                 wave_ms=[round(t * 1000, 3) for _, t in waves], recovery_ms=round((now() - start) * 1000, 3))
@@ -205,7 +205,7 @@ def run(compiler, work, limit, seconds, check_deadlines):
             for rows, _ in (wave(pool, port, LANES, 3) for _ in range(8)):
                 if any(k != "ok" for k, _ in rows):
                     raise AssertionError(rows)
-        report["warm"] = wait_for(pid, 1, idle["fds"])
+        report["warm"] = wait_for(pid, idle["threads"], idle["fds"])
         for key, action in (
             ("steady", lambda: steady(port, pid, seconds)),
             ("burst", lambda: bursts(port)),
@@ -214,11 +214,11 @@ def run(compiler, work, limit, seconds, check_deadlines):
         ):
             report[key] = measure(pid, action)
             healthy(port)
-            report[key]["idle"] = wait_for(pid, 1, idle["fds"])
+            report[key]["idle"] = wait_for(pid, idle["threads"], idle["fds"])
         if check_deadlines:
             report["deadlines"] = deadlines(port, pid, idle)
             healthy(port)
-            wait_for(pid, 1, idle["fds"])
+            wait_for(pid, idle["threads"], idle["fds"])
     return report
 
 
