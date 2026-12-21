@@ -41,7 +41,7 @@ def inputs(host, version, revision):
         if source.suffix in (".gr", ".html", ".css"):
             files[name] = source
     for name in ("LANGUAGE.md", "SYNTAX.md", "EXAMPLES.md", "spec/01-language.md", "spec/02-compiler.md",
-                 "spec/04-compatibility.md", "guides/cli.md", "guides/modules.md", "guides/http.md",
+                 "spec/03-api.md", "spec/04-compatibility.md", "guides/lsp.md", "guides/cli.md", "guides/modules.md", "guides/http.md",
                  "guides/site.md", "guides/tools.md", "guides/frontend.md", "guides/llvm.md"):
         files["docs/" + name] = ROOT / "docs" / name
     data = {name: path.read_bytes() for name, path in files.items()}

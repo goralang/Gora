@@ -15,6 +15,42 @@ main() => {
 }
 ```
 
+## 用参数控制命令行程序
+
+保存为 `count.gr`。运行 `./gorac run count.gr -- 3` 得到 `3`，换成 `abc` 会打印 `invalid integer` 并退出 1。缺少参数时退出 2。
+
+```gora
+import num "std/num"
+
+main() => {
+    let inputs = args()
+    if len(inputs) != 1 || inputs[0] == "" {
+        print("usage: count NUMBER")
+        exit(2)
+    }
+    num.parse_int(inputs[0]) ? {
+        ok(n) => { print(n) }
+        err(reason) => { print(reason) exit(1) }
+    }
+}
+```
+
+从 2.1.0 起，`||` 左侧为真就跳过右侧，空数组不会读取 `inputs[0]`。需要把错误交给调用者时，在返回 `result[int, string]` 的函数里写 `let n = num.parse_int(raw)?`。参见[完整配置工具](examples/config.gr)。
+
+## 用路由返回 HTML
+
+保存为 `web.gr`，执行 `./gorac dev web.gr`，打开 [Ada 的页面](http://127.0.0.1:8080/hello/Ada)。将路径末尾改成自己的名字，再看模板如何插入文本。按 Ctrl+C 停止。
+
+```gora
+app 8080 {
+    GET "/hello/:name" (req) => {
+        ret 200 html "<h1>Hello, {{.name}}!</h1>", { name: req.name }
+    }
+}
+```
+
+继续查阅[内置与标准库 API](docs/spec/03-api.md)、[语法速查](docs/spec/01-language.md#语法速查)、[命令与退出码](docs/spec/02-compiler.md)和[编辑器配置](docs/guides/lsp.md)。
+
 ## 下载稳定版
 
 [Gora v2.1.0](https://github.com/goralang/Gora/releases/tag/v2.1.0) 新增短路运算、整数转换、错误传播、可选类型警告和 HTTP 服务管理。从 2.0 升级请先看[升级与回退清单](docs/spec/04-compatibility.md#从-20-升级)。
@@ -29,7 +65,7 @@ main() => {
 
 ## 快速开始
 
-将上面的代码保存为 `hello.gr`，在解压目录运行以下命令。Windows 在 Developer PowerShell 中用 `.\gorac.exe` 和 `-o hello.exe`。
+将页首的问候示例保存为 `hello.gr`，在解压目录运行以下命令。Windows 在 Developer PowerShell 中用 `.\gorac.exe` 和 `-o hello.exe`。
 
 ```sh
 ./gorac version

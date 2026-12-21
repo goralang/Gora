@@ -213,12 +213,31 @@ def tutorials(root, work, env):
             for path, status, expected in cases:
                 conn = HTTPConnection("127.0.0.1", port, timeout=5)
                 try:
-                    conn.request("GET", path)
+                    if path.startswith("POST "):
+                        conn.request("POST", path[5:], b'{"n":21}', {"Content-Type": "application/json"})
+                    else:
+                        conn.request("GET", path)
                     response = conn.getresponse()
-                    if response.status != status or json.loads(response.read()) != expected:
+                    body = response.read()
+                    actual = body.decode() if isinstance(expected, str) else json.loads(body)
+                    if response.status != status or actual != expected:
                         raise SystemExit(f"tutorial HTTP response mismatch: {filename} {path}")
                 finally:
                     conn.close()
+
+    home = (ROOT / "README.md").read_text(encoding="utf-8")
+    hello, count, web = re.findall(r"^```gora\n(.*?)^```$", home, re.M | re.S)
+    (work / "hello.gr").write_bytes(hello.encode())
+    expect(work, exe, "run", "hello.gr", env=env, output="Hello, Ada\nHello, Lin\nHello, 梅\n".encode())
+    (work / "count.gr").write_bytes(count.encode())
+    counter = work / ("count" + SUFFIX)
+    expect(work, exe, "build", "count.gr", "-o", counter, env=env)
+    expect(work, counter, "3", env=env, output=b"3\n")
+    expect(work, counter, "abc", env=env, code=1, output=b"invalid integer\n")
+    expect(work, counter, env=env, code=2, output=b"usage: count NUMBER\n")
+    service("web.gr", web, [("/hello/Ada", 200, "<h1>Hello, Ada!</h1>")])
+    double, = blocks("spec/03-api.md")
+    service("double.gr", double, [("POST /double/a", 200, {"id": "a", "value": 42})])
 
     names, roster, report, server = blocks("LANGUAGE.md")
     for name, code in (("names.gr", names), ("roster.gr", roster), ("report.gr", report)):

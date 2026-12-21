@@ -1,0 +1,114 @@
+# 内置函数、标准库与服务接口
+
+按名称查 [文本与集合](#文本与集合)、[错误与整数](#错误与整数)、[命令行与文件](#命令行与文件)、[数据编码](#数据编码)、[路由](#路由与响应)、[通道](#请求内并发)、[HTML](#html-模板)。完整语法见[语言规范](01-language.md)。
+
+不带前缀的调用可直接使用。`num.parse_int` 需要在文件开头写 `import num "std/num"`，其余模块同理。表中的 `T` 表示值类型，`[T]` 表示数组，`R(T)` 表示成功得到 T、失败得到字符串的结果值。这些简记只用于说明接口。`语句` 表示不能拿返回值继续计算。
+
+除非另有说明，类型、下标、算术和资源错误不会自动变成 `err`。已知错误在检查或静态求值时报告，动态错误使 CLI 退出 1 或请求返回 500。按[诊断代码](02-compiler.md#运行时诊断)定位。下面的短例可放进 `main() => { … }`，服务片段放进 `app 8080 { … }`。
+
+## 文本与集合
+
+| 调用 | 返回值与边界 | 示例 |
+| --- | --- | --- |
+| `len(s)`、`len(xs)` | int，字符串码点数或数组元素数 | `len("中😀")` 得 2 |
+| `byte_len(s)`、`text.byte_len(s)` | int，UTF-8 字节数 | `byte_len("中😀")` 得 7 |
+| `text.rune_count(s)` | int，只接收字符串 | `text.rune_count("中")` 得 1 |
+| `text.byte_slice(s, a, b)` | string，半开字节范围，越界或切断码点触发 E034 或 R002 | `text.byte_slice("中😀", 3, 7)` 得 `"😀"` |
+| `split(s, sep)`、`text.split(s, sep)` | [string]，空分隔符按码点拆分 | `split("甲,乙", ",")` 得 `["甲", "乙"]` |
+| `join(xs, sep)` | string，数组成员须为字符串 | `join(["a","b"], "/")` 得 `"a/b"` |
+| `trim(s)`、`lower(s)`、`upper(s)` | string，分别去除两端空白、转小写、转大写 | `lower(trim(" Hi "))` 得 `"hi"` |
+| `contains(s, sub)`、`starts_with(s, prefix)`、`ends_with(s, suffix)` | bool，子串、前缀、后缀匹配 | `ends_with("a.gr", ".gr")` 为真 |
+| `replace(s, old, new)` | string，替换全部不重叠的匹配 | `replace("aaa","aa","b")` 得 `"ba"` |
+| `is_alpha(ch)`、`is_digit(ch)` | bool，恰好一个 Unicode 字母或十进制数字 | `is_digit("23")` 为假 |
+| `push(xs, x)` | 新数组，保留原数组 | `push([1], 2)` 得 `[1, 2]` |
+| `dict.new()` | 空字典，键为字符串 | `let~ d = dict.new()` |
+| `dict.has(d, key)` | bool，区分键不存在与值为 `none` | `d["a"] = none` 后 `dict.has(d, "a")` 为真 |
+| `dict.keys(d)` | [string]，首次插入顺序的快照 | `loop k in dict.keys(d) { print(k) }` |
+
+`std/text` 的字节切片适合处理编译器偏移。普通 `s[i]` 和 `s[a..b]` 按码点，数组按元素，从零计数。`d[key]` 缺键返回 `none`。只有局部 `let~` 数组和字典允许索引写入。数组用 `xs[] = x` 追加。参见[字典示例](../../examples/dict.gr)。
+
+## 错误与整数
+
+| 调用 | 返回值 | 边界和示例 |
+| --- | --- | --- |
+| `ok(x)`、`err(e)` | result 的成功或失败分支 | `ret err("empty")` 返回给调用者，程序仍可继续 |
+| `num.parse_int(s)` | R(int) | `"+07"` 得 `ok(7)`。只允许可选正负号和 ASCII 十进制数字。格式错误为 `invalid integer`，超出 int64 为 `integer overflow` |
+| `num.format_int(n)` | string | `num.format_int(-3)` 得 `"-3"`，无多余前导零 |
+
+在有 `result[T, E]` 标注的函数里，`let n = expr?` 对右侧求值一次。成功时绑定载荷，失败时从当前函数原样返回错误，包括在循环中。内外错误类型须相同。要改写错误、选择默认值或转换 HTTP 状态，在调用点显式匹配两支。`?` 不能给一般表达式、重新赋值或路由中的声明做错误传播。对比[配置解析](../../examples/config.gr)与[路由匹配](../../examples/results.gr)。
+
+## 命令行与文件
+
+| 调用 | 返回值 | 边界和示例 |
+| --- | --- | --- |
+| `args()` | [string] | `gorac run tool.gr -- a b` 得 `["a","b"]`，不含程序名 |
+| `print(values...)` | 语句 | `print("n", 3)` 输出 `n 3` 和换行 |
+| `exit(code)` | 终止 CLI | `exit(2)`。范围 0 至 255，越界报 R005 |
+| `io.write_stdout(s)`、`io.write_stderr(s)` | R(none) | `io.write_stderr("bad\n")` 不自动换行，失败前可能已部分写入 |
+| `read_file(path)`、`write_file(path, s)` | R(string)、R(none) | UTF-8 普通文件，最多 16 MiB。`read_file("a.txt")` 按工作目录解析 |
+| `fs.read_lines(path)` | R([string]) | LF 或 CRLF，最多 65,536 行、16 MiB。空文件返回空数组 |
+| `fs.write_lines(path, lines)` | R(none) | `fs.write_lines("a.txt", ["a","b"])` 写出 `a\nb\n`，最多 16 MiB |
+| `fs.read_local(root, path)` | R(string) | `fs.read_local(".", "lib/a.gr")` 拒绝上级路径、大小写不符与符号链接，最多 16 MiB |
+| `fs.read_tree(root, dir, excluded)` | R([条目]) | `fs.read_tree(".", "assets", [])` 返回 `[相对名, Base64, 字节数]` 的数组。排除路径相对 root，最多 4096 个文件、16 MiB |
+
+文件操作失败返回错误字符串。两种写文件操作都先写同目录临时文件，再替换目标，覆盖原内容且不保留原权限。`std/io`、`std/fs`、`args` 和 `exit` 用于 CLI。HTTP 中 `read_file`、`write_file` 仅接受字面量路径。见[文件复制工具](../../examples/copy.gr)。
+
+## 数据编码
+
+`std/data` 用于命令行工具。`std/driver` 是编译器内部宿主接口，不适合作为应用依赖。
+
+| 调用 | 返回值 | 边界和示例 |
+| --- | --- | --- |
+| `data.kind(x)` | string | `data.kind([])` 得 `"array"`。其余为 int、string、bool、none、dict、object、record、result |
+| `data.encode(x)` | R(string) | `data.encode([1, none])` 编码为 JSON。支持标量、数组、字典、对象和记录，最多 16 MiB |
+| `data.decode_string(raw)` | R(string) | `data.decode_string("\"a\"")` 得 `ok("a")`。输入必须是含引号的 JSON 字符串 |
+| `data.render_html(pattern, fields)` | R(string) | `data.render_html("<p>{{.x}}</p>", d)` 用字典 d 渲染可信模板。模板、字段或大小不合法返回错误，最多 16 MiB |
+
+## 路由与响应
+
+`GET "/user/:id" (req) => { … }` 把单段路径绑定为字符串 `req.id`。固定路径优先。同一路径可分别接收 GET 和 POST。第一次访问 `req.json` 才解析并缓存 UTF-8 JSON 对象。读取缺失字段、无效 JSON 或顶层非对象返回 400，超过 1 MiB 返回 413。
+
+```gora
+app 8080 {
+    POST "/double/:id" (req) => {
+        let n = req.json.n
+        let result = chan()
+        go {
+            result <- n * 2
+        }
+        let value = <-result
+        ret 200 { id: req.id, value: value }
+    }
+}
+```
+
+把程序保存为 `double.gr`，用 `gorac dev double.gr` 启动。另开终端运行 `curl -H 'Content-Type: application/json' -d '{"n":21}' http://127.0.0.1:8080/double/a`，得到 `{"id":"a","value":42}`。把 21 换成字符串会触发动态类型错误。生产接口应在计算前验证输入。
+
+所有路径都要返回。`ret 201 { created: true }` 返回 JSON 对象，也可返回命名记录或 `req.json`。状态码 200 至 599，排除 204、205、304。`static "/assets" => "assets"` 在构建时嵌入资源，`cors "https://example.org"` 声明允许的来源。见[站点示例](../../examples/site.gr)和[部署指南](../guides/http.md#部署到反向代理后)。
+
+## 请求内并发
+
+| 操作 | 语义 | 失败或结束 |
+| --- | --- | --- |
+| `chan()` | 创建请求内无缓冲通道 | 只用于路由及其子块 |
+| `go { … }` | 启动任务，最多 64 个。捕获不可变绑定和路径参数 | 禁止直接读请求体、捕获外部可变绑定、嵌套启动或 `ret` |
+| `ch <- x`、`<-ch` | 发送语句与接收表达式配对，等待另一端 | 关闭后单独收发返回 500，等待超时返回 504 |
+| `close(ch)`、`loop x in ch { … }` | 发送者关闭后遍历结束，重复关闭无副作用 | 多次发送且使用循环接收时须有明确的关闭方 |
+
+请求处理器启动后的 5 秒期限和客户端取消都会限制等待。任务失败会取消其他等待。发响应前取消剩余任务并等它们退出，需要结果就先接收。不要把 `go` 当成跨请求的后台任务。参见[流式求和](../../examples/channels.gr)。
+
+### 值与内存
+
+运行时为共享的堆值维护引用计数，编译器在值不再需要时释放引用。程序无需手动释放。数组和字典按值观察，写入时可以复用独占存储或复制共享内容。`let saved = xs` 后再改 `xs[0]` 不会改动 saved，发送、迭代与切片同样保留快照。`xs[] = xs` 追加旧值，不形成自身引用。预算按操作与内容计费，共享存储也可能被重复计入。16 MiB 的[请求预算](01-language.md#请求参数与响应)不能当作进程内存上限。
+
+## HTML 模板
+
+| 场景 | 写法 | 约束 |
+| --- | --- | --- |
+| 内联 HTML | `ret 200 html "<p>{{.name}}</p>", { name: req.name }` | 字段按文本、属性或 URL 上下文转义。字段与占位符须对应，内联只用标量 |
+| 命名视图 | `view hello => "<h1>{{.name}}</h1>"`，路由用 `ret 200 view hello, { name: "Ada" }` | 在 app 前声明。也可写 `view hello => file "views/hello.html"` |
+| 条件 | `{{if .ready}}可用{{else}}等待{{end}}` | 布尔条件，可省略 else，块嵌套最多 32 层 |
+| 列表 | `{{range .names}}<li>{{.}}</li>{{else}}空{{end}}` | 当前项用点，禁止嵌套列表。复杂计算放进路由 |
+| 组合 | `view home layout base => file "views/home.html"` | 布局和组件在编译期展开，声明、映射和路径见[站点指南](../guides/site.md) |
+
+只把可信内容作为模板，外部输入作为字段值。HTML 成功响应使用 `text/html; charset=utf-8`。模板语法和静态字段错误在编译时报告，外部模板带文件位置及声明位置。请求处理失败沿用 JSON 错误响应。

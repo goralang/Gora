@@ -1,5 +1,11 @@
 # 变更记录
 
+## v2.1.1
+
+- 编辑器可用 [`gorac lsp`](docs/guides/lsp.md) 检查未保存的代码，获取补全、悬停、定义、函数引用、私有函数重命名、符号和格式化。实验性服务通过标准输入输出连接，需要 Python 3.10+，默认关闭。
+- 修订[文档入口](docs/README.md)、平台排错、语法与命令行参考。补充[完整 API 表](docs/spec/03-api.md)和 HTTP 部署说明，离线 SDK 收录参考手册与编辑器配置。
+- 2.1.0 的应用源码与常规构建命令无需修改。请完整替换 SDK，避免混用编译器、运行时和协议适配器。回退时关闭客户端的 serverPath 并切回原 SDK。
+
 ## [v2.1.0](https://github.com/goralang/Gora/releases/tag/v2.1.0) · 2026-12-22
 
 本轮集中改进输入校验、错误定位和 HTTP 服务运维。保留原有语法与默认检查方式。[六平台正式构建](https://github.com/goralang/Gora/actions/runs/50840615937)通过自举、离线恢复和回归，提供 6 个便携归档与 8 个安装包。

@@ -1,5 +1,7 @@
 # 验收工具链
 
+编辑器改动可先运行 `python3 scripts/check_lsp.py dist/sdk/gorac`（Windows 使用 `gorac.exe`）。测试通过真实标准输入输出发送请求，核对 UTF-16 位置、未保存的跨模块修改、补全、跳转、格式化、错误恢复和关闭流程。独立包回归也会运行这组测试，并编译首页和 [API 手册](spec/03-api.md)中的完整示例。
+
 在仓库根目录使用 Git、Python 3.10+、[本机链接环境](guides/llvm.md#选择平台)。完整回归会在本机使用临时 TCP 端口。Linux 需 `readelf`，macOS 需 `otool`，Windows 需 `dumpbin`。
 
 ## 选择检查

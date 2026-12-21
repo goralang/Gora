@@ -4,6 +4,34 @@
 
 在本机调试通道时，运行 `./gorac dev examples/channels.gr`，再请求 `http://127.0.0.1:8080/stream`。开发模式只监听本机。
 
+## 部署到反向代理后
+
+1. 用 `gorac build examples/main.gr -o server` 构建。让进程管理器用普通账户运行，设置 `GORA_HTTP_STATS=1`，收集标准错误。正式构建监听所有接口，使用防火墙或隔离网络限制 8080 只允许代理访问。`dev` 仅用于本机开发。
+2. 在入口代理终止 TLS。下面是同机 NGINX 的 server 块示例，域名、证书链和私钥路径按部署环境替换。限制私钥读取权限，配置证书续期。按 [HTTPS 配置](https://nginx.org/en/docs/http/configuring_https_servers.html)和[代理参数](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)核对本机版本，执行 `nginx -t` 通过后再加载。
+3. 先测后端 `curl -fsS http://127.0.0.1:8080/ping`，再测真实 HTTPS 域名的同一路径。两次都应返回 `{"status":"ok"}`。
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name api.example.org;
+    ssl_certificate /etc/nginx/tls/fullchain.pem;
+    ssl_certificate_key /etc/nginx/tls/privkey.pem;
+    client_max_body_size 1m;
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Connection close;
+        proxy_request_buffering on;
+        proxy_connect_timeout 2s;
+        proxy_read_timeout 30s;
+    }
+}
+```
+
+缓冲请求体可减少慢上传占用后端连接的时间，应同时限制代理的临时文件空间。按业务配置代理超时，观察代理的 4xx、5xx 和耗时分布，再对照[进程统计](#http-服务统计)中的过载与超时。日志避免记录原始路径参数、查询串、凭据和正文，设置轮转、权限与保留期限。
+
+更新时先启动另一端口或实例，健康检查通过后切换上游并摘除旧实例，再向旧进程发送停止通知。管理器的强制终止时间应长于 `GORA_HTTP_SHUTDOWN_MS` 并留出余量。确认最终状态为 `graceful`、退出码为 0 后回收旧实例。若为 `timeout`，排查在途请求与等待期限。单实例复用同端口会有短暂中断。
+
 ## 从一条路由到并发请求
 
 下表中的七个示例及[站点示例](site.md)都监听 8080 端口。每次用 `./gorac run examples/main.gr` 的形式启动一个文件，在另一个终端运行 `curl -i http://127.0.0.1:8080/ping`，按表替换文件名和路径。切换前按 Ctrl+C 停止服务。

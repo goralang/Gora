@@ -12,6 +12,37 @@
 
 使用支持 LLVM 不透明指针的 Clang。用 `clang --version` 确认工具来源，必要时设置环境变量 `CLANG` 为可执行文件的路径。`version`、`fmt`、`check`、`ir`、`emit` 无需启动 Clang。生成应用可在兼容系统上单独运行。编译器应与 `internal/llvm` 一起移动。
 
+## 版本要求与一行安装
+
+仅支持 amd64、arm64。Linux 需要 [statx](https://man7.org/linux/man-pages/man2/statx.2.html)（内核 4.11、glibc 2.28 开始提供），预编译程序还受链接时使用的 glibc 版本约束。用 `ldd --version` 核对本机。上游 [LLVM 15 起默认使用不透明指针](https://llvm.org/docs/OpaquePointers.html)，这是 IR 语法要求，不能据此保证某个旧版 Clang 能链接整套 SDK。Python 仅在自举或启用 [LSP](lsp.md) 时需要，最低 3.10。
+
+目前没有更早系统版本的兼容承诺。下表给出 [2.1.0 六平台实际验证环境](https://github.com/goralang/Gora/actions/runs/50840615937)，两列依次为 amd64 和 arm64。新环境先试 `gorac run examples/modules.gr`，预期输出 42。
+
+| 平台 | amd64 | arm64 |
+| --- | --- | --- |
+| Linux | glibc 2.43、Clang 21 | glibc 2.39、Clang 18 |
+| macOS | 15、Apple Clang 17 | 26、Apple Clang 21 |
+| Windows | Server 2025、Clang 20 | Windows 11、Clang 22 |
+
+从[正式发布页](https://github.com/goralang/Gora/releases/latest)下载并校验后，在下载目录执行相应的一行。以下以 2.1.1 和常见架构为例，文件名按实际下载替换。macOS 缺少开发工具时先运行 `xcode-select --install`，Windows 需单独准备 LLVM 和带目标架构工具的 MSVC 开发环境。
+
+| 系统 | 命令 |
+| --- | --- |
+| Debian / Ubuntu | `sudo apt install clang binutils libc6-dev ./gorac_v2.1.1_linux_amd64.deb` |
+| Fedora | `sudo dnf install clang binutils glibc-devel ./gorac_v2.1.1_linux_amd64.rpm` |
+| macOS | `sudo installer -pkg ./gorac_v2.1.1_darwin_arm64.pkg -target /` |
+| Windows PowerShell | `Start-Process -Wait -FilePath .\\gorac_v2.1.1_windows_amd64.exe` |
+
+### 编译和链接排错
+
+| 现象 | 检查与修复 |
+| --- | --- |
+| `GLIBC_… not found` | 预编译文件需要更新的系统库。用兼容环境或在目标系统用归档内的自举脚本重建 |
+| 找不到 `runtime.ll` 或 `values.ll` | 还原完整 SDK，保留与 gorac 同级的 `internal/llvm`。避免混用版本 |
+| `ptr type` 或 `expected type` | 运行 `clang --version`，用 `CLANG` 选择兼容的 Clang，避免旧版工具抢先匹配 |
+| `Clang link failed`、缺 `crt1.o`、`link.exe` 或系统库 | 先读前一条链接器错误。Linux 补开发包，macOS 核对 `xcrun --show-sdk-path`，Windows 改用相同架构的 Developer PowerShell |
+| E077、E078 | 从入口目录核对导入路径、大小写和权限，不能越出根目录或经过符号链接 |
+
 ## 系统安装包
 
 v2.0.0 仅提供便携归档。从 2.1 起，可选择下列系统安装包。按系统和 CPU 选择同一版本的一个文件，先核对同批 `SHA256SUMS`。安装包不含 Clang 或平台 SDK，未做系统代码签名或 macOS 公证。开发包和候选包建议在隔离环境中试用。
