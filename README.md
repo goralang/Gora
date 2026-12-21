@@ -17,15 +17,15 @@ main() => {
 
 ## 下载稳定版
 
-[Gora v2.0.0](https://github.com/goralang/Gora/releases/tag/v2.0.0) 提供以下便携包。
+[Gora v2.1.0](https://github.com/goralang/Gora/releases/tag/v2.1.0) 新增短路运算、整数转换、错误传播、可选类型警告和 HTTP 服务管理。从 2.0 升级请先看[升级与回退清单](docs/spec/04-compatibility.md#从-20-升级)。
 
 | 系统 | amd64 | arm64 |
 | --- | --- | --- |
-| Linux | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.0.0/gorac_v2.0.0_linux_amd64.tar.gz) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.0.0/gorac_v2.0.0_linux_arm64.tar.gz) |
-| macOS | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.0.0/gorac_v2.0.0_darwin_amd64.tar.gz) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.0.0/gorac_v2.0.0_darwin_arm64.tar.gz) |
-| Windows | [zip](https://github.com/goralang/Gora/releases/download/v2.0.0/gorac_v2.0.0_windows_amd64.zip) | [zip](https://github.com/goralang/Gora/releases/download/v2.0.0/gorac_v2.0.0_windows_arm64.zip) |
+| Linux | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_linux_amd64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_linux_amd64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_linux_amd64.rpm) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_linux_arm64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_linux_arm64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_linux_arm64.rpm) |
+| macOS | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_darwin_amd64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_darwin_amd64.pkg) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_darwin_arm64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_darwin_arm64.pkg) |
+| Windows | [zip](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_windows_amd64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_windows_amd64.exe) | [zip](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_windows_arm64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_windows_arm64.exe) |
 
-选择与本机匹配的包，按 [SHA256SUMS](https://github.com/goralang/Gora/releases/download/v2.0.0/SHA256SUMS) 核对下载文件的 SHA-256。将整个包解压到空目录，保留 `internal/llvm` 目录。构建程序需要 Clang、系统链接器和开发文件，详见[平台安装与离线恢复](docs/guides/llvm.md)。
+按系统和架构选择一个文件，核对 [SHA256SUMS](https://github.com/goralang/Gora/releases/download/v2.1.0/SHA256SUMS)。便携包请完整解压到空目录并保留 `internal/llvm`。系统安装包未做系统代码签名或 macOS 公证。编译应用需要 Clang、系统链接器和开发文件，详见[安装与离线恢复](docs/guides/llvm.md)。
 
 ## 快速开始
 
@@ -40,15 +40,9 @@ main() => {
 
 程序依次向 Ada、Lin 和梅问好。想试试网页服务，运行 `./gorac dev examples/site.gr`，打开[本地站点](http://127.0.0.1:8080/)，按 Ctrl+C 停止。
 
-## 试用 2.1 候选版
-
-[本轮变化](CHANGELOG.md)包括短路运算、整数转换、错误传播、可选类型警告和 HTTP 服务管理。试用前请读[升级与回退清单](docs/spec/04-compatibility.md#从-20-升级)。候选版另提供 [EXE、DEB、RPM 和 PKG](docs/guides/llvm.md#系统安装包)，稳定版下载仍见上表。
-
-从 [Release 工作流](https://github.com/goralang/Gora/actions/workflows/release.yml)中选择成功的候选运行，下载 `gorac-packages`，核对同批校验清单和 `gorac version` 中的提交。候选产物保留 7 天。也可以按下节从源码构建。
-
 ## 从源码构建
 
-若要复现稳定版，请检出 [v2.0.0 源码](https://github.com/goralang/Gora/tree/v2.0.0)。准备 Git、Python 3.10+ 和上述链接环境，在仓库根目录执行以下命令。源码构建默认显示开发标识，正式包从发布页获取。
+若要复现稳定版，请检出 [v2.1.0 源码](https://github.com/goralang/Gora/tree/v2.1.0)。准备 Git、Python 3.10+ 和上述链接环境，在仓库根目录执行以下命令。源码构建默认显示开发标识，正式包从发布页获取。
 
 ```sh
 python3 scripts/build.py

@@ -1,8 +1,8 @@
 # Gora 开发路线图
 
-当前稳定版为 [v2.0.0](https://github.com/goralang/Gora/releases/tag/v2.0.0)。**v2.1.0 进入候选验证阶段**，范围见[变更记录](CHANGELOG.md)。按[发布手册](docs/RELEASING.md)核对六平台构建、离线恢复、回归和安装包后，单独决定是否发布。
+当前稳定版为 [v2.1.0](https://github.com/goralang/Gora/releases/tag/v2.1.0)。[六平台验收](https://github.com/goralang/Gora/actions/runs/50840615937)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
 
-## 本轮交付范围
+## 2.1 已交付
 
 | 任务 | 实现与验证 |
 | --- | --- |
@@ -15,7 +15,7 @@
 
 ## 近期工作
 
-先用[真实项目](docs/MATURITY.md#用真实项目验证成熟度)补齐验证，再决定下一批语言或工具接口。以下工作不在本轮候选范围内。
+先用[真实项目](docs/MATURITY.md#用真实项目验证成熟度)补齐验证，再决定下一批语言或工具接口。以下工作尚未安排发布版本。
 
 | 要解决的问题 | 完成条件 |
 | --- | --- |

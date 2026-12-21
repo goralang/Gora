@@ -1,8 +1,8 @@
 # 变更记录
 
-## v2.1.0 · 候选
+## [v2.1.0](https://github.com/goralang/Gora/releases/tag/v2.1.0) · 2026-12-22
 
-本轮集中改进输入校验、错误定位和 HTTP 服务运维。保留原有语法与默认检查方式。已公开版本见[发布页](https://github.com/goralang/Gora/releases/latest)。
+本轮集中改进输入校验、错误定位和 HTTP 服务运维。保留原有语法与默认检查方式。[六平台正式构建](https://github.com/goralang/Gora/actions/runs/50840615937)通过自举、离线恢复和回归，提供 6 个便携归档与 8 个安装包。
 
 **升级提示**　请保留原 SDK 和应用程序。下面的运行时变化在重新编译后生效。HTTP 服务默认活动连接上限由 8 调整为 12，资源受限时可设置 `GORA_HTTP_CONNECTIONS=8`。依赖旧错误文本的脚本请改为识别错误码。详见[升级与回退](docs/spec/04-compatibility.md#从-20-升级)。
 

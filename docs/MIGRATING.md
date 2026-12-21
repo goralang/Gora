@@ -23,4 +23,4 @@ v2.0.0 只提供 Gora 编写的 `gorac` 和 LLVM 后端。Go 版驱动、Go 与 
 
 ## 旧版本维护截止点
 
-所有早于 v2.0.0 的版本已停止维护，包括补丁与安全回移。旧版 GitHub Release 及其附件已移除，原下载地址不再提供二进制文件。历史源码仍可按 [Git 标签](https://github.com/goralang/Gora/tags) 获取。请将旧下载脚本切换到 [v2.0.0 发布页](https://github.com/goralang/Gora/releases/tag/v2.0.0) 及同版校验清单。
+所有早于 v2.0.0 的版本已停止维护，包括补丁与安全回移。旧版 GitHub Release 及其附件已移除，原下载地址不再提供二进制文件。历史源码仍可按 [Git 标签](https://github.com/goralang/Gora/tags) 获取。请将旧下载脚本切换到 [当前稳定版发布页](https://github.com/goralang/Gora/releases/latest) 及同版校验清单。
