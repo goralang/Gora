@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 新增 [HTTP 服务负载基线](docs/benchmarks/http.md)，在 Linux 回归中检查连接占满、客户端断开后的请求处理和资源回收。
 - 增加布尔短路运算、`std/num` 十进制整数转换和 `result` 函数内的 `let value = expr?` 错误传播。参见[端口配置示例](docs/guides/cli.md#检查端口配置)。
 - 新增 [`gorac check --warn-types`](docs/spec/02-compiler.md#可选类型警告)，可选报告跨函数与跨模块的类型冲突，定位调用与约束来源。默认检查和退出码保持不变。
 - 新编译的程序会在标准错误报告[运行时错误类别和源码行列](docs/spec/02-compiler.md#运行时诊断)，区分类型、下标、算术和资源限制。HTTP 详细诊断只写入服务端日志。

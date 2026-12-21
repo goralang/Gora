@@ -9,6 +9,7 @@
 | 文档、版本与发布规则 | `python3 scripts/check_repo.py` 和 `python3 scripts/test_release.py -v` |
 | 编译器或运行时 | `python3 scripts/build.py`，再运行 `python3 scripts/check_compat.py dist/sdk/gorac` |
 | 编译、服务与交付 | `python3 scripts/standalone.py` |
+| Linux 服务负载 | 构建后执行 `python3 scripts/test_bench_http.py -v` 与 `python3 scripts/bench_http.py > dist/http.json`，见[方法与对照数据](benchmarks/http.md#复现) |
 | 安装包 | 准备[平台打包工具](RELEASING.md#2-按需验收候选包)，执行 `python3 scripts/standalone.py --installers` |
 | 固定候选 | 干净提交执行 `python3 scripts/standalone.py --rc 1`。分支上启动 [Release 工作流](RELEASING.md#2-按需验收候选包) |
 
@@ -31,5 +32,6 @@ PR 运行文档、清单、版本规则及 DCO 检查。涉及实现、[语言�
 - **可选类型检查**　[专项回归](../scripts/check_type_warnings.py)核对 19 组双语 W001 的调用点和约束位置，以及 17 组无警告对照。实际运行其中 18 个命令行冲突程序，逐个对照 R001 的失败位置。另检查所有示例开启该选项仍无警告，已有首错的完整输出不变。
 - **运行时定位**　用[源码标记](../scripts/diagnostics.py)核对退出码、标准输出及完整错误行。另用优化构建检查跨模块返回、中文文件名、CRLF、制表符、非 BMP 字符和循环预算。删除源文件后再次运行。并发请求按行核对服务端日志及出现次数，检查客户端收到的状态和正文。
 - **服务**　删除构建副本后核对 8 个服务的 32 份响应。另测分块传输、非法请求、CORS、HEAD、范围、模板转义、并发、取消和超时。`dev` 验证依赖、资源、语法错误、占用端口、端口切换与关闭。
+- **负载与回收**　Linux 复用 HTTP 测试进程，以 1、8、16 路客户端运行两轮短回归。须能读取子进程的 `/proc` 内存、线程和文件描述符。校验排队响应、断开后的回收和每轮健康检查。完整基准按需运行，吞吐量和延迟分位数只用于同环境对照。
 
 构建和恢复使用本地输入及独立临时目录，排除 PATH 中的既有编译器。托管主机可能预装其他工具。检出、环境准备、上传和下载使用网络，回环测试需要本机套接字权限。
