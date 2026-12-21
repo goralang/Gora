@@ -4,7 +4,7 @@
 
 ## 私下报告
 
-优先使用仓库 [Security](https://github.com/goralang/Gora/security) 页面的 **Report a vulnerability**。若未显示该入口且尚无私密联系方式，可在 [Issue](https://github.com/goralang/Gora/issues/new) 中仅请求维护者提供私密渠道，收到回复后再私下发送报告。
+登录 GitHub，打开[私密漏洞报告表单](https://github.com/goralang/Gora/security/advisories/new)，也可在仓库 [Security](https://github.com/goralang/Gora/security) 页面选择 **Report a vulnerability**。后续沟通请留在该私密报告中。
 
 请提供 `gorac version`、系统与架构、影响范围、触发条件、最小复现和已知缓解办法。请使用虚构数据，删除凭据、真实用户信息与内部地址。
 
