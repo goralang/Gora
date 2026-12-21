@@ -3,21 +3,25 @@
 #define JSON_TYPE "application/json; charset=utf-8"
 #define HTML_TYPE "text/html; charset=utf-8"
 #define TEXT_TYPE "text/plain; charset=utf-8"
-static void write_all(Request *r,const void *data,I n) {
-    I end=os_time()+15000;
+static int write_all(Request *r,const void *data,I n,I end) {
     const Byte *p=data;
-    while (n>0 && os_time()<end) {
-        int sent=os_send(r->fd,p,n>65536?65536:n);
-        if (sent<=0) return;
+    while (n>0) {
+        I left=end-os_time();
+        if (left<=0) return 0;
+        int sent=os_send(r->fd,p,n>65536?65536:n,(int)left);
+        if (sent<=0) return 0;
         p+=sent;
         n-=sent;
     }
+    return 1;
 }
 static void refill(Request *r) {
-    if (os_time()-r->start>=10000) reject(408);
+    I left=r->start+10000-os_time();
+    if (left<=0) reject(408);
     r->pos=0;
-    r->end=os_recv(r->fd,r->buf,sizeof r->buf);
-    if (r->end<=0) reject(os_time()-r->start>=10000?408:400);
+    r->end=os_recv(r->fd,r->buf,sizeof r->buf,(int)left);
+    if (os_time()-r->start>=10000) reject(408);
+    if (r->end<=0) reject(400);
 }
 static char *terminated(Node *n) {
     byte(n,0);
@@ -199,7 +203,8 @@ static V read_body(void) {
     if (r->body.tag) return retain(r->body);
     r->reading=1;
     if (r->content>1<<20) reject(413);
-    if (r->continued) write_all(r,"HTTP/1.1 100 Continue\r\n\r\n",25);
+    if (r->continued && !write_all(r,"HTTP/1.1 100 Continue\r\n\r\n",25,r->start+10000))
+        reject(-1);
     Node *raw=node(fresh(STRING));
     if (!r->chunked) read_bytes_http(r,raw,r->content);
     else {

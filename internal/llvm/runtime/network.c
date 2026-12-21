@@ -50,7 +50,6 @@ extern int pthread_mutex_lock(void *);
 extern int pthread_mutex_unlock(void *);
 extern int pthread_mutex_destroy(void *);
 extern int pthread_cond_init(void *,void *);
-extern int pthread_cond_wait(void *,void *);
 extern int pthread_cond_timedwait(void *,void *,I *);
 extern int pthread_cond_broadcast(void *);
 extern int pthread_cond_destroy(void *);
@@ -123,28 +122,52 @@ I os_listen(int port,int local) {
     return -1;
 }
 I os_accept(I listener) {
-    Socket fd=accept(listener,0,0);
-    if (fd!=-1 && (timeout(fd,RECEIVE,10000) || timeout(fd,SEND,15000))) {
-        os_disconnect(fd);
-        return -1;
-    }
-    return fd;
+    return accept(listener,0,0);
 }
-int os_gone(I fd) {
-    Byte b;
+static int readable(I fd) {
 #ifdef WINDOWS
     struct { Socket fd; short events,result; } p={fd,256,0};
     if (WSAPoll(&p,1,0)<=0) return 0;
-    if (p.result & 7) return 1;
+    if (p.result & 7) return -1;
 #else
     struct { Socket fd; short events,result; } p={(int)fd,1,0};
     if (poll(&p,1,0)<=0) return 0;
-    if (p.result & 56) return 1;
+    if (p.result & 56) return -1;
 #endif
+    return 1;
+}
+int os_gone(I fd) {
+    Byte b;
+    int ready=readable(fd);
+    if (ready<=0) return ready<0;
     return recv(fd,&b,1,2)==0;
 }
-int os_recv(I fd,void *buf,int n) { return recv(fd,buf,n,0); }
-int os_send(I fd,const void *buf,int n) { return send(fd,buf,n,0); }
+int os_recv(I fd,void *buf,int n,int ms) {
+    return timeout(fd,RECEIVE,ms) ? -1 : recv(fd,buf,n,0);
+}
+int os_send(I fd,const void *buf,int n,int ms) {
+    return timeout(fd,SEND,ms) ? -1 : send(fd,buf,n,0);
+}
+// Do not allocate a request or wait for a complete upload on the listener.
+// Drain only immediately available bytes to reduce resets on close.
+void os_busy(I fd) {
+    static const char reply[]="HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n"
+                              "Retry-After: 1\r\nContent-Length: 0\r\n\r\n";
+    int n=sizeof(reply)-1;
+    I end=os_time()+20;
+    for (int pos=0;pos<n;) {
+        int left=(int)(end-os_time());
+        if (left<=0) break;
+        int sent=os_send(fd,reply+pos,n-pos,left);
+        if (sent<=0) break;
+        pos+=sent;
+    }
+    shutdown(fd,1);
+    Byte buf[8192];
+    for (int i=0;i<8 && readable(fd)>0;++i)
+        if (os_recv(fd,buf,sizeof buf,1)<=0) break;
+    os_disconnect(fd);
+}
 void os_finish(I fd) {
     shutdown(fd,1);
     Byte buf[8192];
@@ -206,26 +229,24 @@ void os_lock(Gate *g) {
     pthread_mutex_lock(g->mutex);
 #endif
 }
-// Only the listener waits here. Unlike a channel it has no request
-// deadline or peer disconnect to poll while all slots are occupied.
-void os_wait_slot(Gate *g) {
+static void wait_ms(Gate *g,int ms) {
 #ifdef WINDOWS
-    SleepConditionVariableSRW(g->cond,g->mutex,0xffffffffu,0);
-#else
-    pthread_cond_wait(g->cond,g->mutex);
-#endif
-}
-void os_wait(Gate *g,int changed) {
-#ifdef WINDOWS
-    if (changed) WakeAllConditionVariable(g->cond);
-    SleepConditionVariableSRW(g->cond,g->mutex,50,0);
+    SleepConditionVariableSRW(g->cond,g->mutex,ms,0);
 #else
     I ts[2];
     clock_gettime(0,ts);
-    if ((ts[1]+=50000000)>=1000000000) { ++ts[0]; ts[1]-=1000000000; }
-    if (changed) pthread_cond_broadcast(g->cond);
+    if ((ts[1]+=ms*1000000)>=1000000000) { ++ts[0]; ts[1]-=1000000000; }
     pthread_cond_timedwait(g->cond,g->mutex,ts);
 #endif
+}
+void os_wait_slot(Gate *g,int ms) { wait_ms(g,ms); }
+void os_wait(Gate *g,int changed) {
+#ifdef WINDOWS
+    if (changed) WakeAllConditionVariable(g->cond);
+#else
+    if (changed) pthread_cond_broadcast(g->cond);
+#endif
+    wait_ms(g,50);
 }
 void os_unlock(Gate *g,int dispose) {
 #ifdef WINDOWS

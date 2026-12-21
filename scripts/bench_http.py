@@ -126,8 +126,8 @@ def load(port, clients, total):
     return dict(clients=clients, **summary([r for lane in results for r in lane], max(ends) - min(starts)))
 
 
-def saturation(port, pid, idle):
-    # Fill eight slots before queuing another eight requests. No reliance on
+def saturation(port, pid, idle, connections):
+    # Fill all slots before queuing another eight requests. No reliance on
     # connect() completing as evidence that the server accepted a socket.
     with ExitStack() as stack:
         slow, blocked, queued = [], [], []
@@ -143,11 +143,11 @@ def saturation(port, pid, idle):
                 if stream.read(len(ack)) != ack:
                     raise AssertionError("slow body not requested")
             slow.append(client)
-        for _ in range(6):
+        for _ in range(connections - 2):
             client = connect()
             client.request("GET", "/timeout")
             blocked.append(client)
-        full = wait_for(pid, 9, idle["fds"] + 8)
+        full = wait_for(pid, connections + 1, idle["fds"] + connections)
         start = now()
         for i in range(8):
             client = connect()
@@ -156,7 +156,7 @@ def saturation(port, pid, idle):
 
         sockets = [c.sock for c in slow + blocked] + [c.sock for c, _ in queued]
         if select(sockets, [], [], HOLD)[0]:
-            raise AssertionError("unexpected reply while all eight slots were occupied")
+            raise AssertionError("unexpected reply while all slots were occupied")
         released = now()
         for client in blocked:
             client.close()
@@ -170,7 +170,7 @@ def saturation(port, pid, idle):
     recovered = now()
     if recovered - released >= 4:
         raise AssertionError("abandoned requests not reclaimed before the channel deadline")
-    return dict(slow=2, disconnected=6, queued=8, full=full, idle=after,
+    return dict(slow=2, disconnected=len(blocked), queued=8, full=full, idle=after,
                 batch_ms=round((drained - start) * 1000, 3), recovery_ms=round((recovered - released) * 1000, 3))
 
 
@@ -185,7 +185,7 @@ def deadline(port):
     return round(elapsed * 1000, 3)
 
 
-def exercise(port, pid, rounds, requests, *, smoke=False):
+def exercise(port, pid, rounds, requests, *, connections, smoke=False):
     idle = wait_for(pid, 1)
     healthy(port)
     warmup = load(port, 16, 128)
@@ -201,7 +201,7 @@ def exercise(port, pid, rounds, requests, *, smoke=False):
             stats = measure(pid, lambda: load(port, level, requests))
             stats["idle"] = wait_for(pid, 1, idle["fds"])
             groups.append(stats)
-        burst = measure(pid, lambda: saturation(port, pid, idle))
+        burst = measure(pid, lambda: saturation(port, pid, idle, connections))
         timeout_ms = None if smoke else deadline(port)
         healthy(port)
         end = wait_for(pid, 1, idle["fds"])
@@ -220,7 +220,7 @@ def validate(report):
 
 
 @contextmanager
-def local_service(compiler, clang, source, port, expected_log=b""):
+def local_service(compiler, clang, source, port, expected_log=b"", *, connections=None):
     work = source.parent
     ir = work / "server.ll"
     binary = work / "server"
@@ -232,7 +232,11 @@ def local_service(compiler, clang, source, port, expected_log=b""):
         raise AssertionError("expected loopback entry point")
     subprocess.run([clang, "-Wno-override-module", "-O1", ir, "-o", binary], check=True, timeout=90)
     ready = work / "ready"
-    with tempfile.TemporaryFile() as log, subprocess.Popen([binary, ready], cwd=work, stderr=log) as server:
+    env = os.environ.copy()
+    env.pop("GORA_HTTP_CONNECTIONS", None)
+    if connections is not None:
+        env["GORA_HTTP_CONNECTIONS"] = str(connections)
+    with tempfile.TemporaryFile() as log, subprocess.Popen([binary, ready], cwd=work, env=env, stderr=log) as server:
         try:
             for _ in range(500):
                 if server.poll() is not None:
@@ -252,19 +256,19 @@ def local_service(compiler, clang, source, port, expected_log=b""):
             raise AssertionError(f"unexpected service diagnostics: {diagnostics[:500]!r}")
 
 
-def benchmark(compiler, work, rounds, requests):
+def benchmark(compiler, work, rounds, requests, connections):
     from check_http import DEADLINE, service_source
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT):
         revision += ".dirty"
     source, port = service_source(work)
     clang = os.getenv("CLANG") or "clang"
-    with local_service(compiler, clang, source, port, DEADLINE * rounds) as pid:
-        report = exercise(port, pid, rounds, requests)
+    with local_service(compiler, clang, source, port, DEADLINE * rounds, connections=connections) as pid:
+        report = exercise(port, pid, rounds, requests, connections=connections)
     report.update(platform=platform.platform(), python=platform.python_version(), cpus=len(os.sched_getaffinity(0)),
                   compiler=subprocess.check_output([compiler, "version"], text=True).strip(),
                   clang=subprocess.check_output([clang, "--version"], text=True).splitlines()[0],
-                  revision=revision,
+                  revision=revision, connections=connections,
                   sample_interval_ms=INTERVAL * 1000, hold_ms=HOLD * 1000)
     return report
 
@@ -273,6 +277,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("compiler", type=Path, nargs="?", default=ROOT / "dist/sdk/gorac")
     parser.add_argument("--rounds", type=int, default=5)
+    parser.add_argument("--connections", type=int, default=8, choices=range(2, 33),
+                        help="active slots (default 8 for historical comparisons)")
     parser.add_argument("--requests", type=int, default=1024, help="per level per round (multiple of 16)")
     args = parser.parse_args()
     if sys.platform != "linux":
@@ -280,6 +286,6 @@ if __name__ == "__main__":
     if args.rounds < 2 or args.requests <= 0 or args.requests % 16:
         parser.error("need at least two rounds and a positive multiple of 16 requests")
     with tempfile.TemporaryDirectory() as tmp:
-        result = benchmark(args.compiler.resolve(), Path(tmp).resolve(), args.rounds, args.requests)
+        result = benchmark(args.compiler.resolve(), Path(tmp).resolve(), args.rounds, args.requests, args.connections)
     print(json.dumps(result, indent=2, sort_keys=True))
     validate(result)

@@ -15,7 +15,8 @@ from check_compat import CORE, ERRORS, prepare_error, check_program
 from check_config import check_flow
 from check_frontend import frontend_cases
 from check_gorafmt import check_gorafmt
-from check_http import SERVICES, check_service, example_responses, free_port, running, service_entry, service_source
+from check_http import (SERVICES, check_overload, check_service, example_responses, free_port,
+                        running, service_entry, service_source)
 from check_limits import diagnose, check_limits
 from runtime_cases import EMPTY, EXPECTED, VALUE_OUTPUT, SOURCE, VALUES, verify_arch
 from runtime_cases import expect
@@ -301,12 +302,22 @@ def regression(root, work, env):
         elif name != "gorac":
             targets[name] = src
     targets["service"], port = service_source(staging)
+    # Windows uses exclusive address binding. Avoid reusing a listener's
+    # port while previously accepted sockets may still be closing.
+    variants = []
+    if os.name == "nt":
+        for variant in ("single", "maximum"):
+            targets[variant], number = service_source(staging / variant)
+            variants.append((variant, number))
     targets.update(edge=SOURCE.with_name("edge.gr"), core=CORE / "main.gr", arithmetic=SOURCE, values=VALUES,
                    tools=ROOT / "scripts/testdata/llvm/files.gr", io=ROOT / "scripts/testdata/llvm/tools.gr")
     with ThreadPoolExecutor(max_workers=2) as pool:
         programs = dict(zip(targets, pool.map(build, targets.items())))
     shutil.rmtree(staging)
-    check_service(programs.pop("service"), port, EMPTY)
+    service = programs.pop("service")
+    check_service(service, port, EMPTY)
+    listeners = [(programs.pop(name), number) for name, number in variants] or [(service, port)] * 2
+    check_overload(*listeners, EMPTY)
     for name, number in ports.items():
         replies = example_responses(name, programs.pop(name), number, EMPTY)
         if [[status, mime, sha(body)] for status, mime, body in replies] != fixtures["http"][name]:

@@ -83,7 +83,7 @@ def profile(compiler, work):
     clang = os.getenv("CLANG") or "clang"
     tests = [("echo", 1, 1), ("pipe", 1, 1), ("pipe", 16, 1), ("pipe", 16, 4)]
     rounds = []
-    with local_service(compiler, clang, source, port) as pid:
+    with local_service(compiler, clang, source, port, connections=8) as pid:
         idle = wait_for(pid, 1)
         slot_handoffs(port, 16)
         wait_for(pid, 1, idle["fds"])

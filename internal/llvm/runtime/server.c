@@ -162,13 +162,40 @@ static void deliver(Request *r) {
     }
     if (r->extra) add(out,r->extra->bytes,r->extra->len);
     write_text(out,"\r\n");
-    write_all(r,out->bytes,out->len);
-    if (!r->method || !same(r->method,"HEAD")) write_all(r,reply.data,reply.size);
+    I end=os_time()+15000;
+    if (write_all(r,out->bytes,out->len,end) && (!r->method || !same(r->method,"HEAD")))
+        write_all(r,reply.data,reply.size,end);
 }
-// The listener reserves a slot before accept. Only the last request task
-// returns it, after teardown. Never hold this gate across socket operations.
+// At most one accepted socket waits outside the active request budget.
+// Share a grace period across consecutive rejections, not one per client.
+extern char *getenv(const char *);
+static int connection_limit(void) {
+    const char *s=getenv("GORA_HTTP_CONNECTIONS");
+    if (!s) return 12;
+    int n=0;
+    for (;*s;++s) {
+        if (*s<'0' || *s>'9') break;
+        n=10*n+(*s-'0');
+        if (n>32) break;
+    }
+    if (*s || !n) fault("[R005] ","GORA_HTTP_CONNECTIONS must be an integer from 1 to 32");
+    return n;
+}
 static void *slots;
 static int connections;
+static int reserve_slot(int limit,I *until) {
+    os_lock(slots);
+    while (connections>=limit) {
+        I now=os_time();
+        if (!*until) *until=now+250;
+        if (now>=*until) { os_unlock(slots,0); return 0; }
+        os_wait_slot(slots,(int)(*until-now));
+    }
+    ++connections;
+    *until=0;
+    os_unlock(slots,0);
+    return 1;
+}
 static void release_slot(void) {
     os_lock(slots);
     --connections;
@@ -201,6 +228,8 @@ static void handle(void *ptr) {
 }
 static void listen_http(I port,int local) {
     locate(0,0,0);
+    int limit=connection_limit();
+    I until=0;
     I listener=os_listen(port,local);
     check(listener!=-1);
     slots=os_gate();
@@ -213,19 +242,16 @@ static void listen_http(I port,int local) {
     // All globals and their children become read-only before publication.
     for (Node *p=live;p;p=p->next) p->refs=-1;
     for (;;) {
-        os_lock(slots);
-        while (connections>=8) os_wait_slot(slots);
-        ++connections;
-        os_unlock(slots,0);
         I fd=os_accept(listener);
-        if (fd==-1) { release_slot(); os_pause(); continue; }
+        if (fd==-1) { os_pause(); continue; }
+        if (!reserve_slot(limit,&until)) { os_busy(fd); continue; }
         Request *r=malloc(sizeof(Request));
-        if (!r) { os_disconnect(fd); release_slot(); continue; }
+        if (!r) { os_busy(fd); release_slot(); continue; }
         *r=(Request){.gate=os_gate(),.fd=fd,.start=os_time(),.active=1,.overhead=65536};
         if (!r->gate || !os_thread(handle,r)) {
             if (r->gate) { os_lock(r->gate); os_unlock(r->gate,1); }
             free(r);
-            os_disconnect(fd);
+            os_busy(fd);
             release_slot();
         }
     }

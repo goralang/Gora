@@ -4,9 +4,29 @@ import unittest
 from unittest.mock import patch
 
 import bench_http as bench
+import bench_overload as overload
 
 
 class TestLoad(unittest.TestCase):
+    def test_overload_accounting(self):
+        rows = [("busy", 200), ("ok", 5), ("TimeoutError", 750), ("ok", 10)]
+        sample = overload.stats(rows, 2)
+        self.assertEqual(sample["success_rps"], 1)
+        self.assertEqual(sample["timeout_rate"], .25)
+        self.assertEqual(sample["latency_ms"]["busy"]["p99"], 200)
+        self.assertEqual(sample["latency_ms"]["ok"]["p99"], 10)
+
+    def test_fail_closed(self):
+        ok = overload.stats([("ok", 1)], 1)
+        busy = overload.stats([("busy", 1)], 1)
+        late = overload.stats([("TimeoutError", 750)], 1)
+        report = dict(connections=12, steady=ok, burst=ok, slow=ok, full=busy)
+        overload.validate(report, False)
+        for key, value in (("slow", busy), ("full", late), ("burst", busy), ("steady", late)):
+            with self.assertRaises(AssertionError):
+                overload.validate({**report, key: value}, False)
+        overload.validate(dict(report, connections=8, full=late, slow=late), True)
+
     def test_distribution(self):
         # Successful latency samples only. Failures still cost time and count as attempts.
         rows = [("ok", i) for i in range(100, 0, -1)] + [("TimeoutError", "late")]

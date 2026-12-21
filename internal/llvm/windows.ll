@@ -8,6 +8,7 @@
 @count = internal global i32 0, align 4
 @arguments = internal global ptr null, align 8
 @.platform.str = private unnamed_addr constant [7 x i8] c".gora-\00", align 1
+@os_busy.reply = internal constant [91 x i8] c"HTTP/1.1 503 Service Unavailable\0D\0AConnection: close\0D\0ARetry-After: 1\0D\0AContent-Length: 0\0D\0A\0D\0A\00", align 16
 
 define i32 @wmain(i32 noundef %argc, ptr noundef %argv) {
 entry:
@@ -1179,66 +1180,53 @@ declare i32 @listen(i64 noundef, i32 noundef)
 
 define internal i64 @os_accept(i64 noundef %listener) {
 entry:
-  %retval = alloca i64, align 8
   %listener.addr = alloca i64, align 8
-  %fd = alloca i64, align 8
   store i64 %listener, ptr %listener.addr, align 8
   %0 = load i64, ptr %listener.addr, align 8
   %call = call i64 @accept(i64 noundef %0, ptr noundef null, ptr noundef null)
-  store i64 %call, ptr %fd, align 8
-  %1 = load i64, ptr %fd, align 8
-  %cmp = icmp ne i64 %1, -1
-  br i1 %cmp, label %land.lhs.true, label %if.end
-
-land.lhs.true:                                    ; preds = %entry
-  %2 = load i64, ptr %fd, align 8
-  %call1 = call i32 @timeout(i64 noundef %2, i32 noundef 4102, i32 noundef 10000)
-  %tobool = icmp ne i32 %call1, 0
-  br i1 %tobool, label %if.then, label %lor.lhs.false
-
-lor.lhs.false:                                    ; preds = %land.lhs.true
-  %3 = load i64, ptr %fd, align 8
-  %call2 = call i32 @timeout(i64 noundef %3, i32 noundef 4101, i32 noundef 15000)
-  %tobool3 = icmp ne i32 %call2, 0
-  br i1 %tobool3, label %if.then, label %if.end
-
-if.then:                                          ; preds = %lor.lhs.false, %land.lhs.true
-  %4 = load i64, ptr %fd, align 8
-  call void @os_disconnect(i64 noundef %4)
-  store i64 -1, ptr %retval, align 8
-  br label %return
-
-if.end:                                           ; preds = %lor.lhs.false, %entry
-  %5 = load i64, ptr %fd, align 8
-  store i64 %5, ptr %retval, align 8
-  br label %return
-
-return:                                           ; preds = %if.end, %if.then
-  %6 = load i64, ptr %retval, align 8
-  ret i64 %6
+  ret i64 %call
 }
 
 declare i64 @accept(i64 noundef, ptr noundef, ptr noundef)
-
-define internal i32 @timeout(i64 noundef %fd, i32 noundef %key, i32 noundef %ms) {
-entry:
-  %fd.addr = alloca i64, align 8
-  %key.addr = alloca i32, align 4
-  %ms.addr = alloca i32, align 4
-  store i64 %fd, ptr %fd.addr, align 8
-  store i32 %key, ptr %key.addr, align 4
-  store i32 %ms, ptr %ms.addr, align 4
-  %0 = load i64, ptr %fd.addr, align 8
-  %1 = load i32, ptr %key.addr, align 4
-  %call = call i32 @setsockopt(i64 noundef %0, i32 noundef 65535, i32 noundef %1, ptr noundef %ms.addr, i32 noundef 4)
-  ret i32 %call
-}
 
 define internal i32 @os_gone(i64 noundef %fd) {
 entry:
   %retval = alloca i32, align 4
   %fd.addr = alloca i64, align 8
   %b = alloca i8, align 1
+  %ready = alloca i32, align 4
+  store i64 %fd, ptr %fd.addr, align 8
+  %0 = load i64, ptr %fd.addr, align 8
+  %call = call i32 @readable(i64 noundef %0)
+  store i32 %call, ptr %ready, align 4
+  %1 = load i32, ptr %ready, align 4
+  %cmp = icmp sle i32 %1, 0
+  br i1 %cmp, label %if.then, label %if.end
+
+if.then:                                          ; preds = %entry
+  %2 = load i32, ptr %ready, align 4
+  %cmp1 = icmp slt i32 %2, 0
+  %conv = zext i1 %cmp1 to i32
+  store i32 %conv, ptr %retval, align 4
+  br label %return
+
+if.end:                                           ; preds = %entry
+  %3 = load i64, ptr %fd.addr, align 8
+  %call2 = call i32 @recv(i64 noundef %3, ptr noundef %b, i32 noundef 1, i32 noundef 2)
+  %cmp3 = icmp eq i32 %call2, 0
+  %conv4 = zext i1 %cmp3 to i32
+  store i32 %conv4, ptr %retval, align 4
+  br label %return
+
+return:                                           ; preds = %if.end, %if.then
+  %4 = load i32, ptr %retval, align 4
+  ret i32 %4
+}
+
+define internal i32 @readable(i64 noundef %fd) {
+entry:
+  %retval = alloca i32, align 4
+  %fd.addr = alloca i64, align 8
   %p = alloca %struct.anon, align 8
   store i64 %fd, ptr %fd.addr, align 8
   %fd1 = getelementptr inbounds %struct.anon, ptr %p, i32 0, i32 0
@@ -1267,57 +1255,207 @@ if.end:                                           ; preds = %entry
   br i1 %tobool, label %if.then3, label %if.end4
 
 if.then3:                                         ; preds = %if.end
-  store i32 1, ptr %retval, align 4
+  store i32 -1, ptr %retval, align 4
   br label %return
 
 if.end4:                                          ; preds = %if.end
-  %3 = load i64, ptr %fd.addr, align 8
-  %call5 = call i32 @recv(i64 noundef %3, ptr noundef %b, i32 noundef 1, i32 noundef 2)
-  %cmp6 = icmp eq i32 %call5, 0
-  %conv7 = zext i1 %cmp6 to i32
-  store i32 %conv7, ptr %retval, align 4
+  store i32 1, ptr %retval, align 4
   br label %return
 
 return:                                           ; preds = %if.end4, %if.then3, %if.then
-  %4 = load i32, ptr %retval, align 4
-  ret i32 %4
+  %3 = load i32, ptr %retval, align 4
+  ret i32 %3
 }
-
-declare i32 @WSAPoll(ptr noundef, i32 noundef, i32 noundef)
 
 declare i32 @recv(i64 noundef, ptr noundef, i32 noundef, i32 noundef)
 
-define internal i32 @os_recv(i64 noundef %fd, ptr noundef %buf, i32 noundef %n) {
+define internal i32 @os_recv(i64 noundef %fd, ptr noundef %buf, i32 noundef %n, i32 noundef %ms) {
 entry:
   %fd.addr = alloca i64, align 8
   %buf.addr = alloca ptr, align 8
   %n.addr = alloca i32, align 4
+  %ms.addr = alloca i32, align 4
   store i64 %fd, ptr %fd.addr, align 8
   store ptr %buf, ptr %buf.addr, align 8
   store i32 %n, ptr %n.addr, align 4
+  store i32 %ms, ptr %ms.addr, align 4
   %0 = load i64, ptr %fd.addr, align 8
-  %1 = load ptr, ptr %buf.addr, align 8
-  %2 = load i32, ptr %n.addr, align 4
-  %call = call i32 @recv(i64 noundef %0, ptr noundef %1, i32 noundef %2, i32 noundef 0)
+  %1 = load i32, ptr %ms.addr, align 4
+  %call = call i32 @timeout(i64 noundef %0, i32 noundef 4102, i32 noundef %1)
+  %tobool = icmp ne i32 %call, 0
+  br i1 %tobool, label %cond.true, label %cond.false
+
+cond.true:                                        ; preds = %entry
+  br label %cond.end
+
+cond.false:                                       ; preds = %entry
+  %2 = load i64, ptr %fd.addr, align 8
+  %3 = load ptr, ptr %buf.addr, align 8
+  %4 = load i32, ptr %n.addr, align 4
+  %call1 = call i32 @recv(i64 noundef %2, ptr noundef %3, i32 noundef %4, i32 noundef 0)
+  br label %cond.end
+
+cond.end:                                         ; preds = %cond.false, %cond.true
+  %cond = phi i32 [ -1, %cond.true ], [ %call1, %cond.false ]
+  ret i32 %cond
+}
+
+define internal i32 @timeout(i64 noundef %fd, i32 noundef %key, i32 noundef %ms) {
+entry:
+  %fd.addr = alloca i64, align 8
+  %key.addr = alloca i32, align 4
+  %ms.addr = alloca i32, align 4
+  store i64 %fd, ptr %fd.addr, align 8
+  store i32 %key, ptr %key.addr, align 4
+  store i32 %ms, ptr %ms.addr, align 4
+  %0 = load i64, ptr %fd.addr, align 8
+  %1 = load i32, ptr %key.addr, align 4
+  %call = call i32 @setsockopt(i64 noundef %0, i32 noundef 65535, i32 noundef %1, ptr noundef %ms.addr, i32 noundef 4)
   ret i32 %call
 }
 
-define internal i32 @os_send(i64 noundef %fd, ptr noundef %buf, i32 noundef %n) {
+define internal i32 @os_send(i64 noundef %fd, ptr noundef %buf, i32 noundef %n, i32 noundef %ms) {
 entry:
   %fd.addr = alloca i64, align 8
   %buf.addr = alloca ptr, align 8
   %n.addr = alloca i32, align 4
+  %ms.addr = alloca i32, align 4
   store i64 %fd, ptr %fd.addr, align 8
   store ptr %buf, ptr %buf.addr, align 8
   store i32 %n, ptr %n.addr, align 4
+  store i32 %ms, ptr %ms.addr, align 4
   %0 = load i64, ptr %fd.addr, align 8
-  %1 = load ptr, ptr %buf.addr, align 8
-  %2 = load i32, ptr %n.addr, align 4
-  %call = call i32 @send(i64 noundef %0, ptr noundef %1, i32 noundef %2, i32 noundef 0)
-  ret i32 %call
+  %1 = load i32, ptr %ms.addr, align 4
+  %call = call i32 @timeout(i64 noundef %0, i32 noundef 4101, i32 noundef %1)
+  %tobool = icmp ne i32 %call, 0
+  br i1 %tobool, label %cond.true, label %cond.false
+
+cond.true:                                        ; preds = %entry
+  br label %cond.end
+
+cond.false:                                       ; preds = %entry
+  %2 = load i64, ptr %fd.addr, align 8
+  %3 = load ptr, ptr %buf.addr, align 8
+  %4 = load i32, ptr %n.addr, align 4
+  %call1 = call i32 @send(i64 noundef %2, ptr noundef %3, i32 noundef %4, i32 noundef 0)
+  br label %cond.end
+
+cond.end:                                         ; preds = %cond.false, %cond.true
+  %cond = phi i32 [ -1, %cond.true ], [ %call1, %cond.false ]
+  ret i32 %cond
 }
 
 declare i32 @send(i64 noundef, ptr noundef, i32 noundef, i32 noundef)
+
+define internal void @os_busy(i64 noundef %fd) {
+entry:
+  %fd.addr = alloca i64, align 8
+  %n = alloca i32, align 4
+  %end = alloca i64, align 8
+  %pos = alloca i32, align 4
+  %left = alloca i32, align 4
+  %sent = alloca i32, align 4
+  %buf = alloca [8192 x i8], align 16
+  %i = alloca i32, align 4
+  store i64 %fd, ptr %fd.addr, align 8
+  store i32 90, ptr %n, align 4
+  %call = call i64 @os_time()
+  %add = add nsw i64 %call, 20
+  store i64 %add, ptr %end, align 8
+  store i32 0, ptr %pos, align 4
+  br label %for.cond
+
+for.cond:                                         ; preds = %if.end9, %entry
+  %0 = load i32, ptr %pos, align 4
+  %1 = load i32, ptr %n, align 4
+  %cmp = icmp slt i32 %0, %1
+  br i1 %cmp, label %for.body, label %for.end
+
+for.body:                                         ; preds = %for.cond
+  %2 = load i64, ptr %end, align 8
+  %call1 = call i64 @os_time()
+  %sub = sub nsw i64 %2, %call1
+  %conv = trunc i64 %sub to i32
+  store i32 %conv, ptr %left, align 4
+  %3 = load i32, ptr %left, align 4
+  %cmp2 = icmp sle i32 %3, 0
+  br i1 %cmp2, label %if.then, label %if.end
+
+if.then:                                          ; preds = %for.body
+  br label %for.end
+
+if.end:                                           ; preds = %for.body
+  %4 = load i64, ptr %fd.addr, align 8
+  %5 = load i32, ptr %pos, align 4
+  %idx.ext = sext i32 %5 to i64
+  %add.ptr = getelementptr inbounds i8, ptr @os_busy.reply, i64 %idx.ext
+  %6 = load i32, ptr %n, align 4
+  %7 = load i32, ptr %pos, align 4
+  %sub4 = sub nsw i32 %6, %7
+  %8 = load i32, ptr %left, align 4
+  %call5 = call i32 @os_send(i64 noundef %4, ptr noundef %add.ptr, i32 noundef %sub4, i32 noundef %8)
+  store i32 %call5, ptr %sent, align 4
+  %9 = load i32, ptr %sent, align 4
+  %cmp6 = icmp sle i32 %9, 0
+  br i1 %cmp6, label %if.then8, label %if.end9
+
+if.then8:                                         ; preds = %if.end
+  br label %for.end
+
+if.end9:                                          ; preds = %if.end
+  %10 = load i32, ptr %sent, align 4
+  %11 = load i32, ptr %pos, align 4
+  %add10 = add nsw i32 %11, %10
+  store i32 %add10, ptr %pos, align 4
+  br label %for.cond
+
+for.end:                                          ; preds = %if.then8, %if.then, %for.cond
+  %12 = load i64, ptr %fd.addr, align 8
+  %call11 = call i32 @shutdown(i64 noundef %12, i32 noundef 1)
+  store i32 0, ptr %i, align 4
+  br label %for.cond12
+
+for.cond12:                                       ; preds = %for.inc, %for.end
+  %13 = load i32, ptr %i, align 4
+  %cmp13 = icmp slt i32 %13, 8
+  br i1 %cmp13, label %land.rhs, label %land.end
+
+land.rhs:                                         ; preds = %for.cond12
+  %14 = load i64, ptr %fd.addr, align 8
+  %call15 = call i32 @readable(i64 noundef %14)
+  %cmp16 = icmp sgt i32 %call15, 0
+  br label %land.end
+
+land.end:                                         ; preds = %land.rhs, %for.cond12
+  %15 = phi i1 [ false, %for.cond12 ], [ %cmp16, %land.rhs ]
+  br i1 %15, label %for.body18, label %for.end24
+
+for.body18:                                       ; preds = %land.end
+  %16 = load i64, ptr %fd.addr, align 8
+  %arraydecay = getelementptr inbounds [8192 x i8], ptr %buf, i64 0, i64 0
+  %call19 = call i32 @os_recv(i64 noundef %16, ptr noundef %arraydecay, i32 noundef 8192, i32 noundef 1)
+  %cmp20 = icmp sle i32 %call19, 0
+  br i1 %cmp20, label %if.then22, label %if.end23
+
+if.then22:                                        ; preds = %for.body18
+  br label %for.end24
+
+if.end23:                                         ; preds = %for.body18
+  br label %for.inc
+
+for.inc:                                          ; preds = %if.end23
+  %17 = load i32, ptr %i, align 4
+  %inc = add nsw i32 %17, 1
+  store i32 %inc, ptr %i, align 4
+  br label %for.cond12
+
+for.end24:                                        ; preds = %if.then22, %land.end
+  %18 = load i64, ptr %fd.addr, align 8
+  call void @os_disconnect(i64 noundef %18)
+  ret void
+}
+
+declare i32 @shutdown(i64 noundef, i32 noundef)
 
 define internal void @os_finish(i64 noundef %fd) {
 entry:
@@ -1382,8 +1520,6 @@ if.end8:                                          ; preds = %for.end, %entry
   call void @os_disconnect(i64 noundef %7)
   ret void
 }
-
-declare i32 @shutdown(i64 noundef, i32 noundef)
 
 define internal i32 @os_thread(ptr noundef %fn, ptr noundef %arg) {
 entry:
@@ -1509,21 +1645,34 @@ entry:
 
 declare void @AcquireSRWLockExclusive(ptr noundef)
 
-define internal void @os_wait_slot(ptr noundef %g) {
+define internal void @os_wait_slot(ptr noundef %g, i32 noundef %ms) {
 entry:
   %g.addr = alloca ptr, align 8
+  %ms.addr = alloca i32, align 4
   store ptr %g, ptr %g.addr, align 8
+  store i32 %ms, ptr %ms.addr, align 4
+  %0 = load ptr, ptr %g.addr, align 8
+  %1 = load i32, ptr %ms.addr, align 4
+  call void @wait_ms(ptr noundef %0, i32 noundef %1)
+  ret void
+}
+
+define internal void @wait_ms(ptr noundef %g, i32 noundef %ms) {
+entry:
+  %g.addr = alloca ptr, align 8
+  %ms.addr = alloca i32, align 4
+  store ptr %g, ptr %g.addr, align 8
+  store i32 %ms, ptr %ms.addr, align 4
   %0 = load ptr, ptr %g.addr, align 8
   %cond = getelementptr inbounds %struct.Gate, ptr %0, i32 0, i32 1
   %arraydecay = getelementptr inbounds [16 x i64], ptr %cond, i64 0, i64 0
   %1 = load ptr, ptr %g.addr, align 8
   %mutex = getelementptr inbounds %struct.Gate, ptr %1, i32 0, i32 0
   %arraydecay1 = getelementptr inbounds [16 x i64], ptr %mutex, i64 0, i64 0
-  %call = call i32 @SleepConditionVariableSRW(ptr noundef %arraydecay, ptr noundef %arraydecay1, i32 noundef -1, i32 noundef 0)
+  %2 = load i32, ptr %ms.addr, align 4
+  %call = call i32 @SleepConditionVariableSRW(ptr noundef %arraydecay, ptr noundef %arraydecay1, i32 noundef %2, i32 noundef 0)
   ret void
 }
-
-declare i32 @SleepConditionVariableSRW(ptr noundef, ptr noundef, i32 noundef, i32 noundef)
 
 define internal void @os_wait(ptr noundef %g, i32 noundef %changed) {
 entry:
@@ -1544,12 +1693,7 @@ if.then:                                          ; preds = %entry
 
 if.end:                                           ; preds = %if.then, %entry
   %2 = load ptr, ptr %g.addr, align 8
-  %cond1 = getelementptr inbounds %struct.Gate, ptr %2, i32 0, i32 1
-  %arraydecay2 = getelementptr inbounds [16 x i64], ptr %cond1, i64 0, i64 0
-  %3 = load ptr, ptr %g.addr, align 8
-  %mutex = getelementptr inbounds %struct.Gate, ptr %3, i32 0, i32 0
-  %arraydecay3 = getelementptr inbounds [16 x i64], ptr %mutex, i64 0, i64 0
-  %call = call i32 @SleepConditionVariableSRW(ptr noundef %arraydecay2, ptr noundef %arraydecay3, i32 noundef 50, i32 noundef 0)
+  call void @wait_ms(ptr noundef %2, i32 noundef 50)
   ret void
 }
 
@@ -1589,6 +1733,10 @@ declare i32 @WideCharToMultiByte(i32 noundef, i32 noundef, ptr noundef, i32 noun
 declare i32 @MultiByteToWideChar(i32 noundef, i32 noundef, ptr noundef, i32 noundef, ptr noundef, i32 noundef)
 
 declare i32 @GetFileInformationByHandle(ptr noundef, ptr noundef)
+
+declare i32 @WSAPoll(ptr noundef, i32 noundef, i32 noundef)
+
+declare i32 @SleepConditionVariableSRW(ptr noundef, ptr noundef, i32 noundef, i32 noundef)
 
 
 

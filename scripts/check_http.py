@@ -36,8 +36,8 @@ def service_source(work):
     return source, port
 
 
-def slot_handoffs(port, count):
-    """Leave seven handlers busy and repeatedly recycle only the eighth slot."""
+def slot_handoffs(port, count, limit=8):
+    """Keep all but one handler busy and repeatedly recycle a single slot."""
     ack = b"HTTP/1.1 100 Continue\r\n\r\n"
     timings = []
     with ExitStack() as stack:
@@ -57,21 +57,77 @@ def slot_handoffs(port, count):
             if reply.status != 200 or reply.read() != b"{}":
                 raise AssertionError("incorrect response during slot handoff")
 
-        active = [submit() for _ in range(8)]
+        active = [submit() for _ in range(limit)]
         for client in active:
             admitted(client)
         for i in range(count):
             pending = submit()
             if select([pending.sock], [], [], .001)[0]:
-                raise AssertionError("ninth request admitted before a slot was released")
+                raise AssertionError("request admitted before a slot was released")
             start = time.perf_counter()
-            finish(active[i % 8])
+            finish(active[i % limit])
             admitted(pending)
             timings.append((time.perf_counter() - start) * 1000)
-            active[i % 8] = pending
+            active[i % limit] = pending
         for client in active:
             finish(client)
     return timings
+
+
+def busy_response(reply, body):
+    return (reply.status == 503 and not body and reply.getheader("Retry-After") == "1"
+            and reply.getheader("Content-Length") == "0" and reply.getheader("Connection") == "close")
+
+
+def check_overload(single, maximum, env):
+    key = "GORA_HTTP_CONNECTIONS"
+    binary, port = single
+    for value in ("0", "33", "-1", "1x", " 2", "9" * 100):
+        p = subprocess.run([binary], env={**env, key: value}, capture_output=True, timeout=5)
+        if (p.returncode, p.stdout, p.stderr) != (
+                1, b"", b"[R005] GORA_HTTP_CONNECTIONS must be an integer from 1 to 32\n"):
+            raise AssertionError((value, p))
+    with running(binary, port, {**env, key: "1"}):
+        # Short waits still get admitted. Longer waits return a bodyless
+        # response before reading any body, even with Expect: 100-continue.
+        slot_handoffs(port, 4, 1)
+        with closing(HTTPConnection("127.0.0.1", port, timeout=5)) as slow:
+            slow.request("POST", "/raw", headers={"Content-Length": "2", "Expect": "100-continue"})
+            with slow.sock.makefile("rb") as stream:
+                if stream.read(25) != b"HTTP/1.1 100 Continue\r\n\r\n":
+                    raise AssertionError("slow request not admitted")
+            start = time.monotonic()
+            for method in ["GET", "HEAD", "POST"] * 4:
+                with closing(HTTPConnection("127.0.0.1", port, timeout=3)) as client:
+                    headers = {"Content-Length": "2", "Expect": "100-continue"} if method == "POST" else {}
+                    client.request(method, "/raw", headers=headers)
+                    reply = client.getresponse()
+                    if not busy_response(reply, reply.read()):
+                        raise AssertionError((reply.status, reply.headers))
+            if not .15 <= time.monotonic() - start < 2.5:
+                raise AssertionError("expected a shared wait budget across overload responses")
+            slow.send(b"{}")
+            reply = slow.getresponse()
+            if reply.status != 200 or reply.read() != b"{}":
+                raise AssertionError("overload disrupted an admitted request")
+        # The client can read the last byte before the peer finishes closing.
+        # Only a valid busy reply is allowed until the single slot is returned.
+        end = time.monotonic() + 1
+        while True:
+            with closing(HTTPConnection("127.0.0.1", port, timeout=2)) as client:
+                client.request("GET", "/")
+                reply = client.getresponse()
+                body = reply.read()
+                if reply.status == 200 and body == b'{"home":true}':
+                    break
+                if not busy_response(reply, body) or time.monotonic() >= end:
+                    raise AssertionError("listener did not recover")
+            time.sleep(.01)
+        slot_handoffs(port, 4, 1)
+    binary, port = maximum
+    with running(binary, port, {**env, key: "32"}):
+        slot_handoffs(port, 4, 32)
+    print("Verified HTTP admission limits, overload responses and recovery", flush=True)
 
 
 def probe(port):
@@ -250,11 +306,11 @@ def check_service(binary, port, env):
     with tempfile.TemporaryFile() as log:
         with running(binary, port, env, stderr=log) as server:
             probe(port)
-            slot_handoffs(port, 24)
+            slot_handoffs(port, 24, 12)
             print("Verified 24 single-slot HTTP handoffs under saturation", flush=True)
             if sys.platform == "linux":
                 from bench_http import exercise, validate
-                validate(exercise(port, server.pid, rounds=2, requests=64, smoke=True))
+                validate(exercise(port, server.pid, rounds=2, requests=64, connections=12, smoke=True))
                 print("Verified two HTTP load cycles, queue drain and idle resources", flush=True)
         log.seek(0)
         actual = Counter(log.readlines())

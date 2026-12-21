@@ -2,12 +2,12 @@
 // yielding the heap on a rendezvous or a scheduling point. The listener
 // has a separate gate. The last task owns teardown, even after failure.
 extern I os_time(void),os_listen(int,int),os_accept(I);
-extern void os_pause(void),os_disconnect(I),os_finish(I);
-extern int os_recv(I,void *,int),os_send(I,const void *,int),os_gone(I);
+extern void os_pause(void),os_busy(I),os_finish(I);
+extern int os_recv(I,void *,int,int),os_send(I,const void *,int,int),os_gone(I);
 extern int os_thread(void (*)(void *),void *);
 extern void os_done(void) __attribute__((noreturn));
 extern void *os_gate(void);
-extern void os_wait_slot(void *);
+extern void os_wait_slot(void *,int);
 extern void os_wait(void *,int),os_lock(void *),os_unlock(void *,int);
 
 typedef struct Request Request;
