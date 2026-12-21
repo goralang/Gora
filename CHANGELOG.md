@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 新编译的程序会在标准错误报告[运行时错误类别和源码行列](docs/spec/02-compiler.md#运行时诊断)，区分类型、下标、算术和资源限制。HTTP 详细诊断只写入服务端日志。
 - 新增[语言介绍](docs/LANGUAGE.md)和[语法教程](docs/SYNTAX.md)，用同一份名单处理模块演示命令行与 HTTP 两个入口。
 - 补充[能力评估](docs/MATURITY.md)，按验收条件整理[路线图](ROADMAP.md)，明确[版本选择](docs/VERSIONING.md)并归档已完成的 2.0 切换记录。
 - 增加两种架构的 EXE、DEB、RPM、PKG 构建和校验，保留原有独立归档。

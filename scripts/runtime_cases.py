@@ -41,9 +41,6 @@ x [b c] object result
 """.encode()
 
 
-RUNTIME_ERROR = b"Gora runtime error: invalid value or resource limit exceeded\n"
-
-
 def expect(work, *args, env=EMPTY, code=0, output=b"", error=b""):
     p = subprocess.run(args, cwd=work, env=env, capture_output=True, timeout=180)
     if (p.returncode, p.stdout, p.stderr) != (code, output, error):

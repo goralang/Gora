@@ -142,4 +142,7 @@ app 8080 {
         }
         ret 200 { size: len(text) }
     }
+    GET "/bounds/:token" (r) => {
+        ret 200 { n: [1][len(r.token)] }
+    }
 }

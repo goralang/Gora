@@ -1,4 +1,5 @@
 """Exercise the LLVM HTTP runtime through real sockets."""
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
 from http.client import HTTPConnection
@@ -6,6 +7,9 @@ from pathlib import Path
 import socket
 import subprocess
 import time
+import tempfile
+
+from diagnostics import INCOMPATIBLE, INT, ZERO, runtime_error
 
 
 def free_port():
@@ -102,6 +106,13 @@ def probe(port):
     if check("POST", "/raw", 400, body=b"?", headers={"Origin": origin}).get("Access-Control-Allow-Origin") != origin:
         raise AssertionError("failure lost CORS headers")
 
+    # Fail in handlers and workers concurrently. Details belong only in
+    # stderr. The caller must never see a source location or request value.
+    def failing(path):
+        check("GET", path, 500, b'{"error":"internal server error"}')
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(failing, ["/bounds/secret", "/worker", "/error"] * 4))
     check("GET", "/many", 200, b'{"total":20}')
     check("GET", "/snapshot", 200, b'{"after":[2],"before":[1]}')
     check("GET", "/cancel", 200, b'{"done":true}')
@@ -176,8 +187,8 @@ def probe(port):
 
 
 @contextmanager
-def running(binary, port, env):
-    process = subprocess.Popen([binary], cwd=binary.parent, env=env)
+def running(binary, port, env, stderr=None):
+    process = subprocess.Popen([binary], cwd=binary.parent, env=env, stderr=stderr)
     try:
         for _ in range(200):
             if process.poll() is not None:
@@ -192,9 +203,27 @@ def running(binary, port, env):
         process.terminate()
         process.wait(timeout=10)
 
+
 def check_service(binary, port, env):
-    with running(binary, port, env):
-        probe(port)
+    with tempfile.TemporaryFile() as log:
+        with running(binary, port, env, stderr=log):
+            probe(port)
+        log.seek(0)
+        actual = Counter(log.readlines())
+    expected = Counter({
+        runtime_error("server.gr", 7, 23, INT): 1,
+        runtime_error("server.gr", 71, 22, ("R005", "receive on closed channel")): 1,
+        runtime_error("server.gr", 76, 9, ("R005", "send on closed channel")): 1,
+        runtime_error("server.gr", 82, 21, ZERO): 5,
+        runtime_error("server.gr", 88, 22, ("R004", "resource limit exceeded: request deadline")): 1,
+        runtime_error("server.gr", 92, 13, ("R004", "resource limit exceeded: tasks")): 1,
+        runtime_error("server.gr", 100, 22, INCOMPATIBLE): 1,
+        runtime_error("server.gr", 122, 28, ZERO): 5,
+        runtime_error("server.gr", 141, 25, ("R004", "resource limit exceeded: request budget")): 1,
+        runtime_error("server.gr", 146, 25, ("R002", "index out of bounds: index 6, length 1")): 4,
+    })
+    if actual != expected:
+        raise AssertionError(f"unexpected HTTP diagnostics {actual-expected}, missing {expected-actual}")
     print("Verified HTTP routing, JSON, templates, assets, ranges, CORS, tasks, cancellation and timeouts")
 
 

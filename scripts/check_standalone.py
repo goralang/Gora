@@ -17,11 +17,11 @@ from check_gorafmt import check_gorafmt
 from check_http import SERVICES, check_service, example_responses, free_port, running, service_entry, service_source
 from check_limits import diagnose, check_limits
 from runtime_cases import EMPTY, EXPECTED, VALUE_OUTPUT, SOURCE, VALUES, verify_arch
-from runtime_cases import expect, RUNTIME_ERROR
+from runtime_cases import expect
 from check_source import check_source
 from check_symbols import check_symbols
 from cli_cases import cli_cases
-from diagnostics import EXTRA, PREFIX, FAILURES
+from diagnostics import EXTRA, FAILURES, EDGE_ERRORS, STRING, ZERO, marked, runtime_error
 from toolchain.bootstrap import sha, target, SUFFIX
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -230,6 +230,34 @@ def tutorials(root, work, env):
     print("Verified language guide and syntax tutorials", flush=True)
 
 
+def check_runtime_locations(exe, work, build):
+    # Compile from an absolute path. The executable must retain only relative
+    # names, and switch back to the caller's operator after a nested call.
+    folder = work / "sources"
+    lib = "lib/计算 模块.gr"
+    (folder / "lib").mkdir(parents=True)
+    module, inner = marked(lib, 'pub zero()=>1-1\r\npub bad(x)=>{\r\n\tret "中😀" |+ x\r\n}', STRING)
+    (folder / lib).write_bytes(module.encode())
+    src = folder / "入口.gr"
+    code, outer = marked(src.name, 'import m "' + lib + '"\nmain()=>{\n'
+                         '    if len(args())==0 {print(m.bad(1))}\n'
+                         '    print(1 |/ m.zero())\n}', ZERO)
+    src.write_bytes(code.encode())
+    expect(work, exe, "check", src)
+    binary = build(("locations", src))
+    shutil.rmtree(folder)
+    expect(work, binary, code=1, error=inner)
+    expect(work, binary, "outer", code=1, error=outer)
+
+    src = work / "budget.gr"
+    code, limit = marked(src.name, 'main()=>{let xs=split("' + 'x'*1001 + '","")\n'
+                         '    loop i in xs {\n        |loop j in xs {let a=1+1}\n    }\n}',
+                         ("R004", "resource limit exceeded: iterations"))
+    src.write_bytes(code.encode())
+    expect(work, build(("budget", src)), code=1, error=limit)
+    print("Verified UTF-8 locations across modules, nested calls and loop iterations", flush=True)
+
+
 def regression(root, work, env):
     from runtime_cases import check_files, check_tools, tools_probe
     work.mkdir()
@@ -256,6 +284,7 @@ def regression(root, work, env):
         verify_arch(binary)
         return binary
 
+    check_runtime_locations(exe, work, build)
     staging = work / "staging"
     shutil.copytree(root / "examples", staging / "examples")
     targets, ports = {}, {}
@@ -282,8 +311,8 @@ def regression(root, work, env):
     expect(work, edge, "--backend=go", env=EMPTY, code=23, output=(
         "中\x007 --backend=go 0 -2 -1\nABÉΣ iç true true 😀\n.中.😀. xx\n2\n1\n3\n4\n"
         "1 2 7\n0\n9\n[9 8 [9 1]] [0 1] [9 1 [9 1]] x,self\n6 0\n").encode())
-    for case in ("overflow", "divide", "zero", "boundary", "deep", "nested"):
-        expect(work, edge, case, env=EMPTY, code=1, error=RUNTIME_ERROR)
+    for case, location in EDGE_ERRORS.items():
+        expect(work, edge, case, env=EMPTY, code=1, error=runtime_error("edge.gr", *location))
     expect(work, programs.pop("arithmetic"), code=23, output=EXPECTED, env=EMPTY)
     expect(work, programs.pop("values"), output=VALUE_OUTPUT, env=EMPTY)
     tools_probe(programs.pop("tools"), work)
@@ -304,11 +333,12 @@ def regression(root, work, env):
     (work / "other.gr").write_text("pub type Box {x:int} pub box(n)=>Box(n)", encoding="ascii")
 
     def failure(case):
-        i, body = case
+        i, (reason, source) = case
         src = work / f"failure{i}.gr"
-        src.write_text(PREFIX + "main()=>{" + body + "}", encoding="utf-8")
+        code, error = marked(src.name, source, reason)
+        src.write_text(code, encoding="utf-8")
         binary = build((f"failure{i}", src))
-        expect(work, binary, env=EMPTY, code=1, error=RUNTIME_ERROR)
+        expect(work, binary, env=EMPTY, code=1, error=error)
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         list(pool.map(failure, enumerate(FAILURES)))

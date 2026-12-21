@@ -83,17 +83,70 @@ EXTRA = [
 ]
 
 
-FAILURES = ("print(9223372036854775807+1)", "print(-9223372036854775808-1)",
-             "print(4611686018427387904*2)", "print(1/0)", "print(1%0)",
-             "print(-9223372036854775808 / -1)", "print([2][-1])", "exit(256)",
-             "print(f(127))", "print(id(true)+1)",
-             'print(text.byte_slice("中", 1, 2))', 'print("中"[1])', 'print("😀"[1..0])',
-             'print(join(["a",id(3)],""))', 'print(id("x")+1)', 'print(id(2).x)',
-             'let~ a=[1] a[2]=3', 'let~ d=dict.new() d[id(1)]=2',
-             'print(Box(id("wrong")))', 'print(typed("wrong"))',
-             'let~ box=Box(4) box=id(other.box(7))',
-             'print("x"[1..id(-9223372036854775808)])',
-             'let~ x=[] loop i in "' + "x"*64 + '" {x=[x]}',
-             'let~ s="a" loop i in "' + "x"*25 + '" {s=s+s}')
-PREFIX = ('import text "std/text" import dict "std/dict" import other "other.gr" type Box {x:int} '
-          'typed(n):result[int,string]=>ok(n) id(x)=>x f(n)=>{if n==0 {ret 1} ret f(n-1)} ')
+OVERFLOW = "R003", "arithmetic error: integer overflow"
+ZERO = "R003", "arithmetic error: division by zero"
+DEPTH = "R004", "resource limit exceeded: call depth"
+SIZE = "R004", "resource limit exceeded: value size"
+BOUNDARY = "R002", "index out of bounds: invalid UTF-8 boundary"
+SLICE = "R002", "index out of bounds: invalid slice"
+STRING = "R001", "type error: expected string, got int"
+INT = "R001", "type error: expected int, got string"
+INCOMPATIBLE = "R001", "type error: incompatible value"
+
+EDGE_ERRORS = {
+    "overflow": (22, 35, OVERFLOW),
+    "divide": (25, 36, OVERFLOW),
+    "zero": (28, 17, ZERO),
+    "boundary": (31, 20, BOUNDARY),
+    "deep": (16, 9, DEPTH),
+    "nested": (39, 20, SIZE),
+}
+
+
+def runtime_error(file, line, column, reason):
+    code, detail = reason
+    return f"[{code}] {file}:{line}:{column} {detail}\n".encode()
+
+
+def marked(file, source, reason):
+    before, after = source.split("|")
+    line = before.count("\n") + 1
+    column = len(before.rsplit("\n", 1)[-1]) + 1
+    return before + after, runtime_error(file, line, column, reason)
+
+
+def program(body, at=None):
+    prefix = ('import text "std/text" import dict "std/dict" import other "other.gr" type Box {x:int} '
+              'typed(n):result[int,string]=>ok(n) id(x)=>x f(n)=>{if n==0 {ret 1} ret f(n-1)} ')
+    if at:
+        prefix = prefix.replace(at, "|" + at)
+    return prefix + "main()=>{" + body + "}"
+
+
+FAILURES = [
+    (OVERFLOW, program("print(9223372036854775807|+1)")),
+    (OVERFLOW, program("print(-9223372036854775808|-1)")),
+    (OVERFLOW, program("print(4611686018427387904|*2)")),
+    (ZERO, program("print(1|/0)")),
+    (ZERO, program("print(1|%0)")),
+    (OVERFLOW, program("print(-9223372036854775808 |/ -1)")),
+    (("R002", "index out of bounds: index -1, length 1"), program("print([2]|[-1])")),
+    (("R005", "invalid exit code"), program("|exit(256)")),
+    (DEPTH, program("print(f(127))", at="f(n-1)")),
+    (("R001", "type error: expected int, got bool"), program("print(id(true)|+1)")),
+    (BOUNDARY, program('print(text.|byte_slice("中", 1, 2))')),
+    (("R002", "index out of bounds: index 1, length 1"), program('print("中"|[1])')),
+    (SLICE, program('print("😀"|[1..0])')),
+    (STRING, program('print(|join(["a",id(3)],""))')),
+    (STRING, program('print(id("x")|+1)')),
+    (INCOMPATIBLE, program('print(id(2).|x)')),
+    (("R002", "index out of bounds: index 2, length 1"), program('let~ a=[1] |a[2]=3')),
+    (STRING, program('let~ d=dict.new() |d[id(1)]=2')),
+    (INT, program('print(|Box(id("wrong")))')),
+    (INT, program('print(typed("wrong"))', at="ok(n)")),
+    (("R001", "type error: expected Box, got other.gr.Box"), program('let~ box=Box(4) |box=id(other.box(7))')),
+    (SLICE, program('print("x"|[1..id(-9223372036854775808)])')),
+    (("R004", "resource limit exceeded: container depth"),
+     program('let~ x=[] loop i in "' + "x"*64 + '" {x=|[x]}')),
+    (SIZE, program('let~ s="a" loop i in "' + "x"*25 + '" {s=s|+s}')),
+]
