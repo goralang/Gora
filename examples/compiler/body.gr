@@ -112,6 +112,27 @@ returned(file, nodes, resultNode, env, locals, expected) => {
     ret ir.action("return", src.at(item), expected, 0, [value])
 }
 
+// Only the error type crosses the return boundary. The caller may map
+// success to a different type before returning its own result.
+propagate(file, at, expected, value) => {
+    if expected == "" {
+        ret src.reject(file, at, "E090", "?")
+    }
+    let kind = ir.kind(value)
+    let~ payload = ""
+    let failure = split(expected, ":")[2]
+    if starts_with(kind, "result:") {
+        let parts = split(kind, ":")
+        let valid = expr.require(file, at, failure, parts[2], "E075")
+        payload = parts[1]
+    } else if kind == "result" {
+        let valid = expr.require(file, at, failure, "string", "E075")
+    } else if kind != "" {
+        ret src.reject(file, at, "E026", "?")
+    }
+    ret push(value, ir.step("try", at, 1, expected, payload))
+}
+
 // Each iteration consumes a statement or closes one block. A continuation
 // saves the caller's cursor, scope, closing instruction and optional second arm.
 // Only a branch with two terminating arms terminates the enclosing block.
@@ -230,7 +251,10 @@ block(file, nodes, n, env, outer, expected) => {
                         ret src.reject(file, at, "E012", name)
                     }
                 }
-                let value = expr.build(file, nodes, last, env, locals, "")
+                let~ value = expr.build(file, nodes, last, env, locals, "")
+                if first.edge == "Try" {
+                    value = propagate(file, src.get(stmt, "TryOffset"), expected, value)
+                }
                 locals[name] = symbols.Binding(depth, stmt.properties[7], ir.kind(value))
                 let~ op = "let"
                 if stmt.properties[7] {

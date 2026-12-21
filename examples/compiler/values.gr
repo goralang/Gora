@@ -1,4 +1,5 @@
 import dict "std/dict"
+import num "std/num"
 import data "std/data"
 import text "std/text"
 import tree "../frontend/tree.gr"
@@ -107,6 +108,9 @@ pub binary(file, at, op, a, b) => {
     }
     if tree.one(left, "bool int string") == false {
         ret src.reject(file, at, "E014", op)
+    }
+    if tree.one(op, "&& ||") {
+        ret checked(file, at, "bool", b, "E014")
     }
     if op == "==" {
         ret a == b
@@ -268,6 +272,15 @@ pub apply(file, at, op, args, arena) => {
         i = i + 1
     }
     let a = unpack(args[0], arena)
+    if op == "std/num.parse_int" {
+        num.parse_int(a) ? {
+            ok(n) => ret wrap("ok", n)
+            err(reason) => ret wrap("err", reason)
+        }
+    }
+    if op == "std/num.format_int" {
+        ret num.format_int(a)
+    }
     if op == "std/dict.has" {
         ret dict.has(fields(a), args[1])
     }

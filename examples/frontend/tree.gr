@@ -23,6 +23,10 @@ pub one(x, choices) => {
 pub index(ts, marks) => {
     let~ frames = []
     let~ open = []
+    let~ disjunctions = []
+    let~ conjunctions = []
+    let~ either = -1
+    let~ both = -1
     let~ comparisons = []
     let~ sums = []
     let~ products = []
@@ -34,7 +38,9 @@ pub index(ts, marks) => {
         let x = t.text
         let~ start = i
         if one(x, "( [ {") {
-            frames[] = [i, cmp, sum, product]
+            frames[] = [i, cmp, sum, product, either, both]
+            either = -1
+            both = -1
             cmp = -1
             sum = -1
             product = -1
@@ -45,16 +51,24 @@ pub index(ts, marks) => {
             cmp = f[1]
             sum = f[2]
             product = f[3]
+            either = f[4]
+            both = f[5]
         } else if marks[i] == "infix" {
             if one(x, "* / %") {
                 product = i
             } else if one(x, "+ -") {
                 sum = i
+            } else if x == "||" {
+                either = i
+            } else if x == "&&" {
+                both = i
             } else {
                 cmp = i
             }
         }
         open[] = start
+        disjunctions[] = either
+        conjunctions[] = both
         comparisons[] = cmp
         sums[] = sum
         products[] = product
@@ -74,7 +88,7 @@ pub index(ts, marks) => {
         }
         jumps[] = next
     }
-    ret { marks: marks, open: open, jumps: jumps, comparisons: comparisons, sums: sums, products: products }
+    ret { marks: marks, open: open, jumps: jumps, disjunctions: disjunctions, conjunctions: conjunctions, comparisons: comparisons, sums: sums, products: products }
 }
 
 pub skip(ix, i) => ix.jumps[len(ix.jumps) - 1 - i]

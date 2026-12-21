@@ -12,6 +12,7 @@ import subprocess
 import time
 
 from check_compat import CORE, ERRORS, prepare_error, check_program
+from check_config import check_flow
 from check_frontend import frontend_cases
 from check_gorafmt import check_gorafmt
 from check_http import SERVICES, check_service, example_responses, free_port, running, service_entry, service_source
@@ -285,6 +286,7 @@ def regression(root, work, env):
         verify_arch(binary)
         return binary
 
+    flow = check_flow(exe, work / "flow", env)
     type_cases = check_type_warnings(exe, work / "warnings", env)
     check_runtime_locations(exe, work, build)
     staging = work / "staging"
@@ -347,4 +349,4 @@ def regression(root, work, env):
         list(pool.map(failure, enumerate(FAILURES)))
     return dict(examples=len(entries), services=len(ports), responses=sum(map(len, SERVICES.values())),
                 sources=len(sources), diagnostics=len(cases), limits=limits, failures=len(FAILURES),
-                type_warnings=type_cases, dev=True, recovery=True)
+                type_warnings=type_cases, flow=flow, dev=True, recovery=True)

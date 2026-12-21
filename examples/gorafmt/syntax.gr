@@ -33,19 +33,25 @@ step(stack, ts, i, route, library) => {
 
 problem(code, t): result[string, model.Diagnostic] => err(model.Diagnostic(code, t.text, t.span))
 
-// Track pending right operands as bits: comparison 1, sum 2, product 4.
+// Track pending right operands as bits: || 1, && 2, comparison 4, sum 8, product 16.
 // An operator of equal or lower precedence finishes the previous one.
 infix(ops, x) => {
-    if contains("+-", x) {
+    if x == "||" {
+        ret 1
+    }
+    if x == "&&" {
         ret ops % 2 + 2
     }
-    if contains("*/%", x) {
-        ret ops % 4 + 4
+    if contains("+-", x) {
+        ret ops % 8 + 8
     }
-    ret 1
+    if contains("*/%", x) {
+        ret ops % 16 + 16
+    }
+    ret ops % 4 + 4
 }
 
-height(ops) => ops % 2 + ops / 2 % 2 + ops / 4
+height(ops) => ops % 2 + ops / 2 % 2 + ops / 4 % 2 + ops / 8 % 2 + ops / 16
 
 parse(ts, library, strict) => {
     let~ stack = ["decl", "imports"]

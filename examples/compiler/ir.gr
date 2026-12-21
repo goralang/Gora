@@ -26,6 +26,7 @@ validBlock(actions) => {
         let op = action[0].op
         loop steps in action[1] {
             let~ height = 0
+            let~ guards = []
             loop s in steps {
                 if s.n < 0 {
                     ret false
@@ -33,7 +34,34 @@ validBlock(actions) => {
                 if s.n > height {
                     ret false
                 }
+                if s.op == "guard" {
+                    if s.n != 1 {
+                        ret false
+                    }
+                    guards[] = [height, s.at, s.text]
+                } else if s.op == "logic" {
+                    if len(guards) == 0 {
+                        ret false
+                    }
+                    let top = guards[len(guards) - 1]
+                    if s.n != 2 {
+                        ret false
+                    }
+                    if top[0] + 1 != height {
+                        ret false
+                    }
+                    if top[1] != s.at {
+                        ret false
+                    }
+                    if top[2] != s.text {
+                        ret false
+                    }
+                    guards = guards[..len(guards) - 1]
+                }
                 height = height - s.n + 1
+            }
+            if len(guards) != 0 {
+                ret false
             }
             if height != 1 {
                 ret false

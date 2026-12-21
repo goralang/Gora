@@ -16,7 +16,7 @@ checkBlock(file, block) => {
                     if tree.one(step.text, "len byte_len push join split trim lower upper replace is_alpha is_digit starts_with ends_with contains std/num.parse_int std/num.format_int std/text.rune_count std/text.byte_slice std/dict.new std/dict.has std/dict.keys std/data.kind args read_file write_file std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines std/fs.read_local std/fs.read_tree std/data.decode_string std/data.encode std/data.render_html std/driver.call std/driver.events") == false {
                         ret src.reject(file, step.at, "E089", step.text)
                     }
-                } else if tree.one(step.op, "none int bool string load binary array index slice call print exit record object field ok err typed_err chan receive") == false {
+                } else if tree.one(step.op, "none int bool string load binary guard logic not try array index slice call print exit record object field ok err typed_err chan receive") == false {
                     ret src.reject(file, step.at, "E089", step.op)
                 }
             }
@@ -107,6 +107,10 @@ identity(kind, paths) => {
 }
 
 constants(s, label, paths) => {
+    if s.op == "try" {
+        let kinds = split(s.text, ":")
+        ret constant(label + "ok", identity(kinds[1], paths)) + constant(label + "err", identity(kinds[2], paths))
+    }
     if tree.one(s.op, "string field") {
         ret constant(label, s.text)
     }
@@ -154,6 +158,23 @@ operation(s, args, reg, label) => {
         ret Part("", "{ i64 2, i64 0 }")
     }
     let call = reg + " = call %V @"
+    if op == "not" {
+        let test = reg + "b = call i1 @truth(%V " + args[0] + ")\n"
+        let invert = reg + "n = xor i1 " + reg + "b, true\n"
+        ret Part(test + invert + call + "boolean(i1 " + reg + "n)\n", reg)
+    }
+    if op == "try" {
+        // success borrows the result. Exactly one branch consumes it:
+        // transfer the original error to the epilogue or extract the payload.
+        let id = reg[1..]
+        let~ out = [reg + "s = call i64 @success(%V " + args[0] + ")\n"]
+        out[] = reg + "b = icmp ne i64 " + reg + "s, 0\n"
+        out[] = "br i1 " + reg + "b, label %ok" + id + ", label %err" + id + "\nerr" + id + ":\n"
+        out[] = reg + "e = call %V @checked_result(%V " + args[0] + ", ptr " + label + "ok, ptr " + label + "err)\n"
+        out[] = "store %V " + reg + "e, ptr %retval\nbr label %done\nok" + id + ":\n"
+        out[] = call + "payload(%V " + args[0] + ")\n"
+        ret Part(join(out, ""), reg)
+    }
     if op == "chan" {
         ret Part(call + "channel()\n", reg)
     }
@@ -242,6 +263,26 @@ site(paths, at) => {
     ret "call void @locate(ptr " + paths["$file"] + ", i64 " + model.decimal(span.line) + ", i64 " + model.decimal(span.column) + ")\n"
 }
 
+// Both steps share the operator offset. Explicit predecessors keep the
+// phi valid even when the right operand introduces its own basic blocks.
+logical(s, args, reg, id) => {
+    let key = id + "_" + model.decimal(s.at)
+    if s.op == "guard" {
+        let~ next = "rhs" + key + ", label %short" + key
+        if s.text == "||" {
+            next = "short" + key + ", label %rhs" + key
+        }
+        let test = reg + " = call i1 @truth(%V " + args[0] + ")\n"
+        let branch = "br i1 " + reg + ", label %" + next + "\n"
+        let bypass = "short" + key + ":\nbr label %logic" + key + "\nrhs" + key + ":\n"
+        ret Part(test + branch + bypass, args[0])
+    }
+    let test = reg + "b = call i1 @truth(%V " + args[1] + ")\n"
+    let end = "br label %evaluated" + key + "\nevaluated" + key + ":\nbr label %logic" + key + "\nlogic" + key + ":\n"
+    let phi = reg + " = phi %V [" + args[0] + ", %short" + key + "], [" + args[1] + ", %evaluated" + key + "]\n"
+    ret Part(test + end + phi, reg)
+}
+
 expression(steps, id, prefix, paths) => {
     let~ literals = []
     let~ stack = []
@@ -251,7 +292,12 @@ expression(steps, id, prefix, paths) => {
         let suffix = id + "_" + model.decimal(len(out))
         let label = "@lit." + prefix + "." + suffix
         literals[] = constants(s, label, paths)
-        let part = operation(s, stack[cut..], "%r" + suffix, label)
+        let~ part = Part("", "")
+        if tree.one(s.op, "guard logic") {
+            part = logical(s, stack[cut..], "%r" + suffix, id)
+        } else {
+            part = operation(s, stack[cut..], "%r" + suffix, label)
+        }
         if tree.one(s.op, "load none int bool") {
             out[] = part.code
         } else {

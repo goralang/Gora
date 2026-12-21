@@ -265,5 +265,8 @@ pub describe(code, language) => {
     if code == "E089" {
         ret ["LLVM backend does not support %q", "LLVM 后端暂不支持 %q"][language]
     }
+    if code == "E090" {
+        ret ["%q propagation requires a result[T,E] function", "%q 传播错误需要函数标注 result[T,E] 返回类型"][language]
+    }
     ret ["compiler error", "编译错误"][language]
 }

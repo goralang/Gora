@@ -1,0 +1,35 @@
+import num "std/num"
+
+parse(raw): result[int, string] => {
+    let pair = split(trim(raw), "=")
+    if len(pair) != 2 || trim(pair[0]) != "port" || trim(pair[1]) == "" {
+        ret err("expected port=value")
+    }
+    let port = num.parse_int(trim(pair[1]))?
+    if !(port >= 1 && port <= 65535) {
+        ret err("port must be in 1..65535")
+    }
+    ret ok(port)
+}
+
+load(path): result[int, string] => {
+    let raw = read_file(path)?
+    ret parse(raw)
+}
+
+main() => {
+    let paths = args()
+    if len(paths) != 1 {
+        print("usage: config FILE")
+        exit(2)
+    }
+    load(paths[0]) ? {
+        ok(port) => {
+            print("port=" + num.format_int(port))
+        }
+        err(reason) => {
+            print(paths[0] + ": " + reason)
+            exit(1)
+        }
+    }
+}

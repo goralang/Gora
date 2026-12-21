@@ -342,14 +342,17 @@ pub build(file, nodes, root, env, locals, expected) => {
     let~ values = []
     let~ steps = []
     loop tick in nodes {
-        loop step in "ab" {
+        loop step in "abc" {
             let i = len(todo) - 1
             let job = todo[i]
             todo = todo[..i]
             let n = job[0]
             let depth = job[1]
             let edge = shape(nodes, n)
-            if job[3] {
+            if len(job) == 6 {
+                // The guard observes the left value before the right subtree.
+                steps[] = ir.step("guard", n.properties[3], 1, n.properties[1], "bool")
+            } else if job[3] {
                 let cut = len(values) - n.count
                 let~ want = ""
                 if depth == 0 {
@@ -383,8 +386,18 @@ pub build(file, nodes, root, env, locals, expected) => {
                     if edge == "Fields" {
                         child = nodes[child.first]
                     }
+                    if edge == "Left" {
+                        if pos == n.first {
+                            if tree.one(n.properties[1], "&& ||") {
+                                todo[] = [n, depth, arrays, false, [], true]
+                            }
+                        }
+                    }
                     if edge == "Right" {
                         if child.properties[1] == "9223372036854775808" {
+                            if n.properties[1] != "-" {
+                                ret src.reject(file, src.at(child), "E016", child.properties[1])
+                            }
                             values[] = ir.step("int", src.at(n), 0, "-9223372036854775808", "int")
                         } else {
                             if n.properties[1] == "-" {
@@ -424,6 +437,15 @@ combine(file, nodes, n, env, locals, edge, expected, callee, inputs) => {
             count = count + 1
         }
         ret ir.step("array", at, n.count, "", "array")
+    }
+    if name == "!" {
+        let valid = require(file, at, "bool", inputs[0].kind, "E014")
+        ret ir.step("not", at, 1, name, "bool")
+    }
+    if tree.one(name, "&& ||") {
+        let lhs = require(file, at, "bool", inputs[0].kind, "E014")
+        let rhs = require(file, at, "bool", inputs[1].kind, "E014")
+        ret ir.step("logic", at, 2, name, "bool")
     }
     if name == "<-" {
         let target = nodes[n.first]

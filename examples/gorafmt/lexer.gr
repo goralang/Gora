@@ -22,7 +22,7 @@ first(ch) => {
         ret "open"
     }
     // Remember a possible two-character prefix until the next character.
-    if contains(".<=!>/", ch) {
+    if contains(".<=!>/&|", ch) {
         ret ch
     }
     if contains("{}[]:,()?~+-*%", ch) {
@@ -66,6 +66,14 @@ extend(state, ch) => {
         }
     } else if state == "=" {
         if contains("=>", ch) {
+            ret "symbol"
+        }
+    } else if state == "&" {
+        if ch == "&" {
+            ret "symbol"
+        }
+    } else if state == "|" {
+        if ch == "|" {
             ret "symbol"
         }
     } else if state == "!" {
@@ -132,7 +140,7 @@ finish(source, state, start, end, row, col, count, expected, index) => {
     if state == "unknown" {
         ret problem("E001", raw, start, end, row, col)
     }
-    if state == "!" {
+    if contains("&|", state) {
         ret problem("E001", raw, start, end, row, col)
     }
     if state == "open" {

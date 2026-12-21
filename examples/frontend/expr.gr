@@ -3,6 +3,12 @@ import tree "tree.gr"
 // For left-associative operators the last one at lowest precedence is
 // the root. Only operators inside the current interval are candidates.
 binary(ix, lo, end) => {
+    if ix.disjunctions[end] >= lo {
+        ret ix.disjunctions[end]
+    }
+    if ix.conjunctions[end] >= lo {
+        ret ix.conjunctions[end]
+    }
     if ix.comparisons[end] >= lo {
         ret ix.comparisons[end]
     }

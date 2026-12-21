@@ -40,7 +40,11 @@ statement(ts, ix, job) => {
             at = at + 1
         }
         name = ts[at].text
-        children[] = tree.Job("Value", "Expr", at + 2, hi)
+        if ts[hi - 1].text == "?" {
+            children[] = tree.Job("Try", "Expr", at + 2, hi - 1)
+        } else {
+            children[] = tree.Job("Value", "Expr", at + 2, hi)
+        }
     } else if y == "=" {
         name = x
         children[] = tree.Job("Value", "Expr", lo + 2, hi)
@@ -66,7 +70,12 @@ statement(ts, ix, job) => {
             children[] = tree.Job("Match", "Match", lo, hi)
         }
     }
-    ret tree.node(["Offset", ts[at].span.start, "Name", name, "Declare", x == "let", "Mutable", mutable, "Append", append], children)
+    let~ props = ["Offset", ts[at].span.start, "Name", name, "Declare", x == "let", "Mutable", mutable, "Append", append]
+    if children[0].edge == "Try" {
+        props[] = "TryOffset"
+        props[] = ts[hi - 1].span.start
+    }
+    ret tree.node(props, children)
 }
 
 // The last brace group before else (or the end) is the then block.

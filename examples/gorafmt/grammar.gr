@@ -37,7 +37,7 @@ named(ts, i) => {
 expression(ts, i) => {
     let t = ts[i]
     let x = t.text
-    if one(x, "- <-") {
+    if one(x, "- <- !") {
         ret ["prefix", "expr"]
     }
     if x == "(" {
@@ -96,7 +96,7 @@ tail(x) => {
     if x == "[" {
         ret ["tight", "index", "tail"]
     }
-    if one(x, "== != < <= > >= + - * / %") {
+    if one(x, "|| && == != < <= > >= + - * / %") {
         ret ["infix", "expr"]
     }
     ret []
@@ -207,7 +207,7 @@ statement(ts, i, route) => {
         ret ["line", "expr", "statements"]
     }
     if x == "let" {
-        ret push(binding(ts, i), "statements")
+        ret push(push(binding(ts, i), "propagate?"), "statements")
     }
     if name(t) {
         if y == "=" {
@@ -284,6 +284,12 @@ pub plan(rule, ts, i, route, library) => {
             ret ["", "=", "expr"]
         }
         ret ["", "tail", "match"]
+    }
+    if rule == "propagate?" {
+        if x == "?" {
+            ret ["tight"]
+        }
+        ret []
     }
     if rule == "match" {
         if x != "?" {

@@ -183,6 +183,9 @@ operation(unit, n, args, edge, arena) => {
         ret values.index(file, at, values.unpack(args[0], arena), bounds["Index"], bounds["End"], n.properties[9])
     }
     if edge == "Right" {
+        if name == "!" {
+            ret values.checked(file, at, "bool", args[0], "E014") == false
+        }
         ret values.binary(file, at, name, 0, args[0])
     }
     ret values.binary(file, at, name, args[0], args[1])
@@ -292,6 +295,9 @@ run(entry, modules, globals, start, budget) => {
                 let edge = shape(nodes, n)
                 if edge == "" {
                     operands[] = atom(file, n, scope, globals)
+                } else if tree.one(n.properties[1], "&& ||") {
+                    todo[] = Task("guard", job.pos, 0)
+                    todo[] = Task("eval", n.first, 0)
                 } else if edge == "Right" {
                     if nodes[n.first].properties[1] == "9223372036854775808" {
                         operands[] = -9223372036854775808
@@ -312,6 +318,12 @@ run(entry, modules, globals, start, budget) => {
                             todo[] = Task("eval", i, 0)
                         }
                     }
+                }
+            } else if op == "guard" {
+                let left = values.checked(file, src.at(n), "bool", operands[len(operands) - 1], "E014")
+                if left == (n.properties[1] == "&&") {
+                    todo[] = Task("apply", job.pos, 0)
+                    todo[] = Task("eval", n.first + 1, 0)
                 }
             } else if op == "apply" {
                 let cut = len(operands) - n.count
@@ -384,6 +396,9 @@ run(entry, modules, globals, start, budget) => {
                     if first.edge == "Return" {
                         todo[] = Task("return", stmt.first, 0)
                         todo[] = Task("eval", first.first + first.count - 1, 0)
+                    } else if first.edge == "Try" {
+                        todo[] = Task("try", i, 0)
+                        todo[] = Task("eval", stmt.first, 0)
                     } else if first.edge == "Effect" {
                         ret src.reject(file, src.at(first), "E044", first.properties[1])
                     } else if tree.one(first.edge, "Branch Match") {
@@ -399,6 +414,18 @@ run(entry, modules, globals, start, budget) => {
                             todo[] = Task("eval", stmt.first, 0)
                         }
                     }
+                }
+            } else if op == "try" {
+                let value = operands[len(operands) - 1]
+                let tag = values.kind(value)
+                if tag == "ok" {
+                    operands = operands[..len(operands) - 1]
+                    operands[] = value["value"]
+                    todo[] = Task("assign", job.pos, 0)
+                } else if tag == "err" {
+                    todo[] = Task("return", job.pos, 0)
+                } else {
+                    ret src.reject(file, src.get(n, "TryOffset"), "E026", "?")
                 }
             } else if op == "assign" {
                 let cut = len(operands) - n.count
@@ -487,7 +514,11 @@ run(entry, modules, globals, start, budget) => {
                 scope = frame[1]
                 todo = frame[2]
                 operands = frame[3]
-                operands[] = verifyResult(file, src.at(nodes[n.first]), frame[4], v)
+                let~ at = src.at(nodes[n.first])
+                if n.kind == "Statement" {
+                    at = src.get(n, "TryOffset")
+                }
+                operands[] = verifyResult(file, at, frame[4], v)
             }
         }
     }
