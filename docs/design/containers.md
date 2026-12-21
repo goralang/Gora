@@ -1,6 +1,8 @@
 # v0.7.0 容器与文件处理
 
-**v0.7.0 已实现 P0、P1 和 P2。** 上一版 [v0.6.0](https://github.com/goralang/Gora/blob/v0.6.0/docs/spec/01-language.md) 支持一维只读数组、`push` 和整文件读写。本版增加 `std/dict`、嵌套容器、局部数组更新和 `std/fs`。实现进度见[开发路线](../../ROADMAP.md)。
+> 这是 v0.7.0 的设计记录。现行示例见[模块与容器](../guides/modules.md)，LLVM 迁移进度见[开发计划](../../ROADMAP.md)。
+
+**v0.7.0 已实现 P0、P1 和 P2。** 上一版 [v0.6.0](https://github.com/goralang/Gora/blob/v0.6.0/docs/spec/01-language.md) 支持一维只读数组、`push` 和整文件读写。本版增加 `std/dict`、嵌套容器、局部数组更新和 `std/fs`。
 
 ## 用一份真实输入验收
 

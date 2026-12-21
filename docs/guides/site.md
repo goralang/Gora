@@ -2,7 +2,7 @@
 
 [全部示例](../EXAMPLES.md) · [安装与构建](../../README.md)
 
-v1.4.0 开发版可用 `./bin/gorac --backend=native build examples/site.gr -o site-native` 生成独立站点。运行 `./site-native` 后会监听所有网络接口的 8080 端口。布局、组件、页面和公开资源都已嵌入，更新文件后需要重建。自动重启仍使用 Go 后端。
+当前源码的 C++17 后端可用 `./bin/gorac --backend=native build examples/site.gr -o site-native` 生成独立站点。运行 `./site-native` 后会监听所有网络接口的 8080 端口。布局、组件、页面和公开资源都已嵌入，更新文件后需要重建。自动重启仍使用 Go 后端。LLVM 的服务和开发模式验收见[开发计划](../../ROADMAP.md#开发顺序)。
 
 ## 保存并自动重启
 
@@ -20,7 +20,7 @@ go build -o bin/gorac ./cmd/gorac
 
 ## 在同一个服务提供 HTML、静态资源和 JSON
 
-当前 [site.gr](../../examples/site.gr) 需要 v0.4.0 或更高版本。停止其他服务后，从仓库根目录运行 `go run ./cmd/gorac run examples/site.gr`。在发布包解压目录运行 `./gorac run examples/site.gr`。v0.3.0 包内的旧示例使用[字符串视图](https://github.com/goralang/Gora/blob/v0.3.0/examples/site.gr)。
+停止其他服务后，从仓库根目录启动 [site.gr](../../examples/site.gr)，运行 `go run ./cmd/gorac run examples/site.gr`。在发布包解压目录运行 `./gorac run examples/site.gr`。
 
 `site.gr` 声明了 `view greeting layout base => file "views/greeting.html"`。编辑 [greeting.html](../../examples/views/greeting.html) 中的标题即可同时修改两条路由。不要将模板放进公开的 `assets` 目录。访问 `/views/greeting.html` 会返回 404。
 

@@ -1,6 +1,8 @@
 # v0.5.0 · 类型约束与结构化错误
 
-**v0.5.0 已实现 P0、两项 P1 和 P2。** 第一节的对照程序也可以在 [v0.4.0](https://github.com/goralang/Gora/releases/tag/v0.4.0) 运行。[字段标注](../../examples/fields.gr)、[诊断](../../examples/diagnostics.gr)和[自动定位](../../examples/positions.gr)三个示例需要 v0.5.0。当前行为以[语言规范](../spec/01-language.md)为准。
+> 这是 v0.5.0 的设计记录。现行示例见[记录与错误分支](../guides/cli.md)，LLVM 迁移进度见[开发计划](../../ROADMAP.md)。
+
+**v0.5.0 已实现 P0、两项 P1 和 P2。** 第一节的对照程序也可以在 [v0.4.0](https://github.com/goralang/Gora/tree/v0.4.0) 运行。[字段标注](../../examples/fields.gr)、[诊断](../../examples/diagnostics.gr)和[自动定位](../../examples/positions.gr)三个示例需要 v0.5.0。当前行为以[语言规范](../spec/01-language.md)为准。
 
 本版用读取单词的例子检验类型系统。成功时返回带源码范围的 `Token`，失败时返回同样带范围的 `Diagnostic`。另一个函数转发结果后，调用者仍能读取起止位置。若把诊断字段写到成功分支，`gorac check` 应在运行前指出错误。
 

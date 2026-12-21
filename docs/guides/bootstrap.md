@@ -1,14 +1,14 @@
 # 用 Gora 编译 Gora
 
-[v1.3.0](https://github.com/goralang/Gora/releases/tag/v1.3.0) 的[自举编译器](../../examples/gorac.gr)能检查自己的源码并生成下一代的 Go 或 C++17 源码。默认命令、发布和回退保留 Go 实现。请使用同一提交的引导编译器、示例和运行时。
+1.x 的[自举编译器](../../examples/gorac.gr)能检查自己的源码并生成下一代的 Go 或 C++17 源码。默认命令、发布和回退保留 Go 实现。请使用同一提交的引导编译器、示例和运行时。
 
 以下命令使用 Go 后端，每代都需要 Go 1.22+。使用 C++17 工具链请看[三代原生自举](native.md#用原生编译器连续重建)。
 
-v1.5.0 开发版也能用两条路径重建的编译器生成 [LLVM IR](llvm.md#自举编译器)，范围限于整数程序。
+v1.5.0 候选可用两条路径重建的编译器生成 [LLVM IR](llvm.md#自举编译器)，范围限于整数程序。v2.0.0 将由 LLVM 独立重建，旧路径及 Go 回退流程同时退役。未来的引导和恢复要求见[自举设计](../design/bootstrap.md)。
 
 ## 手动编译一次
 
-在 v1.3.0 正式包的解压目录中执行。源码仓库用户先运行 `go build -o bin/gorac ./cmd/gorac`，将第一行的 `./gorac` 换成 `./bin/gorac`。请使用空闲的输出文件名，shell 重定向会清空已有文件。
+在 1.x 同版归档解压目录中执行。源码仓库用户先运行 `go build -o bin/gorac ./cmd/gorac`，将第一行的 `./gorac` 换成 `./bin/gorac`。请使用空闲的输出文件名，shell 重定向会清空已有文件。
 
 ```sh
 ./gorac build examples/gorac.gr -o gorac-gr

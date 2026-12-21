@@ -12,6 +12,8 @@
 ./gorac run examples/modules.gr
 ```
 
+在 v1.5.0 候选中，运行 `./gorac --backend=llvm run examples/modules.gr` 也会输出 `42`。本页后续的字符串、结果和容器示例暂用 1.x 完整后端，见[执行方式](../EXAMPLES.md#选择执行方式)。
+
 编译时只传入口文件。库中的 `pub twice(n) => n + n` 去掉 `pub` 后，入口的 `twice` 调用处会报告 E083。导入路径和限制见[语言规范](../spec/01-language.md)。
 
 ## 跨模块转发成功值和错误值

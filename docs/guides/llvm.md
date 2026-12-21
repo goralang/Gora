@@ -1,10 +1,12 @@
-# LLVM 后端原型 · v1.5.0
+# LLVM 后端原型 · v1.5.0 候选
 
-`gorac --backend=llvm` 把 [Gora IR](../design/ir.md) 直接转换成可读的 LLVM IR。`check` 和 `emit` 可离线使用，无需安装 LLVM。`build` 和 `run` 由 Clang 读取 `.ll`、生成机器码并调用系统链接器。生成的程序仅需平台的 C 运行库。默认后端仍为 Go。
+`gorac --backend=llvm` 把 [Gora IR](../design/ir.md) 直接转换成可读的 LLVM IR。`check` 和 `emit` 可离线使用，无需安装 LLVM。`build` 和 `run` 由 Clang 读取 `.ll`、生成机器码并调用系统链接器。生成的程序仅需平台的 C 运行库。1.x 默认后端仍为 Go。
+
+v1.3.0 稳定包没有 LLVM 选项。请使用当前源码或同版候选包。v2.0.0 将只保留由 Gora 实现的 LLVM 工具链，详见[实施与验收](../design/llvm.md)和[旧项目迁移](../MIGRATING.md)。
 
 ## 试用
 
-从源码构建时，先执行 `go build -o bin/gorac ./cmd/gorac`，将下面的 `./gorac` 替换为 `./bin/gorac`。在解压目录中可直接执行。
+从源码试用时，在仓库根目录执行 `go build -o bin/gorac ./cmd/gorac`，并将下方 `./gorac` 换成 `./bin/gorac`。在候选包解压目录中可直接执行。
 
 ```sh
 ./gorac --backend=llvm check examples/modules.gr

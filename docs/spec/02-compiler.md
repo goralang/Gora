@@ -1,4 +1,10 @@
-# gorac 编译器架构与诊断 · v1.5.0 开发版
+# gorac 命令与诊断 · v1.5.0 候选
+
+[命令行](#命令行) · [开发模式](#开发模式) · [定位与错误码](#定位与错误码) · [v2 迁移](../MIGRATING.md)
+
+## 当前引导编译器
+
+本页记录 1.x 引导编译器的行为。Gora 版的实现和限制见[自举指南](../guides/bootstrap.md)。v2.0.0 计划只保留 Gora 版并切换到 LLVM。
 
 Go 模块为 `github.com/goralang/Gora`。编译器读取一个 `.gr` 入口及其导入的本地模块、外部视图和静态资源，按以下顺序处理。
 
@@ -185,4 +191,4 @@ gorac --lang=zh emit main.gr
 | E088 | 原生后端暂不支持该功能 | 参阅[原生后端范围](../guides/native.md#工具链与边界)，或改用 `--backend=go` |
 | E089 | LLVM 后端暂不支持该功能 | 参阅 [LLVM 原型范围](../guides/llvm.md#整数与控制流)，或切换后端 |
 
-[消息模板](https://github.com/goralang/Gora/blob/main/internal/diag/diag.go) 是双语文案的唯一实现来源。参见[解析测试](https://github.com/goralang/Gora/blob/main/internal/parser/parser_test.go)和[语义测试](https://github.com/goralang/Gora/blob/main/internal/sema/check_test.go)。
+[消息模板](https://github.com/goralang/Gora/blob/main/internal/diag/diag.go) 定义 Go 引导编译器的双语文案。[自举编译器](../../examples/compiler/messages.gr)另有对应实现。参见[解析测试](https://github.com/goralang/Gora/blob/main/internal/parser/parser_test.go)和[语义测试](https://github.com/goralang/Gora/blob/main/internal/sema/check_test.go)。

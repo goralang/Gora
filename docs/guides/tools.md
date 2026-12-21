@@ -4,7 +4,9 @@
 
 ## 用 gorafmt 格式化单个文件
 
-发布包包含 [gorafmt](../../examples/gorafmt/main.gr) 的入口和库源码。以下命令在解压目录执行，需要本机 Go 1.22+。在源码仓库可将 `./gorac` 换成 `go run ./cmd/gorac`。构建完成后，`gorafmt` 可以单独复制到其他目录运行。
+只需格式化普通源码时，直接运行 `./gorac fmt examples/modules.gr`。下面的步骤还会构建并验证用 Gora 编写的工具，属于 [LLVM 自举的测试输入](../design/llvm.md)。
+
+1.x 发布包包含 [gorafmt](../../examples/gorafmt/main.gr) 的入口和库源码。以下命令在解压目录执行，需要本机 Go 1.22+。在源码仓库可将 `./gorac` 换成 `go run ./cmd/gorac`。构建完成后，`gorafmt` 可以单独复制到其他目录运行。
 
 ```sh
 work=$(mktemp -d)

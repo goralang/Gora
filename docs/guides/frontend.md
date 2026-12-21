@@ -4,7 +4,9 @@
 
 ## 查看编译器词法单元
 
-发布包附带[实验性前端](../../examples/frontend.gr)源码。用包内的 `gorac` 和本机 Go 工具链离线构建后，生成的 `frontend` 可独立运行。
+这里的 `frontend` 只输出词法单元、语法树和诊断。完整编译流程见[自举指南](bootstrap.md)，LLVM 下的重建计划见[实施方案](../design/llvm.md)。
+
+1.x 发布包附带[实验性前端](../../examples/frontend.gr)源码。用包内的 `gorac` 和本机 Go 工具链离线构建后，生成的 `frontend` 可独立运行。
 
 ```sh
 work=$(mktemp -d)

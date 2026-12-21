@@ -1,5 +1,7 @@
 # v0.8.0 设计与验收 · 用 Gora 编写 gorafmt
 
+> 这是 v0.8.0 的设计记录。现行示例见[源码工具](../guides/tools.md)，LLVM 迁移进度见[开发计划](../../ROADMAP.md)。
+
 **P0 至 P3 已实现。** 目前可以运行[词法查看工具](../../examples/gorafmt/tokens.gr)和[独立格式化器](../../examples/gorafmt/main.gr)。
 
 `gorafmt` 是一个能格式化自身源码的多文件 Gora 程序。它从单个 `.gr` 文件读取源码，用 Gora 完成扫描、语法判断、排版和输出校验。用户可以直接比较它与 [v0.7.0 的 `gorac fmt`](https://github.com/goralang/Gora/blob/v0.7.0/docs/spec/02-compiler.md) 的结果。
@@ -8,7 +10,7 @@
 
 ## 从源码构建
 
-在仓库根目录使用 Go 1.22 或更高版本构建工具。也可以直接在 [v0.8.0 发布包](https://github.com/goralang/Gora/releases/tag/v0.8.0)中使用附带的编译器和源码，命令见[示例指南](../EXAMPLES.md)。
+在仓库根目录使用 Go 1.22 或更高版本构建工具。复测历史结果请检出 [v0.8.0 源码](https://github.com/goralang/Gora/tree/v0.8.0)。
 
 ```sh
 go run ./cmd/gorac build examples/gorafmt/main.gr -o bin/gorafmt
