@@ -1225,46 +1225,11 @@ return:                                           ; preds = %if.end, %if.then
 
 define internal i32 @readable(i64 noundef %fd) {
 entry:
-  %retval = alloca i32, align 4
   %fd.addr = alloca i64, align 8
-  %p = alloca %struct.anon, align 8
   store i64 %fd, ptr %fd.addr, align 8
-  %fd1 = getelementptr inbounds %struct.anon, ptr %p, i32 0, i32 0
   %0 = load i64, ptr %fd.addr, align 8
-  store i64 %0, ptr %fd1, align 8
-  %events = getelementptr inbounds %struct.anon, ptr %p, i32 0, i32 1
-  store i16 256, ptr %events, align 8
-  %result = getelementptr inbounds %struct.anon, ptr %p, i32 0, i32 2
-  store i16 0, ptr %result, align 2
-  %1 = getelementptr i8, ptr %p, i64 12
-  call void @llvm.memset.p0.i64(ptr align 4 %1, i8 0, i64 4, i1 false)
-  %call = call i32 @WSAPoll(ptr noundef %p, i32 noundef 1, i32 noundef 0)
-  %cmp = icmp sle i32 %call, 0
-  br i1 %cmp, label %if.then, label %if.end
-
-if.then:                                          ; preds = %entry
-  store i32 0, ptr %retval, align 4
-  br label %return
-
-if.end:                                           ; preds = %entry
-  %result2 = getelementptr inbounds %struct.anon, ptr %p, i32 0, i32 2
-  %2 = load i16, ptr %result2, align 2
-  %conv = sext i16 %2 to i32
-  %and = and i32 %conv, 7
-  %tobool = icmp ne i32 %and, 0
-  br i1 %tobool, label %if.then3, label %if.end4
-
-if.then3:                                         ; preds = %if.end
-  store i32 -1, ptr %retval, align 4
-  br label %return
-
-if.end4:                                          ; preds = %if.end
-  store i32 1, ptr %retval, align 4
-  br label %return
-
-return:                                           ; preds = %if.end4, %if.then3, %if.then
-  %3 = load i32, ptr %retval, align 4
-  ret i32 %3
+  %call = call i32 @windows_readable(i64 noundef %0, i32 noundef 0)
+  ret i32 %call
 }
 
 declare i32 @recv(i64 noundef, ptr noundef, i32 noundef, i32 noundef)
@@ -1357,102 +1322,165 @@ entry:
   %sent = alloca i32, align 4
   %buf = alloca [8192 x i8], align 16
   %i = alloca i32, align 4
+  %left19 = alloca i32, align 4
   store i64 %fd, ptr %fd.addr, align 8
   store i32 90, ptr %n, align 4
-  %call = call i64 @os_time()
-  %add = add nsw i64 %call, 20
+  %0 = load i64, ptr %fd.addr, align 8
+  %call = call i32 @windows_readable(i64 noundef %0, i32 noundef 2)
+  %call1 = call i64 @os_time()
+  %add = add nsw i64 %call1, 20
   store i64 %add, ptr %end, align 8
   store i32 0, ptr %pos, align 4
   br label %for.cond
 
-for.cond:                                         ; preds = %if.end9, %entry
-  %0 = load i32, ptr %pos, align 4
-  %1 = load i32, ptr %n, align 4
-  %cmp = icmp slt i32 %0, %1
+for.cond:                                         ; preds = %if.end10, %entry
+  %1 = load i32, ptr %pos, align 4
+  %2 = load i32, ptr %n, align 4
+  %cmp = icmp slt i32 %1, %2
   br i1 %cmp, label %for.body, label %for.end
 
 for.body:                                         ; preds = %for.cond
-  %2 = load i64, ptr %end, align 8
-  %call1 = call i64 @os_time()
-  %sub = sub nsw i64 %2, %call1
+  %3 = load i64, ptr %end, align 8
+  %call2 = call i64 @os_time()
+  %sub = sub nsw i64 %3, %call2
   %conv = trunc i64 %sub to i32
   store i32 %conv, ptr %left, align 4
-  %3 = load i32, ptr %left, align 4
-  %cmp2 = icmp sle i32 %3, 0
-  br i1 %cmp2, label %if.then, label %if.end
+  %4 = load i32, ptr %left, align 4
+  %cmp3 = icmp sle i32 %4, 0
+  br i1 %cmp3, label %if.then, label %if.end
 
 if.then:                                          ; preds = %for.body
   br label %for.end
 
 if.end:                                           ; preds = %for.body
-  %4 = load i64, ptr %fd.addr, align 8
-  %5 = load i32, ptr %pos, align 4
-  %idx.ext = sext i32 %5 to i64
+  %5 = load i64, ptr %fd.addr, align 8
+  %6 = load i32, ptr %pos, align 4
+  %idx.ext = sext i32 %6 to i64
   %add.ptr = getelementptr inbounds i8, ptr @os_busy.reply, i64 %idx.ext
-  %6 = load i32, ptr %n, align 4
-  %7 = load i32, ptr %pos, align 4
-  %sub4 = sub nsw i32 %6, %7
-  %8 = load i32, ptr %left, align 4
-  %call5 = call i32 @os_send(i64 noundef %4, ptr noundef %add.ptr, i32 noundef %sub4, i32 noundef %8)
-  store i32 %call5, ptr %sent, align 4
-  %9 = load i32, ptr %sent, align 4
-  %cmp6 = icmp sle i32 %9, 0
-  br i1 %cmp6, label %if.then8, label %if.end9
+  %7 = load i32, ptr %n, align 4
+  %8 = load i32, ptr %pos, align 4
+  %sub5 = sub nsw i32 %7, %8
+  %9 = load i32, ptr %left, align 4
+  %call6 = call i32 @os_send(i64 noundef %5, ptr noundef %add.ptr, i32 noundef %sub5, i32 noundef %9)
+  store i32 %call6, ptr %sent, align 4
+  %10 = load i32, ptr %sent, align 4
+  %cmp7 = icmp sle i32 %10, 0
+  br i1 %cmp7, label %if.then9, label %if.end10
 
-if.then8:                                         ; preds = %if.end
+if.then9:                                         ; preds = %if.end
   br label %for.end
 
-if.end9:                                          ; preds = %if.end
-  %10 = load i32, ptr %sent, align 4
-  %11 = load i32, ptr %pos, align 4
-  %add10 = add nsw i32 %11, %10
-  store i32 %add10, ptr %pos, align 4
+if.end10:                                         ; preds = %if.end
+  %11 = load i32, ptr %sent, align 4
+  %12 = load i32, ptr %pos, align 4
+  %add11 = add nsw i32 %12, %11
+  store i32 %add11, ptr %pos, align 4
   br label %for.cond
 
-for.end:                                          ; preds = %if.then8, %if.then, %for.cond
-  %12 = load i64, ptr %fd.addr, align 8
-  %call11 = call i32 @shutdown(i64 noundef %12, i32 noundef 1)
+for.end:                                          ; preds = %if.then9, %if.then, %for.cond
+  %13 = load i64, ptr %fd.addr, align 8
+  %call12 = call i32 @shutdown(i64 noundef %13, i32 noundef 1)
+  %call13 = call i64 @os_time()
+  %add14 = add nsw i64 %call13, 20
+  store i64 %add14, ptr %end, align 8
   store i32 0, ptr %i, align 4
-  br label %for.cond12
+  br label %for.cond15
 
-for.cond12:                                       ; preds = %for.inc, %for.end
-  %13 = load i32, ptr %i, align 4
-  %cmp13 = icmp slt i32 %13, 8
-  br i1 %cmp13, label %land.rhs, label %land.end
+for.cond15:                                       ; preds = %for.inc, %for.end
+  %14 = load i32, ptr %i, align 4
+  %cmp16 = icmp slt i32 %14, 8
+  br i1 %cmp16, label %for.body18, label %for.end35
 
-land.rhs:                                         ; preds = %for.cond12
-  %14 = load i64, ptr %fd.addr, align 8
-  %call15 = call i32 @readable(i64 noundef %14)
-  %cmp16 = icmp sgt i32 %call15, 0
-  br label %land.end
+for.body18:                                       ; preds = %for.cond15
+  %15 = load i64, ptr %end, align 8
+  %call20 = call i64 @os_time()
+  %sub21 = sub nsw i64 %15, %call20
+  %conv22 = trunc i64 %sub21 to i32
+  store i32 %conv22, ptr %left19, align 4
+  %16 = load i32, ptr %left19, align 4
+  %cmp23 = icmp sle i32 %16, 0
+  br i1 %cmp23, label %if.then28, label %lor.lhs.false
 
-land.end:                                         ; preds = %land.rhs, %for.cond12
-  %15 = phi i1 [ false, %for.cond12 ], [ %cmp16, %land.rhs ]
-  br i1 %15, label %for.body18, label %for.end24
+lor.lhs.false:                                    ; preds = %for.body18
+  %17 = load i64, ptr %fd.addr, align 8
+  %18 = load i32, ptr %left19, align 4
+  %call25 = call i32 @windows_readable(i64 noundef %17, i32 noundef %18)
+  %cmp26 = icmp sle i32 %call25, 0
+  br i1 %cmp26, label %if.then28, label %if.end29
 
-for.body18:                                       ; preds = %land.end
-  %16 = load i64, ptr %fd.addr, align 8
+if.then28:                                        ; preds = %lor.lhs.false, %for.body18
+  br label %for.end35
+
+if.end29:                                         ; preds = %lor.lhs.false
+  %19 = load i64, ptr %fd.addr, align 8
   %arraydecay = getelementptr inbounds [8192 x i8], ptr %buf, i64 0, i64 0
-  %call19 = call i32 @os_recv(i64 noundef %16, ptr noundef %arraydecay, i32 noundef 8192, i32 noundef 1)
-  %cmp20 = icmp sle i32 %call19, 0
-  br i1 %cmp20, label %if.then22, label %if.end23
+  %call30 = call i32 @os_recv(i64 noundef %19, ptr noundef %arraydecay, i32 noundef 8192, i32 noundef 1)
+  %cmp31 = icmp sle i32 %call30, 0
+  br i1 %cmp31, label %if.then33, label %if.end34
 
-if.then22:                                        ; preds = %for.body18
-  br label %for.end24
+if.then33:                                        ; preds = %if.end29
+  br label %for.end35
 
-if.end23:                                         ; preds = %for.body18
+if.end34:                                         ; preds = %if.end29
   br label %for.inc
 
-for.inc:                                          ; preds = %if.end23
-  %17 = load i32, ptr %i, align 4
-  %inc = add nsw i32 %17, 1
+for.inc:                                          ; preds = %if.end34
+  %20 = load i32, ptr %i, align 4
+  %inc = add nsw i32 %20, 1
   store i32 %inc, ptr %i, align 4
-  br label %for.cond12
+  br label %for.cond15
 
-for.end24:                                        ; preds = %if.then22, %land.end
-  %18 = load i64, ptr %fd.addr, align 8
-  call void @os_disconnect(i64 noundef %18)
+for.end35:                                        ; preds = %if.then33, %if.then28, %for.cond15
+  %21 = load i64, ptr %fd.addr, align 8
+  call void @os_disconnect(i64 noundef %21)
   ret void
+}
+
+define internal i32 @windows_readable(i64 noundef %fd, i32 noundef %ms) {
+entry:
+  %retval = alloca i32, align 4
+  %fd.addr = alloca i64, align 8
+  %ms.addr = alloca i32, align 4
+  %p = alloca %struct.anon, align 8
+  store i64 %fd, ptr %fd.addr, align 8
+  store i32 %ms, ptr %ms.addr, align 4
+  %fd1 = getelementptr inbounds %struct.anon, ptr %p, i32 0, i32 0
+  %0 = load i64, ptr %fd.addr, align 8
+  store i64 %0, ptr %fd1, align 8
+  %events = getelementptr inbounds %struct.anon, ptr %p, i32 0, i32 1
+  store i16 256, ptr %events, align 8
+  %result = getelementptr inbounds %struct.anon, ptr %p, i32 0, i32 2
+  store i16 0, ptr %result, align 2
+  %1 = getelementptr i8, ptr %p, i64 12
+  call void @llvm.memset.p0.i64(ptr align 4 %1, i8 0, i64 4, i1 false)
+  %2 = load i32, ptr %ms.addr, align 4
+  %call = call i32 @WSAPoll(ptr noundef %p, i32 noundef 1, i32 noundef %2)
+  %cmp = icmp sle i32 %call, 0
+  br i1 %cmp, label %if.then, label %if.end
+
+if.then:                                          ; preds = %entry
+  store i32 0, ptr %retval, align 4
+  br label %return
+
+if.end:                                           ; preds = %entry
+  %result2 = getelementptr inbounds %struct.anon, ptr %p, i32 0, i32 2
+  %3 = load i16, ptr %result2, align 2
+  %conv = sext i16 %3 to i32
+  %and = and i32 %conv, 7
+  %tobool = icmp ne i32 %and, 0
+  br i1 %tobool, label %if.then3, label %if.end4
+
+if.then3:                                         ; preds = %if.end
+  store i32 -1, ptr %retval, align 4
+  br label %return
+
+if.end4:                                          ; preds = %if.end
+  store i32 1, ptr %retval, align 4
+  br label %return
+
+return:                                           ; preds = %if.end4, %if.then3, %if.then
+  %4 = load i32, ptr %retval, align 4
+  ret i32 %4
 }
 
 declare i32 @shutdown(i64 noundef, i32 noundef)

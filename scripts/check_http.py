@@ -2,7 +2,7 @@
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager, ExitStack
-from http.client import HTTPConnection
+from http.client import HTTPConnection, HTTPResponse
 from pathlib import Path
 from select import select
 import socket
@@ -97,13 +97,22 @@ def check_overload(single, maximum, env):
                 if stream.read(25) != b"HTTP/1.1 100 Continue\r\n\r\n":
                     raise AssertionError("slow request not admitted")
             start = time.monotonic()
-            for method in ["GET", "HEAD", "POST"] * 4:
-                with closing(HTTPConnection("127.0.0.1", port, timeout=3)) as client:
-                    headers = {"Content-Length": "2", "Expect": "100-continue"} if method == "POST" else {}
-                    client.request(method, "/raw", headers=headers)
-                    reply = client.getresponse()
-                    if not busy_response(reply, reply.read()):
-                        raise AssertionError((reply.status, reply.headers))
+            # Hold a peer open without sending even its first byte. The
+            # listener must finish rejecting it and serve the rest of the
+            # queue without waiting for this peer to close its write side.
+            with ExitStack() as peers:
+                silent = peers.enter_context(socket.create_connection(("127.0.0.1", port), timeout=3))
+                reply = peers.enter_context(HTTPResponse(silent))
+                reply.begin()
+                if not busy_response(reply, reply.read()):
+                    raise AssertionError("silent peer did not receive an overload response")
+                for method in ["GET", "HEAD", "POST"] * 12:
+                    with closing(HTTPConnection("127.0.0.1", port, timeout=3)) as client:
+                        headers = {"Content-Length": "2", "Expect": "100-continue"} if method == "POST" else {}
+                        client.request(method, "/raw", headers=headers)
+                        reply = client.getresponse()
+                        if not busy_response(reply, reply.read()):
+                            raise AssertionError((reply.status, reply.headers))
             if not .15 <= time.monotonic() - start < 2.5:
                 raise AssertionError("expected a shared wait budget across overload responses")
             slow.send(b"{}")

@@ -124,17 +124,23 @@ I os_listen(int port,int local) {
 I os_accept(I listener) {
     return accept(listener,0,0);
 }
+#ifdef WINDOWS
+static int windows_readable(I fd,int ms) {
+    struct { Socket fd; short events,result; } p={fd,256,0};
+    if (WSAPoll(&p,1,ms)<=0) return 0;
+    if (p.result & 7) return -1;
+    return 1;
+}
+#endif
 static int readable(I fd) {
 #ifdef WINDOWS
-    struct { Socket fd; short events,result; } p={fd,256,0};
-    if (WSAPoll(&p,1,0)<=0) return 0;
-    if (p.result & 7) return -1;
+    return windows_readable(fd,0);
 #else
     struct { Socket fd; short events,result; } p={(int)fd,1,0};
     if (poll(&p,1,0)<=0) return 0;
     if (p.result & 56) return -1;
-#endif
     return 1;
+#endif
 }
 int os_gone(I fd) {
     Byte b;
@@ -149,11 +155,15 @@ int os_send(I fd,const void *buf,int n,int ms) {
     return timeout(fd,SEND,ms) ? -1 : send(fd,buf,n,0);
 }
 // Do not allocate a request or wait for a complete upload on the listener.
-// Drain only immediately available bytes to reduce resets on close.
+// Bound both the bytes drained and the time spent closing each socket.
 void os_busy(I fd) {
     static const char reply[]="HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n"
                               "Retry-After: 1\r\nContent-Length: 0\r\n\r\n";
     int n=sizeof(reply)-1;
+#ifdef WINDOWS
+    // Avoid racing the client's first send on a freshly accepted socket.
+    windows_readable(fd,2);
+#endif
     I end=os_time()+20;
     for (int pos=0;pos<n;) {
         int left=(int)(end-os_time());
@@ -164,8 +174,19 @@ void os_busy(I fd) {
     }
     shutdown(fd,1);
     Byte buf[8192];
+#ifdef WINDOWS
+    // A request can still be in flight after accept. Closing Winsock before
+    // it arrives can reset the connection and discard the queued 503.
+    end=os_time()+20;
+    for (int i=0;i<8;++i) {
+        int left=(int)(end-os_time());
+        if (left<=0 || windows_readable(fd,left)<=0) break;
+        if (os_recv(fd,buf,sizeof buf,1)<=0) break;
+    }
+#else
     for (int i=0;i<8 && readable(fd)>0;++i)
         if (os_recv(fd,buf,sizeof buf,1)<=0) break;
+#endif
     os_disconnect(fd);
 }
 void os_finish(I fd) {
