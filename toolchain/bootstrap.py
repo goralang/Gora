@@ -57,8 +57,6 @@ def rebuild(work, evidence):
         arch = "aarch64" if cpu == "arm64" else "x86_64"
         flags = [f"--target={arch}-pc-windows-msvc", "-D_CRT_SECURE_NO_WARNINGS"]
         link = ["-Wl,/STACK:16777216", "-Wl,/Brepro"]
-    if system == "darwin":
-        link = ["-Wl,-no_uuid"]
     info["clang"] = subprocess.check_output([clang, "--version"]).decode().splitlines()[0]
     info["platform"] = platform.platform()
     info["commands"] = []

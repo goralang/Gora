@@ -2,7 +2,7 @@
   "base": "6ca620aa952123cbd78d08460df1859ecb373cb1",
   "producer": "Gora v1.9.0 transition (Linux amd64, Clang 23)",
   "command": "transition-llvm --backend=llvm emit INSTALL/examples/gorac.gr .",
-  "body": "18abca5d384137d2cdea07fba9acc8ace3e1f829a673f433ecf822b1e125eace",
-  "archive": "f47667d2e977045bc201f1e4c82c7d1bbf610fdd022f3f4d10fc183dfae19bae",
-  "size": 1947603
+  "body": "9ecc57ffa91324790e10280c95151925390d135ae245fbc264771d9b96087f9f",
+  "archive": "96b22f3fcc625260704f7505bda9c720179bf0cb7c764ade41bc020b00152713",
+  "size": 1946919
 }

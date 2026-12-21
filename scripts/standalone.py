@@ -131,6 +131,13 @@ def build(base, out, host, version, revision):
 
     env = isolated(base / "tools")
     first = bootstrap(root, env, receipt)
+    # Inspect the actual native image on its own host, including SDK defaults.
+    probe = {"linux": ["readelf", "-d"], "darwin": ["otool", "-L"],
+             "windows": ["dumpbin", "/dependents"]}[host.split("/")[0]]
+    dependencies = subprocess.check_output([*probe, root / ("gorac" + SUFFIX)], timeout=60)
+    (receipt / "dependencies.txt").write_bytes(dependencies)
+    if any(name in dependencies.lower() for name in (b"libgo.", b"libstdc++", b"libc++.", b"msvcp140")):
+        raise SystemExit("unexpected old runtime dependency")
     archive = base / filename(version, host)
     names = sorted([*data, "gorac" + SUFFIX, "internal/llvm/host.o"])
     if os.name == "nt":
@@ -181,13 +188,20 @@ def collect(folder, evidence, version, revision, verify):
         report = json.loads((evidence / ("llvm-" + host.replace("/", "-")) / "result.json").read_bytes())
         hashes = unpack(path, host, version, revision, None)
         digest = sha(path.read_bytes())
+        if report["tests"] != dict(examples=23, services=8, responses=32, sources=59, diagnostics=98,
+                                    limits=39, failures=24, dev=True, recovery=True):
+            raise SystemExit(f"incomplete regression results for {host}")
         if (report["target"], report["version"], report["revision"], report["archive"], report["files"],
             report["body"]) != (host, version, revision, digest, hashes, expected):
             raise SystemExit(f"receipt mismatch for {host}")
         info = evidence / ("llvm-" + host.replace("/", "-"))
+        if not (info / "dependencies.txt").stat().st_size:
+            raise SystemExit(f"missing dependency record: {host}")
         for sub, key in [(info, "binaries"), (info / "recovery", "recovered")]:
             record = json.loads((sub / "manifest.json").read_bytes())
-            if record["ir"] != report["ir"] or record["bin"] != report[key]:
+            if (record["ir"] != report["ir"] or record["bin"] != report[key] or
+                    (record["body"], record["target"], record["version"], record["revision"]) !=
+                    (expected, host, version, revision)):
                 raise SystemExit(f"invalid recovery record for {host}")
             for stage in ("L1", "L2", "L3", "replay"):
                 if sha((sub / (stage + ".ll")).read_bytes()) != report["ir"][stage]:

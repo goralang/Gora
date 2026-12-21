@@ -189,9 +189,6 @@ link(input, output, kind) => {
         flags[] = "-Wl,/STACK:16777216"
         flags[] = "-Wl,/Brepro"
     }
-    if host.call("platform", []) == "darwin" {
-        flags[] = "-Wl,-no_uuid"
-    }
     flags[] = input
     if kind == "compiler" {
         flags[] = root() + "internal/llvm/host.o"
