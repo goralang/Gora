@@ -219,8 +219,7 @@ def validate(report):
         raise AssertionError(f"idle RSS grew by more than 4 MiB after first round: {rss}")
 
 
-@contextmanager
-def local_service(compiler, clang, source, port, expected_log=b"", *, connections=None):
+def compile_service(compiler, clang, source, port):
     work = source.parent
     ir = work / "server.ll"
     binary = work / "server"
@@ -231,9 +230,26 @@ def local_service(compiler, clang, source, port, expected_log=b"", *, connection
     if f"call void @serve_dev(i64 {port})".encode() not in ir.read_bytes():
         raise AssertionError("expected loopback entry point")
     subprocess.run([clang, "-Wno-override-module", "-O1", ir, "-o", binary], check=True, timeout=90)
+    return binary
+
+
+@contextmanager
+def local_service(compiler, clang, source, port, expected_log=b"", *, connections=None):
+    binary = compile_service(compiler, clang, source, port)
+    with run_service(binary, connections, expected_log) as pid:
+        yield pid
+
+
+@contextmanager
+def run_service(binary, connections, expected_log=b"", stats_log=None):
+    work = binary.parent
     ready = work / "ready"
+    ready.unlink(missing_ok=True)
     env = os.environ.copy()
     env.pop("GORA_HTTP_CONNECTIONS", None)
+    env.pop("GORA_HTTP_STATS", None)
+    if stats_log is not None:
+        env["GORA_HTTP_STATS"] = "1"
     if connections is not None:
         env["GORA_HTTP_CONNECTIONS"] = str(connections)
     with tempfile.TemporaryFile() as log, subprocess.Popen([binary, ready], cwd=work, env=env, stderr=log) as server:
@@ -252,7 +268,11 @@ def local_service(compiler, clang, source, port, expected_log=b"", *, connection
             server.wait(timeout=5)
         log.seek(0)
         diagnostics = log.read()
-        if diagnostics != expected_log:
+        if server.returncode:
+            raise AssertionError(("service exit", server.returncode, diagnostics[:500]))
+        if stats_log is not None:
+            stats_log.extend(diagnostics)
+        elif diagnostics != expected_log:
             raise AssertionError(f"unexpected service diagnostics: {diagnostics[:500]!r}")
 
 

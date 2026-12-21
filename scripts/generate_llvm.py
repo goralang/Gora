@@ -63,7 +63,7 @@ def compile_ir(source):
 
 def generate():
     source = (LLVM / "runtime/values.c").read_text()
-    for name in ("tools", "html", "tasks", "diagnostics", "input", "http", "assets", "server"):
+    for name in ("tools", "html", "tasks", "diagnostics", "http_stats", "input", "http", "assets", "server"):
         source += "\n" + (LLVM / f"runtime/{name}.c").read_text()
     ranges = (LLVM / "runtime/ranges.inc").read_text(encoding="ascii")
     source = source.replace('#include "ranges.inc"', ranges)

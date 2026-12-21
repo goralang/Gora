@@ -183,7 +183,7 @@ def deadlines(port, pid, idle):
         header.close()
         verify(body, b"Request Timeout", 408)
         uploads = now() - start
-        wait_for(pid, 1, idle["fds"], timeout=12)
+        wait_for(pid, idle["threads"], idle["fds"], timeout=12)
         download = now() - start
         if not (9 <= uploads <= 16 and 14 <= download <= 22):
             raise AssertionError((uploads, download))

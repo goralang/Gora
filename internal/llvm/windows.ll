@@ -1006,6 +1006,13 @@ entry:
 
 declare i32 @FindClose(ptr noundef)
 
+define internal i64 @os_pid() {
+entry:
+  %call = call i32 @GetCurrentProcessId()
+  %conv = zext i32 %call to i64
+  ret i64 %conv
+}
+
 define internal i64 @os_time() {
 entry:
   %call = call i64 @GetTickCount64()

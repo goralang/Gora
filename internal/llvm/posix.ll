@@ -631,6 +631,15 @@ declare i32 @rename(ptr noundef, ptr noundef)
 declare i32 @unlink(ptr noundef)
 
 
+define internal i64 @os_pid() {
+entry:
+  %call = call i32 @getpid()
+  %conv = sext i32 %call to i64
+  ret i64 %conv
+}
+
+declare i32 @getpid()
+
 define internal i64 @os_time() {
 entry:
   %ts = alloca [2 x i64], align 16

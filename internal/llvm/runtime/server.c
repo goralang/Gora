@@ -168,7 +168,6 @@ static void deliver(Request *r) {
 }
 // At most one accepted socket waits outside the active request budget.
 // Share a grace period across consecutive rejections, not one per client.
-extern char *getenv(const char *);
 static int setting(const char *name,int fallback,int max,const char *error) {
     const char *s=getenv(name);
     if (!s) return fallback;
@@ -181,29 +180,43 @@ static int setting(const char *name,int fallback,int max,const char *error) {
     if (*s || !n) fault("[R005] ",error);
     return n;
 }
-static void *slots;
-static int connections;
 static int reserve_slot(int limit,I *until) {
     os_lock(slots);
     while (connections>=limit && !os_stopping()) {
         I now=os_time();
         if (!*until) *until=now+250;
-        if (now>=*until) { os_unlock(slots,0); return 0; }
+        if (now>=*until) {
+            if (report_gate) ++stats.overload_rejected;
+            os_unlock(slots,0);
+            return 0;
+        }
         os_wait_slot(slots,*until-now>25 ? 25 : (int)(*until-now));
     }
     if (os_stopping()) { os_unlock(slots,0); return -1; }
     ++connections;
+    if (report_gate) {
+        ++stats.admitted;
+        if (connections>stats.peak) stats.peak=connections;
+    }
     *until=0;
     os_unlock(slots,0);
     return 1;
 }
-static void release_slot(void) {
+static void release_slot(int failed_start) {
     os_lock(slots);
     --connections;
+    if (report_gate) {
+        if (failed_start) ++stats.start_failures;
+        else ++stats.completed;
+    }
     os_unlock(slots,0);
 }
 static void finish(int status) {
     Request *r=current;
+    // Only runtime rejections carry a status here. An application's own
+    // 408, 503 or 504 is a normal reply, never a timeout or busy rejection.
+    if (status==408) count_timeout(&stats.read_timeouts);
+    if (status==504) count_timeout(&stats.request_timeouts);
     if (status && !r->cancelled) r->reply=failure(status,r->reading);
     if (status || !actor) r->cancelled=1;
     int last=!--r->active;
@@ -213,7 +226,7 @@ static void finish(int status) {
         cleanup();
         os_finish(r->fd);
         free(r);
-        release_slot();
+        release_slot(0);
     }
     current=0; shared=0;
 }
@@ -235,7 +248,15 @@ static void shutdown_error(void *unused) {
     _exit(1);
 }
 static void drain(I listener,I pending_fd,int grace) {
-    I end=os_time()+grace;
+    I start=os_time(),end=start+grace;
+    if (report_gate) {
+        os_lock(slots);
+        stats.state=DRAINING;
+        draining_at=start;
+        stats.drain_active=connections;
+        stats.shutdown_rejected=pending_fd!=-1;
+        os_unlock(slots,0);
+    }
     os_disconnect(listener);
     if (pending_fd!=-1) os_busy(pending_fd);
     os_lock(slots);
@@ -244,6 +265,7 @@ static void drain(I listener,I pending_fd,int grace) {
     while (connections) {
         I left=end-os_time();
         if (left<=0) {
+            finish_stats(TIMED_OUT);
             os_unlock(slots,0);
             // A full stderr pipe must not hold the process open indefinitely.
             if (os_thread(shutdown_error,0))
@@ -252,6 +274,7 @@ static void drain(I listener,I pending_fd,int grace) {
         }
         os_wait_slot(slots,left>250 ? 250 : (int)left);
     }
+    if (!finish_stats(GRACEFUL)) _exit(0);
     os_unlock(slots,1);
     cleanup();
 }
@@ -261,11 +284,13 @@ static void listen_http(I port,int local) {
                       "GORA_HTTP_CONNECTIONS must be an integer from 1 to 32");
     int grace=setting("GORA_HTTP_SHUTDOWN_MS",5000,30000,
                       "GORA_HTTP_SHUTDOWN_MS must be an integer from 1 to 30000");
+    int observe=stats_enabled();
     I until=0;
     I listener=os_listen(port,local);
     check(listener!=-1);
     slots=os_gate();
     check(slots!=0);
+    if (observe) start_stats(limit);
     if (local) {
         char *ready=os_arg(1);
         check(ready && !os_replace(ready,(const Byte *)"ready",5));
@@ -281,13 +306,13 @@ static void listen_http(I port,int local) {
         if (admitted<0) { drain(listener,fd,grace); return; }
         if (!admitted) { os_busy(fd); continue; }
         Request *r=malloc(sizeof(Request));
-        if (!r) { os_busy(fd); release_slot(); continue; }
+        if (!r) { os_busy(fd); release_slot(1); continue; }
         *r=(Request){.gate=os_gate(),.fd=fd,.start=os_time(),.active=1,.overhead=65536};
         if (!r->gate || !os_thread(handle,r)) {
             if (r->gate) { os_lock(r->gate); os_unlock(r->gate,1); }
             free(r);
             os_busy(fd);
-            release_slot();
+            release_slot(1);
         }
     }
     drain(listener,-1,grace);

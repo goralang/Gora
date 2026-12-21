@@ -17,6 +17,7 @@ from check_frontend import frontend_cases
 from check_gorafmt import check_gorafmt
 from check_http import (SERVICES, check_overload, check_service, example_responses, free_port,
                         running, service_entry, service_source)
+from check_http_stats import check_stats
 from check_limits import diagnose, check_limits
 from check_shutdown import (SHUTDOWN_DEADLINE, SHUTDOWN_SETTING, check_shutdown, finish_upload,
                             listening, upload)
@@ -305,6 +306,7 @@ def regression(root, work, env):
     type_cases = check_type_warnings(exe, work / "warnings", env)
     check_runtime_locations(exe, work, build)
     check_shutdown(exe, work, env, build)
+    check_stats(work, build)
     staging = work / "staging"
     shutil.copytree(root / "examples", staging / "examples")
     targets, ports = {}, {}

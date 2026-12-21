@@ -7,14 +7,19 @@ static int write_all(Request *r,const void *data,I n,I end) {
     const Byte *p=data;
     while (n>0) {
         I left=end-os_time();
-        if (left<=0) return 0;
+        if (left<=0) break;
         int sent=os_send(r->fd,p,n>65536?65536:n,(int)left);
         if (sent==-2) continue; // interrupted by a shutdown signal
-        if (sent<=0) return 0;
+        if (sent<=0) {
+            if (os_time()<end) return 0;
+            break;
+        }
         p+=sent;
         n-=sent;
     }
-    return 1;
+    if (!n) return 1;
+    count_timeout(&stats.write_timeouts);
+    return 0;
 }
 static void refill(Request *r) {
     r->pos=0;

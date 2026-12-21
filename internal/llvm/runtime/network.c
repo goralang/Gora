@@ -78,6 +78,14 @@ extern Count recv(Socket,void *,Count,int);
 extern Count send(Socket,const void *,Count,int);
 extern int shutdown(Socket,int);
 
+I os_pid(void) {
+#ifdef WINDOWS
+    return GetCurrentProcessId();
+#else
+    extern int getpid(void);
+    return getpid();
+#endif
+}
 I os_time(void) {
 #ifdef WINDOWS
     return GetTickCount64();
