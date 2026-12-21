@@ -80,7 +80,8 @@ readLocal(root, rel, file, at) => {
 // Keep only exported signatures and emitted text after checking each file.
 visit(root, name, file, stack, loaded, http, target, prelude) => {
     let library = len(stack) > 0
-    let nodes = src.parse(file, library)
+    let parsed = src.parse(file, library, tree.one(target, "llvm llvm-dev"))
+    let nodes = parsed[0]
     let decls = src.children(nodes, nodes[0])
     let~ modules = loaded
     let~ imports = dict.new()
@@ -203,7 +204,7 @@ visit(root, name, file, stack, loaded, http, target, prelude) => {
     if target == "ir" {
         code = emit.generate(file, root, unit)
     } else if target != "llvm-check" {
-        code = llvm.generate(file, root, unit, prefix, name, modules, prelude)
+        code = llvm.generate(file, root, unit, prefix, name, modules, prelude, parsed[1])
     }
     if library {
         exports["$code"] = code

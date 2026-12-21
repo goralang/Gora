@@ -54,11 +54,12 @@ static void *scratch(I n) {
     owner->bytes=resize(0,n);
     return owner->bytes;
 }
+static void timeout_error(void);
 static void tick(void) {
     Request *r=current;
     if (r->cancelled) reject(0);
     if (!r->concurrent) return;
-    if (os_time()>=r->deadline) reject(504);
+    if (os_time()>=r->deadline) timeout_error();
     if (r->active>1 && ((shared->iterations+shared->calls)&255)==0) {
         os_unlock(r->gate,0);
         os_lock(r->gate);
@@ -67,14 +68,15 @@ static void tick(void) {
 }
 API void request_call(void) {
     if (shared) {
-        check(++shared->calls<=100000);
+        if (++shared->calls>100000) fault("[R004] ","resource limit exceeded: calls");
         tick();
     }
 }
 API V request_value(void) { return retain(current->params); }
 API I task_begin(void *fn,I count) {
     Request *r=current;
-    check(r && !actor && r->workers<64);
+    check(r && !actor);
+    if (r->workers>=64) fault("[R004] ","resource limit exceeded: tasks");
     tick();
     I n=sizeof(Task)+count*sizeof(V);
     spend(n);
@@ -94,7 +96,7 @@ static void execute(void *ptr) {
     finish(0);
 }
 API void task_start(I id) {
-    check(os_thread(execute,(void *)id));
+    if (!os_thread(execute,(void *)id)) fault("[R004] ","resource limit exceeded: worker thread");
     ++current->workers;
     ++current->active;
 }
@@ -127,7 +129,7 @@ API void channel_close(V v) {
 }
 API void channel_send(V v,V value) {
     Pipe *p=pipe_of(v);
-    check(!p->closed);
+    if (p->closed) fault("[R005] ","send on closed channel");
     // The heap also owns a blocked offer if cancellation unwinds its thread.
     // Ownership of value moves exactly once, when the receiver accepts it.
     Node *owner=node(fresh(STRING));
@@ -139,7 +141,7 @@ API void channel_send(V v,V value) {
     p->last=offer;
     current->changed=1;
     while (!offer->taken) {
-        check(!p->closed);
+        if (p->closed) fault("[R005] ","send on closed channel");
         wait_for_change();
     }
     destroy(owner);
@@ -158,7 +160,7 @@ static I channel_next(V v) {
 }
 static V channel_item(void) { return pending; }
 API V receive(V v) {
-    check(channel_next(v));
+    if (!channel_next(v)) fault("[R005] ","receive on closed channel");
     drop(v);
     return channel_item();
 }

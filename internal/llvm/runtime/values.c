@@ -13,13 +13,19 @@ extern void *realloc(void *, U);
 extern void free(void *);
 extern int memcmp(const void *, const void *, U);
 extern void *memcpy(void *, const void *, U);
-extern void fail(void) __attribute__((noreturn));
+static void fault(const char *,const char *) __attribute__((noreturn));
+static void require_tag(V,I);
+static void require_kind(V,const char *);
+static void require_index(I,I);
 static void output(int, const void *, int);
 
-static void check(int ok) { if (!ok) fail(); }
+static void check(int ok) { if (!ok) fault("[R005] ","invalid runtime state"); }
+static void type_check(int ok) { if (!ok) fault("[R001] ","type error: incompatible value"); }
+static void check_bounds(int ok) { if (!ok) fault("[R002] ","index out of bounds: invalid slice"); }
+static void limit(int ok) { if (!ok) fault("[R004] ","resource limit exceeded: value size"); }
 static V integer(I n) { return (V){INT, n}; }
 static V boolean_value(int b) { return (V){BOOL, !!b}; }
-static I number(V v) { check(v.tag == INT); return v.bits; }
+static I number(V v) { require_tag(v,INT); return v.bits; }
 static I length(const char *s) { I n = 0; while (s[n]) ++n; return n; }
 static int same(const char *a, const char *b) {
     while (*a && *a == *b) { ++a; ++b; }
@@ -49,7 +55,7 @@ static _Thread_local Node *line;
 static _Thread_local I budget;
 static void spend(I n) {
     if (shared) {
-        check(n>=0 && n<=LIMIT-shared->used);
+        if (n<0 || n>LIMIT-shared->used) fault("[R004] ","resource limit exceeded: request budget");
         shared->used+=n;
     }
 }
@@ -59,11 +65,11 @@ static I channel_next(V);
 static V channel_item(void);
 static void tick(void);
 static Node *node(V v) { return (Node *)v.bits; }
-static Node *get(V v, I tag) { check(v.tag == tag); return node(v); }
+static Node *get(V v, I tag) { require_tag(v,tag); return node(v); }
 static Node *text(V v) { return get(v, STRING); }
 static V fresh(I tag) {
     Node *p = malloc(sizeof(Node));
-    check(p != 0);
+    if (!p) fault("[R004] ","resource limit exceeded: allocation failed");
     *p = (Node){.refs=1, .next=live};
     if (live) live->prev = p;
     live = p;
@@ -110,8 +116,8 @@ API void drop(V v) {
 }
 API void put(V *slot, V value, I assign) {
     if (assign) {
-        check(slot->tag == value.tag);
-        if (value.tag == RECORD) check(same(node(*slot)->type, node(value)->type));
+        require_tag(value,slot->tag);
+        if (value.tag == RECORD) require_kind(value,node(*slot)->type);
     }
     drop(*slot);
     *slot = value;
@@ -119,12 +125,12 @@ API void put(V *slot, V value, I assign) {
 
 static void *resize(void *buf, I n) {
     void *p = realloc(buf, n);
-    check(p != 0);
+    if (!p) fault("[R004] ","resource limit exceeded: allocation failed");
     return p;
 }
 static void add(Node *out, const void *s, I n) {
     if (out->bounded && (out->overflow || n > LIMIT - out->len)) { out->overflow=1; return; }
-    check(n >= 0 && n <= LIMIT - out->len);
+    limit(n >= 0 && n <= LIMIT - out->len);
     if (n == 0) return;
     if (out->capacity < out->len + n) {
         I cap = out->capacity * 2;
@@ -144,7 +150,7 @@ API V literal(const char *s, I n) {
 }
 static V name_of(const char *s) { return literal(s, length(s)); }
 static V part(Node *s, I lo, I hi) {
-    check(lo >= 0 && lo <= hi && hi <= s->len);
+    check_bounds(lo >= 0 && lo <= hi && hi <= s->len);
     return literal(lo == hi ? "" : (const char *)s->bytes + lo, hi-lo);
 }
 static int compare(Node *a, Node *b) {
@@ -155,7 +161,8 @@ static int compare(Node *a, Node *b) {
 API V equal(V x, V y, I invert) {
     int eq = x.tag == y.tag;
     if (x.tag != NONE && y.tag != NONE) {
-        check(eq && x.tag <= STRING);
+        require_tag(y,x.tag);
+        type_check(x.tag <= STRING);
         eq = x.tag == STRING ? !compare(text(x), text(y)) : x.bits == y.bits;
     }
     drop(x); drop(y);
@@ -176,27 +183,34 @@ API V concat(V x, V y) {
 
 // Count every occurrence of a shared child. The work of walking an
 // expanded graph is bounded by its remaining byte and nesting budgets.
-static I charge(I left, I n) { check(n <= left); return left - n; }
-static I remaining(V v, I depth, I left) {
+static I charge(I left, I n) { limit(n <= left); return left - n; }
+static I remaining(V v, I depth, I left, int strict) {
     if (left < 0 || v.tag < STRING) return left;
     Node *p = node(v);
     if (v.tag == STRING) return left - p->len;
-    if (depth >= MAX_DEPTH || v.tag < ARRAY || v.tag > RECORD) return -1;
+    if (v.tag > RECORD) {
+        type_check(!strict);
+        return -1;
+    }
+    if (depth >= MAX_DEPTH) {
+        if (strict) fault("[R004] ","resource limit exceeded: container depth");
+        return -1;
+    }
     left -= p->len * (v.tag == DICT ? 48 : 16);
     for (I i=0; left>=0 && i<p->len; ++i) {
         if (p->keys) left -= text(p->keys[i])->len;
-        left = remaining(p->items[i], depth+1, left);
+        left = remaining(p->items[i], depth+1, left, strict);
     }
     return left;
 }
 static I measure(V v, I depth, I left) {
-    left = remaining(v, depth, left);
-    check(left >= 0);
+    left = remaining(v, depth, left, 1);
+    limit(left >= 0);
     return left;
 }
 static void reserve(Node *p, I n) {
     if (n <= p->capacity) return;
-    check(n <= LIMIT/16);
+    limit(n <= LIMIT/16);
     I cap = p->capacity * 2;
     p->capacity = cap < n ? n : cap;
     p->items = resize(p->items, p->capacity * sizeof(V));
@@ -278,13 +292,13 @@ API void store_item(V *slot, V key, V next) {
     Node *p = node(*slot);
     if (slot->tag == ARRAY) {
         I i = number(key);
-        check(i >= 0 && i < p->len);
+        require_index(i,p->len);
         spend(LIMIT-charge(left, (p->len+1)*16));
         p = detach(slot);
         drop(p->items[i]);
         p->items[i] = next;
     } else {
-        check(slot->tag == DICT);
+        require_tag(*slot,DICT);
         left = charge(left, 48 + text(key)->len);
         if (p->refs != 1) left=charge(left, p->len*48);
         spend(LIMIT-left);
@@ -322,7 +336,7 @@ static void check_field(V v, int record) {
     measure(v, 0, LIMIT);
     for (I i=0; i<a->len; ++i) {
         V x = a->items[i];
-        if (record) check(x.tag <= STRING);
+        if (record) type_check(x.tag <= STRING);
         else if (x.tag != RECORD) check_field(x, 0);
     }
 }
@@ -333,7 +347,7 @@ API V object(const char *type) {
 }
 // Initialization borrows the object and transfers ownership of the field.
 API void init_field(V obj, const char *name, const char *kind, V value) {
-    if (*kind) check(matches(value, kind));
+    if (*kind) require_kind(value,kind);
     else check_field(value, obj.tag == RECORD);
     if (shared && value.tag!=RECORD)
         spend(value.tag==INPUT ? shared->input_size : LIMIT-measure(value,0,LIMIT));
@@ -342,7 +356,7 @@ API void init_field(V obj, const char *name, const char *kind, V value) {
 static V fetch(V v, V key, int strict) {
     Node *p = node(v);
     I i = lookup(p, text(key));
-    check(i >= 0 || !strict);
+    type_check(i >= 0 || !strict);
     V out = i < 0 ? (V){0} : retain(p->items[i]);
     drop(v); drop(key);
     return out;
@@ -354,7 +368,7 @@ API V field(V v, const char *name) {
         drop(v);
         return read_body();
     }
-    check(v.tag == OBJECT || v.tag == RECORD);
+    type_check(v.tag == OBJECT || v.tag == RECORD);
     return fetch(v, name_of(name), 1);
 }
 API V result(V value, I success) {
@@ -364,12 +378,12 @@ API V result(V value, I success) {
     return v;
 }
 API V error_text(V value) {
-    check(value.tag == STRING);
+    require_tag(value,STRING);
     return result(value, 0);
 }
 API V checked_result(V v, const char *ok, const char *err) {
     Node *p = get(v, RESULT);
-    check(matches(p->items[0], p->success ? ok : err));
+    require_kind(p->items[0],p->success ? ok : err);
     return v;
 }
 // Test borrows the result. Exactly one match arm then consumes it.
@@ -379,9 +393,12 @@ API V payload(V v) {
     drop(v);
     return out;
 }
-API V data_kind(V v) {
+static const char *kind_name(I tag) {
     static const char *names[] = {"none","int","bool","string","array","dict","record","object","result","request","object","number","channel","events"};
-    V out = name_of(names[v.tag]);
+    return names[tag];
+}
+API V data_kind(V v) {
+    V out = name_of(kind_name(v.tag));
     drop(v);
     return out;
 }
@@ -389,7 +406,7 @@ API V data_kind(V v) {
 // All inputs originate from decoded source literals or validated slices.
 // Indices in the iterator are byte offsets, so scanning text stays linear.
 static I advance(Node *s, I pos) {
-    check(pos >= 0 && pos < s->len);
+    check_bounds(pos >= 0 && pos < s->len);
     do { ++pos; } while (pos < s->len && (s->bytes[pos] & 192) == 128);
     return pos;
 }
@@ -408,7 +425,7 @@ static void encode(Node *o, int c) {
     while (n) { --n; byte(o, 128 | ((c >> (6*n)) & 63)); }
 }
 static I offset(Node *s, I i, I count) {
-    check(count >= 0);
+    check_bounds(count >= 0);
     while (count--) i = advance(s, i);
     return i;
 }
@@ -433,9 +450,9 @@ API V len(V v) {
 API V byte_slice(V v, V start, V end) {
     Node *s = text(v);
     I lo = number(start), hi = number(end);
-    check(lo >= 0 && hi >= lo && hi <= s->len);
-    check(lo == s->len || (s->bytes[lo] & 192) != 128);
-    check(hi == s->len || (s->bytes[hi] & 192) != 128);
+    check_bounds(lo >= 0 && hi >= lo && hi <= s->len);
+    if ((lo<s->len && (s->bytes[lo]&192)==128) || (hi<s->len && (s->bytes[hi]&192)==128))
+        fault("[R002] ","index out of bounds: invalid UTF-8 boundary");
     V out = part(s, lo, hi);
     drop(v);
     return out;
@@ -443,12 +460,12 @@ API V byte_slice(V v, V start, V end) {
 API V slice(V v, V start, V end, I bounds) {
     I lo = bounds & 1 ? number(start) : 0;
     I hi = bounds & 2 ? number(end) : 0;
-    check(lo >= 0 && (!(bounds & 2) || hi >= lo));
+    check_bounds(lo >= 0 && (!(bounds & 2) || hi >= lo));
     V out;
     if (v.tag == ARRAY) {
         Node *p = node(v);
         if (!(bounds & 2)) hi = p->len;
-        check(lo >= 0 && lo <= hi && hi <= p->len);
+        check_bounds(lo >= 0 && lo <= hi && hi <= p->len);
         out = array(hi-lo);
         for (I i=lo; i<hi; ++i) insert(node(out),retain(p->items[i]));
         if (shared) spend(LIMIT-measure(out,0,LIMIT));
@@ -468,11 +485,16 @@ API V index_value(V v, V key) {
     V out;
     if (v.tag == STRING) {
         Node *s = text(v);
-        I lo = offset(s, 0, i);
+        I lo = 0, count = 0;
+        while (lo<s->len && (i<0 || count<i)) {
+            lo = advance(s,lo);
+            ++count;
+        }
+        if (lo==s->len) require_index(i,count);
         out = part(s, lo, advance(s,lo));
     } else {
         Node *a = get(v, ARRAY);
-        check(i >= 0 && i < a->len);
+        require_index(i,a->len);
         out = retain(a->items[i]);
     }
     drop(v);
@@ -485,24 +507,24 @@ API V driver_events(void) { return fresh(EVENTS); }
 API I more(V v,I pos,I end) {
     if (v.tag==EVENTS) return 1;
     if (shared) {
-        check(++shared->iterations<=1000000);
+        if (++shared->iterations>1000000) fault("[R004] ","resource limit exceeded: iterations");
         tick();
     }
     return v.tag==CHANNEL ? channel_next(v) : pos<end;
 }
 API I size(V v) {
     if (v.tag==CHANNEL || v.tag==EVENTS) return 0;
-    check(v.tag == ARRAY || v.tag == STRING);
+    type_check(v.tag == ARRAY || v.tag == STRING);
     return node(v)->len;
 }
 API I next_pos(V v, I i) { return v.tag == STRING ? advance(node(v),i) : i+1; }
 API V item(V v, I i) {
     if (v.tag==EVENTS) return integer(i);
     if (v.tag == STRING) {
-        check(++heap()->chars <= LIMIT);
+        if (++heap()->chars > LIMIT) fault("[R004] ","resource limit exceeded: iterations");
         return part(node(v), i, advance(node(v),i));
     }
-    check(++heap()->steps <= 1000000);
+    if (++heap()->steps > 1000000) fault("[R004] ","resource limit exceeded: iterations");
     if (v.tag==CHANNEL) return channel_item();
     return retain(get(v, ARRAY)->items[i]);
 }
@@ -539,7 +561,7 @@ API V split(V v, V pattern) {
     if (!pat->len) {
         while (pos < s->len) {
             I end = advance(s,pos);
-            check(node(out)->len + 3 <= LIMIT/16);
+            limit(node(out)->len + 3 <= LIMIT/16);
             insert(node(out), part(s,pos,end));
             pos = end;
         }
@@ -674,7 +696,7 @@ static int ascending(const void *x, const void *y) {
 }
 static void display(Node *o, V v, int json, I depth) {
     if (o->overflow) return;
-    check(depth <= 128);
+    if (depth>128) fault("[R004] ","resource limit exceeded: display depth");
     if (v.tag == NONE) { write_text(o,json ? "null" : "none"); return; }
     if (v.tag == BOOL) { write_text(o,v.bits ? "true" : "false"); return; }
     if (v.tag == INT) {

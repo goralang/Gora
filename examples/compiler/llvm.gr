@@ -235,6 +235,13 @@ operation(s, args, reg, label) => {
 
 type Expr { code: string, value: string, literals: string }
 
+// Mark the operation after its operands. A nested call can change the
+// thread's current location, even if the operation itself is a single cast.
+site(paths, at) => {
+    let span = paths["$spans"][model.decimal(at)]
+    ret "call void @locate(ptr " + paths["$file"] + ", i64 " + model.decimal(span.line) + ", i64 " + model.decimal(span.column) + ")\n"
+}
+
 expression(steps, id, prefix, paths) => {
     let~ literals = []
     let~ stack = []
@@ -245,7 +252,11 @@ expression(steps, id, prefix, paths) => {
         let label = "@lit." + prefix + "." + suffix
         literals[] = constants(s, label, paths)
         let part = operation(s, stack[cut..], "%r" + suffix, label)
-        out[] = part.code
+        if tree.one(s.op, "load none int bool") {
+            out[] = part.code
+        } else {
+            out[] = site(paths, s.at) + part.code
+        }
         stack = stack[..cut]
         stack[] = part.value
     }
@@ -254,14 +265,14 @@ expression(steps, id, prefix, paths) => {
 
 put(name, value, assign) => "call void @put(ptr " + name + ", %V " + value + ", i64 " + assign + ")\n"
 
-beginLoop(id, name, value) => {
+beginLoop(id, name, value, location) => {
     let hold = "%hold" + id
     let~ out = [put(hold, value, "0")]
     out[] = "%source" + id + " = load %V, ptr " + hold + "\n"
     out[] = "%len" + id + " = call i64 @size(%V " + value + ")\n"
     out[] = "br label %start" + id + "\nstart" + id + ":\nbr label %test" + id + "\ntest" + id + ":\n"
     out[] = "%i" + id + " = phi i64 [0, %start" + id + "], [%inc" + id + ", %next" + id + "]\n"
-    out[] = "%ready" + id + " = call i64 @more(%V " + value + ", i64 %i" + id + ", i64 %len" + id + ")\n"
+    out[] = location + "%ready" + id + " = call i64 @more(%V " + value + ", i64 %i" + id + ", i64 %len" + id + ")\n"
     out[] = "%more" + id + " = icmp ne i64 %ready" + id + ", 0\n"
     out[] = "br i1 %more" + id + ", label %body" + id + ", label %end" + id + "\nbody" + id + ":\n"
     out[] = "%item" + id + " = call %V @item(%V " + value + ", i64 %i" + id + ")\n"
@@ -320,6 +331,7 @@ function(symbol, names, actions, paths, pages, mode) => {
                 }
             }
             literals[] = function(task, captures, worker, paths, pages, "task")
+            out[] = site(paths, s.at)
             out[] = "%task" + id + " = call i64 @task_begin(ptr @fn" + task + ", i64 " + model.decimal(len(captures)) + ")\n"
             out[] = join(save, "") + "call void @task_start(i64 %task" + id + ")\n"
         } else if spawning {
@@ -346,12 +358,15 @@ function(symbol, names, actions, paths, pages, mode) => {
             literals[] = part.literals
             out[] = part.code
             let name = slot(s.name, s.depth)
+            if tree.one(op, "close respond render if match loop append set") {
+                out[] = site(paths, s.at)
+            }
             if op == "close" {
                 out[] = "call void @channel_close(%V " + part.value + ")\n"
             } else if op == "send" {
                 let rhs = expression(action[1][1], id + "b", symbol, paths)
                 literals[] = rhs.literals
-                out[] = rhs.code + "call void @channel_send(%V " + part.value + ", %V " + rhs.value + ")\n"
+                out[] = rhs.code + site(paths, s.at) + "call void @channel_send(%V " + part.value + ", %V " + rhs.value + ")\n"
             } else if tree.one(op, "respond render") {
                 let~ call = "answer(i64 " + model.decimal(s.status)
                 if op == "render" {
@@ -372,6 +387,7 @@ function(symbol, names, actions, paths, pages, mode) => {
                 // A dead continuation lets delimiters close uniformly.
                 let~ value = part.value
                 if s.name != "" {
+                    out[] = site(paths, s.at)
                     let kinds = split(s.name, ":")
                     let key = "@sig." + symbol + "." + id
                     literals[] = constant(key + "ok", identity(kinds[1], paths))
@@ -398,11 +414,11 @@ function(symbol, names, actions, paths, pages, mode) => {
                 blocks[] = id
                 slots[name] = "zeroinitializer"
                 slots["%hold" + id] = "zeroinitializer"
-                out[] = beginLoop(id, name, part.value)
+                out[] = beginLoop(id, name, part.value, site(paths, s.at))
             } else if op == "store" {
                 let rhs = expression(action[1][1], id + "b", symbol, paths)
                 literals[] = rhs.literals
-                out[] = rhs.code
+                out[] = rhs.code + site(paths, s.at)
                 out[] = "call void @store_item(ptr " + name + ", %V " + part.value + ", %V " + rhs.value + ")\n"
             } else if op == "append" {
                 out[] = "call void @append(ptr " + name + ", %V " + part.value + ")\n"
@@ -531,7 +547,7 @@ server(file, root, unit, paths, init) => {
     ret code + "\ndefine i32 @gora_main() {\n" + join(start, "") + "call void " + serve + "(i64 " + unit["port"] + ")\nret i32 0\n}\n"
 }
 
-pub generate(file, root, unit, prefix, path, modules, prelude) => {
+pub generate(file, root, unit, prefix, path, modules, prelude, spans) => {
     let~ paths = dict.new()
     paths["m0"] = ""
     loop key in dict.keys(modules) {
@@ -542,7 +558,9 @@ pub generate(file, root, unit, prefix, path, modules, prelude) => {
     if prefix != "m0_" {
         paths[prefix[..len(prefix) - 1]] = path + "."
     }
-    let~ out = []
+    paths["$file"] = "@source." + prefix
+    paths["$spans"] = spans
+    let~ out = [constant(paths["$file"], path)]
     let~ init = []
     let~ cleanup = []
     if dict.has(unit, "host") {
@@ -555,7 +573,7 @@ pub generate(file, root, unit, prefix, path, modules, prelude) => {
         out[] = part.literals
         init[] = part.code
         if s.op == "set" {
-            init[] = put(name, part.value, "1")
+            init[] = site(paths, s.at) + put(name, part.value, "1")
         } else {
             out[] = name + " = internal global %V zeroinitializer\n"
             init[] = put(name, part.value, "0")

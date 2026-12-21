@@ -399,7 +399,7 @@ API V data_decode_string(V v) {
 }
 API V data_encode(V v) {
     if (v.tag==RESULT) { drop(v); return error("expected JSON data"); }
-    if (v.tag!=OBJECT && remaining(v,0,LIMIT)<0) { drop(v); return error("data too large"); }
+    if (v.tag!=OBJECT && remaining(v,0,LIMIT,0)<0) { drop(v); return error("data too large"); }
     V s=fresh(STRING);
     node(s)->bounded=1;
     display(node(s),v,1,0);

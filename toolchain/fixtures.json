@@ -29,24 +29,24 @@
       "64da9db40e2e0915c7034a358cbb64808fa2b7af2b10b6c37ccbb19131b4ec39"
     ],
     "examples/compiler/llvm.gr": [
-      "cfbd792c9c9b109ac8245133c4df85ed344af87b587ee87c72711d2d225a5933",
-      "056bbc58d58eb37278161723f6448a961f1b190735d1f9c6a4f859ddc723464c"
+      "8b0190a18a4fde2539ee0e1f8d9874e279b2ecf1ae7771f4d9d8fc5a39fc62cc",
+      "acae5f3afe79bc2866169b704577ecb9768156dc16d5ed751a73e09031c36a30"
     ],
     "examples/compiler/messages.gr": [
       "d7d34f4e616ad43eec793c190b7f48b2c403822463602c4fd1c74208408ed844",
       "05532e5862e40d502638f67d48326d291aea817cfe89c9fac8f3d54b73949fe8"
     ],
     "examples/compiler/modules.gr": [
-      "a1a7bf72202520bb2c2aed511b04fdbbfe80e52e48ce5e60e35f2b70be38c306",
-      "a46a901659bb9efd3dab4ab758828e801649084c7c4dcc6c3e8206e018af4d57"
+      "b7012313e59d587ba0130f644c71a74ef996820f30fd2229f35fef7557af947e",
+      "977b56d267c600f2c5295e8452e417ff5f55fd8434201a6ca8db73239f69de67"
     ],
     "examples/compiler/resources.gr": [
       "a40f330ce66c422d8413cbf68bcf1937b8fbcb13126e13afd877da8b3ccb3830",
       "443249f5b662ab3619de3133080633ae60be431409d1905d666ac3351b52d76e"
     ],
     "examples/compiler/source.gr": [
-      "daa891a066bce2f2db48b7b009fc2cb8cf8714fa9c8cd26394e588cbee51c8a3",
-      "0456e773aa3e28cb946eb37c2aea702b45e70029b45ce8c210f427ae47d0cec2"
+      "8b3513f3da79eb5d416cee5800d249b1775973d79e7e3780225d1aca7c591464",
+      "92e54291c4bdb8bf0433bcadf9f676af55684a060ae2e794f6dc8c529fa043a1"
     ],
     "examples/compiler/symbols.gr": [
       "bf8d0abe0548e5ed9e8c9825ff44c4d595ed7d39cb3ab8f416a568cbcb3da8ed",

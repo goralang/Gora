@@ -2,6 +2,7 @@ import messages "messages.gr"
 import data "std/data"
 import io "std/io"
 import text "std/text"
+import dict "std/dict"
 import model "../gorafmt/model.gr"
 import scan "../frontend/scan.gr"
 import parser "../frontend/parser.gr"
@@ -79,13 +80,23 @@ pub json(file, at, value) => {
     }
 }
 
-pub parse(file, library) => {
+pub parse(file, library, locations) => {
     scan.scan(file.source) ? {
         err(d) => ret reject(file, d.span.start, d.code, d.text)
         ok(ts) => {
             parser.parse(ts, library) ? {
                 err(d) => ret reject(file, d.span.start, d.code, d.text)
-                ok(nodes) => ret nodes
+                ok(nodes) => {
+                    // IR offsets are bytes. Reuse the lexer's code-point columns
+                    // instead of rescanning a UTF-8 prefix for every operation.
+                    let~ spans = dict.new()
+                    if locations {
+                        loop token in ts {
+                            spans[model.decimal(token.span.start)] = token.span
+                        }
+                    }
+                    ret [nodes, spans]
+                }
             }
         }
     }

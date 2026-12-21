@@ -94,17 +94,17 @@ static void dispatch(Request *r) {
 }
 API void fixed(I status,const char *type,const char *body,I n) { response(status,type,body,n); }
 API void answer(I status,V value) {
-    check(value.tag==OBJECT || value.tag==RECORD || value.tag==INPUT);
+    type_check(value.tag==OBJECT || value.tag==RECORD || value.tag==INPUT);
     Node *body=node(fresh(STRING));
     display(body,value,1,0);
     drop(value);
     response(status,JSON_TYPE,body->bytes,body->len);
 }
 API void view(I status,const char *pattern,I n,V fields) {
-    check(fields.tag==OBJECT);
+    type_check(fields.tag==OBJECT);
     fields.tag=DICT;
     V result=data_render_html(literal(pattern,n),fields);
-    check(success(result));
+    type_check(success(result));
     Node *body=text(payload(result));
     spend(body->len);
     response(status,HTML_TYPE,body->bytes,body->len);
@@ -192,6 +192,7 @@ static void handle(void *ptr) {
     finish(0);
 }
 static void listen_http(I port,int local) {
+    locate(0,0,0);
     I listener=os_listen(port,local);
     check(listener!=-1);
     if (local) {

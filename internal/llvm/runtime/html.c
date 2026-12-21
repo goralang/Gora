@@ -342,9 +342,9 @@ static int render(Page *p,Context *ctx,int depth,int enabled,V *item,int in_list
             if (enabled) format(p->out,v,mode,ctx->delim);
             continue;
         }
-        if (depth>=32 || (range ? in_list || v.tag!=ARRAY : v.tag!=BOOL)) return BAD;
+        if (range ? in_list || v.tag!=ARRAY : v.tag!=BOOL) return BAD;
         I n=range ? node(v)->len : v.bits;
-        if (n>p->work) return BAD;
+        if (depth>=32 || n>p->work) { p->work=-1; return BAD; }
         Context first=*ctx,other=*ctx;
         I body=p->pos;
         int stop;
@@ -378,6 +378,8 @@ API V data_render_html(V pattern,V fields) {
             Context ctx={0};
             if (render(&p,&ctx,0,1,0,0)==FINISH && ctx.phase==DATA && !p.out->overflow) r=ok(body);
             else {
+                if (shared && (p.out->overflow || p.work<0))
+                    fault("[R004] ","resource limit exceeded: template rendering");
                 r=error(p.out->overflow ? "rendered HTML too large" : "invalid template");
                 drop(body);
             }

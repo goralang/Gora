@@ -4,24 +4,20 @@
 source_filename = "gora.gr"
 %V = type { i64, i64 }
 @depth = internal thread_local global i32 0
-@message = private constant [61 x i8] c"Gora runtime error: invalid value or resource limit exceeded\0A"
 declare void @exit(i32) noreturn
 declare {i64,i1} @llvm.sadd.with.overflow.i64(i64, i64)
 declare {i64,i1} @llvm.ssub.with.overflow.i64(i64, i64)
 declare {i64,i1} @llvm.smul.with.overflow.i64(i64, i64)
 
 define internal void @fail() noreturn {
-  call void @request_abort()
-  call void @output(i32 2, ptr @message, i32 61)
-  call void @cleanup()
-  call void @exit(i32 1)
+  call void @memory_error()
   unreachable
 }
 
-define internal void @require(i1 %ok) {
+define internal void @require(i1 %ok, ptr %on_error) {
   br i1 %ok, label %done, label %bad
 bad:
-  call void @fail()
+  call void %on_error()
   unreachable
 done:
   ret void
@@ -31,7 +27,7 @@ define internal void @enter() {
   call void @request_call()
   %n = load i32, ptr @depth
   %ok = icmp ult i32 %n, 128
-  call void @require(i1 %ok)
+  call void @require(i1 %ok, ptr @depth_error)
   %next = add i32 %n, 1
   store i32 %next, ptr @depth
   ret void
@@ -44,14 +40,6 @@ define internal void @leave() {
   ret void
 }
 
-define internal i64 @as(%V %v, i64 %tag) {
-  %t = extractvalue %V %v, 0
-  %ok = icmp eq i64 %t, %tag
-  call void @require(i1 %ok)
-  %n = extractvalue %V %v, 1
-  ret i64 %n
-}
-
 define internal i1 @truth(%V %v) {
   %n = call i64 @as(%V %v, i64 2)
   %b = icmp ne i64 %n, 0
@@ -61,7 +49,7 @@ define internal i1 @truth(%V %v) {
 define internal void @quit(%V %v) noreturn {
   %n = call i64 @as(%V %v, i64 1)
   %ok = icmp ule i64 %n, 255
-  call void @require(i1 %ok)
+  call void @require(i1 %ok, ptr @exit_error)
   call void @request_abort()
   %code = trunc i64 %n to i32
   call void @cleanup()
@@ -78,7 +66,7 @@ define internal %V @boolean(i1 %b) {
 define internal %V @checked({i64,i1} %pair) {
   %overflow = extractvalue {i64,i1} %pair, 1
   %ok = xor i1 %overflow, true
-  call void @require(i1 %ok)
+  call void @require(i1 %ok, ptr @overflow_error)
   %n = extractvalue {i64,i1} %pair, 0
   %v = insertvalue %V { i64 1, i64 0 }, i64 %n, 1
   ret %V %v
@@ -87,13 +75,13 @@ define internal %V @checked({i64,i1} %pair) {
 ; Never execute sdiv or srem for INT64_MIN / -1, including at -O0.
 define internal %V @divide(i64 %a, i64 %b, i1 %remainder) {
   %nonzero = icmp ne i64 %b, 0
-  call void @require(i1 %nonzero)
+  call void @require(i1 %nonzero, ptr @zero_error)
   %min = icmp eq i64 %a, -9223372036854775808
   %minus = icmp eq i64 %b, -1
   %overflow = and i1 %min, %minus
   br i1 %overflow, label %special, label %normal
 special:
-  call void @require(i1 %remainder)
+  call void @require(i1 %remainder, ptr @overflow_error)
   ret %V { i64 1, i64 0 }
 normal:
   %q = sdiv i64 %a, %b
