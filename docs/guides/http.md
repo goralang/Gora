@@ -2,7 +2,7 @@
 
 [全部示例](../EXAMPLES.md) · [安装与构建](../../README.md)
 
-v1.3.0 正式包请用默认 Go 后端。当前源码还支持 [C++17 后端](native.md#原生-http-服务)。[LLVM 原型](llvm.md)尚不支持 HTTP。试用原生通道时，运行 `./bin/gorac --backend=native run examples/channels.gr`。
+v1.3.0 正式包请用默认 Go 后端。当前源码还支持 [C++17 后端](native.md#原生-http-服务)。使用 [LLVM 后端](llvm.md#服务与站点)试用通道时，运行 `./bin/gorac --backend=llvm run examples/channels.gr`。
 
 ## 从一条路由到并发请求
 

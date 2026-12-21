@@ -1,0 +1,164 @@
+// A request owns one heap, gate and deadline. Tasks run on system threads,
+// yielding the heap on a rendezvous or a scheduling point. No gate is
+// shared across requests. The last task owns teardown, even after failure.
+extern I os_time(void),os_listen(int),os_accept(I);
+extern void os_pause(void),os_disconnect(I),os_finish(I);
+extern int os_recv(I,void *,int),os_send(I,const void *,int),os_gone(I);
+extern int os_thread(void (*)(void *),void *);
+extern void os_done(void) __attribute__((noreturn));
+extern void *os_gate(void);
+extern void os_wait(void *,int),os_lock(void *),os_unlock(void *,int);
+
+typedef struct Request Request;
+typedef struct {
+    Request *owner;
+    void (*run)(void);
+    V values[];
+} Task;
+typedef struct {
+    int status;
+    const char *type;
+    const void *data;
+    I size;
+} Reply;
+typedef struct {
+    const char *host,*size,*encoding,*expect,*origin,*method,*headers,*range;
+    int if_range;
+} Headers;
+struct Request {
+    Heap heap;
+    void *gate;
+    I fd,start,deadline;
+    int workers,active,cancelled,concurrent,reading,changed;
+    int pos,end,overhead,continued,chunked;
+    I content;
+    Byte buf[8192];
+    Headers headers;
+    char *method,*target,*redirect;
+    V path,params,body;
+    Node *extra;
+    Reply reply;
+};
+static _Thread_local Request *current;
+static _Thread_local Task *actor;
+static _Thread_local V pending;
+static void finish(int status);
+static void reject(int status) __attribute__((noreturn));
+static void reject(int status) {
+    finish(status);
+    os_done();
+}
+API void request_abort(void) { if (current) reject(500); }
+static void *scratch(I n) {
+    Node *owner=node(fresh(STRING));
+    owner->bytes=resize(0,n);
+    return owner->bytes;
+}
+static void tick(void) {
+    Request *r=current;
+    if (r->cancelled) reject(0);
+    if (!r->concurrent) return;
+    if (os_time()>=r->deadline) reject(504);
+    if (r->active>1 && ((shared->iterations+shared->calls)&255)==0) {
+        os_unlock(r->gate,0);
+        os_lock(r->gate);
+        if (r->cancelled) reject(0);
+    }
+}
+API void request_call(void) {
+    if (shared) {
+        check(++shared->calls<=100000);
+        tick();
+    }
+}
+API V request_value(void) { return retain(current->params); }
+API I task_begin(void *fn,I count) {
+    Request *r=current;
+    check(r && !actor && r->workers<64);
+    tick();
+    I n=sizeof(Task)+count*sizeof(V);
+    spend(n);
+    Task *t=scratch(n);
+    t->owner=r;
+    t->run=fn;
+    return (I)t;
+}
+API void task_save(I id,I i,V value) { ((Task *)id)->values[i]=value; }
+API V task_take(I i) { return actor->values[i]; }
+static void execute(void *ptr) {
+    actor=ptr;
+    current=actor->owner;
+    os_lock(current->gate);
+    shared=&current->heap;
+    if (!current->cancelled) actor->run();
+    finish(0);
+}
+API void task_start(I id) {
+    check(os_thread(execute,(void *)id));
+    ++current->workers;
+    ++current->active;
+}
+
+typedef struct Offer Offer;
+struct Offer { Offer *next; V value; int taken; };
+typedef struct { Offer *first,*last; int closed; } Pipe;
+API V channel(void) {
+    check(current!=0);
+    spend(sizeof(Pipe));
+    V v=fresh(CHANNEL);
+    node(v)->bytes=resize(0,sizeof(Pipe));
+    *(Pipe *)node(v)->bytes=(Pipe){0};
+    return v;
+}
+static Pipe *pipe_of(V v) { return (Pipe *)get(v,CHANNEL)->bytes; }
+static void wait_for_change(void) {
+    Request *r=current;
+    tick();
+    if (!actor && os_gone(r->fd)) reject(-1);
+    int changed=r->changed;
+    r->changed=0;
+    os_wait(r->gate,changed);
+    tick();
+}
+API void channel_close(V v) {
+    pipe_of(v)->closed=1;
+    current->changed=1;
+    drop(v);
+}
+API void channel_send(V v,V value) {
+    Pipe *p=pipe_of(v);
+    check(!p->closed);
+    // The heap also owns a blocked offer if cancellation unwinds its thread.
+    // Ownership of value moves exactly once, when the receiver accepts it.
+    Node *owner=node(fresh(STRING));
+    owner->bytes=resize(0,sizeof(Offer));
+    Offer *offer=(Offer *)owner->bytes;
+    *offer=(Offer){.value=value};
+    if (p->last) p->last->next=offer;
+    else p->first=offer;
+    p->last=offer;
+    current->changed=1;
+    while (!offer->taken) {
+        check(!p->closed);
+        wait_for_change();
+    }
+    destroy(owner);
+    drop(v);
+}
+static I channel_next(V v) {
+    Pipe *p=pipe_of(v);
+    while (!p->first && !p->closed) wait_for_change();
+    if (p->closed) return 0;
+    Offer *offer=p->first;
+    if (!(p->first=offer->next)) p->last=0;
+    pending=offer->value;
+    offer->taken=1;
+    current->changed=1;
+    return 1;
+}
+static V channel_item(void) { return pending; }
+API V receive(V v) {
+    check(channel_next(v));
+    drop(v);
+    return channel_item();
+}

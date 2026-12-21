@@ -1,9 +1,9 @@
-; Gora CLI runtime for 64-bit targets. Each value owns its payload.
+; Gora runtime for 64-bit targets. Each value owns its payload.
 ; Tags: 0 none, 1 signed integer, 2 boolean, 3 string, 4 array, 5 dict,
-; 6 record, 7 object, 8 result. Heap operations are in values.ll.
+; 6 record, 7 object, 8 result, 9 request, 10 input, 11 JSON number, 12 channel. Heap operations are in values.ll.
 source_filename = "gora.gr"
 %V = type { i64, i64 }
-@depth = internal global i32 0
+@depth = internal thread_local global i32 0
 @message = private constant [61 x i8] c"Gora runtime error: invalid value or resource limit exceeded\0A"
 declare void @exit(i32) noreturn
 declare {i64,i1} @llvm.sadd.with.overflow.i64(i64, i64)
@@ -11,6 +11,7 @@ declare {i64,i1} @llvm.ssub.with.overflow.i64(i64, i64)
 declare {i64,i1} @llvm.smul.with.overflow.i64(i64, i64)
 
 define internal void @fail() noreturn {
+  call void @request_abort()
   call void @output(i32 2, ptr @message, i32 61)
   call void @cleanup()
   call void @exit(i32 1)
@@ -27,6 +28,7 @@ done:
 }
 
 define internal void @enter() {
+  call void @request_call()
   %n = load i32, ptr @depth
   %ok = icmp ult i32 %n, 128
   call void @require(i1 %ok)
@@ -60,6 +62,7 @@ define internal void @quit(%V %v) noreturn {
   %n = call i64 @as(%V %v, i64 1)
   %ok = icmp ule i64 %n, 255
   call void @require(i1 %ok)
+  call void @request_abort()
   %code = trunc i64 %n to i32
   call void @cleanup()
   call void @exit(i32 %code)

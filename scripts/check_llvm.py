@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import tempfile
 
+from check_http import check_service, service_source
 from check_native import RUNTIME_ERROR, expect
 
 SUFFIX = ".exe" if os.name == "nt" else ""
@@ -176,12 +177,23 @@ def check_llvm(seed, root=None, stages=(), sanitize=False):
         for body in failures:
             src.write_text(prefix + "main()=>{" + body + "}", encoding="utf-8")
             expect(work, seed, FLAG, "run", src, code=1, error=RUNTIME_ERROR, env=env)
-        src.write_text('app 80{GET "/"=>{ret 200 {}}}', encoding="ascii")
+        source, port = service_source(work)
+        service = emit(work, seed, source)
+        if sanitize:
+            service = re.sub(rb"^(define .*?) \{$", rb"\1 sanitize_address {", service, flags=re.M)
+        (work / "service.ll").write_bytes(service)
+        flags = ["-fsanitize=address"] if sanitize else []
+        subprocess.run([clang, *target, *flags, "-Wno-override-module", "-O1", "service.ll", "-o", exe],
+                       cwd=work, check=True, timeout=120)
+        shutil.rmtree(work / "public")
+        source.unlink()
+        check_service(exe, port, EMPTY)
+        src.write_text('app 80{GET "/" => {ret 200 {id: missing}}}', encoding="ascii")
         for compiler in [seed, *stages]:
             for lang in ("en", "zh"):
                 p = subprocess.run([compiler, FLAG, "--lang=" + lang, "check", src], cwd=work,
                                    capture_output=True, timeout=30, env=EMPTY)
-                if p.returncode != 1 or p.stdout or b"[E089]" not in p.stderr or b":1:5" not in p.stderr:
+                if p.returncode != 1 or p.stdout or b"[E011]" not in p.stderr or b":1:33" not in p.stderr:
                     raise SystemExit(f"{compiler} LLVM diagnostic: {p.stderr!r}")
         print(f"Verified LLVM on {platform.system()}/{platform.machine()}: seed and {len(stages)} rebuilt compilers, "
               f"{len(failures)} runtime failures, bilingual diagnostics, SHA-256 {hashlib.sha256(code).hexdigest()}")

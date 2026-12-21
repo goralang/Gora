@@ -1,0 +1,232 @@
+// OS boundary for the service runtime. Sockets cross it as signed i64.
+// POSIX thread IDs and Windows HANDLEs stay inside this compilation unit.
+#ifdef WINDOWS
+typedef I Socket;
+typedef int Count;
+#define V6 23
+#define LEVEL 65535
+#define REUSE (-5)
+#define RECEIVE 4102
+#define SEND 4101
+extern int WSAStartup(unsigned short,void *);
+extern int closesocket(Socket);
+extern int WSAPoll(void *,D,int);
+extern U GetTickCount64(void);
+extern void Sleep(D);
+extern void *CreateThread(void *,U,D (*)(void *),void *,D,D *);
+extern void ExitThread(D) __attribute__((noreturn));
+extern void AcquireSRWLockExclusive(void *);
+extern void ReleaseSRWLockExclusive(void *);
+extern int SleepConditionVariableSRW(void *,void *,D,D);
+extern void WakeAllConditionVariable(void *);
+#define START D
+#else
+typedef int Socket;
+typedef I Count;
+#ifdef DARWIN
+#define V6 30
+#define LEVEL 65535
+#define REUSE 4
+#define RECEIVE 4102
+#define SEND 4101
+#define MONOTONIC 6
+#else
+#define V6 10
+#define LEVEL 1
+#define REUSE 2
+#define RECEIVE 20
+#define SEND 21
+#define MONOTONIC 1
+#endif
+extern void (*signal(int,void (*)(int)))(int);
+extern int poll(void *,U,int);
+extern int clock_gettime(int,I *);
+extern int usleep(unsigned);
+extern int pthread_create(U *,void *,void *(*)(void *),void *);
+extern int pthread_detach(U);
+extern void pthread_exit(void *) __attribute__((noreturn));
+extern int pthread_mutex_init(void *,void *);
+extern int pthread_mutex_lock(void *);
+extern int pthread_mutex_unlock(void *);
+extern int pthread_mutex_destroy(void *);
+extern int pthread_cond_init(void *,void *);
+extern int pthread_cond_timedwait(void *,void *,I *);
+extern int pthread_cond_broadcast(void *);
+extern int pthread_cond_destroy(void *);
+#define START void *
+#endif
+extern Socket socket(int,int,int);
+extern int setsockopt(Socket,int,int,const void *,int);
+extern int bind(Socket,const void *,int);
+extern int listen(Socket,int);
+extern Socket accept(Socket,void *,void *);
+extern Count recv(Socket,void *,Count,int);
+extern Count send(Socket,const void *,Count,int);
+extern int shutdown(Socket,int);
+
+I os_time(void) {
+#ifdef WINDOWS
+    return GetTickCount64();
+#else
+    I ts[2]={0};
+    clock_gettime(MONOTONIC,ts);
+    return ts[0]*1000+ts[1]/1000000;
+#endif
+}
+void os_pause(void) {
+#ifdef WINDOWS
+    Sleep(5);
+#else
+    usleep(5000);
+#endif
+}
+void os_disconnect(I fd) {
+#ifdef WINDOWS
+    closesocket(fd);
+#else
+    close(fd);
+#endif
+}
+static int timeout(Socket fd,int key,int ms) {
+#ifdef WINDOWS
+    return setsockopt(fd,LEVEL,key,&ms,sizeof ms);
+#else
+    I tv[]={ms/1000,(ms%1000)*1000};
+    return setsockopt(fd,LEVEL,key,tv,sizeof tv);
+#endif
+}
+I os_listen(int port) {
+#ifdef WINDOWS
+    U data[64];
+    if (WSAStartup(514,data)) return -1;
+#else
+    signal(13,(void (*)(int))1); // SIGPIPE
+#endif
+    for (int family=V6;family;family=family==V6?2:0) {
+        Socket fd=socket(family,1,6);
+        if (fd==-1) continue;
+        int one=1,zero=0,n=family==V6?28:16;
+        Byte addr[28]={0};
+#ifdef DARWIN
+        addr[0]=n; addr[1]=family;
+#else
+        addr[0]=family;
+#endif
+        addr[2]=port>>8; addr[3]=port;
+        if (!setsockopt(fd,LEVEL,REUSE,&one,4) &&
+            (family!=V6 || !setsockopt(fd,41,V6==10?26:27,&zero,4)) &&
+            !bind(fd,addr,n) && !listen(fd,128)) return fd;
+        os_disconnect(fd);
+    }
+    return -1;
+}
+I os_accept(I listener) {
+    Socket fd=accept(listener,0,0);
+    if (fd!=-1 && (timeout(fd,RECEIVE,10000) || timeout(fd,SEND,15000))) {
+        os_disconnect(fd);
+        return -1;
+    }
+    return fd;
+}
+int os_gone(I fd) {
+    Byte b;
+#ifdef WINDOWS
+    struct { Socket fd; short events,result; } p={fd,256,0};
+    if (WSAPoll(&p,1,0)<=0) return 0;
+    if (p.result & 7) return 1;
+#else
+    struct { Socket fd; short events,result; } p={(int)fd,1,0};
+    if (poll(&p,1,0)<=0) return 0;
+    if (p.result & 56) return 1;
+#endif
+    return recv(fd,&b,1,2)==0;
+}
+int os_recv(I fd,void *buf,int n) { return recv(fd,buf,n,0); }
+int os_send(I fd,const void *buf,int n) { return send(fd,buf,n,0); }
+void os_finish(I fd) {
+    shutdown(fd,1);
+    Byte buf[8192];
+    I end=os_time()+200;
+    if (!timeout(fd,RECEIVE,200))
+        for (int i=0;i<256 && os_time()<end;++i)
+            if (recv(fd,buf,sizeof buf,0)<=0) break;
+    os_disconnect(fd);
+}
+
+typedef struct { void (*fn)(void *); void *arg; } Start;
+static START start_thread(void *ptr) {
+    Start s=*(Start *)ptr;
+    free(ptr);
+    s.fn(s.arg);
+    return 0;
+}
+int os_thread(void (*fn)(void *),void *arg) {
+    Start *s=malloc(sizeof(Start));
+    if (!s) return 0;
+    *s=(Start){fn,arg};
+#ifdef WINDOWS
+    void *h=CreateThread(0,0,start_thread,s,0,0);
+    if (h) { CloseHandle(h); return 1; }
+#else
+    U id;
+    if (!pthread_create(&id,0,start_thread,s)) { pthread_detach(id); return 1; }
+#endif
+    free(s);
+    return 0;
+}
+void os_done(void) {
+#ifdef WINDOWS
+    ExitThread(0);
+#else
+    pthread_exit(0);
+#endif
+}
+
+// Opaque, aligned storage for one mutex and one condition variable.
+// Each fits in 128 bytes on the six supported 64-bit ABIs.
+typedef struct { U mutex[16],cond[16]; } Gate;
+void *os_gate(void) {
+    Gate *g=malloc(sizeof(Gate));
+    if (!g) return 0;
+    *g=(Gate){0};
+#ifndef WINDOWS
+    if (pthread_mutex_init(g->mutex,0)) { free(g); return 0; }
+    if (pthread_cond_init(g->cond,0)) {
+        pthread_mutex_destroy(g->mutex); free(g); return 0;
+    }
+#endif
+    return g;
+}
+void os_lock(Gate *g) {
+#ifdef WINDOWS
+    AcquireSRWLockExclusive(g->mutex);
+#else
+    pthread_mutex_lock(g->mutex);
+#endif
+}
+void os_wait(Gate *g,int changed) {
+#ifdef WINDOWS
+    if (changed) WakeAllConditionVariable(g->cond);
+    SleepConditionVariableSRW(g->cond,g->mutex,50,0);
+#else
+    I ts[2];
+    clock_gettime(0,ts);
+    if ((ts[1]+=50000000)>=1000000000) { ++ts[0]; ts[1]-=1000000000; }
+    if (changed) pthread_cond_broadcast(g->cond);
+    pthread_cond_timedwait(g->cond,g->mutex,ts);
+#endif
+}
+void os_unlock(Gate *g,int dispose) {
+#ifdef WINDOWS
+    WakeAllConditionVariable(g->cond);
+    ReleaseSRWLockExclusive(g->mutex);
+#else
+    pthread_cond_broadcast(g->cond);
+    pthread_mutex_unlock(g->mutex);
+    if (dispose) {
+        pthread_cond_destroy(g->cond);
+        pthread_mutex_destroy(g->mutex);
+    }
+#endif
+    if (dispose) free(g);
+}

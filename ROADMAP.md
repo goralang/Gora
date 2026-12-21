@@ -7,11 +7,12 @@
 - 当前稳定版为 [v1.3.0](https://github.com/goralang/Gora/tree/v1.3.0)。[v1.4.0](https://github.com/goralang/Gora/pull/11) 已完成原生 HTTP 验收。
 - [v1.5.0 候选](https://github.com/goralang/Gora/pull/12)已在[六个平台验证](https://github.com/goralang/Gora/actions/runs/50736391660)。Go 与 C++17 后端能自举并运行全部 23 个示例。两条自举链产出的编译器都能生成整数程序的 LLVM IR。
 - [v1.6.0 候选](https://github.com/goralang/Gora/pull/14)完成文本、容器、记录与错误处理，已通过[六平台验证](https://github.com/goralang/Gora/actions/runs/50743052638)。
-- v1.7.0 实现[三代 LLVM 自举](docs/guides/llvm.md#自举编译器)。可运行 15 个命令行示例，并检查 8 个服务的源码。
+- [v1.7.0 候选](https://github.com/goralang/Gora/pull/15)实现[三代 LLVM 自举](docs/guides/llvm.md#自举编译器)。可运行 15 个命令行示例，并检查 8 个服务的源码。
+- v1.8.0 用 LLVM 构建全部 23 个示例，包含[独立服务与站点](docs/guides/llvm.md#服务与站点)。
 
 ## 开发顺序
 
-以下次版本是规划里程碑，按验收结果推进。**当前阶段为 v1.7.0 的工具与自举，下一阶段是 v1.8.0 的服务与站点。** 迁移期保留现有两条路径用于应用兼容、行为对照和引导。新增后端工作集中在 LLVM。
+以下次版本是规划里程碑，按验收结果推进。**当前阶段为 v1.8.0 的服务与站点，下一阶段是 v1.9.0 的独立工具链。** 迁移期保留现有两条路径用于应用兼容、行为对照和引导。新增后端工作集中在 LLVM。
 
 | 里程碑 | 交付内容 | 完成条件 |
 | --- | --- | --- |

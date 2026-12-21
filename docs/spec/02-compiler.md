@@ -1,4 +1,4 @@
-# gorac 命令与诊断 · v1.7.0
+# gorac 命令与诊断 · v1.8.0
 
 [命令行](#命令行) · [开发模式](#开发模式) · [定位与错误码](#定位与错误码) · [v2 迁移](../MIGRATING.md)
 
@@ -22,7 +22,7 @@ Go 模块为 `github.com/goralang/Gora`。编译器读取一个 `.gr` 入口及�
 | [internal/ir](https://github.com/goralang/Gora/tree/main/internal/ir) | 定义中间表示，检查指令操作数、作用域、控制流与服务引用 |
 | [internal/codegen](https://github.com/goralang/Gora/tree/main/internal/codegen) | 生成独立 Go 源码并调用 go/format |
 | [internal/native](https://github.com/goralang/Gora/tree/main/internal/native) | 将命令行程序和受支持的 HTTP 服务转译为带运行时的 C++17 源码 |
-| [internal/llvm](https://github.com/goralang/Gora/tree/main/internal/llvm) | 生成 LLVM IR，嵌入值、工具、模板与平台运行时 |
+| [internal/llvm](https://github.com/goralang/Gora/tree/main/internal/llvm) | 生成 LLVM IR，嵌入值、工具、HTTP、通道、模板与平台运行时 |
 | [internal/diag](https://github.com/goralang/Gora/tree/main/internal/diag) | 将错误码和偏移渲染为带源码定位的中英文诊断 |
 
 入口及其依赖各自完成扫描和解析后，先登记视图、布局和组件，解析静态引用并检查组合后的页面和未使用的声明。收集全部类型后检查字段引用与循环，再登记函数签名、验证函数体，按顺序初始化文件级变量，最后检查路由。无文件操作或打印语句的服务中，未使用并发且无请求绑定的路由直接求值，其他路由转换为可执行的 IR 语句块，交由选定后端生成源码。语义检查会遍历未调用的函数和未选中的分支，验证名称、实参数量、匹配分支是否完整、返回路径与不可达语句。

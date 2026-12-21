@@ -2,7 +2,7 @@
 
 [全部示例](../EXAMPLES.md) · [安装与构建](../../README.md)
 
-当前源码的 C++17 后端可用 `./bin/gorac --backend=native build examples/site.gr -o site-native` 生成独立站点。运行 `./site-native` 后会监听所有网络接口的 8080 端口。布局、组件、页面和公开资源都已嵌入，更新文件后需要重建。自动重启仍使用 Go 后端。LLVM 的服务和开发模式验收见[开发计划](../../ROADMAP.md#开发顺序)。
+当前源码的 C++17 后端可用 `./bin/gorac --backend=native build examples/site.gr -o site-native` 生成独立站点。运行 `./site-native` 后会监听所有网络接口的 8080 端口。布局、组件、页面和公开资源都已嵌入，更新文件后需要重建。自动重启仍使用 Go 后端。使用 LLVM 时执行 `./bin/gorac --backend=llvm build examples/site.gr -o site`，见[独立运行步骤](llvm.md#服务与站点)。
 
 ## 保存并自动重启
 

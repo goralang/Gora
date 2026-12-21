@@ -1,6 +1,6 @@
 """Exercise the same HTTP routes in the native seed and rebuilt compiler."""
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from http.client import HTTPConnection
 from pathlib import Path
 import socket
@@ -159,6 +159,18 @@ def probe(port, native=True):
                     line = stream.readline()
                     if not line.startswith(f"HTTP/1.1 {status} ".encode()):
                         raise AssertionError(f"expected {status}, got {line!r}")
+    if native:
+        # Abandon more blocked handlers than the listener has slots. A
+        # follow-up request must complete before their five-second deadline.
+        for _ in range(12):
+            with socket.create_connection(("127.0.0.1", port), 5) as client:
+                client.sendall(b"GET /timeout HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        with closing(HTTPConnection("127.0.0.1", port, timeout=4)) as conn:
+            conn.request("GET", "/")
+            response = conn.getresponse()
+            if response.status != 200 or response.read() != b'{"home":true}':
+                raise AssertionError("abandoned handlers blocked the listener")
+
     # A slow client must not monopolize the listener or another request's budget.
     with socket.create_connection(("127.0.0.1", port), 5) as slow:
         slow.sendall(b"GET / HTTP/1.1\r\n")

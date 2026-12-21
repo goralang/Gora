@@ -22,6 +22,7 @@
 | v0.8.0 至 v0.9.0 | [格式化器](gorafmt.md) · [词法分析与语法树](frontend.md) |
 | v1.0.0 至 v1.2.0 | [核心兼容规则](../spec/04-compatibility.md) · [Go 转译映射](../spec/03-go.md) · [三代重建](../guides/bootstrap.md) |
 | v1.3.0 至 v1.4.0 | [C++17 命令行工具与 HTTP](../guides/native.md) |
+| v1.8.0 | [LLVM 服务与站点](../guides/llvm.md#服务与站点) · [归档验收](../TESTING.md#归档验证) |
 | v1.7.0 | [LLVM 工具与自举](../guides/llvm.md#自举编译器) · [归档验收](../TESTING.md#归档验证) |
 | v1.6.0 | [LLVM 值与容器](../guides/llvm.md#值与容器) · [内存管理](llvm.md#运行时实现) |
 | v1.5.0 | [LLVM 原型](https://github.com/goralang/Gora/blob/30cad6b42536b0fe872026c0d8efd4aefc3ee3ca/docs/guides/llvm.md) · [候选验收](https://github.com/goralang/Gora/actions/runs/50736391660) |

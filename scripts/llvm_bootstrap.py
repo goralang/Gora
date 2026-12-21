@@ -2,6 +2,7 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPConnection
 import hashlib
 import json
 import os
@@ -13,7 +14,7 @@ import tempfile
 
 from bootstrap import EXTRA, FIXTURES, check_cli_examples, check_files, require_same
 from check_compat import CORE, ERRORS, check_program, prepare_error
-from check_http import SERVICES
+from check_http import SERVICES, check_service, example_responses, free_port, running, service_entry, service_source
 from check_limits import check_limits, diagnose
 from check_llvm import EMPTY, FLAG, SUFFIX, emit, verify_arch
 from check_native import ROOT, expect
@@ -120,6 +121,33 @@ error expected a regular file
         raise SystemExit("LLVM failed write damaged the target or left temporary data")
 
 
+def large_site(work, compiler, src, clang):
+    # The combined module is larger than any one Gora text value.
+    base = work / "large-site"
+    (base / "public").mkdir(parents=True)
+    data = bytes(range(256)) * 65536
+    page = ("文".encode() + b'"') * (1 << 22)
+    (base / "public/data.bin").write_bytes(data)
+    (base / "page.html").write_bytes(page)
+    port = free_port()
+    entry = base / "main.gr"
+    entry.write_text('view t=>file "page.html" app ' + str(port) +
+                     '{static "/pub"=>"public" GET "/"=>{ret 200 view t}}', encoding="ascii")
+    program = link(work, clang, "large", emit(work, compiler, entry, src))
+    shutil.rmtree(base)
+    with running(program, port, EMPTY):
+        for path, content in [("/", page), ("/pub/data.bin", data)]:
+            conn = HTTPConnection("127.0.0.1", port, timeout=30)
+            try:
+                conn.request("GET", path)
+                reply = conn.getresponse()
+                if reply.status != 200 or reply.read() != content:
+                    raise SystemExit(f"LLVM large site mismatch for {path}")
+            finally:
+                conn.close()
+    print("Verified standalone LLVM site with 16 MiB each of HTML and binary assets")
+
+
 def llvm_bootstrap(work, seed, root=ROOT, extensive=False, references=()):
     compiler, src, clang, common = rebuild(work, seed, root)
     # The two transitional compilers are independent comparators only.
@@ -127,15 +155,13 @@ def llvm_bootstrap(work, seed, root=ROOT, extensive=False, references=()):
         if emit(work, other, src / "examples/gorac.gr", src) != (work / "L2.ll").read_bytes():
             raise SystemExit(f"LLVM compiler IR mismatch: {other}")
     entries, sources = example_files()
-    targets = {}
+    staging = work / "services"
+    shutil.copytree(src / "examples", staging / "examples")
+    targets, ports = {}, {}
     for entry in entries:
         name = "-".join(entry.relative_to("examples").with_suffix("").parts)
         if name in SERVICES:
-            expect(work, compiler, "check", src / entry, env=EMPTY)
-            rejected = subprocess.run([compiler, FLAG, "emit", src / entry, src], env=EMPTY,
-                                      cwd=work, timeout=60, capture_output=True)
-            if rejected.returncode != 1 or rejected.stdout or not rejected.stderr.startswith(b"[E089]"):
-                raise SystemExit(f"{entry}: expected E089, got {rejected.stderr[:300]!r}")
+            targets[name], ports[name] = service_entry(staging, name)
         elif name != "gorac":
             targets[name] = src / entry
 
@@ -144,22 +170,45 @@ def llvm_bootstrap(work, seed, root=ROOT, extensive=False, references=()):
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         programs = dict(zip(targets, pool.map(build, targets)))
+    # Both emitters must produce self-contained servers from the same
+    # sources. Check status, MIME and every response byte after removal.
+    # A separate port avoids re-binding a Windows socket in TIME_WAIT.
+    reference = staging / "reference"
+    shutil.copytree(src / "examples", reference / "examples")
+    originals = {name: service_entry(reference, name) for name in ports}
+
+    def build_reference(name):
+        return link(work, clang, "seed-" + name, emit(work, seed, originals[name][0]))
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        baseline = dict(zip(ports, pool.map(build_reference, ports)))
+    source, port = service_source(staging)
+    service = link(work, clang, "service", emit(work, compiler, source, src))
+    shutil.rmtree(staging)
+    check_service(service, port, EMPTY)
+    for name, number in ports.items():
+        expected = example_responses(name, baseline[name], originals[name][1], EMPTY)
+        actual = example_responses(name, programs.pop(name), number, EMPTY)
+        if expected != actual:
+            raise SystemExit(f"LLVM service response mismatch: {name}")
     extra = ROOT / "scripts/testdata/llvm/tools.gr"
     check_tools(work, link(work, clang, "io-extra", emit(work, compiler, extra, src)),
                 programs["copy"], programs["symbols-main"])
     check_cli_examples(programs, src, work, seed, entries, sources)
-    print(f"LLVM Stage 3 verified all {len(targets)+1} CLI examples and checked {len(SERVICES)} services")
+    print(f"LLVM Stage 3 verified all {len(entries)} examples including {len(ports)} standalone services")
     check_program(link(work, clang, "core", emit(work, compiler, CORE / "main.gr", src)), work, EMPTY)
     tools = ROOT / "scripts/testdata/native_tools.gr"
     tools_probe(link(work, clang, "tools", emit(work, compiler, tools, src)), work)
     expect(work, compiler, "check", FIXTURES / "fold/main.gr", env=EMPTY)
-    check_files(compiler, work / "private", src)
+    check_files(compiler, work / "private", src, (FLAG,))
     for i, case in enumerate(ERRORS + EXTRA):
         folder = work / str(i)
         folder.mkdir()
         prefix, offset = prepare_error(folder, *case)
         diagnose(compiler, folder, src, prefix, offset)
     check_limits(work / "limits", src, seed, [compiler], extensive)
+    if extensive:
+        large_site(work, compiler, src, clang)
     print(f"LLVM Stage 3 verified files, JSON, HTML, static evaluation and {len(ERRORS+EXTRA)} bilingual diagnostics")
     return compiler, common
 

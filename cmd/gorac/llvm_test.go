@@ -55,23 +55,28 @@ func TestLLVMSelection(t *testing.T) {
 	}
 }
 
-func TestLLVMCapabilityDiagnostics(t *testing.T) {
+func TestLLVMServiceLowering(t *testing.T) {
 	dir := t.TempDir()
 	src := moduleFile(t, dir, "entry.gr", `// 中文
-app 80{GET "/"=>{ret 200 {}}}`)
+app 80{GET "/:id"(r)=>{let c=chan() go {c <- r.id} ret 200 {id:<-c}}}`)
 
 	t.Setenv("CLANG", "must-not-run")
-	for lang, want := range map[string]string{"en": "LLVM backend", "zh": "LLVM 后端"} {
-		for _, mode := range []string{"check", "emit", "build", "run"} {
-			var out, stderr bytes.Buffer
-			if run([]string{"--lang=" + lang, "--backend=llvm", mode, src}, &out, &stderr) != 1 || out.Len() != 0 ||
-				!strings.HasPrefix(stderr.String(), "[E089] "+src+":2:5  "+want) {
-				t.Fatalf("%s: stdout %.100q stderr %.300q", mode, out.String(), stderr.String())
+	for _, mode := range []string{"check", "emit"} {
+		var out, stderr bytes.Buffer
+		if run([]string{"--backend=llvm", mode, src}, &out, &stderr) != 0 || stderr.Len() != 0 {
+			t.Fatalf("%s: %.300q", mode, stderr.String())
+		}
+		if mode == "emit" {
+			for _, op := range []string{"call void @serve(i64 80)", "call void @task_start(", "call void @channel_send(", "call %V @receive(", "call void @answer("} {
+				if !strings.Contains(out.String(), op) {
+					t.Errorf("missing %s", op)
+				}
 			}
 		}
 	}
 	for _, test := range []struct{ source, code string }{
-		{"// app\napp 80{GET \"/\"=>{ret 200 {}}}", "E089"},
+		{`app 80{GET "/" => {ret 200 {id: missing}}}`, "E011"},
+		{`app 80{static "/public" => "absent"}`, "E049"},
 		{`main()=>{print(missing)}`, "E011"},
 	} {
 		path := moduleFile(t, dir, "probe.gr", test.source)

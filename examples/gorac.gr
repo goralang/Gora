@@ -121,13 +121,12 @@ main() => {
             if backend == "llvm" {
                 mode = "llvm-check"
             }
-            let checked = modules.program(argv[1], mode)
+            let checked = modules.program(argv[1], mode, "")
             ret 0
         }
     }
     if len(argv) == 3 {
         if argv[0] == "emit" {
-            let program = modules.program(argv[1], backend)
             let~ prelude = ""
             if backend == "llvm" {
                 let base = argv[2] + "/internal/llvm/"
@@ -136,6 +135,13 @@ main() => {
                     ioFile = target + ".ll"
                 }
                 prelude = runtimeFile(base + "runtime.ll") + runtimeFile(base + "values.ll") + runtimeFile(base + ioFile)
+            }
+            let program = modules.program(argv[1], backend, prelude)
+            if backend == "llvm" {
+                if program.http {
+                    // Service resources were streamed with the prelude.
+                    prelude = ""
+                }
             } else if backend == "native" {
                 prelude = nativeRuntime(argv[2], program.http)
             } else {

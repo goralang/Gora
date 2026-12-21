@@ -6,7 +6,7 @@ typedef long long I;
 typedef unsigned long long U;
 typedef unsigned char Byte;
 typedef struct { I tag, bits; } V;
-enum { NONE, INT, BOOL, STRING, ARRAY, DICT, RECORD, OBJECT, RESULT };
+enum { NONE, INT, BOOL, STRING, ARRAY, DICT, RECORD, OBJECT, RESULT, REQUEST, INPUT, JSON_NUMBER, CHANNEL };
 enum { LIMIT = 16 << 20, MAX_DEPTH = 64 };
 extern void *malloc(U);
 extern void *realloc(void *, U);
@@ -38,9 +38,26 @@ struct Node {
     const char *type;
     int success, bounded, overflow;
 };
-static Node *live;
-static Node *line;
-static I budget, steps, chars;
+// The CLI uses a private heap. A handler and its tasks borrow the same
+// request heap while holding its gate. Published startup nodes are immutable.
+typedef struct { Node *head; I steps, chars, used, calls, iterations, input_size; } Heap;
+static _Thread_local Heap local_heap;
+static _Thread_local Heap *shared;
+static Heap *heap(void) { return shared ? shared : &local_heap; }
+#define live (heap()->head)
+static _Thread_local Node *line;
+static _Thread_local I budget;
+static void spend(I n) {
+    if (shared) {
+        check(n>=0 && n<=LIMIT-shared->used);
+        shared->used+=n;
+    }
+}
+static V input_field(V,V,int);
+static V read_body(void);
+static I channel_next(V);
+static V channel_item(void);
+static void tick(void);
 static Node *node(V v) { return (Node *)v.bits; }
 static Node *get(V v, I tag) { check(v.tag == tag); return node(v); }
 static Node *text(V v) { return get(v, STRING); }
@@ -67,7 +84,7 @@ API void cleanup(void) {
     while (live) destroy(live);
 }
 static V retain(V v) {
-    if (v.tag >= STRING) node(v)->refs++;
+    if (v.tag >= STRING && node(v)->refs >= 0) node(v)->refs++;
     return v;
 }
 API V read_slot(V *slot) { return retain(*slot); }
@@ -76,13 +93,13 @@ API void drop(V v) {
     // Release that chain iteratively rather than consuming the machine stack.
     while (v.tag == RESULT) {
         Node *wrapper = node(v);
-        if (--wrapper->refs) return;
+        if (wrapper->refs<0 || --wrapper->refs) return;
         v = wrapper->items[0];
         destroy(wrapper);
     }
     if (v.tag < STRING) return;
     Node *p = node(v);
-    if (--p->refs) return;
+    if (p->refs<0 || --p->refs) return;
     if (p->items) {
         for (I i = 0; i < p->len; ++i) {
             drop(p->items[i]);
@@ -146,7 +163,8 @@ API V equal(V x, V y, I invert) {
 }
 API V concat(V x, V y) {
     Node *a = text(x), *b = text(y);
-    if (a->refs > 1) {
+    spend(a->len+b->len);
+    if (a->refs != 1) {
         V copy = part(a, 0, a->len);
         drop(x);
         x = copy;
@@ -197,7 +215,7 @@ API void fill(V a, I i, V item) {
     Node *p = get(a, ARRAY);
     check(i == p->len && i < p->capacity);
     insert(p, item);
-    if (p->len == p->capacity) measure(a, 0, LIMIT);
+    if (p->len == p->capacity) spend(LIMIT-measure(a, 0, LIMIT));
 }
 
 // Open addressing maps UTF-8 keys to their first insertion position.
@@ -251,7 +269,8 @@ static Node *detach(V *slot) {
 API void append(V *slot, V next) {
     Node *p = get(*slot, ARRAY);
     I left = measure(next, 1, LIMIT-16);
-    if (p->len == p->capacity || p->refs > 1) charge(left, p->len * 16);
+    if (p->len == p->capacity || p->refs != 1) left=charge(left, p->len * 16);
+    spend(LIMIT-left);
     insert(detach(slot), next);
 }
 API void store_item(V *slot, V key, V next) {
@@ -260,14 +279,15 @@ API void store_item(V *slot, V key, V next) {
     if (slot->tag == ARRAY) {
         I i = number(key);
         check(i >= 0 && i < p->len);
-        charge(left, (p->len+1)*16);
+        spend(LIMIT-charge(left, (p->len+1)*16));
         p = detach(slot);
         drop(p->items[i]);
         p->items[i] = next;
     } else {
         check(slot->tag == DICT);
         left = charge(left, 48 + text(key)->len);
-        if (p->refs > 1) charge(left, p->len*48);
+        if (p->refs != 1) left=charge(left, p->len*48);
+        spend(LIMIT-left);
         set_key(detach(slot), key, next);
     }
 }
@@ -297,7 +317,7 @@ static int matches(V v, const char *kind) {
     return v.tag == RECORD && same(node(v)->type, kind);
 }
 static void check_field(V v, int record) {
-    if (v.tag <= STRING) return;
+    if (v.tag <= STRING || v.tag == INPUT) return;
     Node *a = get(v, ARRAY);
     measure(v, 0, LIMIT);
     for (I i=0; i<a->len; ++i) {
@@ -315,6 +335,8 @@ API V object(const char *type) {
 API void init_field(V obj, const char *name, const char *kind, V value) {
     if (*kind) check(matches(value, kind));
     else check_field(value, obj.tag == RECORD);
+    if (shared && value.tag!=RECORD)
+        spend(value.tag==INPUT ? shared->input_size : LIMIT-measure(value,0,LIMIT));
     set_key(node(obj), name_of(name), value);
 }
 static V fetch(V v, V key, int strict) {
@@ -326,6 +348,12 @@ static V fetch(V v, V key, int strict) {
     return out;
 }
 API V field(V v, const char *name) {
+    if (v.tag==INPUT) return input_field(v,name_of(name),1);
+    if (v.tag==REQUEST) {
+        if (!same(name,"json")) return fetch(v,name_of(name),1);
+        drop(v);
+        return read_body();
+    }
     check(v.tag == OBJECT || v.tag == RECORD);
     return fetch(v, name_of(name), 1);
 }
@@ -352,7 +380,7 @@ API V payload(V v) {
     return out;
 }
 API V data_kind(V v) {
-    static const char *names[] = {"none","int","bool","string","array","dict","record","object","result"};
+    static const char *names[] = {"none","int","bool","string","array","dict","record","object","result","request","object","number","channel"};
     V out = name_of(names[v.tag]);
     drop(v);
     return out;
@@ -422,7 +450,8 @@ API V slice(V v, V start, V end, I bounds) {
         if (!(bounds & 2)) hi = p->len;
         check(lo >= 0 && lo <= hi && hi <= p->len);
         out = array(hi-lo);
-        for (I i=lo; i<hi; ++i) insert(node(out), retain(p->items[i]));
+        for (I i=lo; i<hi; ++i) insert(node(out),retain(p->items[i]));
+        if (shared) spend(LIMIT-measure(out,0,LIMIT));
     } else {
         Node *s = text(v);
         I a = offset(s, 0, lo);
@@ -433,6 +462,7 @@ API V slice(V v, V start, V end, I bounds) {
     return out;
 }
 API V index_value(V v, V key) {
+    if (v.tag==INPUT) return input_field(v,key,0);
     if (v.tag == DICT || v.tag == RECORD || v.tag == OBJECT) return fetch(v, key, 0);
     I i = number(key);
     V out;
@@ -449,17 +479,26 @@ API V index_value(V v, V key) {
     return out;
 }
 // The loop holds its own snapshot. Borrow it until the loop exits.
+API I more(V v,I pos,I end) {
+    if (shared) {
+        check(++shared->iterations<=1000000);
+        tick();
+    }
+    return v.tag==CHANNEL ? channel_next(v) : pos<end;
+}
 API I size(V v) {
+    if (v.tag==CHANNEL) return 0;
     check(v.tag == ARRAY || v.tag == STRING);
     return node(v)->len;
 }
 API I next_pos(V v, I i) { return v.tag == STRING ? advance(node(v),i) : i+1; }
 API V item(V v, I i) {
     if (v.tag == STRING) {
-        check(++chars <= LIMIT);
+        check(++heap()->chars <= LIMIT);
         return part(node(v), i, advance(node(v),i));
     }
-    check(++steps <= 1000000);
+    check(++heap()->steps <= 1000000);
+    if (v.tag==CHANNEL) return channel_item();
     return retain(get(v, ARRAY)->items[i]);
 }
 
@@ -507,7 +546,7 @@ API V split(V v, V pattern) {
             pos = i + pat->len;
         }
     }
-    measure(out, 0, LIMIT);
+    spend(LIMIT-measure(out, 0, LIMIT));
     drop(v); drop(pattern);
     return out;
 }
@@ -520,6 +559,7 @@ API V join(V v, V sep) {
         add(node(out), x->bytes, x->len);
     }
     drop(v); drop(sep);
+    spend(node(out)->len);
     return out;
 }
 API V replace(V v, V from, V to) {
@@ -535,6 +575,7 @@ API V replace(V v, V from, V to) {
         pos = i+a->len;
     }
     drop(v); drop(from); drop(to);
+    spend(node(out)->len);
     return out;
 }
 API V trim(V v) {
@@ -551,6 +592,7 @@ API V trim(V v) {
     }
     V out = part(s, hi ? lo : 0, hi);
     drop(v);
+    spend(node(out)->len);
     return out;
 }
 
@@ -589,6 +631,7 @@ static V convert(V v, int upper_case) {
         encode(node(out), c+(upper_case ? r.upper : r.lower));
     }
     drop(v);
+    spend(node(out)->len);
     return out;
 }
 API V upper(V v) { return convert(v,1); }
@@ -639,6 +682,7 @@ static void display(Node *o, V v, int json, I depth) {
         return;
     }
     Node *p=node(v);
+    if (v.tag==JSON_NUMBER) { add(o,p->bytes,p->len); return; }
     if (v.tag == STRING) {
         if (json) quoted(o,p);
         else add(o,p->bytes,p->len);

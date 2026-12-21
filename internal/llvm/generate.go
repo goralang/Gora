@@ -3,6 +3,7 @@ package llvm
 
 import (
 	_ "embed"
+	"encoding/base64"
 	"fmt"
 	"runtime"
 	"strconv"
@@ -33,12 +34,9 @@ func unsupported(at int, feature string) error {
 
 // Check is independent of Clang. Check unused functions and both arms too.
 func Check(p *ir.Program) error {
-	if p.Port != 0 {
-		return unsupported(p.PortAt, "HTTP")
-	}
 	return p.Walk(func(s ir.Step) error {
 		switch s.Op {
-		case "none", "int", "bool", "string", "load", "binary", "array", "index", "slice", "call",
+		case "chan", "receive", "none", "int", "bool", "string", "load", "binary", "array", "index", "slice", "call",
 			"record", "object", "field", "ok", "err", "typed_err":
 			return nil
 		case "intrinsic":
@@ -56,7 +54,7 @@ func Check(p *ir.Program) error {
 		}
 	}, func(s ir.Stmt) error {
 		switch s.Op {
-		case "let", "var", "set", "loop", "if", "match", "append", "store", "print", "exit", "return":
+		case "spawn", "send", "close", "respond", "render", "let", "var", "set", "loop", "if", "match", "append", "store", "print", "exit", "return":
 			return nil
 		default:
 			return unsupported(s.At, s.Op)
@@ -69,9 +67,12 @@ func Check(p *ir.Program) error {
 func symbol(id int, name string) string { return fmt.Sprintf("@fn%d_%s", id, name) }
 
 type module struct {
-	data     strings.Builder
-	records  map[int]map[string]string
-	literals map[string]string
+	data      strings.Builder
+	callbacks strings.Builder
+	tasks     int
+	pages     []ir.Page
+	records   map[int]map[string]string
+	literals  map[string]string
 }
 
 // Constants are length-delimited for string values. The trailing zero is
@@ -126,6 +127,7 @@ type function struct {
 	entry, body, cleanup strings.Builder
 	globals              map[ir.Slot]string
 	seq                  int
+	locals               []string
 }
 
 func (f *function) fresh() string {
@@ -152,12 +154,19 @@ func (f *function) slot(n ir.Slot) string {
 // Allocate once per invocation, never once per loop iteration. A common
 // epilogue releases all slots, including iterators on early returns.
 func (f *function) alloc(name, init string) {
+	if strings.HasPrefix(name, "%v") {
+		f.locals = append(f.locals, name)
+	}
 	fmt.Fprintf(&f.entry, "  %s = alloca %%V\n  store %%V %s, ptr %s\n", name, init, name)
 	fmt.Fprintf(&f.cleanup, "  call void @put(ptr %s, %%V zeroinitializer, i64 0)\n", name)
 }
 
 func (f *function) operation(s ir.Step, a []string) string {
 	switch s.Op {
+	case "chan":
+		return f.result("call %%V @channel()")
+	case "receive":
+		return f.result("call %%V @receive(%s)", operands(a))
 	case "none":
 		return "zeroinitializer"
 	case "int":
@@ -253,6 +262,21 @@ func (f *function) block(body ir.Block) bool {
 				f.alloc(slot, "zeroinitializer")
 			}
 			f.line("call void @put(ptr %s, %%V %s, i64 %d)", slot, args[0], flag(s.Op == "set"))
+		case "spawn":
+			f.spawn(s.Body)
+		case "send":
+			f.line("call void @channel_send(%s)", operands(args))
+		case "close":
+			f.line("call void @channel_close(%s)", operands(args))
+		case "respond", "render":
+			if s.Op == "render" {
+				pattern := f.pages[s.Page-1].Pattern
+				f.line("call void @view(i64 %d, ptr %s, i64 %d, %%V %s)", s.Status, f.literal(pattern), len(pattern), args[0])
+			} else {
+				f.line("call void @answer(i64 %d, %%V %s)", s.Status, args[0])
+			}
+			f.line("br label %%done")
+			return true
 		case "store":
 			f.line("call void @store_item(ptr %s, %s)", f.slot(s.Slot), operands(args))
 		case "append":
@@ -328,7 +352,8 @@ func (f *function) loop(s ir.Stmt, a string) {
 	f.line("br label %%test%s", id)
 	f.label("test" + id)
 	i := f.result("phi i64 [0, %%start%s], [%%inc%s, %%next%s]", id, id, id)
-	more := f.result("icmp ult i64 %s, %s", i, n)
+	ready := f.result("call i64 @more(%%V %s, i64 %s, i64 %s)", a, i, n)
+	more := f.result("icmp ne i64 %s, 0", ready)
 	f.line("br i1 %s, label %%body%s, label %%end%s", more, id, id)
 	f.label("body" + id)
 	item := f.result("call %%V @item(%%V %s, i64 %s)", a, i)
@@ -341,6 +366,59 @@ func (f *function) loop(s ir.Stmt, a string) {
 	f.line("br label %%test%s", id)
 	f.label("end" + id)
 	f.line("call void @put(ptr %s, %%V zeroinitializer, i64 0)", hold)
+}
+
+// Handlers and tasks use the same no-argument callback ABI. Bindings
+// travel through the active request, never a pointer to a parent stack.
+func (f *function) callback(name string, body ir.Block) {
+	if !f.block(body) {
+		f.line("br label %%done")
+	}
+	fmt.Fprintf(&f.callbacks, "\ndefine internal void %s() {\nentry:\n%sdone:\n%s  ret void\n}\n", name, f.entry.String()+f.body.String(), f.cleanup.String())
+}
+
+func (f *function) spawn(body ir.Block) {
+	f.tasks++
+	name := "@task." + strconv.Itoa(f.tasks)
+	child := function{module: f.module, globals: f.globals}
+	id := f.result("call i64 @task_begin(ptr %s, i64 %d)", name, len(f.locals))
+	for i, slot := range f.locals {
+		v := f.result("call %%V @read_slot(ptr %s)", slot)
+		f.line("call void @task_save(i64 %s, i64 %d, %%V %s)", id, i, v)
+		child.alloc(slot, "zeroinitializer")
+		arg := child.result("call %%V @task_take(i64 %d)", i)
+		child.line("store %%V %s, ptr %s", arg, slot)
+	}
+	child.callback(name, body)
+	f.line("call void @task_start(i64 %s)", id)
+}
+
+func (f *function) server(p *ir.Program) {
+	f.pages = p.Pages
+	for _, origin := range p.Origins {
+		f.line("call void @allow_origin(ptr %s)", f.literal(origin))
+	}
+	for i, r := range p.Routes {
+		name := "@route." + strconv.Itoa(i)
+		handler := function{module: f.module, globals: f.globals}
+		if c := r.Constant; c != nil {
+			handler.line("call void @fixed(i64 %d, ptr %s, ptr %s, i64 %d)", c.Status, f.literal(c.MIME), f.literal(c.Body), len(c.Body))
+		} else if r.Request != 0 {
+			slot := handler.slot(r.Request)
+			handler.alloc(slot, "zeroinitializer")
+			value := handler.result("call %%V @request_value()")
+			handler.line("store %%V %s, ptr %s", value, slot)
+		}
+		handler.callback(name, r.Body)
+		f.line("call void @route(ptr %s, ptr %s, i64 %d)", f.literal(r.Pattern), name, flag(r.Concurrent))
+	}
+	for _, m := range p.Statics {
+		f.line("call void @route(ptr %s, ptr null, i64 0)", f.literal(m.Pattern))
+		for _, file := range m.Files {
+			f.line("call void @asset(ptr %s, ptr %s)", f.literal(file.Name), f.literal(base64.StdEncoding.EncodeToString(file.Data)))
+		}
+	}
+	f.line("call void @serve(i64 %d)", p.Port)
 }
 
 func (f *function) emit(dst *strings.Builder, id int, fn ir.Function) {
@@ -360,7 +438,7 @@ func (f *function) emit(dst *strings.Builder, id int, fn ir.Function) {
 }
 
 // Generate emits one standalone .ll module. The driver supplies the host
-// target triple and data layout. Only the CRT I/O entry points vary.
+// target triple and data layout. The platform layer supplies system calls.
 func Generate(p *ir.Program) ([]byte, error) {
 	if err := Check(p); err != nil {
 		return nil, err
@@ -400,9 +478,16 @@ func Generate(p *ir.Program) ([]byte, error) {
 			f.emit(&dst, m.ID, fn)
 		}
 	}
+	if p.Port != 0 {
+		main.server(p)
+		dst.WriteString(mod.callbacks.String())
+	} else {
+		main.line("%%result = call %%V @fn0_main()")
+		main.line("call void @drop(%%V %%result)")
+	}
 	dst.WriteString("\ndefine i32 @gora_main() {\n")
 	dst.WriteString(main.body.String())
-	dst.WriteString("  %result = call %V @fn0_main()\n  call void @drop(%V %result)\n")
+
 	dst.WriteString(main.cleanup.String())
 	dst.WriteString("  call void @verify_clean()\n  ret i32 0\n}\n")
 	dst.WriteString(mod.data.String())

@@ -1,6 +1,6 @@
-# LLVM 后端 · v1.7.0
+# LLVM 后端 · v1.8.0
 
-`gorac --backend=llvm` 把 [Gora IR](../design/ir.md) 直接转换成可读的 LLVM IR。`check` 和 `emit` 可离线使用，无需安装 LLVM。`build` 和 `run` 由 Clang 读取 `.ll`、生成机器码并调用系统链接器。程序使用系统 C 运行库和文件接口。1.x 默认后端仍为 Go。
+`gorac --backend=llvm` 把 [Gora IR](../design/ir.md) 直接转换成可读的 LLVM IR。`check` 和 `emit` 可离线使用，无需安装 LLVM。`build` 和 `run` 由 Clang 读取 `.ll`、生成机器码并调用系统链接器。程序使用系统 C 运行库、文件、线程和网络接口。1.x 默认后端仍为 Go。
 
 v1.3.0 稳定包没有 LLVM 选项。请使用当前源码或同版候选包。v2.0.0 将只保留由 Gora 实现的 LLVM 工具链，详见[实施与验收](../design/llvm.md)和[旧项目迁移](../MIGRATING.md)。
 
@@ -84,9 +84,31 @@ LLVM 可以运行全部 15 个命令行示例。程序用 `args()` 读取参数�
 
 `std/data` 提供 JSON 编码、JSON 字符串字面量解码和可信 HTML 模板渲染。模板支持条件、单层列表、根字段及上下文转义。目录读取可排除源文件及其硬链接，资源按原始字节计费。详见[工具接口](../spec/01-language.md#工具程序的文件和数据接口v110)。
 
+## 服务与站点
+
+在解压目录执行以下命令。服务监听所有网络接口的 8080 端口，测试时请在可信网络中运行。
+
+```sh
+./gorac --backend=llvm build examples/site.gr -o site
+./site
+```
+
+另开终端，检查页面、路径参数转义和静态资源的前五个字节。
+
+```sh
+curl -i http://127.0.0.1:8080/
+curl -i http://127.0.0.1:8080/hello/%3Ci%3E%26
+curl -i -H 'Range: bytes=0-4' http://127.0.0.1:8080/assets/site.css
+```
+
+最后一个请求返回 `206` 和 `:root`。模板、布局、组件和资源已嵌入程序，修改文件后需要重建。按 Ctrl+C 停止站点，再执行 `./gorac --backend=llvm run examples/channels.gr`。在另一终端执行 `curl http://127.0.0.1:8080/stream`，预期返回 `{"sum":6}`。完整请求见 [HTTP 示例](http.md)和[站点指南](site.md)。
+
+- 服务处理 HTTP/1.0 和 HTTP/1.1 请求，每次响应后关闭连接。支持 GET、HEAD、POST、CORS 预检和分块上传。首部、分块元数据与尾部合计最多 64 KiB。首次访问 `req.json` 时读取请求体，最多 1 MiB。
+- 每个请求最多启动 64 个任务。发送方等待接收方取值，关闭后通道循环结束。处理失败、客户端断开或响应就绪时取消等待中的任务。通道等待超过 5 秒返回 504。请求格式错误、超限和程序错误分别见[语言规范](../spec/01-language.md)。
+
 ## 当前限制
 
-单个文本结果、文件和输出行上限为 16 MiB，容器按展开大小检查预算。LLVM 构建的编译器可以用 `check` 分析服务、执行静态求值并检查视图及资源。显式使用 `--backend=llvm` 生成 HTTP、并发及站点程序仍报告双语 E089。运行这 8 个示例请使用 Go 或 C++17 后端。
+单个文本结果、文件和输出行上限为 16 MiB，容器按展开大小检查预算。服务最多同时处理 8 个连接。需要 HTTPS 时请在前端终止 TLS。`dev` 仍使用 Go。
 
 ## 自举编译器
 
@@ -104,7 +126,8 @@ clang -O1 -Wno-override-module L3.ll -o L3
 ./L3 --backend=llvm $target emit examples/gorac.gr . > replay.ll
 cmp L2.ll L3.ll
 cmp L3.ll replay.ll
-./L3 check examples/site.gr
+./L3 --backend=llvm $target emit examples/site.gr . > site.ll
+clang -O1 -Wno-override-module site.ll -o site
 ```
 
 Gora 版默认选择 Linux 的 `posix.ll`。macOS 使用 `--target=darwin`，Windows 使用 `--target=windows`，分别加载 `darwin.ll` 和 `windows.ll`。在 Windows 的 Visual Studio 开发环境中推荐用仓库脚本自动选择本机架构和栈大小。1.x 的 Gora 版只提供 `check` 和 `emit`，链接由 Clang 完成。

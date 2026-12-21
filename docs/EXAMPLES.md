@@ -10,7 +10,7 @@
 | C++17 过渡后端 | `./gorac --backend=native run examples/words.gr` | 与 Go 输出相同 |
 | LLVM，需 Clang | `./gorac --backend=llvm run examples/words.gr` | 与 Go 输出相同 |
 
-v1.3.0 正式包仅支持前两种方式，服务使用 Go。当前源码的 [C++17 后端](guides/native.md)也已覆盖服务。[LLVM 后端](guides/llvm.md)可运行全部 15 个命令行示例，包括编译器自身，完整覆盖计划见[实施方案](design/llvm.md)。
+v1.3.0 正式包仅支持前两种方式，服务使用 Go。当前源码的 [C++17 后端](guides/native.md)也已覆盖服务。[LLVM 后端](guides/llvm.md)可运行全部 15 个命令行示例和 8 个服务。试用站点可执行 `./gorac --backend=llvm run examples/site.gr`。
 
 ## 按任务选例子
 

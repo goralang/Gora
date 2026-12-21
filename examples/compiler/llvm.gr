@@ -1,5 +1,7 @@
 // Direct lowering from the self-hosted compiler's Step and Action streams.
 // Internal functions consume their arguments and return one owned %V.
+import io "std/io"
+import resources "resources.gr"
 import dict "std/dict"
 import model "../gorafmt/model.gr"
 import src "source.gr"
@@ -14,12 +16,12 @@ checkBlock(file, block) => {
                     if tree.one(step.text, "len byte_len push join split trim lower upper replace is_alpha is_digit starts_with ends_with contains std/text.rune_count std/text.byte_slice std/dict.new std/dict.has std/dict.keys std/data.kind args read_file write_file std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines std/fs.read_local std/fs.read_tree std/data.decode_string std/data.encode std/data.render_html") == false {
                         ret src.reject(file, step.at, "E089", step.text)
                     }
-                } else if tree.one(step.op, "none int bool string load binary array index slice call print exit record object field ok err typed_err") == false {
+                } else if tree.one(step.op, "none int bool string load binary array index slice call print exit record object field ok err typed_err chan receive") == false {
                     ret src.reject(file, step.at, "E089", step.op)
                 }
             }
         }
-        if tree.one(s.op, "let var set loop end_loop if else end effect return store append match payload") == false {
+        if tree.one(s.op, "let var set loop end_loop if else end effect return store append match payload spawn end_spawn close send respond render") == false {
             ret src.reject(file, s.at, "E089", s.op)
         }
     }
@@ -28,7 +30,9 @@ checkBlock(file, block) => {
 
 pub check(file, unit) => {
     if dict.has(unit, "port") {
-        ret src.reject(file, unit["portAt"], "E089", "HTTP")
+        loop route in unit["routes"] {
+            let checked = checkBlock(file, route[1])
+        }
     }
     let globals = checkBlock(file, unit["globals"])
     loop fn in unit["functions"] {
@@ -83,9 +87,14 @@ binary(op, a, b, reg) => {
 
 // Each constant has a module/function/step prefix. The terminating zero
 // belongs to type and field metadata, not to the value's byte length.
-constant(name, value) => {
+escapedBytes(value) => {
     let bytes = replace(replace(value, "\\", "\\5C"), "\"", "\\22")
     let escaped = replace(replace(replace(bytes, "\u0000", "\\00"), "\r", "\\0D"), "\n", "\\0A")
+    ret escaped
+}
+
+constant(name, value) => {
+    let escaped = escapedBytes(value)
     ret name + " = private constant [" + model.decimal(byte_len(value) + 1) + " x i8] c\"" + escaped + "\\00\"\n"
 }
 
@@ -145,6 +154,12 @@ operation(s, args, reg, label) => {
         ret Part("", "{ i64 2, i64 0 }")
     }
     let call = reg + " = call %V @"
+    if op == "chan" {
+        ret Part(call + "channel()\n", reg)
+    }
+    if op == "receive" {
+        ret Part(call + "receive(" + params(args) + ")\n", reg)
+    }
     if op == "load" {
         ret Part(call + "read_slot(ptr " + slot(s.text, s.depth) + ")\n", reg)
     }
@@ -243,7 +258,8 @@ beginLoop(id, name, value) => {
     out[] = "%len" + id + " = call i64 @size(%V " + value + ")\n"
     out[] = "br label %start" + id + "\nstart" + id + ":\nbr label %test" + id + "\ntest" + id + ":\n"
     out[] = "%i" + id + " = phi i64 [0, %start" + id + "], [%inc" + id + ", %next" + id + "]\n"
-    out[] = "%more" + id + " = icmp ult i64 %i" + id + ", %len" + id + "\n"
+    out[] = "%ready" + id + " = call i64 @more(%V " + value + ", i64 %i" + id + ", i64 %len" + id + ")\n"
+    out[] = "%more" + id + " = icmp ne i64 %ready" + id + ", 0\n"
     out[] = "br i1 %more" + id + ", label %body" + id + ", label %end" + id + "\nbody" + id + ":\n"
     out[] = "%item" + id + " = call %V @item(%V " + value + ", i64 %i" + id + ")\n"
     out[] = put(name, "%item" + id, "0")
@@ -255,22 +271,57 @@ endLoop(id) => {
     ret next + "br label %test" + id + "\nend" + id + ":\n" + put("%hold" + id, "zeroinitializer", "0")
 }
 
-function(sym, actions, paths) => {
+function(symbol, names, actions, paths, pages, mode) => {
     let~ literals = []
     let~ params = []
     let~ slots = dict.new()
-    loop name in sym.names {
-        let arg = "%p" + model.decimal(len(params))
-        params[] = "%V " + arg
-        slots[slot(name, 1)] = arg
-    }
     let~ out = []
+    loop name in names {
+        if mode == "task" {
+            let index = model.decimal(len(out))
+            let arg = "%p" + index
+            slots[name] = "zeroinitializer"
+            out[] = arg + " = call %V @task_take(i64 " + index + ")\n" + put(name, arg, "0")
+        } else if mode == "route" {
+            let target = slot(name, 1)
+            slots[target] = "zeroinitializer"
+            out[] = "%req = call %V @request_value()\n" + put(target, "%req", "0")
+        } else {
+            let arg = "%p" + model.decimal(len(params))
+            params[] = "%V " + arg
+            slots[slot(name, 1)] = arg
+        }
+    }
+    let~ spawning = false
+    let~ worker = []
     let~ blocks = []
     loop action in actions {
         let s = action[0]
         let op = s.op
         let id = model.decimal(len(out))
-        if tree.one(op, "else end end_loop") {
+        if op == "spawn" {
+            spawning = true
+            worker = []
+        } else if op == "end_spawn" {
+            spawning = false
+            let task = symbol + ".task" + id
+            let~ captures = []
+            let~ save = []
+            loop key in dict.keys(slots) {
+                if starts_with(key, "%v") {
+                    let index = model.decimal(len(captures))
+                    let reg = "%saved" + id + "_" + index
+                    captures[] = key
+                    save[] = reg + " = call %V @read_slot(ptr " + key + ")\n"
+                    save[] = "call void @task_save(i64 %task" + id + ", i64 " + index + ", %V " + reg + ")\n"
+                }
+            }
+            literals[] = function(task, captures, worker, paths, pages, "task")
+            out[] = "%task" + id + " = call i64 @task_begin(ptr @fn" + task + ", i64 " + model.decimal(len(captures)) + ")\n"
+            out[] = join(save, "") + "call void @task_start(i64 %task" + id + ")\n"
+        } else if spawning {
+            worker[] = action
+        } else if tree.one(op, "else end end_loop") {
             let last = len(blocks) - 1
             let key = blocks[last]
             if op == "else" {
@@ -288,16 +339,38 @@ function(sym, actions, paths) => {
             slots[name] = "zeroinitializer"
             out[] = put(name, "%payload" + blocks[len(blocks) - 1], "0")
         } else {
-            let part = expression(action[1][0], id, sym.id, paths)
+            let part = expression(action[1][0], id, symbol, paths)
             literals[] = part.literals
             out[] = part.code
             let name = slot(s.name, s.depth)
-            if op == "return" {
+            if op == "close" {
+                out[] = "call void @channel_close(%V " + part.value + ")\n"
+            } else if op == "send" {
+                let rhs = expression(action[1][1], id + "b", symbol, paths)
+                literals[] = rhs.literals
+                out[] = rhs.code + "call void @channel_send(%V " + part.value + ", %V " + rhs.value + ")\n"
+            } else if tree.one(op, "respond render") {
+                let~ call = "answer(i64 " + model.decimal(s.status)
+                if op == "render" {
+                    let page = pages[s.name]
+                    let~ key = "@view." + symbol + "." + id
+                    let~ size = 0
+                    if dict.has(page, "size") {
+                        key = "@" + page["literal"]
+                        size = page["size"]
+                    } else {
+                        literals[] = constant(key, page["text"])
+                        size = byte_len(page["text"])
+                    }
+                    call = "view(i64 " + model.decimal(s.status) + ", ptr " + key + ", i64 " + model.decimal(size)
+                }
+                out[] = "call void @" + call + ", %V " + part.value + ")\nbr label %done\ndead" + id + ":\n"
+            } else if op == "return" {
                 // A dead continuation lets delimiters close uniformly.
                 let~ value = part.value
                 if s.name != "" {
                     let kinds = split(s.name, ":")
-                    let key = "@sig." + sym.id + "." + id
+                    let key = "@sig." + symbol + "." + id
                     literals[] = constant(key + "ok", identity(kinds[1], paths))
                     literals[] = constant(key + "err", identity(kinds[2], paths))
                     value = "%checked" + id
@@ -324,7 +397,7 @@ function(sym, actions, paths) => {
                 slots["%hold" + id] = "zeroinitializer"
                 out[] = beginLoop(id, name, part.value)
             } else if op == "store" {
-                let rhs = expression(action[1][1], id + "b", sym.id, paths)
+                let rhs = expression(action[1][1], id + "b", symbol, paths)
                 literals[] = rhs.literals
                 out[] = rhs.code
                 out[] = "call void @store_item(ptr " + name + ", %V " + part.value + ", %V " + rhs.value + ")\n"
@@ -338,17 +411,120 @@ function(sym, actions, paths) => {
             }
         }
     }
-    let~ head = ["\ndefine internal %V @fn" + sym.id + "(" + join(params, ", ") + ") {\nentry:\ncall void @enter()\n%retval = alloca %V\n"]
-    out[] = "unreachable\ndone:\n"
+    let~ head = ["\ndefine internal %V @fn" + symbol + "(" + join(params, ", ") + ") {\nentry:\ncall void @enter()\n%retval = alloca %V\n"]
+    if mode == "function" {
+        out[] = "unreachable\ndone:\n"
+    } else {
+        head = ["\ndefine internal void @fn" + symbol + "() {\nentry:\n"]
+        out[] = "br label %done\ndone:\n"
+    }
     loop name in dict.keys(slots) {
         head[] = name + " = alloca %V\nstore %V " + slots[name] + ", ptr " + name + "\n"
         out[] = put(name, "zeroinitializer", "0")
     }
-    out[] = "call void @leave()\n%out = load %V, ptr %retval\nret %V %out\n}\n"
+    if mode == "function" {
+        out[] = "call void @leave()\n%out = load %V, ptr %retval\nret %V %out\n}\n"
+    } else {
+        out[] = "ret void\n}\n"
+    }
     ret join(literals, "") + join(head, "") + join(out, "")
 }
 
-pub generate(unit, prefix, path, modules) => {
+fixed(symbol, response) => {
+    let label = "@body." + symbol
+    let mime = "@mime." + symbol
+    let~ code = constant(mime, response[1] + "; charset=utf-8")
+    let~ data = label
+    let~ size = response[3]
+    if response[4] {
+        data = "@" + response[2]
+    } else {
+        code = code + constant(label, response[2])
+        size = byte_len(response[2])
+    }
+    ret code + "define internal void @fn" + symbol + "() {\ncall void @fixed(i64 " + response[0] + ", ptr " + mime + ", ptr " + data + ", i64 " + model.decimal(size) + ")\nret void\n}\n"
+}
+
+// A 16 MiB mount expands beyond the text budget in Base64. After
+// validation, stream trusted Base64 and escape large UTF-8 pages in
+// bounded pieces without splitting code points.
+write(value) => {
+    io.write_stdout(value) ? {
+        err(reason) => ret src.fail(reason, 1)
+        ok(done) => ret true
+    }
+}
+
+writePage(value) => {
+    let n = len(value)
+    if n <= 1048576 {
+        ret write(escapedBytes(value))
+    }
+    let first = writePage(value[..n / 2])
+    ret writePage(value[n / 2..])
+}
+
+writeConstant(key, value, encoded) => {
+    let head = write(key + " = private constant [" + model.decimal(byte_len(value) + 1) + " x i8] c\"")
+    if encoded {
+        let body = write(value)
+    } else {
+        let body = writePage(value)
+    }
+    ret write("\\00\"\n")
+}
+
+server(file, root, unit, paths, init) => {
+    let pages = unit["pages"]
+    let plain = pages["$plain"]
+    let~ code = ""
+    loop path in dict.keys(plain) {
+        let page = plain[path]
+        let written = writeConstant("@" + page["literal"], resources.plain(file, root, path, page), false)
+    }
+    let~ start = init
+    loop origin in unit["origins"] {
+        let label = "@origin." + model.decimal(len(start))
+        code = code + constant(label, origin)
+        start[] = "call void @allow_origin(ptr " + label + ")\n"
+    }
+    loop route in unit["routes"] {
+        let meta = route[0]
+        let symbol = "route." + model.decimal(len(start))
+        code = code + constant("@" + symbol, meta.pattern)
+        let~ concurrent = "0"
+        if meta.concurrent {
+            concurrent = "1"
+        }
+        if len(route[2]) > 0 {
+            code = code + fixed(symbol, route[2])
+        } else {
+            let~ names = []
+            if meta.request != "" {
+                names[] = meta.request
+            }
+            code = code + function(symbol, names, route[1], paths, pages, "route")
+        }
+        start[] = "call void @route(ptr @" + symbol + ", ptr @fn" + symbol + ", i64 " + concurrent + ")\n"
+    }
+    let~ budget = resources.budget()
+    loop mount in unit["mounts"] {
+        let label = "@mount." + model.decimal(len(start))
+        code = code + constant(label, mount.pattern)
+        start[] = "call void @route(ptr " + label + ", ptr null, i64 0)\n"
+        let files = resources.files(file, root, mount, pages["$private"])
+        budget = resources.account(file, mount, budget, files)
+        loop entry in files {
+            let key = "@file." + model.decimal(len(start))
+            let name = write(constant(key, entry[0]))
+            let data = writeConstant(key + ".data", entry[1], true)
+            start[] = "call void @asset(ptr " + key + ", ptr " + key + ".data)\n"
+        }
+    }
+    ret code + "\ndefine i32 @gora_main() {\n" + join(start, "") + "call void @serve(i64 " + unit["port"] + ")\nret i32 0\n}\n"
+}
+
+pub generate(file, root, unit, prefix, path, modules, prelude) => {
     let~ paths = dict.new()
     paths["m0"] = ""
     loop key in dict.keys(modules) {
@@ -377,7 +553,11 @@ pub generate(unit, prefix, path, modules) => {
         }
     }
     loop fn in unit["functions"] {
-        out[] = function(fn[0], fn[1], paths)
+        out[] = function(fn[0].id, fn[0].names, fn[1], paths, dict.new(), "function")
+    }
+    if dict.has(unit, "port") {
+        let started = write(prelude)
+        ret join(out, "") + server(file, root, unit, paths, init)
     }
     if unit["entry"] {
         out[] = "\ndefine i32 @gora_main() {\n" + join(init, "")

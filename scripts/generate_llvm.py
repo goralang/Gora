@@ -63,7 +63,7 @@ def compile_ir(source):
 
 def generate():
     source = (LLVM / "runtime/values.c").read_text()
-    for name in ("tools", "html"):
+    for name in ("tools", "html", "tasks", "input", "http", "assets", "server"):
         source += "\n" + (LLVM / f"runtime/{name}.c").read_text()
     table = (ROOT / "internal/native/unicode.hpp").read_text()
     ranges = table.split("ranges[] = {")[1].split("};")[0]
@@ -102,6 +102,7 @@ if __name__ == "__main__":
     values = generate()
     (LLVM / "values.ll").write_text(values)
     platform = (LLVM / "runtime/platform.c").read_text()
+    platform += "\n" + (LLVM / "runtime/network.c").read_text()
     # Separate translation units share LLVM intrinsics and libc declarations.
     existing = set(re.findall(r"^declare .*?@([^ (]+)", values, re.M)) | {"gora_main"}
     for target in ("posix", "darwin", "windows"):
@@ -112,4 +113,6 @@ if __name__ == "__main__":
             decl = re.match(r"declare .*?@([^ (]+)", line)
             if not decl or decl[1] not in existing:
                 lines.append(line)
+        if target == "windows":
+            lines.extend(['!llvm.linker.options = !{!0}', '!0 = !{!"/DEFAULTLIB:ws2_32.lib"}'])
         (LLVM / (target + ".ll")).write_text("\n".join(lines).rstrip() + "\n")
