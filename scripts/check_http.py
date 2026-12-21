@@ -6,10 +6,13 @@ from http.client import HTTPConnection
 from pathlib import Path
 import socket
 import subprocess
+import sys
 import time
 import tempfile
 
 from diagnostics import INCOMPATIBLE, INT, ZERO, runtime_error
+
+DEADLINE = runtime_error("server.gr", 88, 22, ("R004", "resource limit exceeded: request deadline"))
 
 
 def free_port():
@@ -198,7 +201,7 @@ def running(binary, port, env, stderr=None):
                     break
             except OSError:
                 time.sleep(.05)
-        yield
+        yield process
     finally:
         process.terminate()
         process.wait(timeout=10)
@@ -206,8 +209,12 @@ def running(binary, port, env, stderr=None):
 
 def check_service(binary, port, env):
     with tempfile.TemporaryFile() as log:
-        with running(binary, port, env, stderr=log):
+        with running(binary, port, env, stderr=log) as server:
             probe(port)
+            if sys.platform == "linux":
+                from bench_http import exercise, validate
+                validate(exercise(port, server.pid, rounds=2, requests=64, smoke=True))
+                print("Verified two HTTP load cycles, queue drain and idle resources", flush=True)
         log.seek(0)
         actual = Counter(log.readlines())
     expected = Counter({
@@ -215,7 +222,7 @@ def check_service(binary, port, env):
         runtime_error("server.gr", 71, 22, ("R005", "receive on closed channel")): 1,
         runtime_error("server.gr", 76, 9, ("R005", "send on closed channel")): 1,
         runtime_error("server.gr", 82, 21, ZERO): 5,
-        runtime_error("server.gr", 88, 22, ("R004", "resource limit exceeded: request deadline")): 1,
+        DEADLINE: 1,
         runtime_error("server.gr", 92, 13, ("R004", "resource limit exceeded: tasks")): 1,
         runtime_error("server.gr", 100, 22, INCOMPATIBLE): 1,
         runtime_error("server.gr", 122, 28, ZERO): 5,
