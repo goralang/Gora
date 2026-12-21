@@ -1,0 +1,23 @@
+package main
+
+// BEGIN RENDER
+type viewTemplate struct {
+	tmpl   *template.Template
+	fields []PageField
+}
+
+func (c *request) render(page viewTemplate, fields map[string]any) htmlBody {
+	for _, field := range page.fields {
+		if !field.Accepts(fields[field.Name]) {
+			panic(failure(500))
+		}
+	}
+	if !WithinPageBudget(page.fields, fields) {
+		panic(failure(500))
+	}
+	body, err := RenderPage(page.tmpl, fields, 16<<20)
+	if err != nil {
+		panic(failure(500))
+	}
+	return htmlBody(body)
+}

@@ -61,7 +61,8 @@ package main
 		}
 	}
 	if len(app.Statics) > 0 {
-		b.WriteString(staticHandler)
+		_, handler, _ := strings.Cut(staticSource, "// BEGIN STATIC")
+		b.WriteString(handler)
 	}
 	if len(app.Source.Origins) > 0 {
 		_, body, found := strings.Cut(corsSource, "// BEGIN CORS")
@@ -146,20 +147,5 @@ func main(){
 	return format.Source(b.Bytes())
 }
 
-const staticHandler = `
-func staticFiles(files map[string]string) http.HandlerFunc {
-	return func(w http.ResponseWriter,r *http.Request) {
-		name:=r.PathValue("file")
-		data,ok:=files[name]
-		if !ok {
-			http.NotFound(w,r)
-			return
-		}
-		kind:=mime.TypeByExtension(path.Ext(name))
-		if kind=="" {kind="application/octet-stream"}
-		w.Header().Set("Content-Type",kind)
-		w.Header().Set("X-Content-Type-Options","nosniff")
-		http.ServeContent(w,r,name,time.Time{},strings.NewReader(data))
-	}
-}
-`
+//go:embed static.go.tmpl
+var staticSource string

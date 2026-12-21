@@ -6,6 +6,8 @@ import (
 )
 
 var effects = map[string]int{
+	"std/data.kind": 1, "std/data.encode": 1, "std/data.decode_string": 1, "std/data.render_html": 2,
+	"std/fs.read_local": 2, "std/fs.read_tree": 3,
 	"read_file": 1, "write_file": 2, "args": 0, "exit": 1, "print": -1,
 	"std/io.write_stdout": 1, "std/io.write_stderr": 1,
 	"std/fs.read_lines": 1, "std/fs.write_lines": 2,
@@ -56,6 +58,8 @@ func (s scope) builtinCall(e *ast.Expr, op string, depth int) (any, error) {
 			}
 		}
 		switch op {
+		case "std/data.kind":
+			return "", nil
 		case "args":
 			return []any{}, nil
 		case "print":
@@ -68,7 +72,13 @@ func (s scope) builtinCall(e *ast.Expr, op string, depth int) (any, error) {
 		default:
 			for i, v := range args {
 				_, valid := v.(string)
-				if op == "std/fs.write_lines" && i == 1 {
+				if op == "std/data.encode" {
+					continue
+				}
+				if op == "std/data.render_html" && i == 1 {
+					_, valid = v.(*value.Dictionary)
+				}
+				if op == "std/fs.write_lines" && i == 1 || op == "std/fs.read_tree" && i == 2 {
 					// Element errors belong to the runtime err branch.
 					_, valid = v.([]any)
 				}
@@ -80,6 +90,8 @@ func (s scope) builtinCall(e *ast.Expr, op string, depth int) (any, error) {
 			switch op {
 			case "write_file", "std/fs.write_lines", "std/io.write_stdout", "std/io.write_stderr":
 				kind = "none"
+			case "std/fs.read_tree":
+				kind = "[]array"
 			case "std/fs.read_lines":
 				kind = "[]string" // internal only, cannot collide with a record name
 			}

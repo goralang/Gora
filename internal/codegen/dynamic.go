@@ -13,6 +13,21 @@ import (
 	"github.com/goralang/Gora/internal/value"
 )
 
+//go:embed render.go.tmpl
+var renderSource string
+
+//go:embed tools.go.tmpl
+var toolsSource string
+
+var tools = map[string]string{
+	"std/data.kind":          "dataKind",
+	"std/data.encode":        "encodeJSON",
+	"std/data.decode_string": "decodeString",
+	"std/data.render_html":   "renderHTML",
+	"std/fs.read_local":      "readLocal",
+	"std/fs.read_tree":       "readTree",
+}
+
 //go:embed runtime.go.tmpl
 var runtimeSource string
 
@@ -47,6 +62,9 @@ func expr(e *ast.Expr) string {
 			args[i] = expr(a)
 		}
 		if e.Builtin != "" {
+			if fn := tools[e.Builtin]; fn != "" {
+				return fn + "(" + strings.Join(args, ",") + ")"
+			}
 			switch e.Builtin {
 			case "std/io.write_stdout":
 				return "writeText(os.Stdout," + args[0] + ")"
@@ -204,9 +222,20 @@ func emitRuntime(b *bytes.Buffer, app *ast.App, pages []sema.RuntimePage) {
 	if len(pages) > 0 {
 		b.WriteString("import \"html/template\"\n")
 	}
+	var helpers string
+	if app.Port == nil {
+		for _, m := range app.Libraries {
+			if m.Path == "std/data" || m.Path == "std/fs" {
+				imports, body, _ := strings.Cut(toolsSource, "// BEGIN TOOL FUNCTIONS")
+				b.WriteString(strings.TrimPrefix(imports, "package main"))
+				helpers = body
+				break
+			}
+		}
+	}
 	b.WriteString(strings.TrimPrefix(runtimeSource, "package main"))
+	b.WriteString(helpers)
 	if len(pages) > 0 {
-		b.WriteString("type viewTemplate struct { tmpl *template.Template; fields []PageField }\n")
 		for _, page := range pages {
 			fmt.Fprintf(b, "var page%d = viewTemplate{template.Must(template.New(\"page\").Option(\"missingkey=error\").Parse(%q)), []PageField{", page.Literal.Offset, page.Pattern)
 			for _, field := range page.Fields {
@@ -214,17 +243,8 @@ func emitRuntime(b *bytes.Buffer, app *ast.App, pages []sema.RuntimePage) {
 			}
 			b.WriteString("}}\n")
 		}
-		b.WriteString(`
-func (c *request) render(page viewTemplate, fields map[string]any) htmlBody {
-    for _,field := range page.fields {
-        if !field.Accepts(fields[field.Name]) { panic(failure(500)) }
-    }
-    if !WithinPageBudget(page.fields, fields) { panic(failure(500)) }
-    body,err:=RenderPage(page.tmpl,fields,16<<20)
-    if err!=nil { panic(failure(500)) }
-    return htmlBody(body)
-}
-`)
+		_, render, _ := strings.Cut(renderSource, "// BEGIN RENDER")
+		b.WriteString(render)
 	}
 	b.WriteString(value.Source())
 	for _, m := range app.Modules() {
