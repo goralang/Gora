@@ -1,10 +1,10 @@
 # 用 Gora 编译 Gora
 
-v1.1.0 开发版包含[实验性编译器](../../examples/gorac.gr)。它能检查并转译自己的源码。默认的 `gorac` 和发布构建仍使用 Go 实现。当前源码使用 v1.1.0 新增的 `std/data` 和 `std/fs` 接口。请使用同一提交的 Go 版引导，v1.0.0 及更早的二进制缺少这些接口。
+[v1.1.0](https://github.com/goralang/Gora/releases/tag/v1.1.0) 包含[实验性编译器](../../examples/gorac.gr)。它能检查并转译自己的源码。默认的 `gorac` 和发布构建仍使用 Go 实现。当前源码使用 v1.1.0 新增的 `std/data` 和 `std/fs` 接口。请使用同一提交的 Go 版引导，v1.0.0 及更早的二进制缺少这些接口。
 
 ## 手动编译一次
 
-在开发版归档的解压目录中执行。源码仓库用户先运行 `go build -o bin/gorac ./cmd/gorac`，将第一行的 `./gorac` 换成 `./bin/gorac`。请使用空闲的输出文件名，shell 重定向会清空已有文件。
+在 v1.1.0 正式包的解压目录中执行。源码仓库用户先运行 `go build -o bin/gorac ./cmd/gorac`，将第一行的 `./gorac` 换成 `./bin/gorac`。请使用空闲的输出文件名，shell 重定向会清空已有文件。
 
 ```sh
 ./gorac build examples/gorac.gr -o gorac-gr
@@ -27,11 +27,11 @@ go build -o stage2 stage2.go
 
 ## 自动复测
 
-仓库根目录需要 Go 1.22+ 和 Python 3.9+。默认从当前检出构建 Stage 0。第二条命令改用已校验的 v1.1.0 候选包中的可执行文件，并保留各代产物，输出目录须尚不存在。
+仓库根目录需要 Go 1.22+ 和 Python 3.9+。默认从当前检出构建 Stage 0。第二条命令改用已校验的 v1.1.0 正式包中的可执行文件，并保留各代产物。请按平台替换解压路径，并指定尚不存在的输出目录。
 
 ```sh
 python3 scripts/bootstrap.py
-python3 scripts/bootstrap.py --stage0 ../candidate/gorac --out ../gora-rebuild
+python3 scripts/bootstrap.py --stage0 ../gorac_v1.1.0_linux_amd64/gorac --out ../gora-rebuild
 ```
 
 [脚本](https://github.com/goralang/Gora/blob/main/scripts/bootstrap.py)在独立目录中构建三代，检查 `2/G2.go` 与 `3/G3.go` 逐字节一致，随后测试每一代的输出和诊断。重建时关闭模块下载，运行编译器时清空 PATH。故障定位和后续验收见[自举方案](../design/bootstrap.md)。

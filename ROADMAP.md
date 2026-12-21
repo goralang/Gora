@@ -2,17 +2,17 @@
 
 **最终目标是彻底摆脱对 Go 的依赖。** Gora 要能独立构建自己的编译器、标准库和运行时，完成测试与发布，并让用户在没有 Go 的环境中开发、构建和运行应用。Go 转译是过渡方案。
 
-当前稳定版 [v1.0.0](https://github.com/goralang/Gora/releases/tag/v1.0.0) 明确了自举所用的语言子集、标准库接口和首个诊断的兼容范围。语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
+当前稳定版 [v1.1.0](https://github.com/goralang/Gora/releases/tag/v1.1.0) 附带能编译自身的实验性编译器。默认编译器和发布流程仍使用 Go 版。语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
 
-## v1.1.0 开发中 · 编译自身
+## v1.1.0 已完成 · 编译自身
 
-[实验性编译器](examples/gorac.gr)已用 Gora 完成模块加载、语义检查、Go 代码生成和命令行流程。支持静态求值、通道、视图和站点资源。Linux amd64 上已连续重建至 Stage 3，G2 与 G3 逐字节一致，全部示例通过行为对照。见[运行指南](docs/guides/bootstrap.md)与[验收方案](docs/design/bootstrap.md)。
+[实验性编译器](examples/gorac.gr)已用 Gora 完成模块加载、语义检查、Go 代码生成和命令行流程。支持静态求值、通道、视图和站点资源。见[运行指南](docs/guides/bootstrap.md)与[验收方案](docs/design/bootstrap.md)。
 
-六平台候选验收会核对生成源码摘要。切换默认工具链前还需对照极限资源边界、完善诊断并演练回退。默认编译器和发布流程仍使用 Go 版。
+[正式包](https://github.com/goralang/Gora/actions/runs/50709694270)在 Linux、macOS 和 Windows 的 amd64 与 arm64 上均已重建至 Stage 3。各平台的 G2 与 G3 逐字节一致，六个平台的源码摘要相同。切换默认工具链前还需对照极限资源边界、完善诊断并演练回退。
 
 ## v1.0.0 已完成 · 固定自举兼容范围
 
-[1.x 核心兼容规则](docs/spec/04-compatibility.md)列出编译器源码可用的语法、标准库、首个诊断和版本演进规则。当前以 v0.9.0 为引导基线，保持 Go 版 gorac 和现有发布流程。
+[1.x 核心兼容规则](docs/spec/04-compatibility.md)列出编译器源码可用的语法、标准库、首个诊断和版本演进规则。首个引导版本为 v0.9.0。构建 v1.1.0 的实验性编译器需要同版 Go 实现提供的文件和数据接口。
 
 - [固定回归](https://github.com/goralang/Gora/blob/main/scripts/check_compat.py)覆盖多文件命令行程序、运行时越界和 19 个双语诊断反例。源码检查和本机解压测试共用同一份预期。
 - [六个平台的候选归档](https://github.com/goralang/Gora/actions/runs/50697849433)已通过原生测试，覆盖完整示例、前端对照与解压包验证。
