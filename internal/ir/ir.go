@@ -10,6 +10,7 @@ type Program struct {
 	Modules []Module
 	Globals Block    `json:",omitempty"`
 	Port    int      `json:",omitempty"` // zero selects the CLI entry
+	PortAt  int      `json:",omitempty"`
 	Routes  []Route  `json:",omitempty"`
 	Pages   []Page   `json:",omitempty"`
 	Statics []Mount  `json:",omitempty"`

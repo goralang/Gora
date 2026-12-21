@@ -386,6 +386,7 @@ pub build(file, nodes, imports, root, modules) => {
     }
     loop n in decls {
         if n.edge == "Port" {
+            unit["portAt"] = src.at(n)
             let value = expr.build(file, nodes, n, env, globals, "")
             let valid = expr.require(file, src.at(n), "int", ir.kind(value), "E006")
         } else if n.edge == "Origins" {
@@ -398,7 +399,7 @@ pub build(file, nodes, imports, root, modules) => {
             records[] = env[src.get(n, "Name")]
         } else if n.kind == "Function" {
             let sym = env[src.get(n, "Name")]
-            functions[] = [sym, function(file, nodes, n, env, globals, sym)]
+            functions[] = [sym, function(file, nodes, n, env, globals, sym), src.at(n)]
         }
     }
     unit["routes"] = []

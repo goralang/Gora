@@ -11,6 +11,7 @@ from check_compat import check_compat
 from check_frontend import check_frontend
 from check_gorafmt import check_gorafmt
 from check_native import check_native
+from check_llvm import check_llvm
 from check_source import check_source
 from check_symbols import check_symbols
 from example_files import example_files
@@ -27,7 +28,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--race", action="store_true")
     parser.add_argument("--native-backend", choices=("smoke", "full"),
-                        help="also build CLI tools and an HTTP server with a C++17 compiler")
+                        help="test C++17 CLI and HTTP programs (full also tests LLVM via Clang)")
     args = parser.parse_args()
     os.chdir(ROOT)
     unformatted = subprocess.check_output(
@@ -76,6 +77,8 @@ def main():
         print(f"Verified {len(examples)} examples")
         if args.native_backend:
             check_native(gorac, full=args.native_backend == "full")
+            if args.native_backend == "full":
+                check_llvm(gorac)
 
 
 if __name__ == "__main__":

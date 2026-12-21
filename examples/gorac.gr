@@ -66,10 +66,21 @@ nativeRuntime(root, http) => {
 
 main() => {
     let~ backend = ""
+    let~ windows = false
     let~ argv = []
-    let usage = "usage: gorac-gr [--lang=en|zh] [--backend=go|native] check FILE.gr | emit FILE.gr REPO_ROOT"
+    let usage = "usage: gorac-gr [--lang=en|zh] [--backend=go|native|llvm] [--target=windows] check FILE.gr | emit FILE.gr REPO_ROOT"
     loop arg in args() {
-        if arg == "--backend=native" {
+        if arg == "--target=windows" {
+            if windows {
+                ret src.fail(usage, 2)
+            }
+            windows = true
+        } else if arg == "--backend=llvm" {
+            if backend != "" {
+                ret src.fail(usage, 2)
+            }
+            backend = "llvm"
+        } else if arg == "--backend=native" {
             if backend != "" {
                 ret src.fail(usage, 2)
             }
@@ -88,6 +99,11 @@ main() => {
             }
         }
     }
+    if windows {
+        if backend != "llvm" {
+            ret src.fail(usage, 2)
+        }
+    }
     if len(argv) < 2 {
         ret src.fail(usage, 2)
     }
@@ -96,7 +112,11 @@ main() => {
     }
     if len(argv) == 2 {
         if argv[0] == "check" {
-            let checked = modules.program(argv[1], "check")
+            let~ mode = "check"
+            if backend == "llvm" {
+                mode = "llvm-check"
+            }
+            let checked = modules.program(argv[1], mode)
             ret 0
         }
     }
@@ -104,7 +124,14 @@ main() => {
         if argv[0] == "emit" {
             let program = modules.program(argv[1], backend)
             let~ prelude = ""
-            if backend == "native" {
+            if backend == "llvm" {
+                let base = argv[2] + "/internal/llvm/"
+                let~ ioFile = "posix.ll"
+                if windows {
+                    ioFile = "windows.ll"
+                }
+                prelude = runtimeFile(base + "runtime.ll") + runtimeFile(base + ioFile)
+            } else if backend == "native" {
                 prelude = nativeRuntime(argv[2], program.http)
             } else {
                 prelude = runtime(argv[2], program)

@@ -109,6 +109,7 @@ var messages = map[string][2]string{
 	"E086": {"public declaration exposes private type %q", "公开声明引用了私有类型 %q"},
 	"E087": {"unknown standard library module %q", "未知标准库模块 %q"},
 	"E088": {"native backend does not support %q", "原生后端暂不支持 %q"},
+	"E089": {"LLVM backend does not support %q", "LLVM 后端暂不支持 %q"},
 }
 
 func (e *Error) message(lang string) string {

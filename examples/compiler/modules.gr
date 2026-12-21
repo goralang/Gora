@@ -7,6 +7,7 @@ import symbols "symbols.gr"
 import fold "fold.gr"
 import body "body.gr"
 import emit "emit.gr"
+import llvm "llvm.gr"
 import ir "ir.gr"
 import resources "resources.gr"
 
@@ -183,7 +184,12 @@ visit(root, name, file, stack, loaded, http, target) => {
         ret src.fail("invalid Gora IR in " + file.path, 1)
     }
     let~ code = ""
-    if target == "check" {
+    if tree.one(target, "llvm llvm-check") {
+        let checked = llvm.check(file, unit)
+        if target == "llvm" {
+            code = llvm.generate(unit)
+        }
+    } else if target == "check" {
         if dict.has(unit, "port") {
             let checked = resources.check(file, root, unit)
         }

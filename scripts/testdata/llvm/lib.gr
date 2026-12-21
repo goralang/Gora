@@ -1,0 +1,14 @@
+pub fib(n) => {
+    if n <= 1 {
+        ret n
+    }
+    ret fib(n - 2) + fib(n - 1)
+}
+
+pub sum(items) => {
+    let~ total = 0
+    loop n in items {
+        total = total + n
+    }
+    ret total
+}

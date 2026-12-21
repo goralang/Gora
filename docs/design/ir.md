@@ -1,6 +1,6 @@
 # Gora IR · v1.5.0 开发版
 
-Gora IR 是语义检查与目标代码生成之间的中间表示。它保留 Gora 的值、作用域、求值顺序和运行时操作。Go 和 C++17 后端各自选择变量名、运行时函数、字符串转义和控制流写法。默认后端仍为 Go。
+Gora IR 是语义检查与目标代码生成之间的中间表示。它保留 Gora 的值、作用域、求值顺序和运行时操作。Go、C++17 和 LLVM 后端各自选择变量名、运行时函数、字符串转义和控制流写法。默认后端仍为 Go。
 
 ## 查看一个程序
 
@@ -30,10 +30,11 @@ go build -o bin/gorac ./cmd/gorac
 .gr → 加载与解析 → 名称和类型检查、静态求值 → Gora IR → 校验
                                                         ├─ ir → JSON
                                                         ├─ Go → Go 工具链
-                                                        └─ C++17 → 系统 C++ 工具链
+                                                        ├─ C++17 → 系统 C++ 工具链
+                                                        └─ LLVM IR → Clang 与系统链接器
 ```
 
-Go 版由 `internal/lower.Program` 把检查结果转换为 `internal/ir.Program`，返回前运行 `Verify`。只有转换层读取检查后的语法树。驱动保留输入文件信息，用于诊断定位、监听和防止覆盖源文件。`codegen.Generate`、`codegen.GenerateDev` 和 `native.Generate` 只接收 IR。`check` 在校验后结束，原生模式还用 `Walk` 检查运行时操作的支持情况。
+Go 版由 `internal/lower.Program` 把检查结果转换为 `internal/ir.Program`，返回前运行 `Verify`。只有转换层读取检查后的语法树。驱动保留输入文件信息，用于诊断定位、监听和防止覆盖源文件。`codegen.Generate`、`codegen.GenerateDev`、`native.Generate` 和 `llvm.Generate` 只接收 IR。`check` 在校验后结束，原生与 LLVM 模式还用 `Walk` 检查运行时操作的支持情况。
 
 | 内容 | 约定 |
 | --- | --- |
@@ -50,17 +51,17 @@ Go 版由 `internal/lower.Program` 把检查结果转换为 `internal/ir.Program
 
 ## Gora 版自举
 
-[自举编译器](../../examples/gorac.gr)按模块生成 IR。`compiler/expr.gr` 解析操作与类型，`compiler/body.gr` 生成模块和语句，`compiler/fold.gr` 计算静态响应。`compiler/ir.gr` 定义指令并检查表达式栈和语句块边界。`compiler/emit.gr`、`compiler/native.gr` 和 `compiler/site.gr` 负责目标代码生成。
+[自举编译器](../../examples/gorac.gr)按模块生成 IR。`compiler/expr.gr` 解析操作与类型，`compiler/body.gr` 生成模块和语句，`compiler/fold.gr` 计算静态响应。`compiler/ir.gr` 定义指令并检查表达式栈和语句块边界。`compiler/emit.gr`、`compiler/native.gr`、`compiler/site.gr` 和 `compiler/llvm.gr` 负责目标代码生成。
 
 两个实现共享求值和作用域语义，内存布局各自独立。Gora 版以名称和词法深度定位绑定，用显式结束指令表示嵌套块，避免让源码嵌套层数消耗同等的容器深度。大页面与静态目录通过 `compiler/resources.gr` 按需读取并检查，避免把扩展后的 Base64 整体写入模块字典。`gorac-gr` 仍提供 `check` 和 `emit`，JSON 导出由 Go 版 `gorac ir` 提供。
 
-## 后续接入 LLVM
+## 生成 LLVM IR
 
-当前没有 LLVM 依赖或 `--backend=llvm` 选项。建议先用整数函数、局部变量、分支和返回值验证以下接口。
+[LLVM 原型](../guides/llvm.md)使用 `Walk` 先检查能力，再用 `Fold` 将表达式结果映射到常量和 SSA 值。运行时用两个 64 位整数字段保存类型标签与载荷。函数内部按值传参，调用转移参数所有权，返回转移结果所有权。数组不可原地修改，读取槽位时增加引用计数，覆盖、消费和退出函数时释放引用。
 
-1. 用 `Walk` 在生成前检查支持范围，遇到未覆盖操作时使用源位置报告 E088。用 `Fold` 把表达式结果映射到后端值引用，保留有副作用操作的先后顺序。
-2. 把结构化分支和循环拆成基本块，为参数、可变槽位与合流点确定存储方式。动态值、字符串、容器、结果和任务需要明确运行时调用约定、所有权及失败路径。
-3. 在 LLVM 后端内处理目标数据布局、模块校验、目标文件和链接。用相同的 Gora 程序对照输出、退出码、诊断和资源边界，再扩大可编译范围。
+- 函数入口为每个槽位分配一次空间。分支使用条件跳转和合流块，循环使用 `phi` 传递索引。循环持有独立的数组引用，提前返回也经过统一清理块。
+- 加减乘使用带溢出标记的 LLVM 内建操作。除法与余数在执行 `sdiv` 或 `srem` 之前处理零除数和最小整数除以负一的情况。
+- 两个编译器共用 `internal/llvm/runtime.ll`，输出接口按平台拼接 `posix.ll` 或 `windows.ll`。Clang 负责目标数据布局、优化、生成目标文件和链接。编译器本身无需链接 LLVM C++ 库。
 
 ## 验证
 

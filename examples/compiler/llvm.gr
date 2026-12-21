@@ -1,0 +1,258 @@
+// Direct lowering from the self-hosted compiler's Step and Action streams.
+// Internal functions consume their arguments and return one owned %V.
+import dict "std/dict"
+import model "../gorafmt/model.gr"
+import src "source.gr"
+import tree "../frontend/tree.gr"
+
+checkBlock(file, block) => {
+    loop action in block {
+        let s = action[0]
+        loop steps in action[1] {
+            loop step in steps {
+                if step.op == "intrinsic" {
+                    if step.text != "len" {
+                        ret src.reject(file, step.at, "E089", step.text)
+                    }
+                } else if tree.one(step.op, "none int bool load binary array index call print exit") == false {
+                    ret src.reject(file, step.at, "E089", step.op)
+                }
+            }
+        }
+        if tree.one(s.op, "let var set loop end_loop if else end effect return") == false {
+            ret src.reject(file, s.at, "E089", s.op)
+        }
+    }
+    ret true
+}
+
+pub check(file, unit) => {
+    if dict.has(unit, "port") {
+        ret src.reject(file, unit["portAt"], "E089", "HTTP")
+    }
+    let globals = checkBlock(file, unit["globals"])
+    loop fn in unit["functions"] {
+        if fn[0].success != "" {
+            ret src.reject(file, fn[2], "E089", "result")
+        }
+        let checked = checkBlock(file, fn[1])
+    }
+    ret true
+}
+
+slot(name, depth) => {
+    if depth == 0 {
+        ret "@g_" + name
+    }
+    ret "%v" + model.decimal(depth) + "_" + name
+}
+
+type Part { code: string, value: string }
+
+binary(op, a, b, reg) => {
+    if tree.one(op, "== !=") {
+        let~ invert = "false"
+        if op == "!=" {
+            invert = "true"
+        }
+        ret reg + " = call %V @equal(%V " + a + ", %V " + b + ", i1 " + invert + ")\n"
+    }
+    let cast = reg + "x = call i64 @as(%V " + a + ", i64 1)\n" + reg + "y = call i64 @as(%V " + b + ", i64 1)\n"
+    let args = "(i64 " + reg + "x, i64 " + reg + "y"
+    if tree.one(op, "/ %") {
+        let~ rem = "false"
+        if op == "%" {
+            rem = "true"
+        }
+        ret cast + reg + " = call %V @divide" + args + ", i1 " + rem + ")\n"
+    }
+    let~ i = 0
+    let~ name = ""
+    loop key in ["+", "-", "*", "<", "<=", ">", ">="] {
+        if op == key {
+            name = ["sadd", "ssub", "smul", "slt", "sle", "sgt", "sge"][i]
+        }
+        i = i + 1
+    }
+    if tree.one(op, "+ - *") {
+        let pair = reg + "p = call {i64,i1} @llvm." + name + ".with.overflow.i64" + args + ")\n"
+        ret cast + pair + reg + " = call %V @checked({i64,i1} " + reg + "p)\n"
+    }
+    ret cast + reg + "b = icmp " + name + " i64 " + reg + "x, " + reg + "y\n" + reg + " = call %V @boolean(i1 " + reg + "b)\n"
+}
+
+operation(s, args, reg) => {
+    let op = s.op
+    if op == "none" {
+        ret Part("", "zeroinitializer")
+    }
+    if op == "int" {
+        ret Part("", "{ i64 1, i64 " + s.text + " }")
+    }
+    if op == "bool" {
+        if s.text == "true" {
+            ret Part("", "{ i64 2, i64 1 }")
+        }
+        ret Part("", "{ i64 2, i64 0 }")
+    }
+    let call = reg + " = call %V @"
+    if op == "load" {
+        ret Part(call + "read_slot(ptr " + slot(s.text, s.depth) + ")\n", reg)
+    }
+    if op == "binary" {
+        ret Part(binary(s.text, args[0], args[1], reg), reg)
+    }
+    if op == "intrinsic" {
+        ret Part(call + "len(%V " + args[0] + ")\n", reg)
+    }
+    if op == "index" {
+        ret Part(call + "index(%V " + args[0] + ", %V " + args[1] + ")\n", reg)
+    }
+    if op == "call" {
+        let~ params = []
+        loop arg in args {
+            params[] = "%V " + arg
+        }
+        ret Part(call + "fn" + s.text + "(" + join(params, ", ") + ")\n", reg)
+    }
+    if op == "array" {
+        let~ out = [call + "array(i64 " + model.decimal(s.n) + ")\n"]
+        loop arg in args {
+            out[] = "call void @fill(%V " + reg + ", i64 " + model.decimal(len(out) - 1) + ", %V " + arg + ")\n"
+        }
+        ret Part(join(out, ""), reg)
+    }
+    if op == "exit" {
+        ret Part("call void @quit(%V " + args[0] + ")\nunreachable\n" + reg[1..] + "dead:\n", "")
+    }
+    let~ out = []
+    loop arg in args {
+        if len(out) > 0 {
+            out[] = "call void @char(i8 32)\n"
+        }
+        out[] = "call void @print(%V " + arg + ")\n"
+    }
+    ret Part(join(out, "") + "call void @char(i8 10)\n", "")
+}
+
+expression(steps, id) => {
+    let~ stack = []
+    let~ out = []
+    loop s in steps {
+        let cut = len(stack) - s.n
+        let part = operation(s, stack[cut..], "%r" + id + "_" + model.decimal(len(out)))
+        out[] = part.code
+        stack = stack[..cut]
+        stack[] = part.value
+    }
+    ret Part(join(out, ""), stack[0])
+}
+
+put(name, value, assign) => "call void @put(ptr " + name + ", %V " + value + ", i1 " + assign + ")\n"
+
+beginLoop(id, name, value) => {
+    let hold = "%hold" + id
+    let~ out = [put(hold, value, "false")]
+    out[] = "%len" + id + " = call i64 @size(%V " + value + ")\n"
+    out[] = "br label %start" + id + "\nstart" + id + ":\nbr label %test" + id + "\ntest" + id + ":\n"
+    out[] = "%i" + id + " = phi i64 [0, %start" + id + "], [%inc" + id + ", %next" + id + "]\n"
+    out[] = "%more" + id + " = icmp ult i64 %i" + id + ", %len" + id + "\n"
+    out[] = "br i1 %more" + id + ", label %body" + id + ", label %end" + id + "\nbody" + id + ":\n"
+    out[] = "%item" + id + " = call %V @item(%V " + value + ", i64 %i" + id + ")\n"
+    out[] = put(name, "%item" + id, "false")
+    ret join(out, "")
+}
+
+endLoop(id) => {
+    let next = "br label %next" + id + "\nnext" + id + ":\n%inc" + id + " = add i64 %i" + id + ", 1\n"
+    ret next + "br label %test" + id + "\nend" + id + ":\n" + put("%hold" + id, "zeroinitializer", "false")
+}
+
+function(sym, actions) => {
+    let~ params = []
+    let~ slots = dict.new()
+    loop name in sym.names {
+        let arg = "%p" + model.decimal(len(params))
+        params[] = "%V " + arg
+        slots[slot(name, 1)] = arg
+    }
+    let~ out = []
+    let~ blocks = []
+    loop action in actions {
+        let s = action[0]
+        let op = s.op
+        let id = model.decimal(len(out))
+        if tree.one(op, "else end end_loop") {
+            let last = len(blocks) - 1
+            let key = blocks[last]
+            if op == "else" {
+                out[] = "br label %join" + key + "\nno" + key + ":\n"
+            } else {
+                blocks = blocks[..last]
+                if op == "end_loop" {
+                    out[] = endLoop(key)
+                } else {
+                    out[] = "br label %join" + key + "\njoin" + key + ":\n"
+                }
+            }
+        } else {
+            let part = expression(action[1][0], id)
+            out[] = part.code
+            let name = slot(s.name, s.depth)
+            if op == "return" {
+                // A dead continuation lets delimiters close uniformly.
+                out[] = "store %V " + part.value + ", ptr %retval\nbr label %done\ndead" + id + ":\n"
+            } else if op == "if" {
+                blocks[] = id
+                out[] = "%cond" + id + " = call i1 @truth(%V " + part.value + ")\n"
+                out[] = "br i1 %cond" + id + ", label %yes" + id + ", label %no" + id + "\nyes" + id + ":\n"
+            } else if op == "loop" {
+                blocks[] = id
+                slots[name] = "zeroinitializer"
+                slots["%hold" + id] = "zeroinitializer"
+                out[] = beginLoop(id, name, part.value)
+            } else if op == "set" {
+                out[] = put(name, part.value, "true")
+            } else if tree.one(op, "let var") {
+                slots[name] = "zeroinitializer"
+                out[] = put(name, part.value, "false")
+            }
+        }
+    }
+    let~ head = ["\ndefine internal %V @fn" + sym.id + "(" + join(params, ", ") + ") {\nentry:\ncall void @enter()\n%retval = alloca %V\n"]
+    out[] = "unreachable\ndone:\n"
+    loop name in dict.keys(slots) {
+        head[] = name + " = alloca %V\nstore %V " + slots[name] + ", ptr " + name + "\n"
+        out[] = put(name, "zeroinitializer", "false")
+    }
+    out[] = "call void @leave()\n%out = load %V, ptr %retval\nret %V %out\n}\n"
+    ret join(head, "") + join(out, "")
+}
+
+pub generate(unit) => {
+    let~ out = []
+    let~ init = []
+    let~ cleanup = []
+    loop action in unit["globals"] {
+        let s = action[0]
+        let name = slot(s.name, 0)
+        let part = expression(action[1][0], model.decimal(len(init)))
+        init[] = part.code
+        if s.op == "set" {
+            init[] = put(name, part.value, "true")
+        } else {
+            out[] = name + " = internal global %V zeroinitializer\n"
+            init[] = put(name, part.value, "false")
+            cleanup[] = put(name, "zeroinitializer", "false")
+        }
+    }
+    loop fn in unit["functions"] {
+        out[] = function(fn[0], fn[1])
+    }
+    if unit["entry"] {
+        out[] = "\ndefine i32 @main() {\ncall void @init()\n" + join(init, "")
+        out[] = "%result = call %V @fnm0_main()\ncall void @drop(%V %result)\n"
+        out[] = join(cleanup, "") + "ret i32 0\n}\n"
+    }
+    ret join(out, "")
+}

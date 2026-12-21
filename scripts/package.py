@@ -19,6 +19,7 @@ import zipfile
 
 from bootstrap import bootstrap
 from check_compat import check_compat
+from check_llvm import check_llvm, SUFFIX
 from native_bootstrap import native_bootstrap
 from check_frontend import check_frontend
 from check_gorafmt import check_gorafmt
@@ -44,6 +45,7 @@ FILES = [*EXAMPLE_FILES, "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROAD
          "internal/codegen/runtime.go.tmpl", "internal/codegen/tools.go.tmpl",
          "internal/codegen/static.go.tmpl", "internal/codegen/render.go.tmpl", "internal/codegen/cors.go.tmpl",
          *[f"internal/native/{name}.hpp" for name in ("values", "unicode", "text", "io", "files", "json", "escape", "html", "network", "input", "tasks", "static", "http")],
+         "internal/llvm/runtime.ll", "internal/llvm/posix.ll", "internal/llvm/windows.ll",
          "internal/value/value.go", "internal/value/containers.go",
          "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SUPPORT.md", "SECURITY.md"]
 
@@ -190,6 +192,7 @@ def smoke(folder, version, rev, host, rebuild):
             native = deploy / "native"
             native.mkdir()
             native_digest = native_bootstrap(native, gorac, root)
+            check_llvm(gorac, root, (work / "3" / ("stage3" + SUFFIX), native / ("N3" + SUFFIX)))
             if os.environ.get("GITHUB_OUTPUT"):
                 with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as outputs:
                     print(f"g2={digest}", file=outputs)

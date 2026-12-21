@@ -59,6 +59,7 @@ jobs:
           CHANNEL: ${{ steps.version.outputs.channel }}
         run: |
           test "$(go env GOHOSTOS)/$(go env GOHOSTARCH)" = linux/amd64
+          clang --version
           python scripts/package.py "$CHANNEL" --bootstrap
           cd "dist/$VERSION"
           test "$(wc -l < SHA256SUMS)" -eq 6
@@ -113,6 +114,7 @@ jobs:
           CHANNEL: ${{ needs.package.outputs.channel }}
         run: |
           test "$(go env GOHOSTOS)/$(go env GOHOSTARCH)" = "${{ matrix.target }}"
+          clang --version
           python scripts/package.py "$CHANNEL" --verify dist/verify --bootstrap
       - name: Compare generated Go and C++ sources with Linux amd64
         shell: bash

@@ -17,24 +17,26 @@ import (
 
 	"github.com/goralang/Gora/internal/codegen"
 	"github.com/goralang/Gora/internal/diag"
+	"github.com/goralang/Gora/internal/llvm"
 	"github.com/goralang/Gora/internal/lower"
 	"github.com/goralang/Gora/internal/modules"
 	"github.com/goralang/Gora/internal/native"
 	"github.com/goralang/Gora/internal/sema"
 )
 
-const usage = `Usage: gorac [--lang=en|zh] [--backend=go|native] <check|emit|build|run> FILE.gr [-o OUTPUT]
+const usage = `Usage: gorac [--lang=en|zh] [--backend=go|native|llvm] <check|emit|build|run> FILE.gr [-o OUTPUT]
        gorac [--lang=en|zh] ir FILE.gr
        gorac [--lang=en|zh] dev FILE.gr
        gorac [--lang=en|zh] fmt [-w|--check] FILE.gr...
        gorac version
 
   native  experimental CLI and HTTP backend (C++17 for build and run)
+  llvm    experimental integer CLI backend (Clang for build and run)
   version show version, revision, Go toolchain and platform
   fmt     print formatted source, write with -w or list changes with --check
   check   validate syntax and semantics
   ir      write verified Gora IR as JSON to stdout
-  emit    write Go source or native C++17 source to stdout
+  emit    write Go, native C++17 or LLVM IR to stdout
   build   build an executable (default: server or program)
   dev     watch an HTTP app, rebuild and restart on 127.0.0.1
   run     execute the program (append -- ARG... to pass arguments)`
@@ -55,7 +57,7 @@ func run(args []string, out, stderr io.Writer) int {
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		switch {
-		case (a == "--backend=go" || a == "--backend=native") && backend == "":
+		case (a == "--backend=go" || a == "--backend=native" || a == "--backend=llvm") && backend == "":
 			backend = strings.TrimPrefix(a, "--backend=")
 		case a == "fmt" && backend == "" && len(pos) == 0 && dest == "":
 			return runFmt(args[i+1:], lang, out, stderr)
@@ -122,11 +124,16 @@ func compile(backend, mode, path, dest, lang string, out, stderr io.Writer, prog
 		if backend == "native" {
 			return buildError(native.Check(program), build, lang)
 		}
+		if backend == "llvm" {
+			return buildError(llvm.Check(program), build, lang)
+		}
 		return nil
 	}
 	generate, builder := codegen.Generate, buildGo
 	if backend == "native" {
 		generate, builder = native.Generate, buildNative
+	} else if backend == "llvm" {
+		generate, builder = llvm.Generate, buildLLVM
 	}
 	code, err := generate(program)
 	if err != nil {

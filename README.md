@@ -43,7 +43,7 @@ go build -o bin/gorac ./cmd/gorac
 ./bin/gorac run examples/words.gr
 ```
 
-v1.5.0 开发版可用 `./bin/gorac ir examples/modules.gr` 查看[目标无关的 Gora IR](docs/design/ir.md)。
+v1.5.0 开发版可用 `./bin/gorac ir examples/modules.gr` 查看[目标无关的 Gora IR](docs/design/ir.md)。安装 Clang 后，执行 `./bin/gorac --backend=llvm run examples/modules.gr` 可试用 [LLVM 后端原型](docs/guides/llvm.md)，预期输出 `42`。
 
 用 `./bin/gorac --backend=native run examples/requests.gr` 启动[原生 HTTP 示例](docs/guides/native.md#原生-http-服务)。服务默认监听所有网络接口。也可将入口换成 `examples/channels.gr` 或 `examples/site.gr`，体验请求内任务与自带资源的站点。
 

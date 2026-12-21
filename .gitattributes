@@ -7,3 +7,4 @@
 *.css text eol=lf
 *.html text eol=lf
 *.hpp text eol=lf
+*.ll text eol=lf

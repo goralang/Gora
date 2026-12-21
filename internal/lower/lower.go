@@ -37,6 +37,9 @@ func (b *builder) bind(env scope, name string) ir.Slot {
 func Program(s *sema.Service) (*ir.Program, error) {
 	app := s.Source
 	p := &ir.Program{Version: ir.Version, Port: s.Port, Origins: slices.Clone(app.Origins)}
+	if app.Port != nil {
+		p.PortAt = app.Port.Offset
+	}
 	b := builder{p: p, records: make(map[symbol]ir.Record), pages: make(map[*ast.Expr]int)}
 	modules := app.Modules()
 	for _, m := range modules {
