@@ -1,3 +1,4 @@
+import text "std/text"
 import fs "std/fs"
 import dict "std/dict"
 import src "source.gr"
@@ -9,7 +10,7 @@ pub server(file, nodes, root, pages, handlers) => {
     let plain = pages["$plain"]
     loop path in dict.keys(plain) {
         let page = plain[path]
-        prefix = prefix + views.constant(file, root, path, page)
+        prefix = prefix + views.constant(file, root, path, page, false)
     }
     let body = join(handlers, "")
     loop n in nodes {
@@ -28,18 +29,52 @@ pub server(file, nodes, root, pages, handlers) => {
     }
     out[] = "func routes()http.Handler{mux:=http.NewServeMux()\n"
     let~ origins = []
+    loop n in src.children(nodes, nodes[0]) {
+        if n.edge == "Origins" {
+            origins[] = src.quote(n.properties[1]) + ":true"
+        }
+    }
+    let assets = mounts(file, nodes, root, pages, false)
+    prefix = prefix + join(out, "") + assets
+    out = []
+    out[] = body
+    if len(origins) > 0 {
+        out[] = "return withCORS(mux,map[string]bool{" + join(origins, ",") + "})}\n"
+    }
+    else {
+        out[] = "return mux}\n"
+    }
+    ret prefix + join(out, "")
+}
+
+// Bound the size of each literal for MSVC. Base64 is ASCII, so a byte
+// boundary is also a character boundary.
+chunks(data) => {
+    let size = byte_len(data)
+    if size <= 8192 {
+        ret "\"" + data + "\",\n"
+    }
+    let mid = size / 2
+    ret chunks(text.byte_slice(data, 0, mid)) + chunks(text.byte_slice(data, mid, size))
+}
+
+pub mounts(file, nodes, root, pages, cpp) => {
+    let~ prefix = ""
+    let~ out = []
     let~ bytes = 0
     let~ count = 0
     let~ buffered = 0
     let private = pages["$private"]
     loop n in src.children(nodes, nodes[0]) {
-        if n.edge == "Origins" {
-            origins[] = src.quote(n.properties[1]) + ":true"
-        }
         if n.kind == "Static" {
             let dir = src.get(n, "Directory")
             let at = src.at(n)
-            out[] = "mux.HandleFunc(" + src.quote(src.get(n, "Pattern")) + ",staticFiles(map[string]string{\n"
+            let pattern = src.quote(src.get(n, "Pattern"))
+            if cpp {
+                out[] = "{" + pattern + ",web::Files{\n"
+            } else {
+                out[] = "mux.HandleFunc(" + pattern + ",staticFiles(map[string]string{\n"
+            }
             fs.read_tree(root, dir, dict.keys(private)) ? {
                 err(reason) => {
                     if reason == "too large" {
@@ -61,7 +96,13 @@ pub server(file, nodes, root, pages, handlers) => {
                         if bytes > 16777216 {
                             ret src.reject(file, at, "E050", dir)
                         }
-                        let line = src.json(file, at, entry[0]) + ":asset(\"" + entry[1] + "\"),\n"
+                        let name = src.json(file, at, entry[0])
+                        let~ line = ""
+                        if cpp {
+                            line = "{asText(literal(" + src.quote(name) + ")),web::asset({" + chunks(entry[1]) + "})},\n"
+                        } else {
+                            line = name + ":asset(\"" + entry[1] + "\"),\n"
+                        }
                         buffered = buffered + byte_len(line)
                         if buffered > 1048576 {
                             buffered = 0
@@ -73,15 +114,12 @@ pub server(file, nodes, root, pages, handlers) => {
                     }
                 }
             }
-            out[] = "}))\n"
+            if cpp {
+                out[] = "}},\n"
+            } else {
+                out[] = "}))\n"
+            }
         }
-    }
-    out[] = body
-    if len(origins) > 0 {
-        out[] = "return withCORS(mux,map[string]bool{" + join(origins, ",") + "})}\n"
-    }
-    else {
-        out[] = "return mux}\n"
     }
     ret prefix + join(out, "")
 }

@@ -26,7 +26,7 @@ const usage = `Usage: gorac [--lang=en|zh] [--backend=go|native] <check|emit|bui
        gorac [--lang=en|zh] fmt [-w|--check] FILE.gr...
        gorac version
 
-  native  experimental CLI backend (C++17 for build and run)
+  native  experimental CLI and HTTP backend (C++17 for build and run)
   version show version, revision, Go toolchain and platform
   fmt     print formatted source, write with -w or list changes with --check
   check   validate syntax and semantics

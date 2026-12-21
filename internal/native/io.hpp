@@ -56,6 +56,8 @@ static void quoted(string& out, string_view s) {
 static void display(string& out, const V& v, bool json = false) {
     if (json) require(out.size() <= limit);
     switch (v.kind) {
+    case Channel: case Request: throw Failure{};
+    case JSONNumber: out += *v.text; return;
     case None: out += json ? "null" : "none"; return;
     case Int: out += std::to_string(v.n); return;
     case Bool: out += v.n ? "true" : "false"; return;

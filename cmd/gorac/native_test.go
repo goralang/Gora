@@ -56,7 +56,7 @@ func TestNativeSelection(t *testing.T) {
 	}
 }
 
-func TestNativeUnsupported(t *testing.T) {
+func TestNativeModuleDiagnostics(t *testing.T) {
 	dir := t.TempDir()
 	src := moduleFile(t, dir, "main.gr", `import l "lib.gr" main()=>{}`)
 	lib := moduleFile(t, dir, "lib.gr", "import f \"std/fs\"\n// 中文\r\npub load()=>f.read_local(\".\",missing)")
@@ -69,8 +69,36 @@ func TestNativeUnsupported(t *testing.T) {
 			}
 		}
 	}
-	var out, stderr bytes.Buffer
-	if run([]string{"--backend=native", "emit", "../../examples/main.gr"}, &out, &stderr) != 1 || out.Len() != 0 || !strings.Contains(stderr.String(), `[E088]`) || !strings.Contains(stderr.String(), `"HTTP"`) {
-		t.Fatal(stderr.String())
+}
+
+func TestNativeServiceEmission(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("PATH", dir)
+	for _, example := range []string{"main", "expressions", "functions", "results", "requests", "text", "site", "channels"} {
+		src := filepath.Join("../../examples", example+".gr")
+		var out, stderr bytes.Buffer
+		for _, mode := range []string{"check", "emit"} {
+			if run([]string{"--backend=native", mode, src}, &out, &stderr) != 0 || stderr.Len() != 0 {
+				t.Fatalf("%s %s: %s", mode, example, stderr.String())
+			}
+			if mode == "check" && out.Len() != 0 {
+				t.Fatal("check wrote code")
+			}
+		}
+		if !strings.Contains(out.String(), "web::serve(8080,") || strings.Contains(out.String(), "package main") {
+			t.Fatalf("%s: missing standalone server", example)
+		}
+	}
+	for _, tc := range []struct{ program, code string }{
+		{"app 0 { GET \"/\" => {ret 200 {}} }", "E006"},
+		{"app 80 { GET \"/\" => {ret 200 {v: 1/0}} }", "E015"},
+		{"app 80 { GET \"/:id\" (r) => {ret 200 {v: r.unknown}} }", "E032"},
+		{"app 80 { GET \"/:id\" => {ret 200 {}} GET \"/:name\" => {ret 200 {}} }", "E031"},
+	} {
+		src := moduleFile(t, dir, tc.code+".gr", tc.program)
+		var out, stderr bytes.Buffer
+		if run([]string{"--backend=native", "emit", src}, &out, &stderr) != 1 || out.Len() != 0 || !strings.HasPrefix(stderr.String(), "["+tc.code+"]") {
+			t.Fatalf("%s: %s", tc.code, stderr.String())
+		}
 	}
 }

@@ -76,3 +76,27 @@ static V encodeJSON(const List& a) {
         return result(true, str(std::move(out)));
     } catch (Failure&) { return error("data too large"); }
 }
+
+// HTTP input objects retain the original number tokens, including fractions
+// and integers outside int64. Only a Gora field read converts a number.
+#include <charconv>
+struct BadInput {};
+static V scalarInput(const V& v) {
+    if (v.kind == Bool || v.kind == String) return v;
+    if (v.kind == JSONNumber) {
+        int64_t n;
+        auto end = v.text->data()+v.text->size();
+        auto parsed = std::from_chars(v.text->data(),end,n);
+        if (parsed.ec == std::errc{} && parsed.ptr == end) return integer(n);
+    }
+    throw BadInput{};
+}
+static V inputField(const V& v, const string& key, bool strict) {
+    V item = lookup(v,key,false);
+    if (item.kind == None && !strict) return {};
+    if (item.kind == Input) return item;
+    if (item.kind != Array) return scalarInput(item);
+    List items;
+    for (const auto& x : list(item)) items.push_back(scalarInput(x));
+    return array(std::move(items));
+}

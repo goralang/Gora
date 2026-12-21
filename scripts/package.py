@@ -43,7 +43,7 @@ EXAMPLE_FILES = [
 FILES = [*EXAMPLE_FILES, "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROADMAP.md",
          "internal/codegen/runtime.go.tmpl", "internal/codegen/tools.go.tmpl",
          "internal/codegen/static.go.tmpl", "internal/codegen/render.go.tmpl", "internal/codegen/cors.go.tmpl",
-         *[f"internal/native/{name}.hpp" for name in ("values", "unicode", "text", "io", "files", "json", "html")],
+         *[f"internal/native/{name}.hpp" for name in ("values", "unicode", "text", "io", "files", "json", "escape", "html", "network", "input", "tasks", "static", "http")],
          "internal/value/value.go", "internal/value/containers.go",
          "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SUPPORT.md", "SECURITY.md"]
 

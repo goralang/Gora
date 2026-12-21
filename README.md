@@ -28,7 +28,7 @@ app 8080 {
 
 ## 用 C++17 运行命令行示例
 
-[v1.3.0](https://github.com/goralang/Gora/releases/tag/v1.3.0) 提供实验性[原生后端](docs/guides/native.md)。已有系统 C++17 工具链时，在解压目录执行以下命令，无需安装 Go。HTTP 服务、通道和静态站点仍使用 Go 后端。
+[v1.3.0](https://github.com/goralang/Gora/releases/tag/v1.3.0) 提供实验性[原生后端](docs/guides/native.md)。已有系统 C++17 工具链时，在解压目录执行以下命令，无需安装 Go。v1.3.0 的 HTTP 服务使用 Go 后端。
 
 ```sh
 ./gorac --backend=native run examples/words.gr
@@ -42,6 +42,8 @@ app 8080 {
 go build -o bin/gorac ./cmd/gorac
 ./bin/gorac run examples/words.gr
 ```
+
+v1.4.0 开发版还可用 `./bin/gorac --backend=native run examples/requests.gr` 启动[原生 HTTP 示例](docs/guides/native.md#原生-http-服务)。服务默认监听所有网络接口。也可将入口换成 `examples/channels.gr` 或 `examples/site.gr`，体验请求内任务与自带资源的站点。
 
 ## 继续使用
 

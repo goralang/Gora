@@ -52,6 +52,7 @@ static V convert(const string& s, bool up) {
         auto p = properties(r);
         encode(out, r + (up ? p.upper : p.lower));
     }
+    spend(out.size());
     return str(std::move(out));
 }
 static V lower(const List& a) { return convert(asText(a[0]), false); }
@@ -68,6 +69,7 @@ static V trim(const List& a) {
         start = std::min(start, at);
         end = i;
     }
+    spend(end > start ? end-start : 0);
     return str(s.substr(start, end > start ? end - start : 0));
 }
 static V runeCount(const List& a) {
@@ -90,6 +92,7 @@ static V byteSlice(const List& a) {
 struct Access { V base, lo, hi; };
 static V access(const Access& a, bool slice, bool hasLo, bool hasHi) {
     const V& v = a.base;
+    if (v.kind == Input && !slice) return inputField(v,asText(a.lo),false);
     if (v.kind == Dict || v.kind == Record || v.kind == Object) {
         require(!slice);
         return lookup(v, asText(a.lo), false);
@@ -118,16 +121,23 @@ static V access(const Access& a, bool slice, bool hasLo, bool hasHi) {
 struct Iterator {
     V source;
     size_t pos = 0;
-    static inline size_t chars = 0, steps = 0;
+    static inline thread_local size_t chars = 0, steps = 0;
     explicit Iterator(V v): source(std::move(v)) {}
-    bool more() const {
+    V pending;
+    bool more() {
+        if (active) {
+            require(++active->iterations <= 1000000);
+            active->tick();
+            if (source.kind == Channel) return active->nextChannel(source,pending);
+        }
         if (source.kind == String) return pos < source.text->size();
-        require(++steps <= 1000000);
+        if (!active) require(++steps <= 1000000);
         return pos < list(source).size();
     }
     V next() {
+        if (source.kind == Channel) return std::move(pending);
         if (source.kind == Array) return source.node->items[pos++];
-        require(++chars <= limit);
+        if (!active) require(++chars <= limit);
         size_t start = pos;
         rune(*source.text, pos);
         return str(source.text->substr(start, pos-start));
@@ -177,6 +187,7 @@ static V join(const List& a) {
         add(out, asText(item));
         first = false;
     }
+    spend(out.size());
     return str(std::move(out));
 }
 static V replaceAll(const List& a) {
@@ -199,5 +210,6 @@ static V replaceAll(const List& a) {
             s.remove_prefix(end + from.size());
         }
     }
+    spend(out.size());
     return str(std::move(out));
 }

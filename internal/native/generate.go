@@ -1,9 +1,10 @@
-// Package native lowers checked CLI programs to standalone C++17 translation units.
+// Package native lowers checked programs to standalone C++17 translation units.
 package native
 
 import (
 	"bytes"
 	_ "embed"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -30,8 +31,26 @@ var files string
 //go:embed json.hpp
 var jsonRuntime string
 
+//go:embed escape.hpp
+var escape string
+
 //go:embed html.hpp
 var html string
+
+//go:embed network.hpp
+var network string
+
+//go:embed input.hpp
+var input string
+
+//go:embed tasks.hpp
+var tasks string
+
+//go:embed static.hpp
+var assets string
+
+//go:embed http.hpp
+var httpRuntime string
 
 type symbol struct {
 	id   int
@@ -46,6 +65,7 @@ type generator struct {
 	bytes.Buffer
 	functions map[symbol]string
 	records   map[symbol]record
+	pages     map[*ast.Expr]string
 	seq       int
 	err       error
 }
@@ -68,10 +88,11 @@ func (g *generator) fresh() string {
 // backend. No source spelling is used as a C++ identifier.
 func Generate(service *sema.Service) ([]byte, error) {
 	app := service.Source
-	if app.Port != nil {
-		return nil, &diag.Error{Code: "E088", Offset: app.Port.Offset, Arg: "HTTP"}
-	}
 	g := generator{functions: map[symbol]string{}, records: map[symbol]record{}}
+	g.pages = make(map[*ast.Expr]string)
+	for _, page := range service.Pages {
+		g.pages[page.Literal] = page.Pattern
+	}
 	modules := app.Modules()
 	for _, m := range modules {
 		for _, typ := range m.Types {
@@ -112,8 +133,14 @@ func Generate(service *sema.Service) ([]byte, error) {
 	for _, s := range app.Globals {
 		g.line("%s = %s;", globals[s.Name], g.expr(globals, s.Value))
 	}
-	g.line("%s({});", g.functions[symbol{0, "main"}])
-	g.line("return 0;")
+	if app.Port != nil {
+		if err := g.server(service, globals); err != nil {
+			return nil, err
+		}
+	} else {
+		g.line("%s({});", g.functions[symbol{0, "main"}])
+		g.line("return 0;")
+	}
 	g.line("} catch (const Exit& e) { return e.code; } catch (...) {")
 	g.line("return failed(); } }")
 	if g.err != nil {
@@ -127,22 +154,112 @@ func Generate(service *sema.Service) ([]byte, error) {
 	unit.WriteString(streams)
 	unit.WriteString(files)
 	unit.WriteString(jsonRuntime)
+	unit.WriteString(escape)
 	unit.WriteString(html)
+	if app.Port != nil {
+		unit.WriteString(network)
+		unit.WriteString(input)
+		unit.WriteString(tasks)
+		unit.WriteString(assets)
+		unit.WriteString(httpRuntime)
+	}
 	unit.Write(g.Bytes())
 	return unit.Bytes(), nil
+}
+
+func cppString(s string) string {
+	if len(s) <= 8192 {
+		return fmt.Sprintf("std::string(%s,%d)", quote(s), len(s))
+	}
+	// MSVC limits individual literals, including adjacent ones. Keep the
+	// byte counts explicit even when a chunk ends in the middle of a rune.
+	var out strings.Builder
+	out.WriteString("joined({")
+	for len(s) > 0 {
+		n := min(len(s), 8192)
+		fmt.Fprintf(&out, "{%s,%d},\n", quote(s[:n]), n)
+		s = s[n:]
+	}
+	out.WriteString("})")
+	return out.String()
+}
+
+// Reuse the checked ServeMux patterns and constant responses. Only handlers
+// with a request binding or runtime effects need executable route bodies.
+func (g *generator) server(service *sema.Service, globals map[string]string) error {
+	g.line("return web::serve(%d,web::Router{{", service.Port)
+	for i, route := range service.Source.Routes {
+		g.line("{%s, [](const V& req) -> web::Response {", quote(route.Pattern))
+		if route.Concurrent {
+			g.line("web::tasks().concurrent=true;")
+		}
+		r := service.Routes[i]
+		if r.Status != 0 {
+			if r.HTML != nil {
+				g.line(`return {%d,%s,"text/html; charset=utf-8"};`, r.Status, cppString(*r.HTML))
+			} else {
+				b, err := json.Marshal(r.Body)
+				if err != nil {
+					return err
+				}
+				g.line("return {%d,%s};", r.Status, cppString(string(b)))
+			}
+		} else {
+			scope := maps.Clone(globals)
+			if route.Request != "" {
+				scope[route.Request] = "req"
+			}
+			g.block(scope, route.Body, nil)
+		}
+		g.line("}},")
+	}
+	for _, mount := range service.Statics {
+		g.line("{%s, web::Files{", quote(mount.Pattern))
+		for _, f := range mount.Files {
+			g.line("{%s,web::asset({", quote(f.Name))
+			encoded := base64.StdEncoding.EncodeToString([]byte(f.Data))
+			for len(encoded) > 0 {
+				n := min(len(encoded), 8192)
+				g.line(`"%s",`, encoded[:n])
+				encoded = encoded[n:]
+			}
+			g.line("})},")
+		}
+		g.line("}},")
+	}
+	g.line("},{")
+	for _, origin := range service.Source.Origins {
+		g.line("%s,", quote(origin))
+	}
+	g.line("}});")
+	return nil
 }
 
 func (g *generator) block(scope map[string]string, b ast.Block, sig *ast.ResultType) {
 	expr := func(e *ast.Expr) string { return g.expr(scope, e) }
 	for _, s := range b.Statements {
 		switch {
-		case s.Go != nil || s.Send != nil || s.Close != nil:
-			g.unsupported(s.Offset, "channels")
+		case s.Go != nil:
+			g.line("web::tasks().spawn([=] {")
+			g.block(maps.Clone(scope), *s.Go, nil)
+			g.line("});")
+		case s.Send != nil:
+			g.line("web::tasks().send({%s,%s});", expr(s.Send), expr(s.Value))
+		case s.Close != nil:
+			g.line("web::tasks().close(%s);", expr(s.Close))
 		case s.Effect != nil:
 			g.line("%s;", expr(s.Effect))
 		case s.Return != nil:
 			e := s.Return.Value
-			if sig == nil {
+			if r := s.Return; r.HTML != nil {
+				page, ok := g.pages[r.HTML]
+				if !ok {
+					_ = json.Unmarshal([]byte(r.HTML.Text), &page)
+				}
+				g.line("return web::html(%d,%s,%s);", r.Status, cppString(page), expr(e))
+			} else if r.Status != 0 {
+				g.line("return web::json(%d,%s);", r.Status, expr(e))
+			} else if sig == nil {
 				g.line("return %s;", expr(e))
 			} else {
 				var result string
@@ -248,8 +365,10 @@ func (g *generator) expr(scope map[string]string, e *ast.Expr) string {
 		return "array(" + list(e.Elements) + ")"
 	case e.Index != nil || e.Slice:
 		return fmt.Sprintf("access({%s,%s,%s},%t,%t,%t)", sub(e.Left), sub(e.Index), sub(e.End), e.Slice, e.Index != nil, e.End != nil)
-	case e.Text == "<-" || e.Text == "chan":
-		g.unsupported(e.Offset, "channels")
+	case e.Text == "<-":
+		return "web::tasks().receive(" + sub(e.Right) + ")"
+	case e.Text == "chan" && e.Args != nil:
+		return "web::tasks().channel()"
 	case e.Member != "":
 		return "field(" + sub(e.Left) + "," + quote(e.Member) + ")"
 	case e.Fields != nil || e.Args != nil:
@@ -302,11 +421,10 @@ func (g *generator) expr(scope map[string]string, e *ast.Expr) string {
 	case e.Text[0] == '"':
 		var literal string
 		_ = json.Unmarshal([]byte(e.Text), &literal)
-		return fmt.Sprintf("str(std::string(%s,%d))", quote(literal), len(literal))
+		return "str(" + cppString(literal) + ")"
 	case e.Text[0] >= '0' && e.Text[0] <= '9':
 		return "integer(" + e.Text + "LL)"
 	default:
 		return scope[e.Text]
 	}
-	return ""
 }

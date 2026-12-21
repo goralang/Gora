@@ -1,4 +1,4 @@
-# gorac 编译器架构与诊断 · v1.3.0
+# gorac 编译器架构与诊断 · v1.4.0 开发版
 
 Go 模块为 `github.com/goralang/Gora`。编译器读取一个 `.gr` 入口及其导入的本地模块、外部视图和静态资源，按以下顺序处理。
 
@@ -13,7 +13,7 @@ Go 模块为 `github.com/goralang/Gora`。编译器读取一个 `.gr` 入口及�
 | [internal/sema](https://github.com/goralang/Gora/tree/main/internal/sema) | 按声明顺序解析名称、检查类型与赋值权限，计算端口及响应字段 |
 | [internal/value](https://github.com/goralang/Gora/tree/main/internal/value) | 编译期和运行时共用的码点索引、切片、字符串、数组与字典操作 |
 | [internal/codegen](https://github.com/goralang/Gora/tree/main/internal/codegen) | 生成独立 Go 源码并调用 go/format |
-| [internal/native](https://github.com/goralang/Gora/tree/main/internal/native) | 将已检查的命令行程序转译为带运行时的 C++17 源码 |
+| [internal/native](https://github.com/goralang/Gora/tree/main/internal/native) | 将命令行程序和受支持的 HTTP 服务转译为带运行时的 C++17 源码 |
 | [internal/diag](https://github.com/goralang/Gora/tree/main/internal/diag) | 将错误码和偏移渲染为带源码定位的中英文诊断 |
 
 入口及其依赖各自完成扫描和解析后，先登记视图、布局和组件，解析静态引用并检查组合后的页面和未使用的声明。收集全部类型后检查字段引用与循环，再登记函数签名、验证函数体，按顺序初始化文件级变量，最后检查路由。无文件操作或打印语句的服务中，未使用并发且无请求绑定的路由直接求值，其他路由保留 AST 供 Go 生成器使用。语义检查会遍历未调用的函数和未选中的分支，验证名称、实参数量、匹配分支是否完整、返回路径与不可达语句。

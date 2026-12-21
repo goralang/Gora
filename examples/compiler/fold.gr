@@ -1,6 +1,7 @@
 // Interpret the checked tree, never the generated Go source. A frame has
 // its own module, lexical scopes and call arguments. Values are snapshots.
 import dict "std/dict"
+import native "native.gr"
 import model "../gorafmt/model.gr"
 import tree "../frontend/tree.gr"
 import src "source.gr"
@@ -543,6 +544,13 @@ pub handler(unit, modules, globals, route, budget) => {
         payload = src.json(unit["file"], 0, value[2])
     }
     let pattern = src.quote(src.get(route, "Pattern"))
+    if dict.has(unit["env"], "$native") {
+        if value[4] == false {
+            payload = "asText(literal(" + native.quoted(payload) + "))"
+        }
+        let fixed = "return {" + value[0] + "," + payload + ",\"" + value[1] + "; charset=utf-8\"};\n"
+        ret [native.handler(pattern, "", fixed), result[1]]
+    }
     let code = "mux.HandleFunc(" + pattern + ",func(w http.ResponseWriter,r *http.Request){\nw.Header().Set(\"Content-Type\",\"" + value[1] + "; charset=utf-8\")\nw.WriteHeader(" + value[0] + ")\n_,_=io.WriteString(w," + payload + ")})\n"
     ret [code, result[1]]
 }

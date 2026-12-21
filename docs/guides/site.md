@@ -2,6 +2,8 @@
 
 [全部示例](../EXAMPLES.md) · [安装与构建](../../README.md)
 
+v1.4.0 开发版可用 `./bin/gorac --backend=native build examples/site.gr -o site-native` 生成独立站点。运行 `./site-native` 后会监听所有网络接口的 8080 端口。布局、组件、页面和公开资源都已嵌入，更新文件后需要重建。自动重启仍使用 Go 后端。
+
 ## 保存并自动重启
 
 从仓库根目录执行下面的命令。若使用已解压的发布包，直接运行 `./gorac --lang=zh dev examples/site.gr`。

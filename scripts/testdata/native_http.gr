@@ -1,0 +1,145 @@
+type Token { word: string, count: int }
+view greeting => "<b>{{.name}}</b>"
+
+sum(items) => {
+    let~ total = 0
+    loop n in items {
+        total = total + n
+    }
+    ret total
+}
+
+view context => "<!--{{.x}}--><p title={{.x}}>{{.x}}</p><a href=\"{{.url}}\">{{.x}}</a><script>let a={{.x}};let b='{{.x}}'</script><style>.c{color:{{.color}}}</style>"
+view flags => "{{if .show}}{{range .flags}}{{if .}}{{.name}}{{else}}-{{end}}{{else}}empty{{end}}{{else}}hidden{{end}}"
+
+app 8080 {
+    static "/public" => "public"
+    GET "/public/status" => {
+        ret 200 { ok: true }
+    }
+    GET "/pipe/:id" (r) => {
+        let ch = chan()
+        go {
+            ch <- r.id
+        }
+        let v = <-ch
+        close(ch)
+        close(ch)
+        ret 200 { id: v }
+    }
+    GET "/many" => {
+        let start = chan()
+        let done = chan()
+        loop x in [1, 2, 3, 4] {
+            go {
+                let n = <-start
+                done <- n + x
+            }
+        }
+        loop x in [1, 2, 3, 4] {
+            start <- x
+        }
+        let~ n = 0
+        loop x in [1, 2, 3, 4] {
+            n = n + <-done
+        }
+        ret 200 { total: n }
+    }
+    GET "/snapshot" => {
+        let ch = chan()
+        go {
+            let~ items = [1]
+            ch <- items
+            items[0] = 2
+            ch <- items
+            close(ch)
+        }
+        let before = <-ch
+        let after = <-ch
+        ret 200 { before: before, after: after }
+    }
+    GET "/cancel" => {
+        let ch = chan()
+        go {
+            ch <- 1
+        }
+        ret 200 { done: true }
+    }
+    GET "/closed" => {
+        let ch = chan()
+        close(ch)
+        ret 200 { n: <-ch }
+    }
+    GET "/send" => {
+        let ch = chan()
+        close(ch)
+        ch <- 1
+        ret 200 {}
+    }
+    GET "/worker" => {
+        let ch = chan()
+        go {
+            ch <- 1 / 0
+        }
+        ret 200 { n: <-ch }
+    }
+    GET "/timeout" => {
+        let ch = chan()
+        ret 200 { n: <-ch }
+    }
+    GET "/over" => {
+        loop i in "12345678901234567890123456789012345678901234567890123456789012345" {
+            go {}
+        }
+        ret 200 {}
+    }
+    POST "/context" (r) => {
+        ret 200 view context, { x: r.json.x, url: r.json.url, color: r.json.color }
+    }
+    POST "/flags" (r) => {
+        ret 200 view flags, { show: r.json.show, flags: r.json.flags, name: "A" }
+    }
+    cors "https://EXAMPLE.org:443"
+    GET "/" => {
+        ret 200 { home: true }
+    }
+    GET "/pair/:team/:member" (r) => {
+        ret 200 { team: r.team, member: r.member }
+    }
+    GET "/pair/:team/all" (r) => {
+        ret 202 { all: r.team }
+    }
+    POST "/pair/:team/all" (r) => {
+        ret 201 { post: r.team }
+    }
+    GET "/page/:name" (r) => {
+        ret 200 view greeting, { name: r.name }
+    }
+    GET "/markup" => {
+        ret 200 html "<i>ready</i>"
+    }
+    GET "/error" (r) => {
+        ret 200 { value: 1 / 0 }
+    }
+    POST "/raw" (r) => {
+        ret 200 r.json
+    }
+    POST "/token" (r) => {
+        ret 200 Token(r.json.word, len(r.json.word))
+    }
+    POST "/sum/:id" (r) => {
+        if r.id == "skip" {
+            ret 200 { ignored: true }
+        }
+        let data = r.json
+        let numbers = data.group.items
+        ret 200 { id: r.id, total: sum(numbers), count: len(r.json.group.items), absent: data["no"] == none }
+    }
+    POST "/limit" (r) => {
+        let~ text = r.json.text
+        loop n in [1, 2, 3, 4, 5, 6] {
+            text = text + text
+        }
+        ret 200 { size: len(text) }
+    }
+}

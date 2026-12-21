@@ -8,8 +8,8 @@
 | 词法、语法或格式化 | `go test ./internal/parser ./internal/formatter ./cmd/gorac` | 入口与库、首个差异、UTF-8 位置、二次格式化结果 |
 | 模块与类型 | `go test ./internal/modules ./internal/sema ./cmd/gorac` | 跨模块转发、两种记录构造、字符串错误兼容 |
 | 求值、容器或文件 | `go test ./internal/... ./cmd/gorac` | 对照编译期和运行时，验证写入失败后原文件不变 |
-| 原生编译器自举 | `python3 scripts/native_bootstrap.py ./bin/gorac --extensive` | N2、N3 和复编结果，文件、JSON、模板、98 组双语反例与扩展边界 |
-| [原生后端](guides/native.md) | `python3 scripts/check_native.py ./bin/gorac --full` | 隔离构建路径、双语诊断、资源边界、14 个命令行工具与前端对照 |
+| 原生编译器自举 | `python3 scripts/native_bootstrap.py ./bin/gorac --extensive` | N2、N3 和复编结果，文件、JSON、模板、原生 HTTP、98 组双语反例与扩展边界 |
+| [原生后端](guides/native.md) | `python3 scripts/check_native.py ./bin/gorac --full` | 隔离构建路径、双语诊断、资源边界、14 个命令行工具、前端对照与全部 8 个服务的 Go 响应对照 |
 | [实验性编译器](guides/bootstrap.md) | `python3 scripts/bootstrap.py` | 连续重建、逐字节比较生成源码，核对诊断、CLI、文件和 JSON 路由 |
 | 干净重建和回退 | `python3 scripts/rebuild.py --out dist/bootstrap` | 两轮空缓存自举、复编、故障注入和 Go 版恢复，见[演练步骤](guides/bootstrap.md#干净重建与回退) |
 | 归档 | `python3 scripts/package.py --native` | 只构建和解压本机包，结束后清理 |
@@ -42,4 +42,4 @@ Linux 和 macOS（`darwin`）使用 tar.gz，Windows 使用 zip，均覆盖 amd6
 | 实验性编译器 | 在包外构建，清空 PATH 转译并运行 `words.gr`。加 `--bootstrap` 时还用包内编译器、源码和运行时重建三代，执行全部示例、每代 98 个双语诊断反例和常规边界用例 |
 | 前端与索引 | 清空程序 PATH，对照 Go 版词法单元和 AST，验证失败无部分输出、旧索引不变 |
 
-`--verify` 只执行当前宿主对应的包。复测候选包时使用 `python3 scripts/package.py --rc 1 --verify dist/<版本>`，保持检出提交和候选序号一致。追加 `--bootstrap` 可重做该平台的三代自举。候选与正式工作流会核对六个平台的 G2 和 N2 摘要。原生编译器从同一归档的 Gora 源码和 C++ 运行时重建，Windows 使用原生架构的 MSVC 开发环境。正式包复测见[发布手册](RELEASING.md)。
+`--verify` 只执行当前宿主对应的包。复测候选包时使用 `python3 scripts/package.py --rc 1 --verify dist/<版本>`，保持检出提交和候选序号一致。追加 `--bootstrap` 可重做该平台的三代自举。候选与正式工作流会核对六个平台的 G2 和 N2 摘要。原生第三代编译器复编自身并构建其余 22 个示例。启动站点前移除构建时的示例副本，确认服务独立运行。通过回环地址检查路由优先级、HEAD、分块上传、JSON 限制、错误后恢复、模板转义、CORS、静态文件范围、通道快照、等待超时、任务回收与并发请求。原生编译器从同一归档的 Gora 源码和 C++ 运行时重建，Windows 使用原生架构的 MSVC 开发环境。正式包复测见[发布手册](RELEASING.md)。

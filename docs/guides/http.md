@@ -2,6 +2,8 @@
 
 [全部示例](../EXAMPLES.md) · [安装与构建](../../README.md)
 
+默认 Go 后端和 v1.4.0 开发版的[原生后端](native.md#原生-http-服务)都支持下表中的全部示例。试用原生通道时，运行 `./bin/gorac --backend=native run examples/channels.gr`。
+
 ## 从一条路由到并发请求
 
 下表中的七个示例都监听 8080 端口。每次用 `./gorac run examples/main.gr` 的形式启动一个文件，在另一个终端运行 `curl -i http://127.0.0.1:8080/ping`，按表替换文件名和路径。切换前按 Ctrl+C 停止服务。

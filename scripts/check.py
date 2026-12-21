@@ -27,7 +27,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--race", action="store_true")
     parser.add_argument("--native-backend", choices=("smoke", "full"),
-                        help="also build CLI tools with a C++17 compiler")
+                        help="also build CLI tools and an HTTP server with a C++17 compiler")
     args = parser.parse_args()
     os.chdir(ROOT)
     unformatted = subprocess.check_output(

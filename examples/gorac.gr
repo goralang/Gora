@@ -52,10 +52,15 @@ runtime(root, program) => {
     ret "package main" + baseRuntime
 }
 
-nativeRuntime(root) => {
+nativeRuntime(root, http) => {
     let~ headers = []
-    loop name in ["values", "unicode", "text", "io", "files", "json", "html"] {
+    loop name in ["values", "unicode", "text", "io", "files", "json", "escape", "html"] {
         headers[] = runtimeFile(root + "/internal/native/" + name + ".hpp")
+    }
+    if http {
+        loop name in ["network", "input", "tasks", "static", "http"] {
+            headers[] = runtimeFile(root + "/internal/native/" + name + ".hpp")
+        }
     }
     ret join(headers, "")
 }
@@ -101,7 +106,7 @@ main() => {
             let program = modules.program(argv[1], backend == "native")
             let~ prelude = ""
             if backend == "native" {
-                prelude = nativeRuntime(argv[2])
+                prelude = nativeRuntime(argv[2], program.http)
             } else {
                 prelude = runtime(argv[2], program)
             }

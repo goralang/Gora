@@ -93,9 +93,7 @@ visit(root, name, file, stack, loaded, http, native) => {
         }
     }
     if native {
-        if serviceMode == false {
-            imports["$native"] = true
-        }
+        imports["$native"] = true
     }
     if serviceMode {
         imports["$http"] = true
@@ -194,15 +192,6 @@ visit(root, name, file, stack, loaded, http, native) => {
             chunks[] = modules[key]["$code"]
             if modules[key]["$tools"] {
                 tools = true
-            }
-        }
-    }
-    if native {
-        if serviceMode {
-            loop n in decls {
-                if n.edge == "Port" {
-                    ret src.reject(file, src.at(n), "E088", "HTTP")
-                }
             }
         }
     }

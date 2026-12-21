@@ -171,8 +171,8 @@ def check_service(seed, compiler, root, work, name, source):
         raise SystemExit(f"{name}: generated HTTP headers, status or body differ")
 
 
-def check_files(compiler, folder, root):
-    """Reject aliases of private input before producing any Go source."""
+def check_files(compiler, folder, root, flags=()):
+    """Reject aliases of private input before producing any source."""
     folder.mkdir()
     source = folder / "main.gr"
     view = folder / "private.html"
@@ -182,7 +182,7 @@ def check_files(compiler, folder, root):
 
     def reject(code, text):
         source.write_bytes(text.encode())
-        result = subprocess.run([compiler, "emit", source.name, root], env=ISOLATED, cwd=folder,
+        result = subprocess.run([compiler, *flags, "emit", source.name, root], env=ISOLATED, cwd=folder,
                                 capture_output=True, timeout=30)
         if result.returncode != 1 or result.stdout or not result.stderr.startswith(f"[{code}] ".encode()):
             raise SystemExit(f"{text}: expected {code}, got {result}")
@@ -226,6 +226,11 @@ def check_examples(seed, compiler, root, work):
     source = fixture / "main.gr"
     source.write_bytes(b'app 80{static "/data"=>"assets"}')
     check_service(seed, compiler, root, work, "asset", source)
+    check_cli_examples(cli, root, work, seed, entries, sources)
+    print(f"Stage 3 verified all {len(entries)} examples, static evaluation and binary assets")
+
+
+def check_cli_examples(cli, root, work, seed, entries, sources):
     check_symbols(cli.pop("symbols-main"), root / "examples/positions/model.gr")
     check_source(cli.pop("source"))
     check_frontend(cli.pop("frontend"), root, entries, sources)
@@ -254,7 +259,6 @@ def check_examples(seed, compiler, root, work):
             raise SystemExit(f"{name} output mismatch: {result}")
     if (work / "copy.txt").read_bytes() != text.encode():
         raise SystemExit("file copy mismatch")
-    print(f"Stage 3 verified all {len(entries)} examples, static evaluation and binary assets")
 
 
 class SourceMismatch(Exception):

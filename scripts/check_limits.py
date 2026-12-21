@@ -7,13 +7,13 @@ ISOLATED = dict(os.environ, PATH="")
 MIB = 1 << 20
 
 
-def diagnose(exe, work, root, prefix, offset, seed=False, note=None):
+def diagnose(exe, work, root, prefix, offset, seed=False, note=None, flags=()):
     """Exercise both commands and both languages without running generated code."""
     messages = []
     expected = prefix if seed else prefix + f"[{offset}] ".encode()
     for lang in ("en", "zh"):
         for command in ("check", "emit"):
-            args = [exe, "--lang=" + lang, command, "main.gr"]
+            args = [exe, *flags, "--lang=" + lang, command, "main.gr"]
             if not seed and command == "emit":
                 args.append(root)
             result = subprocess.run(args, cwd=work, env=ISOLATED, capture_output=True, timeout=30)
@@ -34,7 +34,7 @@ def diagnose(exe, work, root, prefix, offset, seed=False, note=None):
         raise SystemExit(f"{exe}: missing localized diagnostic for {work.name}: {messages!r}")
 
 
-def check_limits(work, root, seed, stages, extensive=False):
+def check_limits(work, root, seed, stages, extensive=False, flags=()):
     work.mkdir()
     source = work / "main.gr"
     compilers = [seed, *stages]
@@ -51,9 +51,9 @@ def check_limits(work, root, seed, stages, extensive=False):
             prefix = f"[{code}] {name}:{len(lines)}:{len(lines[-1]) + 1} ".encode()
         for exe in compilers:
             if code:
-                diagnose(exe, work, root, prefix, len(before), seed=exe == seed, note=note)
+                diagnose(exe, work, root, prefix, len(before), seed=exe == seed, note=note, flags=flags)
             else:
-                result = subprocess.run([exe, "check", source.name], cwd=work, env=ISOLATED,
+                result = subprocess.run([exe, *flags, "check", source.name], cwd=work, env=ISOLATED,
                                         capture_output=True, timeout=90)
                 if result.returncode or result.stdout or result.stderr:
                     raise SystemExit(f"{label}: {exe} rejected a valid input: {result.stderr[:300]!r}")

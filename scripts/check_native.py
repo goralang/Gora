@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Gora CLI tools with a C++ toolchain and no Go driver on PATH."""
+"""Build Gora CLI tools and an HTTP server with a C++ toolchain and no Go driver on PATH."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -13,6 +13,7 @@ import tempfile
 from check_compat import CORE, ERRORS, check_program, prepare_error
 from check_frontend import check_frontend
 from check_gorafmt import check_gorafmt
+from check_http import SERVICES, check_service, example_responses, service_entry, service_source
 from check_source import check_source
 from check_symbols import check_symbols
 from example_files import example_files
@@ -111,8 +112,8 @@ def check_native(gorac, full=False):
                          "copy", "positions", "positions/main"]:
                 entries[name.replace("/", "-")] = ROOT / f"examples/{name}.gr"
 
-        def build(name):
-            path = entries[name]
+        def build(item):
+            name, path = item
             dest = work / name
             expect(work, gorac, FLAG, "build", path, "-o", dest, env=env)
             binary = dest.read_bytes()
@@ -120,7 +121,23 @@ def check_native(gorac, full=False):
                 raise SystemExit(f"{name} contains Go build metadata or runtime symbols")
 
         with ThreadPoolExecutor(max_workers=2) as pool:
-            list(pool.map(build, entries))
+            list(pool.map(build, entries.items()))
+        source, port = service_source(work)
+        build(("http", source))
+        check_service(work / "http", port, EMPTY)
+        if full:
+            reference = work / "http-go"
+            subprocess.run([gorac, "--backend=go", "build", source, "-o", reference], check=True, timeout=180)
+            check_service(reference, port, EMPTY, native=False)
+            shutil.copytree(ROOT / "examples", work / "examples")
+            for name in SERVICES:
+                entry, assigned = service_entry(work, name)
+                build((name, entry))
+                subprocess.run([gorac, "build", entry, "-o", reference], check=True, timeout=180)
+                want = example_responses(name, reference, assigned, EMPTY)
+                if example_responses(name, work / name, assigned, EMPTY) != want:
+                    raise SystemExit(f"{name}: Go and native HTTP responses differ")
+            print(f"Compared {sum(map(len, SERVICES.values()))} responses from {len(SERVICES)} services against Go")
         check_program(work / "core", work, EMPTY)
         check_index(work / "symbols", work)
         check_source(work / "source")

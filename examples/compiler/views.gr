@@ -1,3 +1,4 @@
+import native "native.gr"
 import dict "std/dict"
 import data "std/data"
 import fs "std/fs"
@@ -409,7 +410,7 @@ pub key(item) => "page" + model.decimal(src.at(item))
 // Plain external pages need no template engine. Keep only a reference
 // during analysis. Quote bounded chunks so a legal 16 MiB file remains
 // representable even when JSON escaping expands every character.
-pub constant(file, root, path, page) => {
+pub constant(file, root, path, page, cpp) => {
     let at = page["at"]
     let text = load(file, root, path, at, [])
     if byte_len(text) != page["size"] {
@@ -419,12 +420,22 @@ pub constant(file, root, path, page) => {
         ret src.reject(file, at, "E056", path)
     }
     let~ code = "const " + page["literal"] + "=\"\""
+    if cpp {
+        code = "static const string " + page["literal"] + "=string()"
+    }
     let~ rest = text
     loop tick in "0123456789abcdef" {
         if len(rest) <= 1048576 {
+            if cpp {
+                ret code + "+asText(literal(" + native.quoted(src.json(file, at, rest)) + "));\n"
+            }
             ret code + "+" + src.json(file, at, rest) + "\n"
         }
-        code = code + "+" + src.json(file, at, rest[..1048576])
+        if cpp {
+            code = code + "+asText(literal(" + native.quoted(src.json(file, at, rest[..1048576])) + "))"
+        } else {
+            code = code + "+" + src.json(file, at, rest[..1048576])
+        }
         rest = rest[1048576..]
     }
     ret src.reject(file, at, "E058", path)

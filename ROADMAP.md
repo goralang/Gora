@@ -4,9 +4,13 @@
 
 当前稳定版 [v1.3.0](https://github.com/goralang/Gora/releases/tag/v1.3.0) 已在 Go 和 C++17 后端上完成编译器自举。默认命令和发布流程仍使用 Go 版。语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
 
+## v1.4.0 开发中 · 原生网络与 HTTP
+
+两版编译器接入[原生 HTTP 运行时](docs/guides/native.md#原生-http-服务)。支持请求内并发、无缓冲通道、视图组合、上下文转义和独立静态站点。验收覆盖 23 个示例，使用真实请求验证 8 个服务。后续推进开发模式、独立分发和无 Go 工具链的回退。
+
 ## v1.3.0 已完成 · 启动原生后端
 
-[原生后端](docs/guides/native.md)通过系统 C++17 工具链构建命令行工具和 Gora 版编译器。文件系统、JSON 和受限模板运行时支持原生编译器连续重建。[六平台验收](https://github.com/goralang/Gora/actions/runs/50721425124)确认 N2、N3 和第三代复编生成的 C++ 逐字节相同，各平台摘要一致。后续推进原生 HTTP、并发、完整模板上下文和独立分发。
+[原生后端](docs/guides/native.md)通过系统 C++17 工具链构建命令行工具和 Gora 版编译器。文件系统、JSON 和受限模板运行时支持原生编译器连续重建。[六平台验收](https://github.com/goralang/Gora/actions/runs/50721425124)确认 N2、N3 和第三代复编生成的 C++ 逐字节相同，各平台摘要一致。
 
 ## v1.2.0 已完成 · 在 Go 后端上自举
 

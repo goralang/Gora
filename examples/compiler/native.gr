@@ -4,6 +4,22 @@ import model "../gorafmt/model.gr"
 import src "source.gr"
 import tree "../frontend/tree.gr"
 
+// Split JSON on scalar boundaries before escaping each C++ literal.
+pieces(text) => {
+    if byte_len(text) <= 8192 {
+        ret src.quote(text) + ",\n"
+    }
+    let mid = len(text) / 2
+    ret pieces(text[..mid]) + pieces(text[mid..])
+}
+
+pub quoted(text) => {
+    if byte_len(text) <= 8192 {
+        ret src.quote(text)
+    }
+    ret "joined({" + pieces(text) + "})"
+}
+
 pub local(name, depth) => "v" + model.decimal(depth) + "x" + replace(replace(name, "x", "xx"), "_", "x0")
 
 pub function(id) => "fn" + replace(replace(id, "x", "xx"), "_", "x0")
@@ -20,8 +36,22 @@ pub definition(sym) => {
     ret join(parts, "")
 }
 
-pub entry(init) => {
-    ret "int GORA_MAIN{try{\nstartup(argc,argv);\n" + join(init, "") + function("m0_main") + "({});return 0;\n}catch(const Exit& e){return e.code;}catch(...){return failed();}}\n"
+pub entry(init, start) => {
+    ret "int GORA_MAIN{try{\nstartup(argc,argv);\n" + join(init, "") + start + "\n}catch(const Exit& e){return e.code;}catch(...){return failed();}}\n"
+}
+
+pub server(init, nodes, port, handlers, mounts) => {
+    let~ origins = []
+    loop n in src.children(nodes, nodes[0]) {
+        if n.edge == "Origins" {
+            origins[] = src.quote(n.properties[1])
+        }
+    }
+    ret entry(init, "return web::serve(" + port + ",web::Router{{\n" + join(handlers, "") + mounts + "},{" + join(origins, ",") + "}});")
+}
+
+pub handler(pattern, bind, code) => {
+    ret "{" + pattern + ",[](const V& req)->web::Response{\n" + bind + code + "}},\n"
 }
 
 operation(file, at, op) => {
@@ -39,6 +69,9 @@ operation(file, at, op) => {
 
 call(file, nodes, n, shape, expected, target, operands) => {
     let op = target[0]
+    if op == "chan" {
+        ret "web::tasks().channel()"
+    }
     let sym = target[2]
     if op == "ok" {
         ret "result(true," + operands[0] + ")"
@@ -88,9 +121,12 @@ object(nodes, n, sym, operands, named) => {
 
 pub expression(file, nodes, n, locals, edge, expected, callee, inputs) => {
     let name = n.properties[1]
+    if name == "<-" {
+        ret "web::tasks().receive(" + inputs[0].code + ")"
+    }
     if edge == "" {
         if starts_with(name, "\"") {
-            ret "literal(" + src.quote(name) + ")"
+            ret "literal(" + quoted(name) + ")"
         }
         if is_digit(name[0]) {
             ret "integer(" + name + "LL)"

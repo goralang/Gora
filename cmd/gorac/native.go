@@ -40,7 +40,7 @@ func buildNative(ctx context.Context, dir, dest string, code []byte, out, stderr
 			return err
 		}
 	}
-	flags := []string{"-std=c++17", "-O1", "main.cpp", "-o", binary}
+	flags := []string{"-std=c++17", "-O1", "-pthread", "main.cpp", "-o", binary}
 	if runtime.GOOS == "windows" {
 		binary += ".exe"
 		flags = []string{"/nologo", "/std:c++17", "/utf-8", "/EHsc", "/bigobj", "/O1", "main.cpp", "/Fe" + binary, "/link", "/STACK:16777216"}

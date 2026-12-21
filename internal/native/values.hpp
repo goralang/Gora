@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -20,13 +21,7 @@ struct Failure {};
 struct Exit { int code; };
 static void require(bool valid) { if (!valid) throw Failure{}; }
 
-struct Frame {
-    static inline unsigned depth = 0;
-    Frame() { require(++depth <= 128); }
-    ~Frame() { --depth; }
-};
-
-enum Kind { None, Int, Bool, String, Array, Dict, Record, Object, Result };
+enum Kind { None, Int, Bool, String, Array, Dict, Record, Object, Result, Request, Input, JSONNumber, Channel };
 struct Node;
 struct V {
     Kind kind = None;
@@ -42,6 +37,37 @@ struct Node {
     string type;
 };
 
+// The server installs one context for a handler invocation. CLI programs
+// and global initialization use the existing per-operation limits.
+struct RequestContext {
+    std::atomic<size_t> used{0}, calls{0}, iterations{0}, bodySize{0};
+    virtual bool nextChannel(const V&, V&) = 0;
+    virtual void tick() = 0;
+    virtual V readBody() = 0;
+};
+static thread_local RequestContext* active = nullptr;
+static void spend(size_t amount) {
+    if (active) {
+        require(amount <= limit && active->used.fetch_add(amount) <= limit-amount);
+    }
+}
+struct Frame {
+    static inline thread_local unsigned depth = 0;
+    Frame() {
+        require(depth < 128 && (!active || ++active->calls <= 100000));
+        if (active) active->tick();
+        ++depth;
+    }
+    ~Frame() { --depth; }
+};
+
+// Compiler-generated string fragments are individually bounded for MSVC.
+static string joined(std::initializer_list<string_view> pieces) {
+    string out;
+    for (auto piece : pieces) out+=piece;
+    return out;
+}
+
 static V integer(int64_t n) { return V{Int, n}; }
 static V boolean(bool b) { return V{Bool, b}; }
 static V str(string s) { return V{String, 0, std::make_shared<string>(std::move(s))}; }
@@ -52,7 +78,7 @@ static const string& asText(const V& v) { require(v.kind == String); return *v.t
 static const List& list(const V& v) { require(v.kind == Array); return v.node->items; }
 
 static V dataKind(const List& a) {
-    static const char* names[] = {"none","int","bool","string","array","dict","record","object","result"};
+    static const char* names[] = {"none","int","bool","string","array","dict","record","object","result","request","object","number","channel"};
     return str(names[a[0].kind]);
 }
 
@@ -103,6 +129,7 @@ static V array(List items) {
     out.node->items = std::move(items);
     size_t left = limit;
     measure(out, left, 0);
+    spend(limit-left);
     return out;
 }
 static V dictionary(const List&) { return composite(Dict); }
@@ -118,7 +145,7 @@ static void put(Node& node, const string& name, V item) {
 }
 struct Field { const char* name; const char* type; V value; };
 static void checkField(const V& v, bool record) {
-    if (v.kind <= String) return;
+    if (v.kind <= String || v.kind == Input) return;
     require(v.kind == Array);
     size_t left = limit;
     measure(v, left, 0);
@@ -133,6 +160,14 @@ static V object(const char* type, std::initializer_list<Field> fields) {
     for (const auto& f : fields) {
         if (*f.type) require(matches(f.value, f.type));
         else checkField(f.value, *type);
+        if (active && f.value.kind != Record) {
+            if (f.value.kind == Input) spend(active->bodySize);
+            else {
+                size_t left = limit;
+                measure(f.value,left,0);
+                spend(limit-left);
+            }
+        }
         put(*out.node, f.name, f.value);
     }
     return out;
@@ -143,7 +178,14 @@ static V lookup(const V& v, const string& name, bool strict) {
     require(!strict);
     return {};
 }
+static V inputField(const V&, const string&, bool);
 static V field(const V& v, const string& key) {
+    if (v.kind == Input) return inputField(v,key,true);
+    if (v.kind == Request) {
+        require(active != nullptr);
+        if (key == "json") return active->readBody();
+        return lookup(v,key,true);
+    }
     require(v.kind == Record || v.kind == Object);
     return lookup(v, key, true);
 }
@@ -169,6 +211,7 @@ static void append(V& v, V item) {
     charge(left, 16);
     measure(item, left, 1);
     if (items.size() == items.capacity()) charge(left, items.size() * 16);
+    spend(limit-left);
     detach(v);
     v.node->items.push_back(std::move(item));
 }
@@ -185,6 +228,7 @@ static void store(V& v, Pair p) {
         auto i = number(p.first);
         require(i >= 0 && size_t(i) < list(v).size());
         charge(left, 16 * (list(v).size() + 1));
+        spend(limit-left);
         detach(v);
         v.node->items[i] = std::move(p.second);
     } else {
@@ -192,6 +236,7 @@ static void store(V& v, Pair p) {
         const string& key = asText(p.first);
         charge(left, 48 + key.size());
         if (v.node.use_count() > 1) charge(left, v.node->items.size() * 48);
+        spend(limit-left);
         detach(v);
         put(*v.node, key, std::move(p.second));
     }
@@ -208,7 +253,10 @@ static V binary(string_view op, Pair p) {
         }
         return boolean(equal == (op == "=="));
     }
-    if (op == "+" && x.kind == String) return str(*x.text + asText(y));
+    if (op == "+" && x.kind == String) {
+        spend(x.text->size() + asText(y).size());
+        return str(*x.text + *y.text);
+    }
     int64_t a = number(x), b = number(y), out = 0;
     if (op == "<") return boolean(a < b);
     if (op == ">") return boolean(a > b);

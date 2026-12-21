@@ -89,10 +89,21 @@ returned(file, nodes, resultNode, env, locals, expected) => {
                         ret src.reject(file, src.at(arg), "E014", name)
                     }
                 }
-                pairs[] = src.quote(name) + ":c.item(" + val.code + ",false)"
+                if dict.has(env, "$native") {
+                    pairs[] = "{" + src.quote(name) + ",\"\"," + val.code + "}"
+                } else {
+                    pairs[] = src.quote(name) + ":c.item(" + val.code + ",false)"
+                }
             }
             if len(pairs) != len(dict.keys(rules)) {
                 ret src.reject(file, src.at(item), "E047", "missing field")
+            }
+            if dict.has(env, "$native") {
+                let~ pattern = page["literal"]
+                if dict.has(page, "size") == false {
+                    pattern = "asText(literal(" + native.quoted(pattern) + "))"
+                }
+                ret "return web::html(" + model.decimal(src.get(resultNode, "Status")) + "," + pattern + ",object(\"\",{" + join(pairs, ",") + "}));\n"
             }
             let~ body = "htmlBody(" + page["literal"] + ")"
             if len(pairs) > 0 {
@@ -107,6 +118,9 @@ returned(file, nodes, resultNode, env, locals, expected) => {
                     ret src.reject(file, src.at(item), "E028", value.kind)
                 }
             }
+        }
+        if dict.has(env, "$native") {
+            ret "return web::json(" + model.decimal(src.get(resultNode, "Status")) + "," + value.code + ");\n"
         }
         ret "c.respond(" + model.decimal(src.get(resultNode, "Status")) + "," + value.code + ")\nreturn\n"
     }
@@ -233,8 +247,13 @@ block(file, nodes, n, env, outer, expected) => {
                     }
                     let~ worker = locals
                     worker["$worker"] = depth + 1
-                    out[] = "c.spawn(func(c *request){\n"
-                    stack[] = [pos, end, locals, "})\n", [], false]
+                    if cpp {
+                        out[] = "web::tasks().spawn([=]{\n"
+                        stack[] = [pos, end, locals, "});\n", [], false]
+                    } else {
+                        out[] = "c.spawn(func(c *request){\n"
+                        stack[] = [pos, end, locals, "})\n", [], false]
+                    }
                     locals = worker
                     pos = first.first
                     end = pos + first.count
@@ -242,10 +261,18 @@ block(file, nodes, n, env, outer, expected) => {
                     let ch = expr.build(file, nodes, first, env, locals, "")
                     let valid = expr.require(file, src.at(first), "channel", ch.kind, "E035")
                     if first.edge == "Close" {
-                        out[] = "closeChannel(" + ch.code + ")\n"
+                        if cpp {
+                            out[] = "web::tasks().close(" + ch.code + ");\n"
+                        } else {
+                            out[] = "closeChannel(" + ch.code + ")\n"
+                        }
                     } else {
                         let sent = expr.build(file, nodes, last, env, locals, "")
-                        out[] = "c.send(" + ch.code + ",Snapshot(" + sent.code + "))\n"
+                        if cpp {
+                            out[] = "web::tasks().send({" + ch.code + "," + sent.code + "});\n"
+                        } else {
+                            out[] = "c.send(" + ch.code + ",Snapshot(" + sent.code + "))\n"
+                        }
                     }
                 }
             } else if stmt.properties[5] {
@@ -405,7 +432,11 @@ route(file, nodes, n, env, globals) => {
     let~ bind = ""
     if request != "" {
         locals[request] = symbols.Binding(1, false, "request")
-        bind = declare(request, "c")
+        if dict.has(env, "$native") {
+            bind = "const V& " + native.local(request, 1) + "=req;\n"
+        } else {
+            bind = declare(request, "c")
+        }
         loop param in nodes[n.first..n.first + n.count - 1] {
             locals["$param." + src.get(param, "Value")] = true
         }
@@ -413,6 +444,12 @@ route(file, nodes, n, env, globals) => {
     let flow = block(file, nodes, body, env, locals, "")
     if flow.stops == false {
         ret src.reject(file, src.get(body, "End"), "E020", "route")
+    }
+    if dict.has(env, "$native") {
+        if concurrent(nodes, body) {
+            bind = "web::tasks().concurrent=true;\n" + bind
+        }
+        ret native.handler(src.quote(src.get(n, "Pattern")), bind, flow.code)
     }
     if concurrent(nodes, body) {
         bind = "c.start()\ndefer c.stop()\n" + bind
@@ -493,10 +530,10 @@ pub generate(file, nodes, imports, root, modules) => {
         }
     }
     if nodes[0].kind == "App" {
-        if cpp {
-            ret join(out, "") + native.entry(init)
-        }
         if port == "" {
+            if cpp {
+                ret join(out, "") + native.entry(init, native.function("m0_main") + "({});return 0;")
+            }
             out[] = "func main(){defer finishCLI()\nc:=new(request)\n" + setup + "c.fn_m0_main()}\n"
         } else {
             let unit = fold.unit(file, nodes, env)
@@ -524,6 +561,15 @@ pub generate(file, nodes, imports, root, modules) => {
                     }
                     i = i + 1
                 }
+            }
+            if cpp {
+                let plain = env["$pages"]["$plain"]
+                // Escaped page literals may exceed a single 16 MiB array.
+                let~ prefix = join(out, "")
+                loop path in dict.keys(plain) {
+                    prefix = prefix + views.constant(file, root, path, plain[path], true)
+                }
+                ret prefix + native.server(init, nodes, port, handlers, site.mounts(file, nodes, root, env["$pages"], true))
             }
             let server = site.server(file, nodes, root, env["$pages"], handlers)
             let~ startup = ""
