@@ -178,36 +178,62 @@ def check_index(exe, work, root):
 
 
 def tutorials(root, work, env):
+    work.mkdir()
     exe = root / ("gorac" + SUFFIX)
-    programs = []
-    for name in ("LANGUAGE.md", "SYNTAX.md"):
+
+    def blocks(name):
         text = (root / "docs" / name).read_text(encoding="utf-8")
-        programs.extend(re.findall(r"^```gora\n(.*?)^```$", text, re.M | re.S))
+        return re.findall(r"^```gora\n(.*?)^```$", text, re.M | re.S)
+
+    def service(filename, code, cases):
+        port = free_port()
+        entry = work / filename
+        entry.write_bytes(code.replace("app 8080", f"app {port}").encode())
+        binary = entry.with_suffix(SUFFIX)
+        subprocess.run([exe, "build", entry, "-o", binary], cwd=work, env=env, check=True, timeout=90)
+        with running(binary, port, env):
+            for path, status, expected in cases:
+                conn = HTTPConnection("127.0.0.1", port, timeout=5)
+                try:
+                    conn.request("GET", path)
+                    response = conn.getresponse()
+                    if response.status != status or json.loads(response.read()) != expected:
+                        raise SystemExit(f"tutorial HTTP response mismatch: {filename} {path}")
+                finally:
+                    conn.close()
+
+    names, roster, report, server = blocks("LANGUAGE.md")
+    for name, code in (("names.gr", names), ("roster.gr", roster), ("report.gr", report)):
+        (work / name).write_bytes(code.encode())
+    expect(work, exe, "run", "names.gr", env=env, output="3 梅\n".encode())
+    tool = work / ("report" + SUFFIX)
+    expect(work, exe, "build", "report.gr", "-o", tool, env=env)
+    for args, output, status in [
+        ([" Ada, 梅, Ada, ,Lin "], "3 Ada\n", 0),
+        (["梅,Ada,梅"], "2 梅\n", 0),
+        ([" , , "], "empty roster\n", 1),
+        ([], "usage: report names\n", 2),
+    ]:
+        expect(work, tool, *args, env=env, code=status, output=output.encode())
+    service("server.gr", server, [
+        ("/roster/Ada%2CLin%2CAda", 200, {"count": 2, "first": "Ada"}),
+        ("/roster/%2C%2C", 400, {"error": "empty roster"}),
+    ])
+
+    programs = blocks("SYNTAX.md")
     source = work / "demo.gr"
-    outputs = ["3 梅\n", "34\n", "2 7 😀\nb/c\n", "80 true\n", "4\nodd\n"]
+    outputs = ["34\n", "2 7 😀\nb/c\n", "80 true\n", "4\nodd\n"]
     for code, output in zip(programs[:-1], outputs, strict=True):
         source.write_bytes(code.encode())
         expect(work, exe, "run", source, env=env, output=output.encode())
-    port = free_port()
-    source.write_bytes(programs[-1].replace("app 8080", f"app {port}").encode())
-    binary = work / ("tutorial" + SUFFIX)
-    subprocess.run([exe, "build", source, "-o", binary], cwd=work, env=env, check=True, timeout=90)
-    with running(binary, port, env):
-        conn = HTTPConnection("127.0.0.1", port, timeout=5)
-        try:
-            conn.request("GET", "/hello/Ada")
-            response = conn.getresponse()
-            if response.status != 200 or json.loads(response.read()) != {"greeting": "Hello, Ada"}:
-                raise SystemExit("tutorial HTTP response mismatch")
-        finally:
-            conn.close()
-    print("Verified six Gora tutorial programs", flush=True)
+    service("demo.gr", programs[-1], [("/hello/Ada", 200, {"greeting": "Hello, Ada"})])
+    print("Verified language guide and syntax tutorials", flush=True)
 
 
 def regression(root, work, env):
     from runtime_cases import check_files, check_tools, tools_probe
     work.mkdir()
-    tutorials(root, work, env)
+    tutorials(root, work / "tutorials", env)
     exe = root / ("gorac" + SUFFIX)
     fixtures = json.loads((ROOT / "toolchain/fixtures.json").read_bytes())
     entries = sorted([*root.glob("examples/*.gr"), *root.glob("examples/*/main.gr"),

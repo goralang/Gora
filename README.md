@@ -4,6 +4,8 @@ Gora 是一门用于命令行工具和 HTTP 服务的编译型语言。用 `.gr`
 
 [语言介绍](docs/LANGUAGE.md) · [语法教程](docs/SYNTAX.md) · [示例](docs/EXAMPLES.md) · [文档](docs/README.md) · [变更记录](CHANGELOG.md)
 
+第一次使用可以跟着[名单统计示例](docs/LANGUAGE.md#提取名单规则)写一个命令行工具，再把同一个模块接入 HTTP 服务。准备在项目中采用 Gora 时，可先查阅[能力评估与使用边界](docs/MATURITY.md)。
+
 ```gora
 main() => {
     let names = split("Ada,Lin,梅", ",")

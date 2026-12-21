@@ -2,7 +2,8 @@
 
 ## 未发布
 
-- 新增[语言介绍](docs/LANGUAGE.md)和[语法教程](docs/SYNTAX.md)，归档已完成的 2.0 切换记录。
+- 新增[语言介绍](docs/LANGUAGE.md)和[语法教程](docs/SYNTAX.md)，用同一份名单处理模块演示命令行与 HTTP 两个入口。
+- 补充[能力评估](docs/MATURITY.md)，按验收条件整理[路线图](ROADMAP.md)，明确[版本选择](docs/VERSIONING.md)并归档已完成的 2.0 切换记录。
 - 增加两种架构的 EXE、DEB、RPM、PKG 构建和校验，保留原有独立归档。
 
 ## [v2.0.0](https://github.com/goralang/Gora/releases/tag/v2.0.0) · 2026-12-21

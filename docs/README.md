@@ -3,7 +3,7 @@
 ## 第一次使用
 
 1. [安装编译器](guides/llvm.md)，确认平台、依赖和 `gorac version`。
-2. [认识 Gora](LANGUAGE.md)，运行第一个程序。
+2. [认识 Gora](LANGUAGE.md)，从第一行输出到共用一个模块的命令行工具和 HTTP 服务。
 3. [学习语法](SYNTAX.md)，从累加分数到返回 JSON。
 4. [选择示例](EXAMPLES.md)，运行、构建或调试完整项目。
 
@@ -15,6 +15,7 @@
 | 写服务 | [HTTP 与通道](guides/http.md) · [模板、资源和开发模式](guides/site.md) |
 | 处理源码 | [格式化和位置](guides/tools.md) · [词法单元与语法树](guides/frontend.md) |
 | 查规则 | [语言规范](spec/01-language.md) · [命令与错误码](spec/02-compiler.md) · [兼容性](spec/04-compatibility.md) |
+| 评估项目适用性 | [能力与限制](MATURITY.md) · [验证场景](MATURITY.md#用真实项目验证成熟度) · [开发路线图](../ROADMAP.md) |
 
 ## 项目维护
 
