@@ -1,6 +1,6 @@
-# LLVM 后端 · v1.6.0
+# LLVM 后端 · v1.7.0
 
-`gorac --backend=llvm` 把 [Gora IR](../design/ir.md) 直接转换成可读的 LLVM IR。`check` 和 `emit` 可离线使用，无需安装 LLVM。`build` 和 `run` 由 Clang 读取 `.ll`、生成机器码并调用系统链接器。生成的程序仅需平台的 C 运行库。1.x 默认后端仍为 Go。
+`gorac --backend=llvm` 把 [Gora IR](../design/ir.md) 直接转换成可读的 LLVM IR。`check` 和 `emit` 可离线使用，无需安装 LLVM。`build` 和 `run` 由 Clang 读取 `.ll`、生成机器码并调用系统链接器。程序使用系统 C 运行库和文件接口。1.x 默认后端仍为 Go。
 
 v1.3.0 稳定包没有 LLVM 选项。请使用当前源码或同版候选包。v2.0.0 将只保留由 Gora 实现的 LLVM 工具链，详见[实施与验收](../design/llvm.md)和[旧项目迁移](../MIGRATING.md)。
 
@@ -17,7 +17,7 @@ v1.3.0 稳定包没有 LLVM 选项。请使用当前源码或同版候选包。v
 
 最后一条命令输出 `42`。可以对照 `./gorac ir examples/modules.gr` 的调用指令，查看 `modules.ll` 中对应的 `call`。命令行程序入口为 `main`，Gora 函数使用模块编号区分同名声明。
 
-构建需要能读取不透明指针 `ptr` 的 Clang、系统链接器及 C 运行库。可将 `CLANG` 设置为编译器的可执行路径。Windows 使用原生架构的 Visual Studio 开发环境与 `clang.exe`。Linux 和 macOS 使用 POSIX 输出接口。生成的 `.ll` 已包含所选系统的运行时，跨系统时需重新生成。编译或链接失败会保留已有目标程序。
+构建需要能读取不透明指针 `ptr` 的 Clang、系统链接器及 C 运行库。可将 `CLANG` 设置为编译器的可执行路径。Windows 使用原生架构的 Visual Studio 开发环境与 `clang.exe`。Linux 需支持 `statx` 的内核和 C 运行库，macOS 需系统 SDK。生成的 `.ll` 已包含所选系统的运行时，跨系统时需重新生成。编译或链接失败会保留已有目标程序。
 
 ## 整数与控制流
 
@@ -72,19 +72,41 @@ main() => {
 }
 ```
 
+## 命令行工具
+
+LLVM 可以运行全部 15 个命令行示例。程序用 `args()` 读取参数，`std/io` 写标准输出和错误流。`read_file`、`write_file` 和 `std/fs` 支持 UTF-8 文件、逐行处理、受限相对路径和目录遍历。文件写入先在同目录完成临时文件，再替换目标。
+
+```sh
+./gorac --backend=llvm run examples/positions.gr -- examples/text.gr
+./gorac --backend=llvm run examples/frontend.gr -- --tokens examples/words.gr
+./gorac --backend=llvm run examples/gorafmt/main.gr -- --check examples/words.gr
+```
+
+`std/data` 提供 JSON 编码、JSON 字符串字面量解码和可信 HTML 模板渲染。模板支持条件、单层列表、根字段及上下文转义。目录读取可排除源文件及其硬链接，资源按原始字节计费。详见[工具接口](../spec/01-language.md#工具程序的文件和数据接口v110)。
+
 ## 当前限制
 
-单个文本结果和输出行上限为 16 MiB，容器按展开大小检查预算。文件、命令行参数、标准流接口、JSON 编解码、模板、HTTP 和并发等仍超出支持范围。未支持的指令会报告双语 E089，包括未调用的函数和未选中的分支。请显式选择 Go 或 C++17 后端运行完整语言示例。
+单个文本结果、文件和输出行上限为 16 MiB，容器按展开大小检查预算。LLVM 构建的编译器可以用 `check` 分析服务、执行静态求值并检查视图及资源。显式使用 `--backend=llvm` 生成 HTTP、并发及站点程序仍报告双语 E089。运行这 8 个示例请使用 Go 或 C++17 后端。
 
 ## 自举编译器
 
-[用 Gora 编写的编译器](bootstrap.md)也能检查并输出 LLVM IR。它仍由 Go 或 C++17 后端构建。下例的末尾参数 `.` 指向含 `internal/llvm/` 的同版源码或解压目录，须同时保留 `runtime.ll`、`values.ll` 和对应平台的输出接口。
+以下命令在同版解压目录执行。引导编译器 `gorac` 自动选择平台。第一代起由 Gora 编写的编译器输出下一代 LLVM IR。参数 `.` 指向包含 `internal/llvm/` 的根目录，须保留 `runtime.ll`、`values.ll` 和对应的平台文件。
 
 ```sh
-./gorac build examples/gorac.gr -o gorac-gr
-./gorac-gr --backend=llvm check examples/modules.gr
-./gorac-gr --backend=llvm emit examples/modules.gr . > modules.ll
-clang -O1 -Wno-override-module modules.ll -o modules
+set -e
+./gorac --backend=llvm build examples/gorac.gr -o L1
+target=""
+if [ "$(uname)" = Darwin ]; then target=--target=darwin; fi
+./L1 --backend=llvm $target emit examples/gorac.gr . > L2.ll
+clang -O1 -Wno-override-module L2.ll -o L2
+./L2 --backend=llvm $target emit examples/gorac.gr . > L3.ll
+clang -O1 -Wno-override-module L3.ll -o L3
+./L3 --backend=llvm $target emit examples/gorac.gr . > replay.ll
+cmp L2.ll L3.ll
+cmp L3.ll replay.ll
+./L3 check examples/site.gr
 ```
 
-`gorac-gr` 默认写出 POSIX 版本，生成 Windows 版本时额外传入 `--target=windows`。引导编译器 `gorac` 自动按自身平台选择。LLVM 原型尚不能编译 `examples/gorac.gr` 自身。
+Gora 版默认选择 Linux 的 `posix.ll`。macOS 使用 `--target=darwin`，Windows 使用 `--target=windows`，分别加载 `darwin.ll` 和 `windows.ll`。在 Windows 的 Visual Studio 开发环境中推荐用仓库脚本自动选择本机架构和栈大小。1.x 的 Gora 版只提供 `check` 和 `emit`，链接由 Clang 完成。
+
+从仓库运行 `python3 scripts/llvm_bootstrap.py ./bin/gorac --out dist/llvm-local --extensive`，输出目录须不存在。脚本在隔离副本中重建，运行编译器时清空 PATH，保留各代 IR、二进制、差异与 `manifest.json`。后续行为对照使用 Go 验证器，另需 Go。详见[自举与恢复](../design/bootstrap.md)。

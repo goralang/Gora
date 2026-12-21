@@ -1,6 +1,7 @@
 ; Gora CLI runtime for 64-bit targets. Each value owns its payload.
 ; Tags: 0 none, 1 signed integer, 2 boolean, 3 string, 4 array, 5 dict,
 ; 6 record, 7 object, 8 result. Heap operations are in values.ll.
+source_filename = "gora.gr"
 %V = type { i64, i64 }
 @depth = internal global i32 0
 @message = private constant [61 x i8] c"Gora runtime error: invalid value or resource limit exceeded\0A"

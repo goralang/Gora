@@ -31,7 +31,7 @@ const usage = `Usage: gorac [--lang=en|zh] [--backend=go|native|llvm] <check|emi
        gorac version
 
   native  experimental CLI and HTTP backend (C++17 for build and run)
-  llvm    experimental integer CLI backend (Clang for build and run)
+  llvm    experimental self-hosting CLI backend (Clang for build and run)
   version show version, revision, Go toolchain and platform
   fmt     print formatted source, write with -w or list changes with --check
   check   validate syntax and semantics

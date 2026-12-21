@@ -1,0 +1,40 @@
+import data "std/data"
+import d "std/dict"
+import fs "std/fs"
+
+show(r) => {
+    r ? {
+        ok(value) => {
+            print(value)
+        }
+        err(reason) => {
+            print("error", reason)
+        }
+    }
+    ret 0
+}
+
+main() => {
+    let~ fields = d.new()
+    fields["x"] = "<&\"'/+"
+    fields["ok"] = false
+    fields["empty"] = []
+    let html = show(data.render_html("{{if .ok}}bad{{else}}{{range .empty}}{{.}}{{else}}empty{{end}}{{end}}", fields))
+    let js = show(data.render_html("<script>let x={{.x}};</script><style>p{color:{{.x}}}</style>", fields))
+    let~ nested = d.new()
+    nested["z"] = 7
+    nested["a"] = [true, none]
+    let json = show(data.encode([nested]))
+    let surrogate = show(data.decode_string("\"\\ud800X\\udc00\""))
+    let malformed = show(data.decode_string("\"\\u0xz0\""))
+    let bad = show(data.render_html("{{.x | html}}", fields))
+    let escape = show(fs.read_local(".", "sub/../private"))
+    let mismatch = show(fs.read_local(".", "Private"))
+    let input = show(fs.read_lines("混合.txt"))
+    let output = show(fs.write_lines("输出.txt", ["中", "", "😀"]))
+    let~ text = "x"
+    loop i in "abcdefghijklmnopqrstuvwx" {
+        text = text + text
+    }
+    let tooLarge = show(data.encode(text))
+}

@@ -25,9 +25,10 @@
 
 `%V` 用两个 64 位字段保存标签和载荷。立即值直接存放，字符串和复合值指向堆节点。两个生成器都在函数入口分配槽位，退出时统一清理。表达式传递拥有的引用，读槽时保留引用。迭代器借用独立快照，匹配只在选中的分支转移结果载荷。写入共享数组或字典时先分离，嵌套值仍用引用计数共享。正常结束检查存活节点数，`exit` 和运行时失败清理求值中途尚未写入槽位的节点。
 
-- `internal/llvm/runtime.ll` 定义算术、类型和调用深度检查。`values.ll` 提供文本、容器、记录、结果和输出。两版编译器直接拼接这些 LLVM IR 片段。运行时只调用 C 运行库的 `malloc`、`realloc`、`free`、`memcmp`、`memcpy`、`exit` 及编译器生成的内存操作。POSIX 输出使用 `write`，Windows 使用 `_write`、`_setmode`。
-- 维护者修改 [values.c](https://github.com/goralang/Gora/blob/main/internal/llvm/runtime/values.c) 后，在仓库根目录用 Clang 23 执行 `python3 scripts/generate_llvm.py`。生成器读取现有 Unicode 17 表，固定前端的数据布局，通过指针和 64 位整数桥接聚合值，移除宿主目标信息。将生成的 `values.ll` 与源码一同提交。用户使用发行包时无需生成这份文件。
-- 在 Linux 上用 `python3 scripts/check_llvm.py ./bin/gorac --sanitize` 验证堆访问、重复释放和泄漏。候选包检查用三套编译器分别执行[综合样例](https://github.com/goralang/Gora/blob/main/scripts/testdata/llvm/values.gr)和五个示例，比较固定输出与两套第三代编译器的 LLVM IR。详见[测试指南](../TESTING.md#归档验证)。
+- `internal/llvm/runtime.ll` 定义算术、类型和调用深度检查。`values.ll` 实现值、文本、容器、文件操作、JSON 与模板。共享层使用 C 运行库的 `malloc`、`realloc`、`free`、`memcmp`、`memcpy`、`qsort` 和 `exit`。文件和参数仅通过平台层访问。
+- [平台层](https://github.com/goralang/Gora/blob/main/internal/llvm/runtime/platform.c)只跨模块传递指针和固定宽度整数，文件、目录句柄由打开方关闭，返回的 UTF-8 缓冲区由调用方释放。Linux 使用 `statx` 和 64 位目录项。macOS 解析对应的 64 位 inode 接口。Windows 使用 `wmain`、宽字符路径、Win32 文件 API 和二进制输出。可查阅三个平台 IR 中的 `declare` 获取精确符号表。
+- 修改 [运行时源码](https://github.com/goralang/Gora/tree/main/internal/llvm/runtime)后，在仓库根目录用 Clang 23 执行 `python3 scripts/generate_llvm.py`。生成器使用现有 Unicode 17 表，固定前端数据布局，通过指针和 64 位整数桥接聚合值，移除宿主目标信息。将生成的四个 IR 片段与源码一同提交。用户不需要 C 前端。
+- 在 Linux 上用 `python3 scripts/check_llvm.py ./bin/gorac --sanitize` 验证堆访问、重复释放和泄漏。候选验收时，引导编译器和三套第三代编译器分别执行[综合样例](https://github.com/goralang/Gora/blob/main/scripts/testdata/llvm/values.gr)和五个示例，比较固定输出与三套第三代编译器的 LLVM IR。详见[测试指南](../TESTING.md#归档验证)。
 
 ## v1.7.0 · 让编译器能编译自己
 

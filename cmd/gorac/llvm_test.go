@@ -32,7 +32,7 @@ func TestLLVMSelection(t *testing.T) {
 	if ll != invoke(0, "emit", src, flag) || strings.Contains(ll, dir) || strings.Contains(ll, "package main") || strings.Contains(ll, "#include") {
 		t.Fatal("expected standalone deterministic LLVM IR")
 	}
-	for _, op := range []string{"define i32 @main()", "phi i64", "call {i64,i1} @llvm.sadd.with.overflow.i64", "icmp sgt i64", "call i1 @truth"} {
+	for _, op := range []string{"define i32 @gora_main()", "phi i64", "call {i64,i1} @llvm.sadd.with.overflow.i64", "icmp sgt i64", "call i1 @truth"} {
 		if !strings.Contains(ll, op) {
 			t.Fatalf("missing %s", op)
 		}
@@ -57,23 +57,21 @@ func TestLLVMSelection(t *testing.T) {
 
 func TestLLVMCapabilityDiagnostics(t *testing.T) {
 	dir := t.TempDir()
-	src := moduleFile(t, dir, "entry.gr", `import lib "lib.gr" main()=>{}`)
-	lib := moduleFile(t, dir, "lib.gr", "// 中文\r\npub f()=>{ if false {ret args()} ret 1 }")
+	src := moduleFile(t, dir, "entry.gr", `// 中文
+app 80{GET "/"=>{ret 200 {}}}`)
+
 	t.Setenv("CLANG", "must-not-run")
 	for lang, want := range map[string]string{"en": "LLVM backend", "zh": "LLVM 后端"} {
 		for _, mode := range []string{"check", "emit", "build", "run"} {
 			var out, stderr bytes.Buffer
 			if run([]string{"--lang=" + lang, "--backend=llvm", mode, src}, &out, &stderr) != 1 || out.Len() != 0 ||
-				!strings.HasPrefix(stderr.String(), "[E089] "+lib+":2:26  "+want) {
+				!strings.HasPrefix(stderr.String(), "[E089] "+src+":2:5  "+want) {
 				t.Fatalf("%s: stdout %.100q stderr %.300q", mode, out.String(), stderr.String())
 			}
 		}
 	}
 	for _, test := range []struct{ source, code string }{
 		{"// app\napp 80{GET \"/\"=>{ret 200 {}}}", "E089"},
-		{`main()=>{print(args())}`, "E089"},
-		{`main()=>{print(read_file("a"))}`, "E089"},
-		{`main()=>{print(write_file("a","b"))}`, "E089"},
 		{`main()=>{print(missing)}`, "E011"},
 	} {
 		path := moduleFile(t, dir, "probe.gr", test.source)

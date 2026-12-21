@@ -14,7 +14,7 @@ extern void free(void *);
 extern int memcmp(const void *, const void *, U);
 extern void *memcpy(void *, const void *, U);
 extern void fail(void) __attribute__((noreturn));
-extern void output(int, const void *, int);
+static void output(int, const void *, int);
 
 static void check(int ok) { if (!ok) fail(); }
 static V integer(I n) { return (V){INT, n}; }
@@ -36,7 +36,7 @@ struct Node {
     V *items, *keys;
     int *index;
     const char *type;
-    int success;
+    int success, bounded, overflow;
 };
 static Node *live;
 static Node *line;
@@ -106,6 +106,7 @@ static void *resize(void *buf, I n) {
     return p;
 }
 static void add(Node *out, const void *s, I n) {
+    if (out->bounded && (out->overflow || n > LIMIT - out->len)) { out->overflow=1; return; }
     check(n >= 0 && n <= LIMIT - out->len);
     if (n == 0) return;
     if (out->capacity < out->len + n) {
@@ -158,16 +159,21 @@ API V concat(V x, V y) {
 // Count every occurrence of a shared child. The work of walking an
 // expanded graph is bounded by its remaining byte and nesting budgets.
 static I charge(I left, I n) { check(n <= left); return left - n; }
-static I measure(V v, I depth, I left) {
-    if (v.tag < STRING) return left;
+static I remaining(V v, I depth, I left) {
+    if (left < 0 || v.tag < STRING) return left;
     Node *p = node(v);
-    if (v.tag == STRING) return charge(left, p->len);
-    check(depth < MAX_DEPTH && v.tag >= ARRAY && v.tag <= RECORD);
-    left = charge(left, p->len * (v.tag == DICT ? 48 : 16));
-    for (I i=0; i<p->len; ++i) {
-        if (p->keys) left = charge(left, text(p->keys[i])->len);
-        left = measure(p->items[i], depth+1, left);
+    if (v.tag == STRING) return left - p->len;
+    if (depth >= MAX_DEPTH || v.tag < ARRAY || v.tag > RECORD) return -1;
+    left -= p->len * (v.tag == DICT ? 48 : 16);
+    for (I i=0; left>=0 && i<p->len; ++i) {
+        if (p->keys) left -= text(p->keys[i])->len;
+        left = remaining(p->items[i], depth+1, left);
     }
+    return left;
+}
+static I measure(V v, I depth, I left) {
+    left = remaining(v, depth, left);
+    check(left >= 0);
     return left;
 }
 static void reserve(Node *p, I n) {
@@ -614,7 +620,12 @@ static void quoted(Node *out, Node *s) {
     }
     byte(out,'"');
 }
+extern void qsort(void *, U, U, int (*)(const void *, const void *));
+static int ascending(const void *x, const void *y) {
+    return compare(node(*(const V *)x),node(*(const V *)y));
+}
 static void display(Node *o, V v, int json, I depth) {
+    if (o->overflow) return;
     check(depth <= 128);
     if (v.tag == NONE) { write_text(o,json ? "null" : "none"); return; }
     if (v.tag == BOOL) { write_text(o,v.bits ? "true" : "false"); return; }
@@ -643,31 +654,29 @@ static void display(Node *o, V v, int json, I depth) {
         }
         byte(o,']');
     } else {
-        int dict=v.tag==DICT;
+        int dict=v.tag==DICT && !json;
         int record=v.tag==RECORD && !json;
         if (record) { byte(o,'{'); write_text(o,p->type); byte(o,' '); }
         write_text(o,dict || json ? "{" : "map[");
         // Record and anonymous field names are identifiers, sorted by name.
         // Dictionary iteration follows insertion order, including overwrites.
-        Node *last=0;
-        for (I i=0; i<p->len; ++i) {
-            I pos=i;
-            if (!dict) {
-                Node *best=0;
-                for (I j=0; j<p->len; ++j) {
-                    Node *key=text(p->keys[j]);
-                    if ((!last || compare(last,key)<0) && (!best || compare(key,best)<0)) {
-                        best=key;
-                        pos=j;
-                    }
-                }
-                last=best;
-            }
+        V *keys=p->keys;
+        Node *scratch=0;
+        if (!dict && p->len>1) {
+            scratch=node(fresh(STRING));
+            scratch->bytes=resize(0,p->len*sizeof(V));
+            keys=(V *)scratch->bytes;
+            memcpy(keys,p->keys,p->len*sizeof(V));
+            qsort(keys,p->len,sizeof(V),ascending);
+        }
+        for (I i=0; i<p->len && !o->overflow; ++i) {
+            I pos=keys==p->keys ? i : lookup(p,node(keys[i]));
             if (i) write_text(o,json ? "," : dict ? ", " : " ");
-            display(o,p->keys[pos],dict || json,depth+1);
+            display(o,keys[i],dict || json,depth+1);
             write_text(o,dict && !json ? ": " : ":");
             display(o,p->items[pos],dict || json,depth+1);
         }
+        if (scratch) destroy(scratch);
         byte(o,dict || json ? '}' : ']');
         if (record) byte(o,'}');
     }

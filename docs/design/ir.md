@@ -1,4 +1,4 @@
-# Gora IR · v1.6.0
+# Gora IR · v1.7.0
 
 Gora IR 是语义检查与目标代码生成之间的中间表示。它保留 Gora 的值、作用域、求值顺序和运行时操作。Go、C++17 和 LLVM 后端各自选择变量名、运行时函数、字符串转义和控制流写法。1.x 的默认后端仍为 Go。v2.0.0 将保留前端与 IR 校验边界，只维护从 Gora IR 到 LLVM IR 的生成路径，见[实施方案](llvm.md)。
 
@@ -61,7 +61,7 @@ Go 版由 `internal/lower.Program` 把检查结果转换为 `internal/ir.Program
 
 - 函数入口为每个槽位分配一次空间。分支使用条件跳转和合流块，循环使用 `phi` 传递索引。循环持有独立的数组引用，提前返回也经过统一清理块。
 - 加减乘使用带溢出标记的 LLVM 内建操作。除法与余数在执行 `sdiv` 或 `srem` 之前处理零除数和最小整数除以负一的情况。
-- 两个编译器共用 `internal/llvm/runtime.ll` 和 `internal/llvm/values.ll`，输出接口按平台拼接 `posix.ll` 或 `windows.ll`。Clang 负责目标数据布局、优化、生成目标文件和链接。编译器本身无需链接 LLVM C++ 库。
+- 两个编译器共用 `internal/llvm/runtime.ll` 和 `internal/llvm/values.ll`，平台入口和文件接口按系统拼接 `posix.ll`、`darwin.ll` 或 `windows.ll`。Clang 负责目标数据布局、优化、生成目标文件和链接。编译器本身无需链接 LLVM C++ 库。
 
 ## 验证
 

@@ -21,6 +21,7 @@ from bootstrap import bootstrap
 from check_compat import check_compat
 from check_llvm import check_llvm, SUFFIX
 from native_bootstrap import native_bootstrap
+from llvm_bootstrap import llvm_bootstrap
 from check_frontend import check_frontend
 from check_gorafmt import check_gorafmt
 from check_source import check_source
@@ -45,7 +46,7 @@ FILES = [*EXAMPLE_FILES, "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROAD
          "internal/codegen/runtime.go.tmpl", "internal/codegen/tools.go.tmpl",
          "internal/codegen/static.go.tmpl", "internal/codegen/render.go.tmpl", "internal/codegen/cors.go.tmpl",
          *[f"internal/native/{name}.hpp" for name in ("values", "unicode", "text", "io", "files", "json", "escape", "html", "network", "input", "tasks", "static", "http")],
-         "internal/llvm/runtime.ll", "internal/llvm/values.ll", "internal/llvm/posix.ll", "internal/llvm/windows.ll",
+         "internal/llvm/runtime.ll", "internal/llvm/values.ll", "internal/llvm/posix.ll", "internal/llvm/darwin.ll", "internal/llvm/windows.ll",
          "internal/value/value.go", "internal/value/containers.go",
          "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SUPPORT.md", "SECURITY.md"]
 
@@ -192,11 +193,24 @@ def smoke(folder, version, rev, host, rebuild):
             native = deploy / "native"
             native.mkdir()
             native_digest = native_bootstrap(native, gorac, root)
-            check_llvm(gorac, root, (work / "3" / ("stage3" + SUFFIX), native / ("N3" + SUFFIX)))
+            llvm = deploy / "llvm"
+            llvm.mkdir()
+            others = (work / "3" / ("stage3" + SUFFIX), native / ("N3" + SUFFIX))
+            try:
+                stage, body = llvm_bootstrap(llvm, gorac, root, references=others)
+            finally:
+                if os.environ.get("GITHUB_ACTIONS") == "true":
+                    evidence = ROOT / "dist/llvm-evidence"
+                    evidence.mkdir(parents=True)
+                    for pattern in ("L?.ll", "replay.ll", "manifest.json", "*.diff"):
+                        for file in llvm.glob(pattern):
+                            shutil.copyfile(file, evidence / file.name)
+            check_llvm(gorac, root, (*others, stage))
             if os.environ.get("GITHUB_OUTPUT"):
                 with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as outputs:
                     print(f"g2={digest}", file=outputs)
                     print(f"n2={native_digest}", file=outputs)
+                    print(f"llvm_body={body}", file=outputs)
         for name in ("main", "site"):
             with socket.socket() as sock:
                 sock.bind(("127.0.0.1", 0))

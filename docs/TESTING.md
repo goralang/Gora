@@ -12,6 +12,7 @@
 | 模块与类型 | `go test ./internal/modules ./internal/sema ./cmd/gorac` | 跨模块转发、两种记录构造、字符串错误兼容 |
 | 求值、容器或文件 | `go test ./internal/... ./cmd/gorac` | 对照编译期和运行时，验证写入失败后原文件不变 |
 | [LLVM 后端](guides/llvm.md) | `python3 scripts/check_llvm.py ./bin/gorac` | 使用 Clang、Go 和 C++17 对照整数程序，检查值与容器、五个示例、退出码和诊断。Linux 可加 `--sanitize` 检查内存 |
+| LLVM 编译器自举 | `python3 scripts/llvm_bootstrap.py ./bin/gorac --extensive` | 三代 IR、复编、15 个命令行示例、服务源码检查、98 项双语诊断与 39 项边界测试。追加 `--out dist/llvm-local` 保留产物 |
 | 原生编译器自举 | `python3 scripts/native_bootstrap.py ./bin/gorac --extensive` | N2、N3 和复编结果，文件、JSON、模板、原生 HTTP、98 组双语反例与扩展边界 |
 | [原生后端](guides/native.md) | `python3 scripts/check_native.py ./bin/gorac --full` | 隔离构建路径、双语诊断、资源边界、14 个命令行工具、前端对照与全部 8 个服务的 Go 响应对照 |
 | [实验性编译器](guides/bootstrap.md) | `python3 scripts/bootstrap.py` | 连续重建、逐字节比较生成源码，核对诊断、CLI、文件和 JSON 路由 |
@@ -44,10 +45,10 @@ Linux 和 macOS（`darwin`）使用 tar.gz，Windows 使用 zip，均覆盖 amd6
 | 示例与服务 | 核对示例清单、格式和语义，验证 `/ping`、布局、转义、静态资源、404 与文件复制 |
 | 位置与工具 | 关闭模块下载并在包外构建，检查中文、表情、CRLF、EOF、还原原文和格式化幂等性 |
 | 实验性编译器 | 在包外构建，清空 PATH 转译并运行 `words.gr`。加 `--bootstrap` 时还用包内编译器、源码和运行时重建三代，执行全部示例、每代 98 个双语诊断反例和常规边界用例 |
-| LLVM 原型 | `--bootstrap` 时让引导编译器与两套第三代编译器分别输出 LLVM IR，比较两个第三代的输出，调用 Clang 构建并核对程序输出、退出码、24 个运行时失败样例和双语 E089，另用每套编译器构建、执行五个示例和综合值测试 |
+| LLVM 自举 | `--bootstrap` 时重建 L1 至 L3，要求 L2、L3 和复编逐字节一致。运行 15 个命令行示例，检查 8 个服务，并用引导编译器与三套第三代编译器输出 LLVM IR，比较三套第三代的输出，调用 Clang 构建并核对程序输出、退出码、24 个运行时失败样例和双语 E089，另用每套编译器构建、执行五个示例和综合值测试 |
 | 前端与索引 | 清空程序 PATH，对照 Go 版词法单元和 AST，验证失败无部分输出、旧索引不变 |
 
-`--verify` 只执行当前宿主对应的包。复测候选包时使用 `python3 scripts/package.py --rc 1 --verify dist/<版本>`，保持检出提交和候选序号一致。追加 `--bootstrap` 可重做该平台的三代自举。候选与正式工作流会核对六个平台的 G2 和 N2 摘要。原生第三代编译器复编自身并构建其余 22 个示例。启动站点前移除构建时的示例副本，确认服务独立运行。通过回环地址检查路由优先级、HEAD、分块上传、JSON 限制、错误后恢复、模板转义、CORS、静态文件范围、通道快照、等待超时、任务回收与并发请求。原生编译器从同一归档的 Gora 源码和 C++ 运行时重建，Windows 使用原生架构的 MSVC 开发环境。正式包复测见[发布手册](RELEASING.md)。
+`--verify` 只执行当前宿主对应的包。复测候选包时使用 `python3 scripts/package.py --rc 1 --verify dist/<版本>`，保持检出提交和候选序号一致。追加 `--bootstrap` 可重做该平台的三代自举。候选与正式工作流会核对六个平台的 G2、N2 和去除运行时前缀的 LLVM 编译器主体摘要。原生第三代编译器复编自身并构建其余 22 个示例。启动站点前移除构建时的示例副本，确认服务独立运行。通过回环地址检查路由优先级、HEAD、分块上传、JSON 限制、错误后恢复、模板转义、CORS、静态文件范围、通道快照、等待超时、任务回收与并发请求。原生编译器从同一归档的 Gora 源码和 C++ 运行时重建，Windows 使用原生架构的 MSVC 开发环境。正式包复测见[发布手册](RELEASING.md)。
 
 ## v2 验收
 

@@ -12,7 +12,7 @@
 ./gorac run examples/modules.gr
 ```
 
-在 v1.6.0 中，运行 `./gorac --backend=llvm run examples/modules.gr` 也会输出 `42`。`words.gr`、`dict.gr` 和 `tree.gr` 也能用 LLVM 运行。读取文件的工具仍需完整后端，见[执行方式](../EXAMPLES.md#选择执行方式)。
+在 v1.7.0 中，运行 `./gorac --backend=llvm run examples/modules.gr` 也会输出 `42`。`words.gr`、`dict.gr` 和 `tree.gr` 也能用 LLVM 运行。LLVM 也能构建读取文件的索引工具，见[执行方式](../EXAMPLES.md#选择执行方式)。
 
 编译时只传入口文件。库中的 `pub twice(n) => n + n` 去掉 `pub` 后，入口的 `twice` 调用处会报告 E083。导入路径和限制见[语言规范](../spec/01-language.md)。
 

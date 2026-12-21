@@ -9,4 +9,4 @@
 *.hpp text eol=lf
 *.ll text eol=lf
 *.c text eol=lf
-internal/llvm/values.ll linguist-generated=true
+internal/llvm/*.ll linguist-generated=true

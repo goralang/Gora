@@ -2,6 +2,12 @@
 
 各条目描述对应版本的行为。已发布版本的标题链接到保留的源码标签。v2.0.0 正式发布时将结束旧版维护并清理旧 Release，详见[迁移指南](docs/MIGRATING.md)和[开发计划](ROADMAP.md)。
 
+## v1.7.0 · 未发布
+
+- [LLVM 后端](docs/guides/llvm.md)可构建 `gorac.gr`、前端、格式化器和其余命令行示例。支持参数、标准输出与错误流、文件和目录、JSON 编码与字符串解码、模板渲染及二进制资源读取。
+- LLVM 构建的编译器可以分析服务源码并执行静态求值。LLVM 生成服务程序仍报 E089，1.x 的默认后端保持 Go。
+- [候选验收](docs/TESTING.md#归档验证)加入 LLVM 三代重建、复编和跨平台比对。Gora 版在 macOS 输出 LLVM IR 时使用 `--target=darwin`，Windows 使用 `--target=windows`。
+
 ## v1.6.0 · 未发布
 
 - 两版编译器的 [LLVM 后端](docs/guides/llvm.md)支持 UTF-8 字符串、码点索引和遍历、字节边界、切片及文本标准库。

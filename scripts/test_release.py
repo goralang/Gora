@@ -11,6 +11,7 @@ class TestSelection(unittest.TestCase):
             (["README.md", "docs/guides/http.md", ".github/ISSUE_TEMPLATE/config.yml"], (False, False)),
             (["internal/parser/parser.go", "README.md"], (True, False)),
             (["internal/llvm/values.ll"], (True, True)),
+            (["internal/llvm/darwin.ll"], (True, True)),
             (["internal/llvm/runtime.ll"], (True, True)),
             (["internal/codegen/runtime.go.tmpl"], (True, True)),
             (["internal/value/containers.go"], (True, True)),

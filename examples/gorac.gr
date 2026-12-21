@@ -66,15 +66,20 @@ nativeRuntime(root, http) => {
 
 main() => {
     let~ backend = ""
-    let~ windows = false
+    let~ target = ""
     let~ argv = []
-    let usage = "usage: gorac-gr [--lang=en|zh] [--backend=go|native|llvm] [--target=windows] check FILE.gr | emit FILE.gr REPO_ROOT"
+    let usage = "usage: gorac-gr [--lang=en|zh] [--backend=go|native|llvm] [--target=windows|darwin] check FILE.gr | emit FILE.gr REPO_ROOT"
     loop arg in args() {
         if arg == "--target=windows" {
-            if windows {
+            if target != "" {
                 ret src.fail(usage, 2)
             }
-            windows = true
+            target = "windows"
+        } else if arg == "--target=darwin" {
+            if target != "" {
+                ret src.fail(usage, 2)
+            }
+            target = "darwin"
         } else if arg == "--backend=llvm" {
             if backend != "" {
                 ret src.fail(usage, 2)
@@ -99,7 +104,7 @@ main() => {
             }
         }
     }
-    if windows {
+    if target != "" {
         if backend != "llvm" {
             ret src.fail(usage, 2)
         }
@@ -127,8 +132,8 @@ main() => {
             if backend == "llvm" {
                 let base = argv[2] + "/internal/llvm/"
                 let~ ioFile = "posix.ll"
-                if windows {
-                    ioFile = "windows.ll"
+                if target != "" {
+                    ioFile = target + ".ll"
                 }
                 prelude = runtimeFile(base + "runtime.ll") + runtimeFile(base + "values.ll") + runtimeFile(base + ioFile)
             } else if backend == "native" {

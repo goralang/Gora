@@ -9,7 +9,7 @@ Gora 是一门用于编写命令行工具和 HTTP 服务的语言。一个 `.gr`
 | 使用场景 | 选择 |
 | --- | --- |
 | 使用已发布版本 | [v1.3.0 源码与文档](https://github.com/goralang/Gora/tree/v1.3.0) · 默认 Go，C++17 可构建命令行工具 |
-| 试用 LLVM | 从 `main` 构建。v1.6.0 支持文本、容器、记录和结果匹配，详见 [LLVM 指南](docs/guides/llvm.md) |
+| 试用 LLVM | 从 `main` 构建。v1.7.0 支持全部命令行示例和编译器三代自举，详见 [LLVM 指南](docs/guides/llvm.md) |
 | 开发完整应用 | 当前源码可用 Go 或 C++17 运行全部示例。`dev` 仍需要 Go |
 
 ## 快速开始

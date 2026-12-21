@@ -1,4 +1,4 @@
-"""Compile and run LLVM IR emitted by the seed and both Stage 3 compilers."""
+"""Compile and run LLVM IR emitted by the seed and rebuilt Stage 3 compilers."""
 
 import argparse
 import hashlib
@@ -59,12 +59,14 @@ def emit(work, compiler, source, root=None):
     options = [FLAG]
     if root is not None and os.name == "nt":
         options.append("--target=windows")
+    if root is not None and platform.system() == "Darwin":
+        options.append("--target=darwin")
     expect(work, compiler, *options, "check", source, env=EMPTY)
     cmd = [compiler, *options, "emit", source]
     if root is not None:
         cmd.append(root)
     result = subprocess.run(cmd, cwd=work, capture_output=True, timeout=60, env=EMPTY)
-    if result.returncode or result.stderr or b"define i32 @main()" not in result.stdout:
+    if result.returncode or result.stderr or b"define i32 @gora_main()" not in result.stdout:
         raise SystemExit(f"LLVM emit failed: {cmd}: {result.stderr[:500]!r}")
     return result.stdout
 
@@ -174,12 +176,12 @@ def check_llvm(seed, root=None, stages=(), sanitize=False):
         for body in failures:
             src.write_text(prefix + "main()=>{" + body + "}", encoding="utf-8")
             expect(work, seed, FLAG, "run", src, code=1, error=RUNTIME_ERROR, env=env)
-        src.write_text('main()=>{print(args())}', encoding="ascii")
+        src.write_text('app 80{GET "/"=>{ret 200 {}}}', encoding="ascii")
         for compiler in [seed, *stages]:
             for lang in ("en", "zh"):
                 p = subprocess.run([compiler, FLAG, "--lang=" + lang, "check", src], cwd=work,
                                    capture_output=True, timeout=30, env=EMPTY)
-                if p.returncode != 1 or p.stdout or b"[E089]" not in p.stderr or b":1:16" not in p.stderr:
+                if p.returncode != 1 or p.stdout or b"[E089]" not in p.stderr or b":1:5" not in p.stderr:
                     raise SystemExit(f"{compiler} LLVM diagnostic: {p.stderr!r}")
         print(f"Verified LLVM on {platform.system()}/{platform.machine()}: seed and {len(stages)} rebuilt compilers, "
               f"{len(failures)} runtime failures, bilingual diagnostics, SHA-256 {hashlib.sha256(code).hexdigest()}")

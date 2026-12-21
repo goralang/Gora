@@ -11,7 +11,7 @@ checkBlock(file, block) => {
         loop steps in action[1] {
             loop step in steps {
                 if step.op == "intrinsic" {
-                    if tree.one(step.text, "len byte_len push join split trim lower upper replace is_alpha is_digit starts_with ends_with contains std/text.rune_count std/text.byte_slice std/dict.new std/dict.has std/dict.keys std/data.kind") == false {
+                    if tree.one(step.text, "len byte_len push join split trim lower upper replace is_alpha is_digit starts_with ends_with contains std/text.rune_count std/text.byte_slice std/dict.new std/dict.has std/dict.keys std/data.kind args read_file write_file std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines std/fs.read_local std/fs.read_tree std/data.decode_string std/data.encode std/data.render_html") == false {
                         ret src.reject(file, step.at, "E089", step.text)
                     }
                 } else if tree.one(step.op, "none int bool string load binary array index slice call print exit record object field ok err typed_err") == false {
@@ -380,7 +380,7 @@ pub generate(unit, prefix, path, modules) => {
         out[] = function(fn[0], fn[1], paths)
     }
     if unit["entry"] {
-        out[] = "\ndefine i32 @main() {\ncall void @init()\n" + join(init, "")
+        out[] = "\ndefine i32 @gora_main() {\n" + join(init, "")
         out[] = "%result = call %V @fnm0_main()\ncall void @drop(%V %result)\n"
         out[] = join(cleanup, "") + "call void @verify_clean()\nret i32 0\n}\n"
     }

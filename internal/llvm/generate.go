@@ -21,6 +21,9 @@ var values string
 //go:embed posix.ll
 var posix string
 
+//go:embed darwin.ll
+var darwin string
+
 //go:embed windows.ll
 var windows string
 
@@ -40,7 +43,9 @@ func Check(p *ir.Program) error {
 			return nil
 		case "intrinsic":
 			switch s.Text {
-			case "len", "byte_len", "push", "join", "split", "trim", "replace", "contains", "starts_with", "ends_with",
+			case "args", "read_file", "write_file", "std/io.write_stdout", "std/io.write_stderr",
+				"std/fs.read_lines", "std/fs.write_lines", "std/fs.read_local", "std/fs.read_tree",
+				"std/data.decode_string", "std/data.encode", "std/data.render_html", "len", "byte_len", "push", "join", "split", "trim", "replace", "contains", "starts_with", "ends_with",
 				"lower", "upper", "is_alpha", "is_digit", "std/text.rune_count", "std/text.byte_slice",
 				"std/dict.new", "std/dict.has", "std/dict.keys", "std/data.kind":
 				return nil
@@ -104,7 +109,7 @@ func intrinsic(name string) string {
 	case "std/data.kind":
 		return "data_kind"
 	}
-	return strings.TrimPrefix(name, "std/text.")
+	return strings.ReplaceAll(strings.TrimPrefix(strings.TrimPrefix(name, "std/text."), "std/"), ".", "_")
 }
 
 func operands(a []string) string {
@@ -365,6 +370,8 @@ func Generate(p *ir.Program) ([]byte, error) {
 	dst.WriteString(values)
 	if runtime.GOOS == "windows" {
 		dst.WriteString(windows)
+	} else if runtime.GOOS == "darwin" {
+		dst.WriteString(darwin)
 	} else {
 		dst.WriteString(posix)
 	}
@@ -393,7 +400,7 @@ func Generate(p *ir.Program) ([]byte, error) {
 			f.emit(&dst, m.ID, fn)
 		}
 	}
-	dst.WriteString("\ndefine i32 @main() {\n  call void @init()\n")
+	dst.WriteString("\ndefine i32 @gora_main() {\n")
 	dst.WriteString(main.body.String())
 	dst.WriteString("  %result = call %V @fn0_main()\n  call void @drop(%V %result)\n")
 	dst.WriteString(main.cleanup.String())
