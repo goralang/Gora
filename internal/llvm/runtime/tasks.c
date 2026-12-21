@@ -2,6 +2,8 @@
 // yielding the heap on a rendezvous or a scheduling point. The listener
 // has a separate gate. The last task owns teardown, even after failure.
 extern I os_time(void),os_listen(int,int),os_accept(I);
+extern int os_stopping(void);
+extern void os_disconnect(I);
 extern void os_pause(void),os_busy(I),os_finish(I);
 extern int os_recv(I,void *,int,int),os_send(I,const void *,int,int),os_gone(I);
 extern int os_thread(void (*)(void *),void *);

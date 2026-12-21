@@ -169,28 +169,29 @@ static void deliver(Request *r) {
 // At most one accepted socket waits outside the active request budget.
 // Share a grace period across consecutive rejections, not one per client.
 extern char *getenv(const char *);
-static int connection_limit(void) {
-    const char *s=getenv("GORA_HTTP_CONNECTIONS");
-    if (!s) return 12;
+static int setting(const char *name,int fallback,int max,const char *error) {
+    const char *s=getenv(name);
+    if (!s) return fallback;
     int n=0;
     for (;*s;++s) {
         if (*s<'0' || *s>'9') break;
         n=10*n+(*s-'0');
-        if (n>32) break;
+        if (n>max) break;
     }
-    if (*s || !n) fault("[R005] ","GORA_HTTP_CONNECTIONS must be an integer from 1 to 32");
+    if (*s || !n) fault("[R005] ",error);
     return n;
 }
 static void *slots;
 static int connections;
 static int reserve_slot(int limit,I *until) {
     os_lock(slots);
-    while (connections>=limit) {
+    while (connections>=limit && !os_stopping()) {
         I now=os_time();
         if (!*until) *until=now+250;
         if (now>=*until) { os_unlock(slots,0); return 0; }
-        os_wait_slot(slots,(int)(*until-now));
+        os_wait_slot(slots,*until-now>25 ? 25 : (int)(*until-now));
     }
+    if (os_stopping()) { os_unlock(slots,0); return -1; }
     ++connections;
     *until=0;
     os_unlock(slots,0);
@@ -226,9 +227,40 @@ static void handle(void *ptr) {
     dispatch(r);
     finish(0);
 }
+extern void _exit(int) __attribute__((noreturn));
+static void shutdown_error(void *unused) {
+    (void)unused;
+    static const char message[]="[R004] resource limit exceeded: HTTP shutdown deadline\n";
+    stream(2,(const Byte *)message,sizeof(message)-1);
+    _exit(1);
+}
+static void drain(I listener,I pending_fd,int grace) {
+    I end=os_time()+grace;
+    os_disconnect(listener);
+    if (pending_fd!=-1) os_busy(pending_fd);
+    os_lock(slots);
+    // Worker threads return their slots only after the last task finishes
+    // writing and closing. Never free a worker's heap or socket from here.
+    while (connections) {
+        I left=end-os_time();
+        if (left<=0) {
+            os_unlock(slots,0);
+            // A full stderr pipe must not hold the process open indefinitely.
+            if (os_thread(shutdown_error,0))
+                for (int i=0;i<10;++i) os_pause();
+            _exit(1);
+        }
+        os_wait_slot(slots,left>250 ? 250 : (int)left);
+    }
+    os_unlock(slots,1);
+    cleanup();
+}
 static void listen_http(I port,int local) {
     locate(0,0,0);
-    int limit=connection_limit();
+    int limit=setting("GORA_HTTP_CONNECTIONS",12,32,
+                      "GORA_HTTP_CONNECTIONS must be an integer from 1 to 32");
+    int grace=setting("GORA_HTTP_SHUTDOWN_MS",5000,30000,
+                      "GORA_HTTP_SHUTDOWN_MS must be an integer from 1 to 30000");
     I until=0;
     I listener=os_listen(port,local);
     check(listener!=-1);
@@ -241,10 +273,13 @@ static void listen_http(I port,int local) {
     }
     // All globals and their children become read-only before publication.
     for (Node *p=live;p;p=p->next) p->refs=-1;
-    for (;;) {
+    while (!os_stopping()) {
         I fd=os_accept(listener);
+        if (fd==-2) continue;
         if (fd==-1) { os_pause(); continue; }
-        if (!reserve_slot(limit,&until)) { os_busy(fd); continue; }
+        int admitted=reserve_slot(limit,&until);
+        if (admitted<0) { drain(listener,fd,grace); return; }
+        if (!admitted) { os_busy(fd); continue; }
         Request *r=malloc(sizeof(Request));
         if (!r) { os_busy(fd); release_slot(); continue; }
         *r=(Request){.gate=os_gate(),.fd=fd,.start=os_time(),.active=1,.overhead=65536};
@@ -255,6 +290,7 @@ static void listen_http(I port,int local) {
             release_slot();
         }
     }
+    drain(listener,-1,grace);
 }
 API void serve(I port) { listen_http(port,0); }
 API void serve_dev(I port) { listen_http(port,1); }

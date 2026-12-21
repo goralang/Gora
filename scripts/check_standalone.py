@@ -18,6 +18,8 @@ from check_gorafmt import check_gorafmt
 from check_http import (SERVICES, check_overload, check_service, example_responses, free_port,
                         running, service_entry, service_source)
 from check_limits import diagnose, check_limits
+from check_shutdown import (SHUTDOWN_DEADLINE, SHUTDOWN_SETTING, check_shutdown, finish_upload,
+                            listening, upload)
 from runtime_cases import EMPTY, EXPECTED, VALUE_OUTPUT, SOURCE, VALUES, verify_arch
 from runtime_cases import expect
 from check_source import check_source
@@ -85,7 +87,8 @@ def dev(exe, work, env):
     data = work / "public/a.txt"
     lib = work / "lib.gr"
     source = ('import m "lib.gr" view page=>file "page.html" app PORT{static "/s"=>"public" '
-              'GET "/"=>{ret 200 view page,{x:m.value()}}}')
+              'GET "/"=>{ret 200 view page,{x:m.value()}} '
+              'POST "/work"(r)=>{ret 200 {version:m.value(),data:r.json}}}')
     port = free_port()
     entry.write_text(source.replace("PORT", str(port)), encoding="ascii")
     page.write_bytes(b"{{.x}}")
@@ -115,17 +118,25 @@ def dev(exe, work, env):
         wait_for(ready, expected)
 
     with log.open("wb") as out:
-        proc = subprocess.Popen([exe, "dev", entry], cwd=work, env=env, stdout=out, stderr=out, stdin=subprocess.PIPE)
+        proc = subprocess.Popen([exe, "dev", entry], cwd=work, env={**env, SHUTDOWN_SETTING: "2000"},
+                                stdout=out, stderr=out, stdin=subprocess.PIPE)
         try:
             response("/", b"start")
             lib.write_bytes(b"pub value()=>missing")
             wait_for(lambda: b"E011" in log.read_bytes(), "bad edit")
             response("/", b"start")
-            lib.write_bytes(b'pub value()=>"fixed"')
+            with upload(port) as pending:
+                lib.write_bytes(b'pub value()=>"fixed"')
+                wait_for(lambda: not listening(port), "draining original listener")
+                finish_upload(pending, b'{"data":{},"version":"start"}')
             response("/", b"fixed")
             page.write_bytes(b"new {{.x}}")
             response("/", b"new fixed")
-            data.write_bytes(b"modified")
+            # A stalled client must not prevent the next generation from
+            # taking the same port when the old service's budget runs out.
+            with upload(port):
+                data.write_bytes(b"modified")
+                wait_for(lambda: SHUTDOWN_DEADLINE in log.read_bytes(), "reload deadline")
             response("/s/a.txt", b"modified")
             with socket.socket() as taken:
                 taken.bind(("127.0.0.1", 0))
@@ -133,28 +144,31 @@ def dev(exe, work, env):
                 entry.write_text(source.replace("PORT", str(taken.getsockname()[1])), encoding="ascii")
                 wait_for(lambda: b"cannot start service" in log.read_bytes(), "occupied port")
                 response("/", b"new fixed")
-                previous, port = port, free_port()
-                entry.write_text(source.replace("PORT", str(port)), encoding="ascii")
-                response("/", b"new fixed")
-                wait_for(lambda: not listening(previous), "old listener")
+                with upload(port) as pending:
+                    previous, port = port, free_port()
+                    entry.write_text(source.replace("PORT", str(port)), encoding="ascii")
+                    response("/", b"new fixed")
+                    wait_for(lambda: not listening(previous), "old listener")
+                    finish_upload(pending, b'{"data":{},"version":"fixed"}')
+            with upload(port) as pending:
+                proc.stdin.close()
+                if os.name != "nt":
+                    proc.terminate()
+                wait_for(lambda: not listening(port), "final shutdown")
+                finish_upload(pending, b'{"data":{},"version":"fixed"}')
         finally:
-            proc.stdin.close()
-            if os.name != "nt":
-                proc.terminate()
+            if not proc.stdin.closed:
+                proc.stdin.close()
+                if os.name != "nt":
+                    proc.terminate()
             try:
                 proc.wait(timeout=30)
             except subprocess.TimeoutExpired:
                 proc.kill()
                 raise
-    if proc.returncode or listening(port):
+    if proc.returncode or listening(port) or log.read_bytes().count(SHUTDOWN_DEADLINE) != 1:
         raise SystemExit(f"dev did not shut down cleanly: {log.read_bytes()[-800:]!r}")
-    print("Verified dev recovery, imports, templates, assets, port conflict, port change and shutdown", flush=True)
-
-
-def listening(port):
-    with socket.socket() as sock:
-        sock.settimeout(.3)
-        return sock.connect_ex(("127.0.0.1", port)) == 0
+    print("Verified dev recovery, imports, templates, assets, port conflict, reload and draining shutdown", flush=True)
 
 
 def check_index(exe, work, root):
@@ -290,6 +304,7 @@ def regression(root, work, env):
     flow = check_flow(exe, work / "flow", env)
     type_cases = check_type_warnings(exe, work / "warnings", env)
     check_runtime_locations(exe, work, build)
+    check_shutdown(exe, work, env, build)
     staging = work / "staging"
     shutil.copytree(root / "examples", staging / "examples")
     targets, ports = {}, {}

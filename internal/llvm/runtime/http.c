@@ -9,6 +9,7 @@ static int write_all(Request *r,const void *data,I n,I end) {
         I left=end-os_time();
         if (left<=0) return 0;
         int sent=os_send(r->fd,p,n>65536?65536:n,(int)left);
+        if (sent==-2) continue; // interrupted by a shutdown signal
         if (sent<=0) return 0;
         p+=sent;
         n-=sent;
@@ -16,10 +17,12 @@ static int write_all(Request *r,const void *data,I n,I end) {
     return 1;
 }
 static void refill(Request *r) {
-    I left=r->start+10000-os_time();
-    if (left<=0) reject(408);
     r->pos=0;
-    r->end=os_recv(r->fd,r->buf,sizeof r->buf,(int)left);
+    do {
+        I left=r->start+10000-os_time();
+        if (left<=0) reject(408);
+        r->end=os_recv(r->fd,r->buf,sizeof r->buf,(int)left);
+    } while (r->end==-2);
     if (os_time()-r->start>=10000) reject(408);
     if (r->end<=0) reject(400);
 }

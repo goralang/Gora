@@ -141,6 +141,13 @@ static int new_dir(const char *base) {
     return 0;
 }
 static void pause_ms(int ms) { Sleep(ms); }
+static uint64_t milliseconds(void) { return GetTickCount64(); }
+static int input_closed(void) {
+    HANDLE h = GetStdHandle(STD_INPUT_HANDLE);
+    DWORD available;
+    return GetFileType(h) == FILE_TYPE_PIPE && !PeekNamedPipe(h, NULL, 0, NULL, &available, NULL)
+        && GetLastError() == ERROR_BROKEN_PIPE;
+}
 
 // Quote each argument for CommandLineToArgvW / the Microsoft CRT, including
 // empty strings, quotes and trailing runs of backslashes.
@@ -240,6 +247,12 @@ static void pause_ms(int ms) {
     struct timespec t = {ms/1000, (ms%1000)*1000000L};
     nanosleep(&t, NULL);
 }
+static uint64_t milliseconds(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (uint64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
+}
+static int input_closed(void) { return 0; }
 static Process launch(char **args, const char *out, const char *err) {
     pid_t pid = fork();
     if (pid < 0) return 0;
@@ -269,11 +282,67 @@ static int wait_child(Process p) {
         pause_ms(10);
     }
 }
-static void stop(int slot) {
-    if (servers[slot]) {
-        terminate(servers[slot]);
-        wait_child(servers[slot]);
-        servers[slot] = 0;
+// Only HTTP children get a graceful stop. Keep compiler and linker
+// cancellation independent of the service's drain budget.
+#ifdef _WIN32
+static HANDLE events[2];
+#endif
+static void forget(int slot) {
+#ifdef _WIN32
+    if (events[slot]) CloseHandle(events[slot]);
+    events[slot] = NULL;
+#endif
+    servers[slot] = 0;
+}
+static void launch_server(int slot, char **args) {
+#ifdef _WIN32
+    // An anonymous event per child works without a shared console and
+    // cannot accidentally stop the replacement on a different port.
+    SECURITY_ATTRIBUTES sa = {sizeof sa, NULL, TRUE};
+    HANDLE event = CreateEventW(&sa, TRUE, FALSE, NULL);
+    if (!event) return;
+    char id[32];
+    snprintf(id, sizeof id, "%llu", (unsigned long long)(uintptr_t)event);
+    if (!SetEnvironmentVariableA("GORA_HTTP_STOP_HANDLE", id)) { CloseHandle(event); return; }
+    events[slot] = event;
+#endif
+    servers[slot] = launch(args, NULL, NULL);
+#ifdef _WIN32
+    SetEnvironmentVariableA("GORA_HTTP_STOP_HANDLE", NULL);
+    SetHandleInformation(event, HANDLE_FLAG_INHERIT, 0);
+    if (!servers[slot]) forget(slot);
+#endif
+}
+static int stop(int slot) {
+    Process p = servers[slot];
+    if (!p) return 0;
+#ifdef _WIN32
+    SetEvent(events[slot]);
+#else
+    kill(p, SIGTERM);
+#endif
+    // Backstop for a wedged child, beyond the longest runtime deadline.
+    uint64_t end = milliseconds() + 32000;
+    int code;
+    while ((code = poll_child(p)) < 0) {
+        if (milliseconds() >= end) {
+            terminate(p);
+            code = wait_child(p);
+            break;
+        }
+        pause_ms(10);
+    }
+    forget(slot);
+    return code;
+}
+static int run_server(char **args) {
+    launch_server(0, args);
+    if (!servers[0]) return 127;
+    for (;;) {
+        int code = poll_child(servers[0]);
+        if (code >= 0) { forget(0); return code; }
+        if (cancelled || input_closed()) return stop(0);
+        pause_ms(10);
     }
 }
 static void cleanup(void) {
@@ -366,7 +435,17 @@ const char *gorac_host(const char *op, char **v, int64_t n) {
         }
         return new_dir(base) ? workspace : "";
     }
-    if (IS("exec") && n) return number(wait_child(launch(v, NULL, NULL)));
+    if (IS("exec") && n) {
+        // run executes the linked temporary program. Inspect only this
+        // program's IR, never user-supplied arguments or the Clang command.
+        const char *binary = !strcmp(PLATFORM, "windows") ? "0.exe" : "0";
+        if (workspace[0] && join(result, workspace, binary) && !strcmp(v[0], result)
+            && join(result, workspace, "a.ll")) {
+            const char *kind = inspect(result);
+            if (*kind >= '0' && *kind <= '9') return number(run_server(v));
+        }
+        return number(wait_child(launch(v, NULL, NULL)));
+    }
     if (IS("emit") && n > 2) return number(wait_child(launch(v+2, v[0], v[1])));
     if (IS("kind") && n == 1) return inspect(v[0]);
     if (IS("move") && n == 2) return move_file(v[0], v[1]) ? "ok" : "";
@@ -374,13 +453,7 @@ const char *gorac_host(const char *op, char **v, int64_t n) {
     if (IS("cancelled")) return cancelled ? "yes" : "";
     if (IS("wait")) {
         pause_ms(250);
-#ifdef _WIN32
-        // A supervising process without a console can close its input pipe.
-        HANDLE h = GetStdHandle(STD_INPUT_HANDLE);
-        DWORD available;
-        if (GetFileType(h) == FILE_TYPE_PIPE && !PeekNamedPipe(h, NULL, 0, NULL, &available, NULL)
-            && GetLastError() == ERROR_BROKEN_PIPE) cancelled = 1;
-#endif
+        if (input_closed()) cancelled = 1;
         return cancelled ? "stop" : "";
     }
     if (n && (IS("start") || IS("alive") || IS("stop"))) {
@@ -389,10 +462,10 @@ const char *gorac_host(const char *op, char **v, int64_t n) {
         if (IS("start") && n == 3 && !servers[slot]) {
             if (!workspace[0] || !join(result, workspace, "ready") || strcmp(result, v[2])) return "";
             erase(v[2], 0);
-            servers[slot] = launch(v+1, NULL, NULL);
+            launch_server(slot, v+1);
         }
         for (int i = 0; servers[slot] && !cancelled; ++i) {
-            if (poll_child(servers[slot]) >= 0) { servers[slot] = 0; break; }
+            if (poll_child(servers[slot]) >= 0) { forget(slot); break; }
             if (IS("alive")) return "yes";
             uint64_t id[2];
             if (n == 3 && identity(v[2], id) == 1) return "yes";

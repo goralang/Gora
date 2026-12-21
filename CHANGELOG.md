@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 新编译的 HTTP 服务支持[优雅关闭与重启](docs/guides/http.md#优雅关闭与重启)。停止接入后默认等待 5 秒，可用 `GORA_HTTP_SHUTDOWN_MS` 调整。`gorac run` 转发停服通知，`gorac dev` 在更新时等待旧请求完成。
 - 新编译的 HTTP 服务默认允许 12 个活动连接，支持 [`GORA_HTTP_CONNECTIONS`](docs/guides/http.md#连接上限和过载响应)。持续满载时尝试返回带重试提示的 503，分段收发共享读写期限。见[性能对照](docs/benchmarks/overload.md)。
 - 调整 HTTP 监听器满载时的等待方式，修复请求内通道可能错过通知的问题。参见 8 个连接下的[并发性能对照](docs/benchmarks/wakeup.md)。
 - 新增 [HTTP 服务负载基线](docs/benchmarks/http.md)，在 Linux 回归中检查连接占满、客户端断开后的请求处理和资源回收。

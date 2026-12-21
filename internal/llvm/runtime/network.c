@@ -11,6 +11,10 @@ typedef int Count;
 extern int WSAStartup(unsigned short,void *);
 extern int closesocket(Socket);
 extern int WSAPoll(void *,D,int);
+extern int ioctlsocket(Socket,int,D *);
+extern int SetConsoleCtrlHandler(int (*)(D),int);
+extern D WaitForSingleObject(void *,D);
+extern char *getenv(const char *);
 extern U GetTickCount64(void);
 extern void Sleep(D);
 extern void *CreateThread(void *,U,D (*)(void *),void *,D,D *);
@@ -24,6 +28,7 @@ extern void WakeAllConditionVariable(void *);
 typedef int Socket;
 typedef I Count;
 #ifdef DARWIN
+#define NONBLOCK 4
 #define V6 30
 #define LEVEL 65535
 #define REUSE 4
@@ -31,6 +36,7 @@ typedef I Count;
 #define SEND 4101
 #define MONOTONIC 6
 #else
+#define NONBLOCK 2048
 #define V6 10
 #define LEVEL 1
 #define REUSE 2
@@ -39,6 +45,14 @@ typedef I Count;
 #define MONOTONIC 1
 #endif
 extern void (*signal(int,void (*)(int)))(int);
+extern int fcntl(int,int,...);
+#ifdef DARWIN
+extern int *__error(void);
+static int interrupted(void) { return *__error()==4; } // EINTR
+#else
+extern int *__errno_location(void);
+static int interrupted(void) { return *__errno_location()==4; }
+#endif
 extern int poll(void *,U,int);
 extern int clock_gettime(int,I *);
 extern int usleep(unsigned);
@@ -95,7 +109,58 @@ static int timeout(Socket fd,int key,int ms) {
     return setsockopt(fd,LEVEL,key,tv,sizeof tv);
 #endif
 }
+// Only the listener owns the listening socket. Signal and console callbacks
+// publish a flag without taking a lock, allocating or closing a descriptor.
+static int stopping;
+static void stop_http(int sig) {
+    (void)sig;
+    __atomic_store_n(&stopping,1,__ATOMIC_RELAXED);
+}
+#ifdef WINDOWS
+static void *stop_event;
+static int console_stop(D type) {
+    if (type>1) return 0; // Ctrl+C or Ctrl+Break
+    stop_http(0);
+    return 1;
+}
+static int install_stop(void) {
+    // An inherited event also works for a supervisor without a console.
+    const char *s=getenv("GORA_HTTP_STOP_HANDLE");
+    if (s) {
+        U id=0;
+        for (;*s;++s) {
+            if (*s<'0' || *s>'9' || id>429496729) return 0;
+            id=id*10+(*s-'0');
+        }
+        if (!id || id>4294967295u) return 0;
+        stop_event=(void *)id;
+        if (WaitForSingleObject(stop_event,0)==0xffffffffu) return 0;
+    }
+    // A detached service can have no console at all (ERROR_INVALID_HANDLE).
+    return SetConsoleCtrlHandler(console_stop,1) || stop_event || GetLastError()==6;
+}
+#else
+static int install_stop(void) {
+    return signal(2,stop_http)!=(void (*)(int))-1 && signal(15,stop_http)!=(void (*)(int))-1;
+}
+#endif
+int os_stopping(void) {
+#ifdef WINDOWS
+    if (stop_event && WaitForSingleObject(stop_event,0)==0) stop_http(0);
+#endif
+    return __atomic_load_n(&stopping,__ATOMIC_RELAXED);
+}
+static int nonblocking(Socket fd,int enabled) {
+#ifdef WINDOWS
+    D value=enabled;
+    return ioctlsocket(fd,(int)0x8004667e,&value);
+#else
+    int flags=fcntl(fd,3); // F_GETFL, F_SETFL
+    return flags<0 || fcntl(fd,4,enabled ? flags|NONBLOCK : flags&~NONBLOCK);
+#endif
+}
 I os_listen(int port,int local) {
+    if (!install_stop()) return -1;
 #ifdef WINDOWS
     U data[64];
     if (WSAStartup(514,data)) return -1;
@@ -116,13 +181,28 @@ I os_listen(int port,int local) {
         addr[2]=port>>8; addr[3]=port;
         if (!setsockopt(fd,LEVEL,REUSE,&one,4) &&
             (family!=V6 || !setsockopt(fd,41,V6==10?26:27,&zero,4)) &&
-            !bind(fd,addr,n) && !listen(fd,128)) return fd;
+            !nonblocking(fd,1) && !bind(fd,addr,n) && !listen(fd,128)) return fd;
         os_disconnect(fd);
     }
     return -1;
 }
 I os_accept(I listener) {
-    return accept(listener,0,0);
+    // A peer can disappear between poll and accept. Only the listener is
+    // nonblocking. On idle servers recheck the stop flag every 50 ms.
+#ifdef WINDOWS
+    struct { Socket fd; short events,result; } p={listener,256,0};
+    int ready=WSAPoll(&p,1,50);
+#else
+    struct { Socket fd; short events,result; } p={(int)listener,1,0};
+    int ready=poll(&p,1,50);
+#endif
+    if (!ready || os_stopping()) return -2;
+    if (ready<0) return -1;
+    Socket fd=accept(listener,0,0);
+#if defined(WINDOWS) || defined(DARWIN)
+    if (fd!=-1 && nonblocking(fd,0)) { os_disconnect(fd); return -1; }
+#endif
+    return fd;
 }
 #ifdef WINDOWS
 static int windows_readable(I fd,int ms) {
@@ -149,10 +229,20 @@ int os_gone(I fd) {
     return recv(fd,&b,1,2)==0;
 }
 int os_recv(I fd,void *buf,int n,int ms) {
-    return timeout(fd,RECEIVE,ms) ? -1 : recv(fd,buf,n,0);
+    if (timeout(fd,RECEIVE,ms)) return -1;
+    int received=recv(fd,buf,n,0);
+#ifndef WINDOWS
+    if (received<0 && interrupted()) return -2;
+#endif
+    return received;
 }
 int os_send(I fd,const void *buf,int n,int ms) {
-    return timeout(fd,SEND,ms) ? -1 : send(fd,buf,n,0);
+    if (timeout(fd,SEND,ms)) return -1;
+    int sent=send(fd,buf,n,0);
+#ifndef WINDOWS
+    if (sent<0 && interrupted()) return -2;
+#endif
+    return sent;
 }
 // Do not allocate a request or wait for a complete upload on the listener.
 // Bound both the bytes drained and the time spent closing each socket.
