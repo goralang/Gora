@@ -1,0 +1,236 @@
+"""Build or verify a native, offline LLVM distribution. Never publishes a release."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import zipfile
+
+from version import build_version, target_version
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from toolchain.bootstrap import sha, target, SUFFIX
+
+TARGETS = [f"{system}/{arch}" for system in ("linux", "darwin", "windows") for arch in ("amd64", "arm64")]
+
+
+def dump(obj):
+    return (json.dumps(obj, indent=2, sort_keys=True) + "\n").encode()
+
+
+def inputs(host, version, revision):
+    system = host.split("/")[0]
+    files = {name: ROOT / name for name in ("LICENSE", "NOTICE")}
+    for name in ("bootstrap.py", "seed.json", "seed.ll.gz", "host.c"):
+        files["bootstrap/" + name] = ROOT / "toolchain" / name
+    files["README.md"] = ROOT / "toolchain/README.md"
+    for lib in ("values", "runtime", "posix" if system == "linux" else system):
+        name = f"internal/llvm/{lib}.ll"
+        files[name] = ROOT / name
+    for source in (ROOT / "examples").rglob("*"):
+        name = source.relative_to(ROOT).as_posix()
+        if source.suffix in (".gr", ".html", ".css") and name not in (
+                "examples/compiler/native.gr", "examples/compiler/site.gr"):
+            files[name] = source
+    files["examples/gorac.gr"] = ROOT / "toolchain/gorac.gr"
+    files["examples/compiler/emit.gr"] = ROOT / "toolchain/emit.gr"
+    data = {name: path.read_bytes() for name, path in files.items()}
+    data["bootstrap/manifest.json"] = dump(dict(version=version, revision=revision, target=host,
+                                                  files={k: sha(v) for k, v in data.items()}))
+    return data
+
+
+def unpack(archive, host, version, revision, dest):
+    # Never extract by archive-provided paths. Reject aliases and extra files.
+    expected = inputs(host, version, revision)
+    compiler = "gorac.exe" if host.startswith("windows") else "gorac"
+    names = sorted([*expected, compiler, "internal/llvm/host.o"])
+    with (zipfile.ZipFile(archive) if archive.suffix == ".zip" else tarfile.open(archive)) as pack:
+        if archive.suffix == ".zip":
+            members = pack.namelist()
+            read = pack.read
+        else:
+            if any(not x.isfile() for x in pack):
+                raise SystemExit("non-regular archive member")
+            members = pack.getnames()
+            read = lambda name: pack.extractfile(name).read()
+            if not pack.getmember(compiler).mode & 0o111:
+                raise SystemExit("gorac has no execute permission")
+        if sorted(members) != names:
+            raise SystemExit(f"archive manifest mismatch: {archive}")
+        hashes = {}
+        for name in names:
+            data = read(name)
+            if not data or data != expected.get(name, data):
+                raise SystemExit(f"wrong archived input: {name}")
+            hashes[name] = sha(data)
+            if dest:
+                path = dest / name
+                path.parent.mkdir(exist_ok=True, parents=True)
+                path.write_bytes(data)
+                if name == compiler:
+                    path.chmod(0o755)
+    return hashes
+
+
+def isolated(work):
+    clang = shutil.which(os.getenv("CLANG") or "clang")
+    if not clang:
+        raise SystemExit("Clang required")
+    env = {k: v for k, v in os.environ.items() if k.upper() in {
+        "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "LIB", "LIBPATH", "INCLUDE",
+        "VCTOOLSINSTALLDIR", "WINDOWSSDKDIR", "WINDOWSSDKVERSION", "SDKROOT", "DEVELOPER_DIR"}}
+    work.mkdir()
+    env.update(CLANG=clang, HOME=str(work), TMP=str(work), TEMP=str(work), TMPDIR=str(work),
+               CLANG_MODULE_CACHE_PATH=str(work / "cache"), PYTHONUTF8="1")
+    if os.name == "nt":
+        env["PATH"] = os.pathsep.join(p for p in os.get_exec_path() if p and not shutil.which("go.exe", path=p))
+    else:
+        for name in ("ld", "as", "ld.lld", "xcrun", "dsymutil", "codesign"):
+            path = shutil.which(name)
+            if path:
+                (work / name).symlink_to(path)
+        env["PATH"] = str(work)
+        if sys.platform == "darwin":
+            env["SDKROOT"] = subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()
+    if shutil.which("go", path=env["PATH"]) or shutil.which("gorac", path=env["PATH"]):
+        raise SystemExit("unexpected bootstrap compiler on PATH")
+    return env
+
+
+def filename(version, host):
+    return f"gorac_{version}_{host.replace('/', '_')}" + (".zip" if host.startswith("windows") else ".tar.gz")
+
+
+def build(base, out, host, version, revision):
+    from check_standalone import regression, dev, smoke
+    receipt = out / "evidence"
+    receipt.mkdir(parents=True, exist_ok=True)
+    root = base / "first"
+    data = inputs(host, version, revision)
+    for name, content in data.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+
+    def bootstrap(folder, env, log, corrupt=False):
+        command = [sys.executable, "-I", "-B", folder / "bootstrap/bootstrap.py", "--evidence", log]
+        if corrupt:
+            proc = subprocess.run(command, env=env, cwd=folder, capture_output=True, timeout=30)
+            if not proc.returncode or b"checksum mismatch: bootstrap/seed.ll.gz" not in proc.stderr:
+                raise SystemExit(f"corruption check failed: {proc.stderr[:500]!r}")
+            return
+        subprocess.run(command, env=env, cwd=folder, check=True, timeout=1200)
+        return json.loads((log / "manifest.json").read_bytes())
+
+    env = isolated(base / "tools")
+    first = bootstrap(root, env, receipt)
+    archive = base / filename(version, host)
+    names = sorted([*data, "gorac" + SUFFIX, "internal/llvm/host.o"])
+    if os.name == "nt":
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as pack:
+            for name in names:
+                pack.write(root / name, name)
+    else:
+        with tarfile.open(archive, "w:gz") as pack:
+            for name in names:
+                pack.add(root / name, name)
+    shutil.rmtree(root)
+    install = base / "独立 Gora"
+    hashes = unpack(archive, host, version, revision, install)
+    compiler = install / ("gorac" + SUFFIX)
+    smoke(install, base / "client", env, version, revision)
+    dev(compiler, base / "editing", env)
+    before = sha(compiler.read_bytes())
+    (install / "bootstrap/seed.ll.gz").write_bytes(b"fault")
+    bootstrap(install, env, receipt, corrupt=True)
+    if sha(compiler.read_bytes()) != before:
+        raise SystemExit("rejected recovery changed installed gorac")
+    print("Damaged seed rejected. Recovering from the archive in a second clean directory.", flush=True)
+    restored = base / "recovered"
+    unpack(archive, host, version, revision, restored)
+    (restored / ("gorac" + SUFFIX)).unlink()
+    (restored / "internal/llvm/host.o").unlink()
+    other = isolated(base / "fresh")
+    second = bootstrap(restored, other, receipt / "recovery")
+    if first["ir"] != second["ir"]:
+        raise SystemExit("offline rebuild IR mismatch")
+    smoke(restored, base / "retest", other, version, revision)
+    result = regression(restored, base / "tests", other)
+    report = dict(target=host, version=version, revision=revision, body=first["body"], clang=first["clang"],
+                  archive=sha(archive.read_bytes()), files=hashes, ir=first["ir"], binaries=first["bin"],
+                  recovered=second["bin"], tests=result)
+    (receipt / "result.json").write_bytes(dump(report))
+    package = out / "packages"
+    package.mkdir(exist_ok=True)
+    shutil.copyfile(archive, package / archive.name)
+    print("Verified", archive.name, report["archive"])
+
+
+def collect(folder, evidence, version, revision, verify):
+    expected = json.loads((ROOT / "toolchain/seed.json").read_bytes())["body"]
+    lines = []
+    for host in TARGETS:
+        path = folder / filename(version, host)
+        report = json.loads((evidence / ("llvm-" + host.replace("/", "-")) / "result.json").read_bytes())
+        hashes = unpack(path, host, version, revision, None)
+        digest = sha(path.read_bytes())
+        if (report["target"], report["version"], report["revision"], report["archive"], report["files"],
+            report["body"]) != (host, version, revision, digest, hashes, expected):
+            raise SystemExit(f"receipt mismatch for {host}")
+        info = evidence / ("llvm-" + host.replace("/", "-"))
+        for sub, key in [(info, "binaries"), (info / "recovery", "recovered")]:
+            record = json.loads((sub / "manifest.json").read_bytes())
+            if record["ir"] != report["ir"] or record["bin"] != report[key]:
+                raise SystemExit(f"invalid recovery record for {host}")
+            for stage in ("L1", "L2", "L3", "replay"):
+                if sha((sub / (stage + ".ll")).read_bytes()) != report["ir"][stage]:
+                    raise SystemExit(f"invalid IR evidence for {host} {stage}")
+        binary = "gorac.exe" if host.startswith("windows") else "gorac"
+        if hashes[binary] != report["binaries"]["L3"]:
+            raise SystemExit(f"archived compiler is not L3: {host}")
+        if len(set(report["ir"].values())) != 1 or len(report["ir"]) != 4:
+            raise SystemExit(f"IR mismatch: {host}")
+        lines.append(f"{digest}  {path.name}\n")
+        print(host, report["clang"], report["tests"], digest)
+    checksums = folder / "SHA256SUMS"
+    if {p.name for p in folder.iterdir()} - {"SHA256SUMS"} != {filename(version, h) for h in TARGETS}:
+        raise SystemExit("unexpected archive set")
+    if verify:
+        if checksums.read_bytes() != "".join(lines).encode():
+            raise SystemExit("SHA256SUMS mismatch")
+    else:
+        checksums.write_bytes("".join(lines).encode())
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--print-version", action="store_true")
+    parser.add_argument("--rc")
+    parser.add_argument("--tag")
+    parser.add_argument("--target", choices=TARGETS)
+    parser.add_argument("--out", type=Path, default=ROOT / "dist/standalone")
+    parser.add_argument("--collect", type=Path)
+    parser.add_argument("--evidence", type=Path)
+    parser.add_argument("--verify", action="store_true")
+    args = parser.parse_args()
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT).decode().strip()
+    dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT))
+    version = build_version(target_version(), revision, dirty, args.tag, args.rc)
+    if args.print_version:
+        print(version)
+    elif args.collect and args.evidence:
+        collect(args.collect, args.evidence, version, revision, args.verify)
+    else:
+        if args.collect or args.evidence or args.verify:
+            parser.error("--collect and --evidence must be provided together")
+        if args.target and args.target != target():
+            raise SystemExit(f"expected {args.target}, got {target()}")
+        with tempfile.TemporaryDirectory() as tmp:
+            build(Path(tmp).resolve(), args.out.resolve(), target(), version, revision)

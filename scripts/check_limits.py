@@ -14,7 +14,7 @@ def diagnose(exe, work, root, prefix, offset, seed=False, note=None, flags=()):
     for lang in ("en", "zh"):
         for command in ("check", "emit"):
             args = [exe, *flags, "--lang=" + lang, command, "main.gr"]
-            if not seed and command == "emit":
+            if root is not None and not seed and command == "emit":
                 args.append(root)
             result = subprocess.run(args, cwd=work, env=ISOLATED, capture_output=True, timeout=30)
             first = result.stderr.split(b"\n", 1)[0]
@@ -37,7 +37,7 @@ def diagnose(exe, work, root, prefix, offset, seed=False, note=None, flags=()):
 def check_limits(work, root, seed, stages, extensive=False, flags=()):
     work.mkdir()
     source = work / "main.gr"
-    compilers = [seed, *stages]
+    compilers = ([seed] if seed else []) + list(stages)
     total = 0
 
     def probe(label, entry, code=None, name="main.gr", note=None):
@@ -113,7 +113,7 @@ def check_limits(work, root, seed, stages, extensive=False, flags=()):
               'view t=>"{{component c0}}" app 80{GET "/"=>{ret 200 view t}}', "E066" if n > 32 else None)
     if extensive:
         # Only run the large file fixtures in the clean rebuild job.
-        compilers = [seed, stages[-1]]
+        compilers = ([seed] if seed else []) + [stages[-1]]
         for n in (23, 24):
             probe("static string budget", 'app 80{GET "/"=>{let~ s="a" loop k in "' + "k" * n +
                   '"{s=s' + ("|" if n == 24 else "") + '+s} ret 200 {n:len(s)}}}',
@@ -139,3 +139,4 @@ def check_limits(work, root, seed, stages, extensive=False, flags=()):
         (work / "assets/extra").touch()
         probe("4097 assets", 'app 80{static "/data"=>|"assets"}', "E050")
     print(f"Verified {total} boundary and external template cases", flush=True)
+    return total

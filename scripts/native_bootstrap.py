@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 
 from bootstrap import EXTRA, SUFFIX, check_cli_examples, check_files, require_same
+from runtime_cases import tools_probe
 from check_compat import CORE, ERRORS, check_program, prepare_error
 from check_limits import check_limits, diagnose
 from check_http import SERVICES, check_service, example_responses, service_entry, service_source
@@ -44,23 +45,6 @@ def native_program(compiler, entry, folder, root, env, name, seed=False):
     if b"\xff Go buildinf:" in data or b"runtime.morestack" in data:
         raise SystemExit(f"unexpected Go runtime in {binary}")
     return binary
-
-
-def tools_probe(program, work):
-    folder = work / "tools-test"
-    (folder / "assets/sub").mkdir(parents=True)
-    (folder / "private").write_bytes(b"private")
-    (folder / "assets/.secret").write_bytes(b"hidden")
-    (folder / "assets/sub/x").write_bytes(b"\xff\0\1")
-    (folder / "assets/b").write_bytes(b"A")
-    prefix = ('{"empty":null,"rows":["a+b","😀"],"show":true,"title":"\\u003c中\\u0026\\"\'\\u003e",'
-              '"url":"javascript:alert(1)"}\n😀\0x\nerror invalid JSON string\n'
-              '<a href="#ZgotmplZ" title="&lt;中&amp;&#34;&#39;&gt;">a&#43;b:&lt;中&amp;&#34;&#39;&gt;'
-              '😀:&lt;中&amp;&#34;&#39;&gt;</a>\n'
-               '<a href="/?q=%3c%e4%b8%ad%26%22%27%3e">&lt;中&amp;&#34;&#39;&gt;</a>\nprivate\nerror expected a regular file\n').encode()
-    expect(folder, program, env=ISOLATED, output=prefix + b"[[b QQ== 1] [sub/x /wAB 3]]\n")
-    os.link(folder / "private", folder / "assets/leak")
-    expect(folder, program, env=ISOLATED, output=prefix + b"error excluded: private\n")
 
 
 def check_examples(compiler, seed, work, src, env):

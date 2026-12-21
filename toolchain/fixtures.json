@@ -1,0 +1,418 @@
+{
+  "frontend": {
+    "examples/channels.gr": [
+      "762bab31a1c2b533c4798fad201534a4d79128505f1023c904778d50982c6a82",
+      "b5f6bdd34b8b9b8a5cf57bc1f238b8dd4ae9b87814c39cb3288a8bf2bd1951b3"
+    ],
+    "examples/compiler/body.gr": [
+      "54c3dfca23c907ed8ef95b88da231b95fd6edad3b12099a5cd4547187c29ee08",
+      "1cfe5e0a2c2a1a6cadbf0846cb7e84dddbf5a160bc59deaa754bc8520653e24f"
+    ],
+    "examples/compiler/emit.gr": [
+      "5ff31d529a5c3681aa199177d65e1ff8fd4bc892d89a326d4fd096c416d34e67",
+      "a3082d0bfeedb2bef22ba6ea482992b87b7fa87678ee401bc5d1b2c8ab8e41f1"
+    ],
+    "examples/compiler/expr.gr": [
+      "65eb3a0ecc87d2231cd6603d1cb1a0be174529e1863540511d6d14e6752760fb",
+      "738a43ab29eaba443a43acc71bcdf53597798abd48e91bfca523caed2e5a89ce"
+    ],
+    "examples/compiler/fold.gr": [
+      "aeb9b1f0687e7f348964f07b2dcb260f6e7dc181d3551c73b2aa0e6e815682f7",
+      "4a63c3e10f9cb6aa99b62ea96fbe660547563641a36a0cf77b0bc1d3504a8378"
+    ],
+    "examples/compiler/ir.gr": [
+      "17d00d15464491d2fc43bb119a6a8dffb8036ae3e03cd7ad09fb973b09ca3292",
+      "3584d522f68a846a8dea7f39b2847f8f606be9d2d1af1a95d6ef94167d91b539"
+    ],
+    "examples/compiler/literals.gr": [
+      "a5982068d23f0834666e5fbc596bbf9ce6a1fafa865c97a9cc53645ab9261ada",
+      "64da9db40e2e0915c7034a358cbb64808fa2b7af2b10b6c37ccbb19131b4ec39"
+    ],
+    "examples/compiler/llvm.gr": [
+      "cfbd792c9c9b109ac8245133c4df85ed344af87b587ee87c72711d2d225a5933",
+      "056bbc58d58eb37278161723f6448a961f1b190735d1f9c6a4f859ddc723464c"
+    ],
+    "examples/compiler/messages.gr": [
+      "e1f02fb8f6f11ff575adf656b0cb5edc331ceb699f3e745d9792baca885ba3cc",
+      "e27dc848e77eb658f5a248b5f77eae247e6d05ca0fea2e00372e02c5577d5933"
+    ],
+    "examples/compiler/modules.gr": [
+      "11d9d44f92360528c4b1d26d7e5ca2a31a22064efefd137a091e4a80a8a9212b",
+      "c7dce04458985fcff09b456a4b2b0adb70f8c0ecd73e3d1f59a1e04c4163fa78"
+    ],
+    "examples/compiler/resources.gr": [
+      "a40f330ce66c422d8413cbf68bcf1937b8fbcb13126e13afd877da8b3ccb3830",
+      "443249f5b662ab3619de3133080633ae60be431409d1905d666ac3351b52d76e"
+    ],
+    "examples/compiler/source.gr": [
+      "daa891a066bce2f2db48b7b009fc2cb8cf8714fa9c8cd26394e588cbee51c8a3",
+      "0456e773aa3e28cb946eb37c2aea702b45e70029b45ce8c210f427ae47d0cec2"
+    ],
+    "examples/compiler/symbols.gr": [
+      "bf8d0abe0548e5ed9e8c9825ff44c4d595ed7d39cb3ab8f416a568cbcb3da8ed",
+      "920c9cb295bc49371fa882bca6f3aaeaf0196cd08bdc5487e52d694cadcecd69"
+    ],
+    "examples/compiler/values.gr": [
+      "ddede33446eb46a2062243efd018a216e3203bba13d0e2fec3b754b1d9ee2014",
+      "8cb2565825e148f19ab2eb506466c9ddb44bd30e73ed00233e1494e345994b40"
+    ],
+    "examples/compiler/views.gr": [
+      "d6b8528922d919fec2a4146b3454357206eda33bf7737c06b4498c1d4526ed22",
+      "23be06d8657097bc09f33ea7500cfe0de03978bbe5b1a24d5092906f227c964e"
+    ],
+    "examples/copy.gr": [
+      "aae627627f1a00d7687ba214d6c889145972a2206c45949fc4ab8d0cec67f09b",
+      "80b2d6f22a6047304e242fffc167d358586c6601de8bde63da455879bc32aece"
+    ],
+    "examples/diagnostics.gr": [
+      "2d23754b5d25eb95d3e7ad8f2dd845415f007c9b4b7cec6ba951e54fb7553093",
+      "95e2fea029ba38b8af1352166fcc81e789256a56acc0ad0c35eb67cdc4786206"
+    ],
+    "examples/dict.gr": [
+      "d510626e5709e8d7bd37ad50dce433ae1db8db7dd1678d2ab204465e5a111036",
+      "4ebd78efcbbdc10fabfab1aef9948b399c190be434d76c703b38df63abd376ee"
+    ],
+    "examples/expressions.gr": [
+      "cf57fabc80992ffe742aaf7fe620d66ea75cf2e4c450035a8138d2bdd583b994",
+      "1f4be9816a9ae707d756c73c144739ec30156e1352662f126181279eda1fd8df"
+    ],
+    "examples/fields.gr": [
+      "d31b14e4cd8a15f971cf9fdc0c45e1cfc79057c2f0ee0878c9f7b3fbbe8c21ae",
+      "6cc78c235b7f4bed3266ab98036f8e7987494ca4cc276e037e95768bca3f38c0"
+    ],
+    "examples/frontend.gr": [
+      "aa7e7d54025d4ef295527a8aad85cdf084a0a7911a9b2a22229384b5cb8b189f",
+      "9740c08ad2ff25914bf734566f5728e9527ef7df3fde9b9f81d4a4f33525590a"
+    ],
+    "examples/frontend/declarations.gr": [
+      "485281ba801421ee035328af0f21bd971554f457ec2f34f0a3aa8d98c13a3e4f",
+      "0e10a4a0e8316b5e005981f66b22dbb19673dc259793793ebc365bf3bbd914e6"
+    ],
+    "examples/frontend/expr.gr": [
+      "ff0328ac94e03d9e6511d916ec7b6c9dc604495329529532f39959163425c998",
+      "b78169f640c18271e1024594bc3aa2689613788f2b8b5df39eb69d61d36eb7e1"
+    ],
+    "examples/frontend/output.gr": [
+      "e4c4e9ef25bdb38c82c366c50115c5cde3153f75a889aca235f2d27bd92d3814",
+      "441a9f9012b6d05f38c1c56912bfbc95b1c8451403523a6402e42e1cdac326d1"
+    ],
+    "examples/frontend/parser.gr": [
+      "a46c7644218a18cb491c02fd0da2e63ec98a9aaebf2b2382433a05a71776f837",
+      "2f683a386108a26232346eb7122474f4c4ac6db837327da722485a909ca65b9e"
+    ],
+    "examples/frontend/scan.gr": [
+      "4ab810031ba9bbf9b21c23ad6aa2086d02927612a3446104a3c1df78bd7a85a8",
+      "5ed58769f79c04853890dd4c38f21b1469f19589ceea326e41cd79007337e3e9"
+    ],
+    "examples/frontend/service.gr": [
+      "36b72d04f4b649466199a2599f2cb8d02e2567c09f06c046e4637b1e3179cb86",
+      "55b7780097a51a0be9b1f82540f473accfce0ca45e9db28f86661fdede404484"
+    ],
+    "examples/frontend/statements.gr": [
+      "00815122da022cb11629d8c2f8dab8a2ff3951ccce6d5e0bef98c4ddf662a36d",
+      "1b5557df6b13f7bed77900d97083d0fe9315b89530279221475e1a36bc3ab21c"
+    ],
+    "examples/frontend/tree.gr": [
+      "523f7a479000cfc660a058ae300dc727601585501ded8c8750bea06f8e090abf",
+      "1ba981b94c58249b6b01964e7e356f2329c320a68ad2332672db6a6821e4ad1a"
+    ],
+    "examples/functions.gr": [
+      "af9980038e48d107962569ec0ff4ca902d0a7a3964045f31b11c3eafdc8771e7",
+      "311dd8727e066c293bc17089860db77b1cbf62b8d5b47dee23c11a441ef3df52"
+    ],
+    "examples/gorac.gr": [
+      "6b1be98bbaa83a2dc24ed519fcf7f218de63f37fbb43782ffe647fafa23c37c7",
+      "ba0326cb2f695abd306c16837360e1c8bb9b23d4aee3c07a6f78bc96c3fc4dc1"
+    ],
+    "examples/gorafmt/format.gr": [
+      "fd8d95c56a8bc383d559771b9dcb59c935e28e7cf8c9b3bd8b0333e764fc8aa8",
+      "49d59292bb42e958fe307561a57572f95a84c2b20f36d1bfee39acf79f9b2e92"
+    ],
+    "examples/gorafmt/grammar.gr": [
+      "32cbd1bebe1a0e514be0196ea2575d34ff2376f18c5e8daba152055cbae49f2d",
+      "4f7b9978c683d297957c1beeb01bc00283fc6168ff81ade36b4471e871c4f91d"
+    ],
+    "examples/gorafmt/lexer.gr": [
+      "1f851ec269ff3c472acb7ed9fd9a1b4415f8e2243e6ee32830a8a816bb515478",
+      "44eb01dc23eb0eba2a2f1c912ffac875ccf833df0e71bdc667f1db638c90ccd1"
+    ],
+    "examples/gorafmt/main.gr": [
+      "60058add6ebeadc38fe71e96f156fa65aadd76aa45b7da324b01250f50823f55",
+      "5bcd30409be324d68e0b7f6e7321a1b97a13fb5a09a840158b81c99552110590"
+    ],
+    "examples/gorafmt/model.gr": [
+      "100b28a5d00f856200b3b0fa7d2eb13183412ec460442787ab826dd520497270",
+      "ca30b486a53d3d2a468a45e980c0fb4d6e77ec74a16b75c6b4183f52446d742b"
+    ],
+    "examples/gorafmt/service.gr": [
+      "dee8106cb5586aaa3fd0ac44d1536debc6feb41a1b8fb76912c63d5bc2977413",
+      "9f2f5f18d468ab2a69e79ec6e9b084d5654dd4e2ce5aeef51202b942768d92d8"
+    ],
+    "examples/gorafmt/syntax.gr": [
+      "93e324a541a44865724abd6d431294e93311feebf96cbf604471f1cfe583638e",
+      "2807797cca265c66299546b7d932d3c54ec1a3b8189cab6d6f5d3eb413a56b12"
+    ],
+    "examples/gorafmt/tokens.gr": [
+      "aca51dd969def5f9c67816cbf636babe99ce4d60dbadc3813171c4e35153def6",
+      "168311cf2373d1274dfb234416dc9e0aad7be73a0dd16047e8c8f555c6c11b9c"
+    ],
+    "examples/lib/helper.gr": [
+      "c846eb88e1829ba3ff24d4987ba4a123e504aa627e468bcb630065fde29e78bd",
+      "e45b3a979acd97110cc3bcb975e1e9f2782def5cebbe2d9ebd1145d28e9611a6"
+    ],
+    "examples/lib/model.gr": [
+      "aa3a1bf831e5b72a977812ab03d8f5e437e09654217f1ee8115f6d21d7a89d6e",
+      "6cef9b87846d8e03f37b760475c1de4442193f732fddedcd05571f18743a11e9"
+    ],
+    "examples/lib/node.gr": [
+      "192b230caef81bff4f9cca9eac9e78efdffbebc38f746b4006fe20cc5be32d18",
+      "e62c0c72d6f6a3231a435b9d1f9f9f33590a400909fcbc664233e541c62a13cf"
+    ],
+    "examples/lib/scan.gr": [
+      "456c7a2b73f28a853cbf6605a439e341221e545c1d012444d06d66300c7d2bb6",
+      "3df52f7377d8cbf70e9cbfa725e57bae2744d5887d76d2cf7157a5ac7ccf05f7"
+    ],
+    "examples/main.gr": [
+      "5c0b3d78d2dd0d41341be31509e10f825ecf201422cd87c0dee5145aad797a7b",
+      "aa75069f63716a2c019f6acb685775c3547067a2903a230a5ad158e5291d7a04"
+    ],
+    "examples/modules.gr": [
+      "e0528efb2ca7b6ed70ccb90c667bbbeac185518f018bb676ad7c86656e06a8f3",
+      "fc290879c7fa2dc40df1a5398931dbbcb16edf60340bf84de6c56dda592eec2a"
+    ],
+    "examples/positions.gr": [
+      "fa6e98d8e321a9a981cdb5286c0dc7d5fab7063ed4acb8304ff22ef303af4046",
+      "5402769c6f736bc371bebbd679f3ffcb0fd5942ffa18ddbe9140875b5fdf6132"
+    ],
+    "examples/positions/main.gr": [
+      "842b5dd345163784bfc044a902cff521a2365c105b782d54f98fd433e72049c7",
+      "56753d3f9db6648e50f7314773def94c1c0ada24c4347cdfe50fe663c2c8adf4"
+    ],
+    "examples/positions/model.gr": [
+      "fc751724766c33ac54526f37ba912b6aac1dba5791b88cdd545f1899496d5c37",
+      "b6f6a35de117b7c266803d6172a490ab95583d9c57143c868bdc50af79f95118"
+    ],
+    "examples/positions/scan.gr": [
+      "ac45004d09924e690cebd7b6bc2bef1446f05fec3c0d7556195aa77b0222ca74",
+      "cae063a9859b9437aadc830008588deaf372af051d97d8a66ce786ad4402b8ff"
+    ],
+    "examples/requests.gr": [
+      "61c0d422a8e2ea1363e32f48ef88a2f4266ab54c7f3d13f419331952a22ff2ca",
+      "f12d5a57384f5ff38c77dfc48541d5323d30ffc690845c05491000dec4d70444"
+    ],
+    "examples/results.gr": [
+      "3ed4d0c961da3a012627e60caf75955f4c60faef780e2e60a6b2458a421ba831",
+      "50b1e073fc500a99cc696087f07184d77d6dcfb41187dce1c1e2c8259927caca"
+    ],
+    "examples/site.gr": [
+      "1e3b5d08be3533b0104ce89b6bbdcc8d3c83762af5d713c1bdb8d45bc7dff62d",
+      "3ae752c1eeedaffda3c17ad4d929d1d31da8bb896f97137bce88bd3bae9c530a"
+    ],
+    "examples/source.gr": [
+      "92a6224fa068c6d0fdcd40abf8f3b8bc292cf9fe688401a36ec324aa91a8658a",
+      "5440764bc7bcd4b62a6cb6e2c9964d0676f888f061892b3505a189a1dc09febe"
+    ],
+    "examples/symbols/main.gr": [
+      "6760c877b833ad002def16418f6f7ada3cd8502bceb9c268d1f19de240c5f579",
+      "0ac49ec9d84b45a700cf3ab3b77a6cd55e9577638bed0767496cffaec2d7b145"
+    ],
+    "examples/symbols/model.gr": [
+      "c55adec1d37f66555c35ca03800cddca88619b20007eae2a9b76912903ef4dfe",
+      "550cda087bc0616776aa5521d4f818a06a74c09df44a0fead8750a3cfe1cf95f"
+    ],
+    "examples/symbols/parse.gr": [
+      "51ebd0be8b03f12e92665c39b81d3c52c5a4650bb83ab270204074fa98d90b5c",
+      "2ea7e668eede0d9ac63a6e8eb719f293d9935b2247e2019cf32328d3211402eb"
+    ],
+    "examples/text.gr": [
+      "4d9ebe38b2a2544063d0d5634732005b6f68f0e61c9bcc0eedb3c7fbb79440e9",
+      "e02e93e4d1de50286bd29dda0cbd83c326666abf99d6ef33054065af3ad0991f"
+    ],
+    "examples/tree.gr": [
+      "941589b75d9b9bdd8d948fdc2088a90cc34648ceb3573b151589ec8f29f18268",
+      "18ba73d0cad279024908506ed28de909732205a3ecdeab1d28819230477fbdbd"
+    ],
+    "examples/words.gr": [
+      "13943057272e129b256b3ed2c4d415cdf2314159bca7baa5b0207b61ffac332c",
+      "6dd4c010914476ba9e5511df7710eaa9b5cf2b9ddb00035c1839d65b719cd195"
+    ]
+  },
+  "http": {
+    "channels": [
+      [
+        200,
+        "application/json; charset=utf-8",
+        "937ec229843f553999c44945fa79278786d8d6c3f79bf4f422d18aae7605f119"
+      ],
+      [
+        200,
+        "application/json; charset=utf-8",
+        "05eda774847d8d5c156954c6a7a1e1f6101cb2af8993295d949d5426e35df36f"
+      ],
+      [
+        200,
+        "application/json; charset=utf-8",
+        "e964224da06c1a286e405c82bda3bb5426d06125a2b50c57a7a7c5c8b84ee491"
+      ],
+      [
+        200,
+        "application/json; charset=utf-8",
+        "1a363003ae4cbf08f7b1c936ac18b0183794246dc62578ef83eb3a93ae729074"
+      ]
+    ],
+    "expressions": [
+      [
+        200,
+        "application/json; charset=utf-8",
+        "2717b58e6ed2b99d9002acc5c704d9bbb425af2a7702025e4fc7ca045cc5321e"
+      ],
+      [
+        200,
+        "application/json; charset=utf-8",
+        "25970025860ce391f6f0028640032c0e1f4d17b8dae610813ece89afd7e91bcf"
+      ]
+    ],
+    "functions": [
+      [
+        200,
+        "application/json; charset=utf-8",
+        "f8fe449db567e30454ec203cfda6d987f6aac6f608f2165c2305d063afe0b8a9"
+      ],
+      [
+        404,
+        "application/json; charset=utf-8",
+        "c2d46f98f1f1816c251f9b5fa6c5b173a524df1a15ef5abaf5d5283ab468a35e"
+      ]
+    ],
+    "main": [
+      [
+        200,
+        "application/json; charset=utf-8",
+        "a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288"
+      ]
+    ],
+    "requests": [
+      [
+        200,
+        "application/json; charset=utf-8",
+        "66b714d0801c2924cd99ab15cc9a1f2739b67e61dac2f62385c58fb0171b9e10"
+      ],
+      [
+        404,
+        "application/json; charset=utf-8",
+        "ad9658f29e875029fc8b646663cf59f5cfc50a37f1494b201bff9cb421596231"
+      ],
+      [
+        201,
+        "application/json; charset=utf-8",
+        "e1da9dc21ef1775e8fe5ae67abf278146d26a5545efac4a170ab42d18e0c3614"
+      ],
+      [
+        200,
+        "application/json; charset=utf-8",
+        "0adf628ea91a52665f9e2ffb6e988473e95f4c737aa1889ba69da3fd929b56bf"
+      ],
+      [
+        400,
+        "application/json; charset=utf-8",
+        "176a8cd076614893be7976c26040b74294078fcd849cb9c0226e61c66cbe1334"
+      ],
+      [
+        500,
+        "application/json; charset=utf-8",
+        "cf687103735ef59d7b5c543e642bfd71bd629220d49d11188dbf757650cdc5f3"
+      ]
+    ],
+    "results": [
+      [
+        200,
+        "application/json; charset=utf-8",
+        "66b714d0801c2924cd99ab15cc9a1f2739b67e61dac2f62385c58fb0171b9e10"
+      ],
+      [
+        404,
+        "application/json; charset=utf-8",
+        "633436c796be86ebbb43ff049a99fb9203cf02be6226563ac735aa420f51188f"
+      ]
+    ],
+    "site": [
+      [
+        200,
+        "text/html; charset=utf-8",
+        "361d3afb9f499bfecda14059bf5595b26403c79e33935f0b1e4a5ffdd12bf8e8"
+      ],
+      [
+        200,
+        "text/html; charset=utf-8",
+        "2b3241247b4b15fb059d1dc0b1176b6b69ffd3e8bffe20fa4fac059e0b791947"
+      ],
+      [
+        200,
+        "text/html; charset=utf-8",
+        "fe877e55e99b4a287b187e8932b6b703f49499e76942949532f082a1c7a48c85"
+      ],
+      [
+        200,
+        "text/html; charset=utf-8",
+        "e57e11528a07ae6abb445cd053a18698f8e64bb8d8ffe666d6977c713c6fb905"
+      ],
+      [
+        200,
+        "text/html; charset=utf-8",
+        "e289fcc21cb7e96a02c8559ff0544cb465e672083e9c90ce3a7a516d7e17cad5"
+      ],
+      [
+        404,
+        "text/html; charset=utf-8",
+        "f03a91f166af99c1bcee34a92d8a4cc55831a06371609fa3ec353a9cba2ca33e"
+      ],
+      [
+        200,
+        "text/html; charset=utf-8",
+        "baabe6485debcbb07c3b92bf02512c300917507a5d735c073c2aaad16605d1c4"
+      ],
+      [
+        200,
+        "text/html; charset=utf-8",
+        "6927c8ce313790d0674c7c26280c67a228472a192ddde5a7492fdd63edc6d16d"
+      ],
+      [
+        500,
+        "application/json; charset=utf-8",
+        "cf687103735ef59d7b5c543e642bfd71bd629220d49d11188dbf757650cdc5f3"
+      ],
+      [
+        200,
+        "text/css; charset=utf-8",
+        "08ba06688b5b2b6c379903befef30f9393842608e69be7374f058d923d3690a8"
+      ],
+      [
+        404,
+        "text/plain; charset=utf-8",
+        "b16e15764b8bc06c5c3f9f19bc8b99fa48e7894aa5a6ccdad65da49bbf564793"
+      ],
+      [
+        200,
+        "application/json; charset=utf-8",
+        "a29ee2b15c494311c52521766e44af56a3ad2248e7a8ab465e5206463c13d288"
+      ]
+    ],
+    "text": [
+      [
+        200,
+        "application/json; charset=utf-8",
+        "4495bd057fd3553102f1d011dda2c436bf1bf9958caa1c5eb1d863a72e811e50"
+      ],
+      [
+        200,
+        "application/json; charset=utf-8",
+        "ddcc917a4d7e5901e18eeb1ba2e76f583943c068a908b317d57cb6244ba8e88e"
+      ],
+      [
+        200,
+        "application/json; charset=utf-8",
+        "2c5d6b75300a43fa243a37d4dfa16a65810861fb578643099d85493e730f084e"
+      ]
+    ]
+  }
+}

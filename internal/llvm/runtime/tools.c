@@ -65,6 +65,25 @@ static char *path_name(Node *s) {
     name[s->len]=0;
     return name;
 }
+// Only the CLI driver imports this ABI. Application modules have no
+// reference to the host object. Strings are borrowed for one synchronous call.
+API V driver_call(void *callback,V op,V arguments) {
+    Node *a=get(arguments,ARRAY);
+    char **argv=resize(0,(a->len+1)*sizeof(char *));
+    for (I i=0;i<a->len;++i) {
+        argv[i]=path_name(text(a->items[i]));
+        check(argv[i]!=0);
+    }
+    argv[a->len]=0;
+    char *method=path_name(text(op));
+    check(method!=0);
+    const char *(*call)(const char *,char **,I)=callback;
+    V reply=name_of(call(method,argv,a->len));
+    for (I i=0;i<a->len;++i) free(argv[i]);
+    free(method); free(argv);
+    drop(op); drop(arguments);
+    return reply;
+}
 static const char *read_bytes(char *name,Node *data,I limit) {
     void *f=os_open(name);
     if (!f) return "cannot open file";

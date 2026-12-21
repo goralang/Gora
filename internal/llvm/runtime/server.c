@@ -191,9 +191,14 @@ static void handle(void *ptr) {
     dispatch(r);
     finish(0);
 }
-API void serve(I port) {
-    I listener=os_listen(port);
+static void listen_http(I port,int local) {
+    I listener=os_listen(port,local);
     check(listener!=-1);
+    if (local) {
+        char *ready=os_arg(1);
+        check(ready && !os_replace(ready,(const Byte *)"ready",5));
+        free(ready);
+    }
     // All globals and their children become read-only before publication.
     for (Node *p=live;p;p=p->next) p->refs=-1;
     for (;;) {
@@ -212,3 +217,5 @@ API void serve(I port) {
         }
     }
 }
+API void serve(I port) { listen_http(port,0); }
+API void serve_dev(I port) { listen_http(port,1); }

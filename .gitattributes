@@ -10,3 +10,9 @@
 *.ll text eol=lf
 *.c text eol=lf
 internal/llvm/*.ll linguist-generated=true
+
+toolchain/seed.ll.gz binary
+toolchain/README.md text eol=lf
+toolchain/seed.json text eol=lf
+LICENSE text eol=lf
+NOTICE text eol=lf

@@ -95,14 +95,14 @@ static int timeout(Socket fd,int key,int ms) {
     return setsockopt(fd,LEVEL,key,tv,sizeof tv);
 #endif
 }
-I os_listen(int port) {
+I os_listen(int port,int local) {
 #ifdef WINDOWS
     U data[64];
     if (WSAStartup(514,data)) return -1;
 #else
     signal(13,(void (*)(int))1); // SIGPIPE
 #endif
-    for (int family=V6;family;family=family==V6?2:0) {
+    for (int family=local?2:V6;family;family=family==V6?2:0) {
         Socket fd=socket(family,1,6);
         if (fd==-1) continue;
         int one=1,zero=0,n=family==V6?28:16;
@@ -112,6 +112,7 @@ I os_listen(int port) {
 #else
         addr[0]=family;
 #endif
+        if (local) { addr[4]=127; addr[7]=1; }
         addr[2]=port>>8; addr[3]=port;
         if (!setsockopt(fd,LEVEL,REUSE,&one,4) &&
             (family!=V6 || !setsockopt(fd,41,V6==10?26:27,&zero,4)) &&

@@ -15,6 +15,14 @@
 
 [Go 路径](../guides/bootstrap.md)和 [C++17 路径](../guides/native.md#用原生编译器连续重建)均已验证全部示例。[LLVM 路径](../guides/llvm.md#自举编译器)覆盖 15 个命令行示例与 8 个服务。三条路径的第三代编译器在同一平台为 `gorac.gr` 生成相同的 LLVM IR。现行[回退演练](../guides/bootstrap.md#干净重建与回退)使用保留的 Go 源码。
 
+## v1.9.0 独立链
+
+首次引导以 `toolchain/seed.json` 所记的 v1.8.0 基线和本次前端、运行时改动生成，过渡编译器与独立驱动第一次自编译的输出逐字节相同。准确源码以发行提交和包内 `bootstrap/manifest.json` 的逐文件摘要固定。`seed.ll.gz` 仅包含编译器主体，解压后按宿主拼接 `runtime.ll`、`values.ll`、平台 IR 与该主体。平台接口 `host.c` 由 Clang 按 C11 编译，驱动自身和生成器用 Gora 编写。
+
+维护者复核首次引导时，先用 `go build -o transition ./cmd/gorac` 和 `./transition --backend=llvm build examples/gorac.gr -o transition-llvm` 构建过渡工具，再按 `seed.json` 命令对独立包源码输出 IR。剥离上述三个前缀后核对主体摘要。后续更新应从上一份已验收的独立编译器生成新主体，再用新输出自编译到固定点。更新引导材料与测试预期需要独立审查。
+
+日常恢复只需[包内步骤](../../toolchain/README.md)。`scripts/standalone.py` 分两次提供全新的构建目录、用户目录与模块缓存，排除 PATH 中的 Go 和既有 gorac。构建输入不含旧生成器，构建命令只使用本地文件和系统工具。托管 CI 主机本身仍可能安装其他工具，工作流下载与上传阶段需要联网。
+
 ## LLVM 引导材料
 
 首次切换允许用过渡编译器生成 Gora 版编译器的 LLVM IR。固定源码提交、目标平台、依赖、生成命令和摘要。记录由谁生成、如何验证以及如何从该 IR 链接得到新的 Stage 0。此后只使用已核验的 LLVM 引导材料。

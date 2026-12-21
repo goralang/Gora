@@ -165,7 +165,8 @@ entry:
   %1 = load ptr, ptr %id.addr, align 8
   %2 = load i32, ptr %follow.addr, align 4
   %call = call i32 @metadata(ptr noundef %0, i32 noundef -1, ptr noundef %1, i32 noundef %2)
-  store i32 %call, ptr %mode, align 4
+  %and = and i32 %call, 61440
+  store i32 %and, ptr %mode, align 4
   %3 = load i32, ptr %mode, align 4
   %cmp = icmp eq i32 %3, 32768
   br i1 %cmp, label %cond.true, label %cond.false
@@ -270,7 +271,7 @@ if.end18:                                         ; preds = %if.then14, %if.end
   %arrayidx19 = getelementptr inbounds [32 x i64], ptr %st, i64 0, i64 3
   %12 = load i64, ptr %arrayidx19, align 8
   %shr = lshr i64 %12, 32
-  %and = and i64 %shr, 61440
+  %and = and i64 %shr, 65535
   %conv = trunc i64 %and to i32
   store i32 %conv, ptr %retval, align 4
   br label %return
@@ -297,7 +298,8 @@ land.lhs.true:                                    ; preds = %entry
   %2 = load ptr, ptr %f, align 8
   %call1 = call i32 @fileno(ptr noundef %2)
   %call2 = call i32 @metadata(ptr noundef null, i32 noundef %call1, ptr noundef null, i32 noundef 1)
-  %cmp = icmp ne i32 %call2, 32768
+  %and = and i32 %call2, 61440
+  %cmp = icmp ne i32 %and, 32768
   br i1 %cmp, label %if.then, label %if.end
 
 if.then:                                          ; preds = %land.lhs.true
@@ -400,6 +402,7 @@ entry:
   %status = alloca i32, align 4
   %done = alloca i32, align 4
   %step = alloca i64, align 8
+  %bad = alloca i32, align 4
   store ptr %s, ptr %s.addr, align 8
   store ptr %buf, ptr %buf.addr, align 8
   store i32 %n, ptr %n.addr, align 4
@@ -412,7 +415,8 @@ entry:
 
 land.lhs.true:                                    ; preds = %entry
   %2 = load i32, ptr %mode, align 4
-  %cmp = icmp ne i32 %2, 32768
+  %and = and i32 %2, 61440
+  %cmp = icmp ne i32 %and, 32768
   br i1 %cmp, label %if.then, label %if.end
 
 if.then:                                          ; preds = %land.lhs.true
@@ -478,7 +482,7 @@ if.end8:                                          ; preds = %if.then7, %while.en
   store i32 2, ptr %status, align 4
   %18 = load i32, ptr %fd, align 4
   %cmp12 = icmp sge i32 %18, 0
-  br i1 %cmp12, label %if.then14, label %if.end41
+  br i1 %cmp12, label %if.then14, label %if.end49
 
 if.then14:                                        ; preds = %if.end8
   store i32 0, ptr %done, align 4
@@ -519,47 +523,68 @@ if.end26:                                         ; preds = %while.body18
   br label %while.cond15
 
 while.end30:                                      ; preds = %if.then25, %while.cond15
-  %29 = load i32, ptr %fd, align 4
-  %call31 = call i32 @close(i32 noundef %29)
-  %tobool32 = icmp ne i32 %call31, 0
-  br i1 %tobool32, label %if.then38, label %lor.lhs.false
+  %29 = load i32, ptr %mode, align 4
+  %tobool31 = icmp ne i32 %29, 0
+  br i1 %tobool31, label %land.rhs32, label %land.end36
 
-lor.lhs.false:                                    ; preds = %while.end30
-  %30 = load i32, ptr %done, align 4
-  %31 = load i32, ptr %n.addr, align 4
-  %cmp33 = icmp ne i32 %30, %31
-  br i1 %cmp33, label %if.then38, label %lor.lhs.false35
+land.rhs32:                                       ; preds = %while.end30
+  %30 = load i32, ptr %fd, align 4
+  %31 = load i32, ptr %mode, align 4
+  %and33 = and i32 %31, 511
+  %call34 = call i32 @fchmod(i32 noundef %30, i32 noundef %and33)
+  %tobool35 = icmp ne i32 %call34, 0
+  br label %land.end36
 
-lor.lhs.false35:                                  ; preds = %lor.lhs.false
-  %32 = load ptr, ptr %tmp, align 8
-  %33 = load ptr, ptr %s.addr, align 8
-  %call36 = call i32 @rename(ptr noundef %32, ptr noundef %33)
-  %tobool37 = icmp ne i32 %call36, 0
-  br i1 %tobool37, label %if.then38, label %if.else
+land.end36:                                       ; preds = %land.rhs32, %while.end30
+  %32 = phi i1 [ false, %while.end30 ], [ %tobool35, %land.rhs32 ]
+  %land.ext = zext i1 %32 to i32
+  store i32 %land.ext, ptr %bad, align 4
+  %33 = load i32, ptr %fd, align 4
+  %call37 = call i32 @close(i32 noundef %33)
+  %tobool38 = icmp ne i32 %call37, 0
+  br i1 %tobool38, label %if.then46, label %lor.lhs.false
 
-if.then38:                                        ; preds = %lor.lhs.false35, %lor.lhs.false, %while.end30
-  %34 = load ptr, ptr %tmp, align 8
-  %call39 = call i32 @unlink(ptr noundef %34)
+lor.lhs.false:                                    ; preds = %land.end36
+  %34 = load i32, ptr %bad, align 4
+  %tobool39 = icmp ne i32 %34, 0
+  br i1 %tobool39, label %if.then46, label %lor.lhs.false40
+
+lor.lhs.false40:                                  ; preds = %lor.lhs.false
+  %35 = load i32, ptr %done, align 4
+  %36 = load i32, ptr %n.addr, align 4
+  %cmp41 = icmp ne i32 %35, %36
+  br i1 %cmp41, label %if.then46, label %lor.lhs.false43
+
+lor.lhs.false43:                                  ; preds = %lor.lhs.false40
+  %37 = load ptr, ptr %tmp, align 8
+  %38 = load ptr, ptr %s.addr, align 8
+  %call44 = call i32 @rename(ptr noundef %37, ptr noundef %38)
+  %tobool45 = icmp ne i32 %call44, 0
+  br i1 %tobool45, label %if.then46, label %if.else
+
+if.then46:                                        ; preds = %lor.lhs.false43, %lor.lhs.false40, %lor.lhs.false, %land.end36
+  %39 = load ptr, ptr %tmp, align 8
+  %call47 = call i32 @unlink(ptr noundef %39)
   store i32 3, ptr %status, align 4
-  br label %if.end40
+  br label %if.end48
 
-if.else:                                          ; preds = %lor.lhs.false35
+if.else:                                          ; preds = %lor.lhs.false43
   store i32 0, ptr %status, align 4
-  br label %if.end40
+  br label %if.end48
 
-if.end40:                                         ; preds = %if.else, %if.then38
-  br label %if.end41
+if.end48:                                         ; preds = %if.else, %if.then46
+  br label %if.end49
 
-if.end41:                                         ; preds = %if.end40, %if.end8
-  %35 = load ptr, ptr %tmp, align 8
-  call void @free(ptr noundef %35)
-  %36 = load i32, ptr %status, align 4
-  store i32 %36, ptr %retval, align 4
+if.end49:                                         ; preds = %if.end48, %if.end8
+  %40 = load ptr, ptr %tmp, align 8
+  call void @free(ptr noundef %40)
+  %41 = load i32, ptr %status, align 4
+  store i32 %41, ptr %retval, align 4
   br label %return
 
-return:                                           ; preds = %if.end41, %if.then
-  %37 = load i32, ptr %retval, align 4
-  ret i32 %37
+return:                                           ; preds = %if.end49, %if.then
+  %42 = load i32, ptr %retval, align 4
+  ret i32 %42
 }
 
 define internal i64 @size_of(ptr noundef %s) {
@@ -593,6 +618,8 @@ while.end:                                        ; preds = %while.cond
 
 
 declare i32 @mkstemp(ptr noundef)
+
+declare i32 @fchmod(i32 noundef, i32 noundef)
 
 declare i32 @close(i32 noundef)
 
@@ -638,10 +665,11 @@ entry:
   ret void
 }
 
-define internal i64 @os_listen(i32 noundef %port) {
+define internal i64 @os_listen(i32 noundef %port, i32 noundef %local) {
 entry:
   %retval = alloca i64, align 8
   %port.addr = alloca i32, align 4
+  %local.addr = alloca i32, align 4
   %family = alloca i32, align 4
   %fd = alloca i32, align 4
   %one = alloca i32, align 4
@@ -649,21 +677,26 @@ entry:
   %n = alloca i32, align 4
   %addr = alloca [28 x i8], align 16
   store i32 %port, ptr %port.addr, align 4
+  store i32 %local, ptr %local.addr, align 4
   %call = call ptr @signal(i32 noundef 13, ptr noundef inttoptr (i64 1 to ptr))
-  store i32 10, ptr %family, align 4
+  %0 = load i32, ptr %local.addr, align 4
+  %tobool = icmp ne i32 %0, 0
+  %1 = zext i1 %tobool to i64
+  %cond = select i1 %tobool, i32 2, i32 10
+  store i32 %cond, ptr %family, align 4
   br label %for.cond
 
 for.cond:                                         ; preds = %for.inc, %entry
-  %0 = load i32, ptr %family, align 4
-  %tobool = icmp ne i32 %0, 0
-  br i1 %tobool, label %for.body, label %for.end
+  %2 = load i32, ptr %family, align 4
+  %tobool1 = icmp ne i32 %2, 0
+  br i1 %tobool1, label %for.body, label %for.end
 
 for.body:                                         ; preds = %for.cond
-  %1 = load i32, ptr %family, align 4
-  %call1 = call i32 @socket(i32 noundef %1, i32 noundef 1, i32 noundef 6)
-  store i32 %call1, ptr %fd, align 4
-  %2 = load i32, ptr %fd, align 4
-  %cmp = icmp eq i32 %2, -1
+  %3 = load i32, ptr %family, align 4
+  %call2 = call i32 @socket(i32 noundef %3, i32 noundef 1, i32 noundef 6)
+  store i32 %call2, ptr %fd, align 4
+  %4 = load i32, ptr %fd, align 4
+  %cmp = icmp eq i32 %4, -1
   br i1 %cmp, label %if.then, label %if.end
 
 if.then:                                          ; preds = %for.body
@@ -672,82 +705,94 @@ if.then:                                          ; preds = %for.body
 if.end:                                           ; preds = %for.body
   store i32 1, ptr %one, align 4
   store i32 0, ptr %zero, align 4
-  %3 = load i32, ptr %family, align 4
-  %cmp2 = icmp eq i32 %3, 10
-  %4 = zext i1 %cmp2 to i64
-  %cond = select i1 %cmp2, i32 28, i32 16
-  store i32 %cond, ptr %n, align 4
-  call void @llvm.memset.p0.i64(ptr align 16 %addr, i8 0, i64 28, i1 false)
   %5 = load i32, ptr %family, align 4
-  %conv = trunc i32 %5 to i8
+  %cmp3 = icmp eq i32 %5, 10
+  %6 = zext i1 %cmp3 to i64
+  %cond4 = select i1 %cmp3, i32 28, i32 16
+  store i32 %cond4, ptr %n, align 4
+  call void @llvm.memset.p0.i64(ptr align 16 %addr, i8 0, i64 28, i1 false)
+  %7 = load i32, ptr %family, align 4
+  %conv = trunc i32 %7 to i8
   %arrayidx = getelementptr inbounds [28 x i8], ptr %addr, i64 0, i64 0
   store i8 %conv, ptr %arrayidx, align 16
-  %6 = load i32, ptr %port.addr, align 4
-  %shr = ashr i32 %6, 8
-  %conv3 = trunc i32 %shr to i8
-  %arrayidx4 = getelementptr inbounds [28 x i8], ptr %addr, i64 0, i64 2
-  store i8 %conv3, ptr %arrayidx4, align 2
-  %7 = load i32, ptr %port.addr, align 4
-  %conv5 = trunc i32 %7 to i8
-  %arrayidx6 = getelementptr inbounds [28 x i8], ptr %addr, i64 0, i64 3
-  store i8 %conv5, ptr %arrayidx6, align 1
-  %8 = load i32, ptr %fd, align 4
-  %call7 = call i32 @setsockopt(i32 noundef %8, i32 noundef 1, i32 noundef 2, ptr noundef %one, i32 noundef 4)
-  %tobool8 = icmp ne i32 %call7, 0
-  br i1 %tobool8, label %if.end21, label %land.lhs.true
+  %8 = load i32, ptr %local.addr, align 4
+  %tobool5 = icmp ne i32 %8, 0
+  br i1 %tobool5, label %if.then6, label %if.end9
 
-land.lhs.true:                                    ; preds = %if.end
-  %9 = load i32, ptr %family, align 4
-  %cmp9 = icmp ne i32 %9, 10
-  br i1 %cmp9, label %land.lhs.true13, label %lor.lhs.false
+if.then6:                                         ; preds = %if.end
+  %arrayidx7 = getelementptr inbounds [28 x i8], ptr %addr, i64 0, i64 4
+  store i8 127, ptr %arrayidx7, align 4
+  %arrayidx8 = getelementptr inbounds [28 x i8], ptr %addr, i64 0, i64 7
+  store i8 1, ptr %arrayidx8, align 1
+  br label %if.end9
+
+if.end9:                                          ; preds = %if.then6, %if.end
+  %9 = load i32, ptr %port.addr, align 4
+  %shr = ashr i32 %9, 8
+  %conv10 = trunc i32 %shr to i8
+  %arrayidx11 = getelementptr inbounds [28 x i8], ptr %addr, i64 0, i64 2
+  store i8 %conv10, ptr %arrayidx11, align 2
+  %10 = load i32, ptr %port.addr, align 4
+  %conv12 = trunc i32 %10 to i8
+  %arrayidx13 = getelementptr inbounds [28 x i8], ptr %addr, i64 0, i64 3
+  store i8 %conv12, ptr %arrayidx13, align 1
+  %11 = load i32, ptr %fd, align 4
+  %call14 = call i32 @setsockopt(i32 noundef %11, i32 noundef 1, i32 noundef 2, ptr noundef %one, i32 noundef 4)
+  %tobool15 = icmp ne i32 %call14, 0
+  br i1 %tobool15, label %if.end28, label %land.lhs.true
+
+land.lhs.true:                                    ; preds = %if.end9
+  %12 = load i32, ptr %family, align 4
+  %cmp16 = icmp ne i32 %12, 10
+  br i1 %cmp16, label %land.lhs.true20, label %lor.lhs.false
 
 lor.lhs.false:                                    ; preds = %land.lhs.true
-  %10 = load i32, ptr %fd, align 4
-  %call11 = call i32 @setsockopt(i32 noundef %10, i32 noundef 41, i32 noundef 26, ptr noundef %zero, i32 noundef 4)
-  %tobool12 = icmp ne i32 %call11, 0
-  br i1 %tobool12, label %if.end21, label %land.lhs.true13
-
-land.lhs.true13:                                  ; preds = %lor.lhs.false, %land.lhs.true
-  %11 = load i32, ptr %fd, align 4
-  %arraydecay = getelementptr inbounds [28 x i8], ptr %addr, i64 0, i64 0
-  %12 = load i32, ptr %n, align 4
-  %call14 = call i32 @bind(i32 noundef %11, ptr noundef %arraydecay, i32 noundef %12)
-  %tobool15 = icmp ne i32 %call14, 0
-  br i1 %tobool15, label %if.end21, label %land.lhs.true16
-
-land.lhs.true16:                                  ; preds = %land.lhs.true13
   %13 = load i32, ptr %fd, align 4
-  %call17 = call i32 @listen(i32 noundef %13, i32 noundef 128)
-  %tobool18 = icmp ne i32 %call17, 0
-  br i1 %tobool18, label %if.end21, label %if.then19
+  %call18 = call i32 @setsockopt(i32 noundef %13, i32 noundef 41, i32 noundef 26, ptr noundef %zero, i32 noundef 4)
+  %tobool19 = icmp ne i32 %call18, 0
+  br i1 %tobool19, label %if.end28, label %land.lhs.true20
 
-if.then19:                                        ; preds = %land.lhs.true16
+land.lhs.true20:                                  ; preds = %lor.lhs.false, %land.lhs.true
   %14 = load i32, ptr %fd, align 4
-  %conv20 = sext i32 %14 to i64
-  store i64 %conv20, ptr %retval, align 8
+  %arraydecay = getelementptr inbounds [28 x i8], ptr %addr, i64 0, i64 0
+  %15 = load i32, ptr %n, align 4
+  %call21 = call i32 @bind(i32 noundef %14, ptr noundef %arraydecay, i32 noundef %15)
+  %tobool22 = icmp ne i32 %call21, 0
+  br i1 %tobool22, label %if.end28, label %land.lhs.true23
+
+land.lhs.true23:                                  ; preds = %land.lhs.true20
+  %16 = load i32, ptr %fd, align 4
+  %call24 = call i32 @listen(i32 noundef %16, i32 noundef 128)
+  %tobool25 = icmp ne i32 %call24, 0
+  br i1 %tobool25, label %if.end28, label %if.then26
+
+if.then26:                                        ; preds = %land.lhs.true23
+  %17 = load i32, ptr %fd, align 4
+  %conv27 = sext i32 %17 to i64
+  store i64 %conv27, ptr %retval, align 8
   br label %return
 
-if.end21:                                         ; preds = %land.lhs.true16, %land.lhs.true13, %lor.lhs.false, %if.end
-  %15 = load i32, ptr %fd, align 4
-  %conv22 = sext i32 %15 to i64
-  call void @os_disconnect(i64 noundef %conv22)
+if.end28:                                         ; preds = %land.lhs.true23, %land.lhs.true20, %lor.lhs.false, %if.end9
+  %18 = load i32, ptr %fd, align 4
+  %conv29 = sext i32 %18 to i64
+  call void @os_disconnect(i64 noundef %conv29)
   br label %for.inc
 
-for.inc:                                          ; preds = %if.end21, %if.then
-  %16 = load i32, ptr %family, align 4
-  %cmp23 = icmp eq i32 %16, 10
-  %17 = zext i1 %cmp23 to i64
-  %cond25 = select i1 %cmp23, i32 2, i32 0
-  store i32 %cond25, ptr %family, align 4
+for.inc:                                          ; preds = %if.end28, %if.then
+  %19 = load i32, ptr %family, align 4
+  %cmp30 = icmp eq i32 %19, 10
+  %20 = zext i1 %cmp30 to i64
+  %cond32 = select i1 %cmp30, i32 2, i32 0
+  store i32 %cond32, ptr %family, align 4
   br label %for.cond
 
 for.end:                                          ; preds = %for.cond
   store i64 -1, ptr %retval, align 8
   br label %return
 
-return:                                           ; preds = %for.end, %if.then19
-  %18 = load i64, ptr %retval, align 8
-  ret i64 %18
+return:                                           ; preds = %for.end, %if.then26
+  %21 = load i64, ptr %retval, align 8
+  ret i64 %21
 }
 
 declare ptr @signal(i32 noundef, ptr noundef)

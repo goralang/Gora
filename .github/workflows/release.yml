@@ -18,74 +18,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
 
 jobs:
-  checks:
-    if: github.event_name == 'push'
-    uses: ./.github/workflows/ci.yml
-
-  package:
-    runs-on: ubuntu-latest
-    outputs:
-      channel: ${{ steps.version.outputs.channel }}
-      g2: ${{ steps.build.outputs.g2 }}
-      n2: ${{ steps.build.outputs.n2 }}
-      llvm_body: ${{ steps.build.outputs.llvm_body }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Validate the version and checkout
-        id: version
-        env:
-          RC: ${{ inputs.rc }}
-        run: |
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-            channel="--tag=$GITHUB_REF_NAME"
-          else
-            channel="--rc=$RC"
-          fi
-          version=$(python3 scripts/package.py "$channel" --print-version)
-          echo "channel=$channel" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-go@v7
-        with:
-          go-version: stable
-          cache: false
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
-      - name: Build six archives and bootstrap Linux amd64
-        id: build
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-          CHANNEL: ${{ steps.version.outputs.channel }}
-        run: |
-          test "$(go env GOHOSTOS)/$(go env GOHOSTARCH)" = linux/amd64
-          clang --version
-          python scripts/package.py "$CHANNEL" --bootstrap
-          cd "dist/$VERSION"
-          test "$(wc -l < SHA256SUMS)" -eq 6
-          sha256sum -c SHA256SUMS
-      - uses: actions/upload-artifact@v7
-        with:
-          name: gorac-packages
-          path: dist/${{ steps.version.outputs.version }}/
-          if-no-files-found: error
-          retention-days: 7
-      - name: Save LLVM bootstrap IR, digests and differences
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: llvm-linux-amd64
-          path: dist/llvm-evidence/
-          retention-days: 7
-          if-no-files-found: warn
-
-  smoke:
-    needs: package
+  native:
     strategy:
       fail-fast: false
       matrix:
         include:
+          - os: ubuntu-latest
+            target: linux/amd64
           - os: ubuntu-24.04-arm
             target: linux/arm64
           - os: macos-15-intel
@@ -97,62 +36,77 @@ jobs:
           - os: windows-11-arm
             target: windows/arm64
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v7
-        with:
-          go-version: stable
-          cache: false
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Select native MSVC tools
+      - name: Select native linker and SDK
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/setup-msvc.ps1
-      - uses: actions/download-artifact@v8
+      - name: Bootstrap, package, unpack, recover and run regressions
+        shell: bash
+        env:
+          RC: ${{ inputs.rc }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          channel="--rc=$RC"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then channel="--tag=$GITHUB_REF_NAME"; fi
+          echo "id=${TARGET/\//-}" >> "$GITHUB_ENV"
+          python -u scripts/standalone.py "$channel" --target "$TARGET"
+      - uses: actions/upload-artifact@v7
         with:
-          name: gorac-packages
-          path: dist/verify
-      - name: Verify and bootstrap the downloaded archive on ${{ matrix.target }}
-        id: rebuild
-        shell: bash
-        env:
-          CHANNEL: ${{ needs.package.outputs.channel }}
-        run: |
-          test "$(go env GOHOSTOS)/$(go env GOHOSTARCH)" = "${{ matrix.target }}"
-          clang --version
-          python scripts/package.py "$CHANNEL" --verify dist/verify --bootstrap
-      - name: Compare Go, C++ and LLVM compiler sources with Linux amd64
-        shell: bash
-        env:
-          EXPECTED: ${{ needs.package.outputs.g2 }}
-          NATIVE_EXPECTED: ${{ needs.package.outputs.n2 }}
-          LLVM_EXPECTED: ${{ needs.package.outputs.llvm_body }}
-          LLVM_ACTUAL: ${{ steps.rebuild.outputs.llvm_body }}
-          ACTUAL: ${{ steps.rebuild.outputs.g2 }}
-          NATIVE_ACTUAL: ${{ steps.rebuild.outputs.n2 }}
-        run: |
-          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
-          test "$EXPECTED" = "$ACTUAL"
-          [[ "$NATIVE_EXPECTED" =~ ^[0-9a-f]{64}$ ]]
-          test "$NATIVE_EXPECTED" = "$NATIVE_ACTUAL"
-          [[ "$LLVM_EXPECTED" =~ ^[0-9a-f]{64}$ ]]
-          test "$LLVM_EXPECTED" = "$LLVM_ACTUAL"
-      - name: Save LLVM bootstrap IR, digests and differences
+          name: archive-${{ env.id }}
+          path: dist/standalone/packages/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
         if: always()
-        uses: actions/upload-artifact@v7
         with:
-          name: llvm-${{ matrix.os }}
-          path: dist/llvm-evidence/
+          name: llvm-${{ env.id }}
+          path: dist/standalone/evidence/
           retention-days: 7
           if-no-files-found: warn
 
+  package:
+    needs: native
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: archive-*
+          merge-multiple: true
+          path: dist/packages
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: llvm-*
+          path: dist/evidence
+      - name: Verify six archives and compiler bodies against the pinned seed
+        env:
+          RC: ${{ inputs.rc }}
+        run: |
+          channel="--rc=$RC"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then channel="--tag=$GITHUB_REF_NAME"; fi
+          python3 scripts/standalone.py "$channel" --collect dist/packages --evidence dist/evidence
+          cd dist/packages
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gorac-packages
+          path: dist/packages/
+          if-no-files-found: error
+          retention-days: 7
+
   draft:
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: [checks, package, smoke]
+    needs: package
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -160,12 +114,12 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: gorac-packages
-          path: packages
+          path: dist/packages
       - name: Create an unpublished draft
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd packages
+          cd dist/packages
           sha256sum -c SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             --draft --verify-tag --title "Gora $GITHUB_REF_NAME" --generate-notes \

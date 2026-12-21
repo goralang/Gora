@@ -1,6 +1,27 @@
-# LLVM 后端 · v1.8.0
+# LLVM 工具链 · v1.9.0
 
-`gorac --backend=llvm` 把 [Gora IR](../design/ir.md) 直接转换成可读的 LLVM IR。`check` 和 `emit` 可离线使用，无需安装 LLVM。`build` 和 `run` 由 Clang 读取 `.ll`、生成机器码并调用系统链接器。程序使用系统 C 运行库、文件、线程和网络接口。1.x 默认后端仍为 Go。
+## 独立包
+
+从仓库运行 `python3 scripts/standalone.py`，完成本机验收后解压 `dist/standalone/packages/` 下的归档。需要 Git、Python 3.10+、Clang 和系统开发环境。离线使用已解压的编译器无需 Git 和 Python。各平台依赖见[包内说明](../../toolchain/README.md)。
+
+```sh
+./gorac version
+./gorac fmt --check examples/words.gr
+./gorac --lang=zh check examples/modules.gr
+./gorac ir examples/modules.gr
+./gorac emit examples/modules.gr > modules.ll
+./gorac build examples/modules.gr -o modules
+./gorac run examples/words.gr
+./gorac dev examples/site.gr
+```
+
+`dev` 等待首次监听成功，再提示本机 URL。驱动每轮等待 250 毫秒，在子进程重算编译输入。IR 与正在服务的版本不同时才调用 Clang，链接后复查输入。语法错误和链接失败期间旧服务继续响应。换端口时先确认新进程就绪，同端口重启失败时尝试恢复旧程序。Ctrl+C 停止并回收子进程。
+
+`build` 先写入目标旁的临时目录，成功后替换输出。`run` 使用临时程序，转发 `--` 后的参数和程序退出码。驱动的进程、路径及文件身份接口由 `bootstrap/host.c` 提供，重建编译器时自动链接 `host.o`。普通应用不需要该文件。详见[迁移清单](../MIGRATING.md)。
+
+## 兼容入口
+
+`gorac --backend=llvm` 把 [Gora IR](../design/ir.md) 直接转换成可读的 LLVM IR。`check` 和 `emit` 可离线使用，无需安装 LLVM。`build` 和 `run` 由 Clang 读取 `.ll`、生成机器码并调用系统链接器。程序使用系统 C 运行库、文件、线程和网络接口。从 `cmd/gorac` 构建的兼容入口默认后端仍为 Go。
 
 v1.3.0 稳定包没有 LLVM 选项。请使用当前源码或同版候选包。v2.0.0 将只保留由 Gora 实现的 LLVM 工具链，详见[实施与验收](../design/llvm.md)和[旧项目迁移](../MIGRATING.md)。
 
@@ -108,11 +129,15 @@ curl -i -H 'Range: bytes=0-4' http://127.0.0.1:8080/assets/site.css
 
 ## 当前限制
 
-单个文本结果、文件和输出行上限为 16 MiB，容器按展开大小检查预算。服务最多同时处理 8 个连接。需要 HTTPS 时请在前端终止 TLS。`dev` 仍使用 Go。
+单个文本结果、文件和输出行上限为 16 MiB，容器按展开大小检查预算。服务最多同时处理 8 个连接。需要 HTTPS 时请在前端终止 TLS。兼容入口的 `dev` 仍使用 Go。
 
 ## 自举编译器
 
-以下命令在同版解压目录执行。引导编译器 `gorac` 自动选择平台。第一代起由 Gora 编写的编译器输出下一代 LLVM IR。参数 `.` 指向包含 `internal/llvm/` 的根目录，须保留 `runtime.ll`、`values.ll` 和对应的平台文件。
+独立包内运行 `python3 -I bootstrap/bootstrap.py --evidence evidence`，从固定 IR 生成 Stage 0，重建到 L3 并复编。日常自编译可直接用 `./gorac build examples/gorac.gr -o L1`，把输出留在同一目录。
+
+### 旧链对照
+
+以下命令只在旧链包或已构建 Go 入口的仓库根目录执行。引导编译器 `gorac` 自动选择平台。第一代起由 Gora 编写的编译器输出下一代 LLVM IR。参数 `.` 指向包含 `internal/llvm/` 的根目录，须保留 `runtime.ll`、`values.ll` 和对应的平台文件。
 
 ```sh
 set -e

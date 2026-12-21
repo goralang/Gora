@@ -13,7 +13,7 @@ checkBlock(file, block) => {
         loop steps in action[1] {
             loop step in steps {
                 if step.op == "intrinsic" {
-                    if tree.one(step.text, "len byte_len push join split trim lower upper replace is_alpha is_digit starts_with ends_with contains std/text.rune_count std/text.byte_slice std/dict.new std/dict.has std/dict.keys std/data.kind args read_file write_file std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines std/fs.read_local std/fs.read_tree std/data.decode_string std/data.encode std/data.render_html") == false {
+                    if tree.one(step.text, "len byte_len push join split trim lower upper replace is_alpha is_digit starts_with ends_with contains std/text.rune_count std/text.byte_slice std/dict.new std/dict.has std/dict.keys std/data.kind args read_file write_file std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines std/fs.read_local std/fs.read_tree std/data.decode_string std/data.encode std/data.render_html std/driver.call std/driver.events") == false {
                         ret src.reject(file, step.at, "E089", step.text)
                     }
                 } else if tree.one(step.op, "none int bool string load binary array index slice call print exit record object field ok err typed_err chan receive") == false {
@@ -170,6 +170,9 @@ operation(s, args, reg, label) => {
         ret Part(call + "literal(ptr " + label + ", i64 " + model.decimal(byte_len(s.text)) + ")\n", reg)
     }
     if op == "intrinsic" {
+        if s.text == "std/driver.call" {
+            ret Part(call + "driver_call(ptr @gorac_host, " + params(args) + ")\n", reg)
+        }
         ret Part(call + intrinsic(s.text) + "(" + params(args) + ")\n", reg)
     }
     if op == "index" {
@@ -521,7 +524,11 @@ server(file, root, unit, paths, init) => {
             start[] = "call void @asset(ptr " + key + ", ptr " + key + ".data)\n"
         }
     }
-    ret code + "\ndefine i32 @gora_main() {\n" + join(start, "") + "call void @serve(i64 " + unit["port"] + ")\nret i32 0\n}\n"
+    let~ serve = "@serve"
+    if dict.has(unit, "dev") {
+        serve = "@serve_dev"
+    }
+    ret code + "\ndefine i32 @gora_main() {\n" + join(start, "") + "call void " + serve + "(i64 " + unit["port"] + ")\nret i32 0\n}\n"
 }
 
 pub generate(file, root, unit, prefix, path, modules, prelude) => {
@@ -538,6 +545,9 @@ pub generate(file, root, unit, prefix, path, modules, prelude) => {
     let~ out = []
     let~ init = []
     let~ cleanup = []
+    if dict.has(unit, "host") {
+        out[] = "declare ptr @gorac_host(ptr, ptr, i64)\n"
+    }
     loop action in unit["globals"] {
         let s = action[0]
         let name = slot(s.name, 0)

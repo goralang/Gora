@@ -19,7 +19,7 @@ path(file, current, raw, at) => {
         if contains(raw, " ") {
             ret src.reject(file, at, "E087", raw)
         }
-        if tree.one(raw, "std/text std/dict std/io std/fs std/data") {
+        if tree.one(raw, "std/text std/dict std/io std/fs std/data std/driver") {
             ret raw
         }
         ret src.reject(file, at, "E087", raw)
@@ -86,6 +86,7 @@ visit(root, name, file, stack, loaded, http, target, prelude) => {
     let~ imports = dict.new()
     let~ seen = dict.new()
     let~ tools = false
+    let~ host = false
     let~ height = 0
     let~ serviceMode = http
     if library == false {
@@ -110,6 +111,15 @@ visit(root, name, file, stack, loaded, http, target, prelude) => {
             let rel = path(file, name, src.decode(file, at, src.get(n, "Path")), at)
             if dict.has(seen, rel) {
                 ret src.reject(file, at, "E080", rel)
+            }
+            if rel == "std/driver" {
+                if library {
+                    ret src.reject(file, at, "E087", rel)
+                }
+                if serviceMode {
+                    ret src.reject(file, at, "E044", rel)
+                }
+                host = true
             }
             seen[rel] = true
             if tree.one(rel, "std/data std/fs") {
@@ -179,17 +189,24 @@ visit(root, name, file, stack, loaded, http, target, prelude) => {
             exports["$unit"] = fold.unit(file, nodes, env)
         }
     }
-    let unit = body.build(file, nodes, env, root, modules)
+    let~ unit = body.build(file, nodes, env, root, modules)
+    if host {
+        unit["host"] = true
+    }
+    if target == "llvm-dev" {
+        unit["dev"] = true
+    }
     if ir.valid(unit) == false {
         ret src.fail("invalid Gora IR in " + file.path, 1)
     }
+    let~ assets = []
     let~ code = ""
-    if tree.one(target, "llvm llvm-check") {
+    if tree.one(target, "llvm llvm-check llvm-dev") {
         let checked = llvm.check(file, unit)
         if dict.has(unit, "port") {
-            let resourcesOK = resources.check(file, root, unit)
+            assets = resources.check(file, root, unit)
         }
-        if target == "llvm" {
+        if target != "llvm-check" {
             code = llvm.generate(file, root, unit, prefix, name, modules, prelude)
         }
     } else if target == "check" {
@@ -207,18 +224,26 @@ visit(root, name, file, stack, loaded, http, target, prelude) => {
     // The entry can include 16 MiB of binary assets in Base64. Keep it
     // outside the dictionaries used for dependency signatures.
     let~ chunks = []
+    let~ inputs = assets
+    inputs[] = file.path
     loop key in dict.keys(modules) {
         if key != "$size" {
             chunks[] = modules[key]["$code"]
+            inputs[] = src.localPath(root, key)
             if modules[key]["$tools"] {
                 tools = true
             }
         }
     }
-    ret Program(join(chunks, "") + code, serviceMode, tools)
+    if serviceMode {
+        loop path in dict.keys(unit["pages"]["$private"]) {
+            inputs[] = src.localPath(root, path)
+        }
+    }
+    ret Program(join(chunks, "") + code, serviceMode, tools, inputs)
 }
 
-pub type Program { code: string, http: bool, tools: bool }
+pub type Program { code: string, http: bool, tools: bool, inputs }
 
 pub program(entry, target, prelude) => {
     let parts = split(replace(entry, "\\", "/"), "/")

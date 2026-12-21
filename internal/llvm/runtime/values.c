@@ -6,7 +6,7 @@ typedef long long I;
 typedef unsigned long long U;
 typedef unsigned char Byte;
 typedef struct { I tag, bits; } V;
-enum { NONE, INT, BOOL, STRING, ARRAY, DICT, RECORD, OBJECT, RESULT, REQUEST, INPUT, JSON_NUMBER, CHANNEL };
+enum { NONE, INT, BOOL, STRING, ARRAY, DICT, RECORD, OBJECT, RESULT, REQUEST, INPUT, JSON_NUMBER, CHANNEL, EVENTS };
 enum { LIMIT = 16 << 20, MAX_DEPTH = 64 };
 extern void *malloc(U);
 extern void *realloc(void *, U);
@@ -380,7 +380,7 @@ API V payload(V v) {
     return out;
 }
 API V data_kind(V v) {
-    static const char *names[] = {"none","int","bool","string","array","dict","record","object","result","request","object","number","channel"};
+    static const char *names[] = {"none","int","bool","string","array","dict","record","object","result","request","object","number","channel","events"};
     V out = name_of(names[v.tag]);
     drop(v);
     return out;
@@ -479,7 +479,11 @@ API V index_value(V v, V key) {
     return out;
 }
 // The loop holds its own snapshot. Borrow it until the loop exits.
+// The driver owns one long-lived event loop. It yields at the host wait
+// call, independent of the finite iteration budget of each compilation.
+API V driver_events(void) { return fresh(EVENTS); }
 API I more(V v,I pos,I end) {
+    if (v.tag==EVENTS) return 1;
     if (shared) {
         check(++shared->iterations<=1000000);
         tick();
@@ -487,12 +491,13 @@ API I more(V v,I pos,I end) {
     return v.tag==CHANNEL ? channel_next(v) : pos<end;
 }
 API I size(V v) {
-    if (v.tag==CHANNEL) return 0;
+    if (v.tag==CHANNEL || v.tag==EVENTS) return 0;
     check(v.tag == ARRAY || v.tag == STRING);
     return node(v)->len;
 }
 API I next_pos(V v, I i) { return v.tag == STRING ? advance(node(v),i) : i+1; }
 API V item(V v, I i) {
+    if (v.tag==EVENTS) return integer(i);
     if (v.tag == STRING) {
         check(++heap()->chars <= LIMIT);
         return part(node(v), i, advance(node(v),i));

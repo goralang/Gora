@@ -164,6 +164,7 @@ void os_end(void *dir) {
 }
 #else
 extern int mkstemp(char *);
+extern int fchmod(int,int);
 extern int close(int);
 extern int rename(const char *,const char *);
 extern int unlink(const char *);
@@ -201,7 +202,7 @@ static int metadata(char *s,int fd,U *id,int follow) {
     }
     if (rc) return 0;
     if (id) { id[0]=(unsigned)st[0]; id[1]=st[1]; }
-    return (st[0]>>32)&0170000;
+    return (st[0]>>32)&0177777;
 }
 void *os_dir(char *s) {
     void *(*open_dir)(char *)=symbol("opendir$INODE64","opendir");
@@ -225,7 +226,7 @@ static int metadata(char *s,int fd,U *id,int follow) {
     U st[32];
     if (statx(fd>=0 ? fd : -100,fd>=0 ? "" : s,fd>=0 ? 4096 : follow ? 0 : 256,0x7ff,st)) return 0;
     if (id) { id[0]=st[17]; id[1]=st[4]; }
-    return (st[3]>>32)&0170000;
+    return (st[3]>>32)&0177777;
 }
 void *os_dir(char *s) { return opendir(s); }
 char *os_next(void *dir,int *bad) {
@@ -244,12 +245,12 @@ void os_end(void *dir) {
 #endif
 }
 int os_kind(char *s,U *id,int follow) {
-    int mode=metadata(s,-1,id,follow);
+    int mode=metadata(s,-1,id,follow)&0170000;
     return mode==0100000 ? 1 : mode==0040000 ? 2 : 0;
 }
 void *os_open(char *s) {
     void *f=fopen(s,"rb");
-    if (f && metadata(0,fileno(f),0,1)!=0100000) { fclose(f); return 0; }
+    if (f && (metadata(0,fileno(f),0,1)&0170000)!=0100000) { fclose(f); return 0; }
     return f;
 }
 int os_read(void *h,Byte *buf,int n) {
@@ -260,7 +261,7 @@ void os_close(void *h) { fclose(h); }
 int os_write(int fd,const void *buf,int n) { return (int)write(fd,buf,n); }
 int os_replace(char *s,const Byte *buf,int n) {
     int mode=metadata(s,-1,0,0);
-    if (mode && mode!=0100000) return 1;
+    if (mode && (mode&0170000)!=0100000) return 1;
     U len=size_of(s);
     while (len && s[len-1]!='/') --len;
     char *tmp=malloc(len+13);
@@ -276,7 +277,8 @@ int os_replace(char *s,const Byte *buf,int n) {
             if (step<=0) break;
             done+=step;
         }
-        if (close(fd) || done!=n || rename(tmp,s)) { unlink(tmp); status=3; }
+        int bad=mode && fchmod(fd,mode&0777);
+        if (close(fd) || bad || done!=n || rename(tmp,s)) { unlink(tmp); status=3; }
         else status=0;
     }
     free(tmp);

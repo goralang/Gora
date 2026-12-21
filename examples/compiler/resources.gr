@@ -70,10 +70,14 @@ pub check(file, root, unit) => {
     loop path in dict.keys(refs) {
         let text = plain(file, root, path, refs[path])
     }
+    let~ paths = []
     let~ remaining = budget()
     loop mount in unit["mounts"] {
         let entries = files(file, root, mount, pages["$private"])
         remaining = account(file, mount, remaining, entries)
+        loop item in entries {
+            paths[] = src.localPath(root, mount.dir + "/" + item[0])
+        }
     }
-    ret true
+    ret paths
 }

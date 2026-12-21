@@ -1,8 +1,8 @@
 # gorac 发布手册
 
-下列四步适用于当前 1.x 工具链。v2.0.0 必须先通过[独立构建验收](design/bootstrap.md#独立构建验收)，再执行[切换与清理](#v200-切换与清理)。
+下列四步适用于v1.9.0 起的独立工具链。v2.0.0 必须先通过[独立构建验收](design/bootstrap.md#独立构建验收)，再执行[切换与清理](#v200-切换与清理)。
 
-当前需要 Git、Go 1.22+、Python 3.9+。远端操作还需有权限的 GitHub 账号。以下命令在仓库根目录执行。先阅读[版本规则](VERSIONING.md)，常规开发见[测试指南](TESTING.md)。
+当前需要 Git、Python 3.10+、Clang 和[系统链接工具](../toolchain/README.md)。远端操作还需有权限的 GitHub 账号。以下命令在仓库根目录执行。先阅读[版本规则](VERSIONING.md)，常规开发见[测试指南](TESTING.md)。
 
 ## 1. 确定提交
 
@@ -14,14 +14,15 @@
 
 在 [Release 工作流](https://github.com/goralang/Gora/actions/workflows/release.yml) 选择 **Run workflow**、待验收分支及候选序号。手动运行只生成 `-rc.N` 包，Actions 产物保留 7 天，不推标签、不建草稿。新候选会取消同一分支上尚未完成的候选任务。
 
-本地可按需选择一种方式。
+本地运行 `python3 scripts/standalone.py` 验收开发包，或用 `python3 scripts/standalone.py --rc 1` 在干净提交上构建本机候选包。输出和用例见[归档验证](TESTING.md#归档验证)。
+
+六个原生任务分别自举、打包、解压、注入故障并恢复。汇总任务复核源码、归档、每代 IR、L3 二进制和提交，生成 `gorac-packages`。下载后在同一提交验证，`run` 替换为工作流编号。
 
 ```sh
-python3 scripts/package.py --native
-python3 scripts/package.py --rc 1 --bootstrap
+gh run download "$run" -n gorac-packages -D dist/packages
+gh run download "$run" -p 'llvm-*' -D dist/evidence
+python3 scripts/standalone.py --rc 1 --collect dist/packages --evidence dist/evidence --verify
 ```
-
-第一条只验证本机开发包，结束后清理。第二条在干净提交上生成六个候选归档和 `SHA256SUMS`，保存在 `dist/<版本>/`。交叉编译会检查目标架构、禁用 CGO 并逐文件核对归档。每个目标系统都用归档内的编译器和源码重建三代，要求本机 Go 后端的 G2、G3 和复编结果一致，原生后端的 N2、N3 和复编结果也逐字节一致。LLVM 路径要求 L2、L3 和复编 IR 逐字节一致。每个后端的编译器主体摘要须与 Linux amd64 相同，LLVM 比较前先校验并剥离平台运行时前缀。加 `--bootstrap` 需要可用的 [C++17 工具链](guides/native.md#工具链与边界)和 [Clang](guides/llvm.md)。六个平台分别编译并运行引导编译器和三套第三代编译器生成的 LLVM IR。每个平台的 `llvm-*` 验收附件保留 7 天，包含各代 IR、复编、差异文件与构建清单。原生测试范围见[归档验证](TESTING.md#归档验证)。
 
 ## 3. 创建正式标签
 
@@ -32,22 +33,23 @@ tag=$(cat cmd/gorac/VERSION)
 git status --short
 git log -1 --oneline
 git tag -a "$tag" -m "Gora $tag" && \
-  python3 scripts/package.py --tag "$tag" --print-version && \
+  python3 scripts/standalone.py --tag "$tag" --print-version && \
   git push origin "refs/tags/$tag"
 ```
 
-标签触发源码检查和打包，两者并行。Linux amd64 构建并运行本机包，其余五个平台下载同一批归档，校验后在对应架构运行。全部成功后，仅草稿任务获得仓库写权限，复核 SHA-256 并创建未公开的 GitHub Release。失败时先查看任务日志及同名草稿，避免重复创建。
+标签触发同一套六平台原生构建和汇总。全部成功后，仅草稿任务获得仓库写权限，复核 SHA-256 并创建未公开的 GitHub Release。失败时先查看任务日志及同名草稿，避免重复创建。
 
 ## 4. 公布与复核
 
-在标签对应的干净检出上使用 GitHub CLI。以下操作会运行下载的程序，仅用于可信的本仓库产物。
+在标签对应的干净检出上使用 GitHub CLI。将 `run` 设为标签工作流编号。验证后按[包内说明](../toolchain/README.md)在本机解压复测。
 
 ```sh
 tag=$(cat cmd/gorac/VERSION)
 dir=$(mktemp -d)
 gh release download "$tag" --dir "$dir"
 (cd "$dir" && sha256sum -c SHA256SUMS)
-python3 scripts/package.py --tag "$tag" --verify "$dir" --bootstrap
+gh run download "$run" -p 'llvm-*' -D dist/tag-evidence
+python3 scripts/standalone.py --tag "$tag" --collect "$dir" --evidence dist/tag-evidence --verify
 ```
 
 macOS 可用 `shasum -a 256 -c SHA256SUMS`，Windows 可用 `Get-FileHash -Algorithm SHA256`。检查六个包和校验文件，确认版本、提交与平台。包未做系统代码签名或 macOS 公证。
@@ -56,7 +58,7 @@ macOS 可用 `shasum -a 256 -c SHA256SUMS`，Windows 可用 `Get-FileHash -Algor
 
 ## v2.0.0 切换与清理
 
-本节只在 v2.0.0 切换时执行一次。1.x 发版、候选工作流、创建标签和草稿均不触发历史清理。当前 1.x 工作流还不能交付独立 LLVM 工具链。
+本节只在 v2.0.0 切换时执行一次。1.x 发版、候选工作流、创建标签和草稿均不触发历史清理。
 
 ### 切换前
 

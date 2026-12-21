@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 
+from runtime_cases import RUNTIME_ERROR, expect
 from check_compat import CORE, ERRORS, check_program, prepare_error
 from check_frontend import check_frontend
 from check_gorafmt import check_gorafmt
@@ -21,13 +22,6 @@ from example_files import example_files
 ROOT = Path(__file__).resolve().parents[1]
 FLAG = "--backend=native"
 EMPTY = {"PATH": ""}
-RUNTIME_ERROR = b"Gora runtime error: invalid value or resource limit exceeded\n"
-
-
-def expect(work, *args, env=EMPTY, code=0, output=b"", error=b""):
-    p = subprocess.run(args, cwd=work, env=env, capture_output=True, timeout=180)
-    if (p.returncode, p.stdout, p.stderr) != (code, output, error):
-        raise SystemExit(f"{args}: exit {p.returncode}, stdout {p.stdout[:200]!r}, stderr {p.stderr[:500]!r}")
 
 
 def toolchain(work):

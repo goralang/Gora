@@ -2,6 +2,15 @@
 
 v2.0.0 尚未发布。下表用于提前检查项目中的工具链依赖。今天可运行的命令见[编译器手册](spec/02-compiler.md#命令行)，LLVM 当前覆盖范围见[试用指南](guides/llvm.md)。
 
+## v1.9.0 独立包迁移清单
+
+本轮冻结下列迁移范围。源码中的 `cmd/gorac` 和旧版 `examples/gorac.gr` 保留作 1.x 对照。独立包中的同名 Gora 入口来自 `toolchain/gorac.gr`。
+
+- **安装**　保留整个目录，包括 `internal/llvm`。无需设置仓库根路径，按宿主系统和架构选包。旧版第二个 `emit` 根目录参数和 `--target` 不再使用。应用二进制可单独部署。
+- **命令**　移除 `--backend=go` 和 `--backend=native`。`check/emit/build/run` 暂接受 `--backend=llvm`。显式传入 `-o` 时写入指定路径。默认输出 `program` 或 `server`，Windows 默认追加 `.exe`。程序参数放在 `run FILE.gr --` 后。
+- **检查与输出**　`--lang=zh` 选择中文源码首错，位置包括字节偏移。`fmt --check` 发现差异返回 1，`fmt -w` 原地更新。`ir` 的调试 JSON 为 `{"version":1,"modules":[...]}`，按依赖顺序输出 Gora 的 Action 和 Step，最后一项是入口。旧版 Go JSON 消费者需更新。`emit` 只生成宿主 LLVM IR。
+- **开发与恢复**　`dev` 使用回环地址，重启可能短暂中断连接。用同一版归档重建，保留可信校验清单和完整副本。独立链没有旧后端回退。后续正式切换仍需在移除旧路径后复验。
+
 ## 将发生的变化
 
 | 1.x 使用方式 | v2.0.0 目标 | 项目需要调整的地方 |

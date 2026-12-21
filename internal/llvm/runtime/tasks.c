@@ -1,7 +1,7 @@
 // A request owns one heap, gate and deadline. Tasks run on system threads,
 // yielding the heap on a rendezvous or a scheduling point. No gate is
 // shared across requests. The last task owns teardown, even after failure.
-extern I os_time(void),os_listen(int),os_accept(I);
+extern I os_time(void),os_listen(int,int),os_accept(I);
 extern void os_pause(void),os_disconnect(I),os_finish(I);
 extern int os_recv(I,void *,int),os_send(I,const void *,int),os_gone(I);
 extern int os_thread(void (*)(void *),void *);

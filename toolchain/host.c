@@ -1,0 +1,405 @@
+// Host ABI for the Gora driver. Only gorac links this object. Paths and
+// arguments cross the boundary as UTF-8, never as shell command fragments.
+#define _DARWIN_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#define _XOPEN_SOURCE 700
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <string.h>
+#include <errno.h>
+#include <signal.h>
+#include <sys/stat.h>
+#include <time.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <io.h>
+#define PLATFORM "windows"
+typedef HANDLE Process;
+#else
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/wait.h>
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#define PLATFORM "darwin"
+#else
+#define PLATFORM "linux"
+#endif
+typedef pid_t Process;
+#endif
+#if defined(__aarch64__) || defined(_M_ARM64)
+#define CPU "arm64"
+#else
+#define CPU "amd64"
+#endif
+
+#define CAP 65536
+static char self[CAP], workspace[CAP], result[CAP];
+static Process servers[2];
+static volatile sig_atomic_t cancelled;
+
+static const char *number(int n) {
+    snprintf(result, sizeof result, "%d", n);
+    return result;
+}
+static int join(char *out, const char *dir, const char *name) {
+    int n = snprintf(out, CAP, "%s/%s", dir, name);
+    return n > 0 && n < CAP;
+}
+static char *last_separator(char *s) {
+    char *p = strrchr(s, '/');
+#ifdef _WIN32
+    char *q = strrchr(s, '\\');
+    if (q && (!p || q > p)) p = q;
+#endif
+    return p;
+}
+
+#ifdef _WIN32
+static wchar_t *wide(const char *s) {
+    int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, s, -1, NULL, 0);
+    if (!n) return NULL;
+    wchar_t *w = calloc(n, sizeof *w);
+    if (w) MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, s, -1, w, n);
+    return w;
+}
+static int utf8(char *s, const wchar_t *w) {
+    return WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, w, -1, s, CAP, NULL, NULL);
+}
+static BOOL WINAPI control(DWORD type) {
+    if (type != CTRL_C_EVENT && type != CTRL_BREAK_EVENT) return FALSE;
+    cancelled = 1;
+    return TRUE;
+}
+static void init(void) {
+    static wchar_t name[32768];
+    if (GetModuleFileNameW(NULL, name, 32768) < 32768) utf8(self, name);
+    SetConsoleCtrlHandler(control, TRUE);
+}
+static FILE *input(const char *path) {
+    wchar_t *w = wide(path);
+    FILE *f = w ? _wfopen(w, L"rb") : NULL;
+    free(w);
+    return f;
+}
+static int identity(const char *s, uint64_t id[2]) {
+    wchar_t *w = wide(s);
+    if (!w) return -1;
+    DWORD attrs = GetFileAttributesW(w);
+    int kind = 0;
+    if (attrs != INVALID_FILE_ATTRIBUTES) {
+        kind = -1;
+        if (!(attrs & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))) {
+            HANDLE h = CreateFileW(w, 0, 7, NULL, OPEN_EXISTING, 0, NULL);
+            BY_HANDLE_FILE_INFORMATION st;
+            if (h != INVALID_HANDLE_VALUE) {
+                if (GetFileInformationByHandle(h, &st)) {
+                    id[0] = st.dwVolumeSerialNumber;
+                    id[1] = ((uint64_t)st.nFileIndexHigh << 32) | st.nFileIndexLow;
+                    kind = 1;
+                }
+                CloseHandle(h);
+            }
+        }
+    }
+    free(w);
+    return kind;
+}
+static int move_file(const char *from, const char *to) {
+    wchar_t *a = wide(from), *b = wide(to);
+    int ok = a && b && MoveFileExW(a, b, MOVEFILE_REPLACE_EXISTING);
+    free(a); free(b);
+    return ok;
+}
+static void erase(const char *path, int dir) {
+    wchar_t *w = wide(path);
+    if (w) {
+        if (dir) RemoveDirectoryW(w);
+        else DeleteFileW(w);
+    }
+    free(w);
+}
+static int new_dir(const char *base) {
+    static wchar_t abs[32768];
+    wchar_t *w = wide(base);
+    if (!w) return 0;
+    DWORD n = GetFullPathNameW(w, 32768, abs, NULL);
+    free(w);
+    if (!n || n >= 32768 || !utf8(result, abs)) return 0;
+    for (int i = 0; i < 128; ++i) {
+        char suffix[64];
+        snprintf(suffix, sizeof suffix, ".gorac-%lu-%llu-%d", GetCurrentProcessId(), GetTickCount64(), i);
+        if (!join(workspace, result, suffix)) break;
+        w = wide(workspace);
+        int ok = w && CreateDirectoryW(w, NULL);
+        free(w);
+        if (ok) return 1;
+    }
+    workspace[0] = 0;
+    return 0;
+}
+static void pause_ms(int ms) { Sleep(ms); }
+
+// Quote each argument for CommandLineToArgvW / the Microsoft CRT, including
+// empty strings, quotes and trailing runs of backslashes.
+static wchar_t *command(char **args) {
+    static wchar_t cmd[32768];
+    size_t n = 0;
+    for (; *args; ++args) {
+        wchar_t *w = wide(*args);
+        if (!w || n + 2*wcslen(w) + 4 >= 32768) { free(w); return NULL; }
+        if (n) cmd[n++] = L' ';
+        cmd[n++] = L'"';
+        size_t backslashes = 0;
+        for (wchar_t *p = w;; ++p) {
+            if (*p == L'\\') { ++backslashes; continue; }
+            if (!*p || *p == L'"') backslashes *= 2;
+            while (backslashes) { cmd[n++] = L'\\'; --backslashes; }
+            if (!*p) break;
+            if (*p == L'"') cmd[n++] = L'\\';
+            cmd[n++] = *p;
+        }
+        cmd[n++] = L'"';
+        free(w);
+    }
+    cmd[n] = 0;
+    return cmd;
+}
+static HANDLE redirect(const char *name) {
+    SECURITY_ATTRIBUTES sa = {sizeof sa, NULL, TRUE};
+    wchar_t *w = wide(name);
+    HANDLE h = w ? CreateFileW(w, GENERIC_WRITE, FILE_SHARE_READ, &sa, CREATE_ALWAYS, 0, NULL) : INVALID_HANDLE_VALUE;
+    free(w);
+    return h;
+}
+static Process launch(char **args, const char *out, const char *err) {
+    STARTUPINFOW si = {0};
+    PROCESS_INFORMATION pi = {0};
+    si.cb = sizeof si;
+    wchar_t *cmd = command(args);
+    if (!cmd || !**args) return NULL;
+    if (out) {
+        si.dwFlags = STARTF_USESTDHANDLES;
+        si.hStdOutput = redirect(out);
+        si.hStdError = redirect(err);
+        si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+    }
+    BOOL ok = (!out || (si.hStdOutput != INVALID_HANDLE_VALUE && si.hStdError != INVALID_HANDLE_VALUE))
+        && CreateProcessW(NULL, cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi);
+    if (out) { CloseHandle(si.hStdOutput); CloseHandle(si.hStdError); }
+    if (!ok) return NULL;
+    CloseHandle(pi.hThread);
+    return pi.hProcess;
+}
+static void terminate(Process p) { TerminateProcess(p, 1); }
+static int poll_child(Process p) {
+    if (WaitForSingleObject(p, 0) == WAIT_TIMEOUT) return -1;
+    DWORD exitcode = 1;
+    GetExitCodeProcess(p, &exitcode);
+    CloseHandle(p);
+    return exitcode <= 255 ? (int)exitcode : 1;
+}
+#else
+static void interrupt(int sig) { (void)sig; cancelled = 1; }
+static void init(void) {
+#ifdef __APPLE__
+    char path[CAP];
+    uint32_t n = sizeof path;
+    if (!_NSGetExecutablePath(path, &n) && !realpath(path, self)) self[0] = 0;
+#else
+    ssize_t n = readlink("/proc/self/exe", self, CAP-1);
+    if (n > 0) self[n] = 0;
+#endif
+    struct sigaction sa = {0};
+    sa.sa_handler = interrupt;
+    sigaction(SIGINT, &sa, NULL);
+    sigaction(SIGTERM, &sa, NULL);
+}
+static FILE *input(const char *path) { return fopen(path, "rb"); }
+static int identity(const char *s, uint64_t id[2]) {
+    struct stat st;
+    if (lstat(s, &st)) return errno == ENOENT ? 0 : -1;
+    if (!S_ISREG(st.st_mode)) return -1;
+    id[0] = st.st_dev; id[1] = st.st_ino;
+    return 1;
+}
+static int move_file(const char *from, const char *to) { return !rename(from, to); }
+static void erase(const char *path, int dir) {
+    if (dir) rmdir(path); else unlink(path);
+}
+static int new_dir(const char *base) {
+    if (!realpath(base, result) || !join(workspace, result, ".gorac-XXXXXX") || !mkdtemp(workspace)) {
+        workspace[0] = 0;
+        return 0;
+    }
+    return 1;
+}
+static void pause_ms(int ms) {
+    struct timespec t = {ms/1000, (ms%1000)*1000000L};
+    nanosleep(&t, NULL);
+}
+static Process launch(char **args, const char *out, const char *err) {
+    pid_t pid = fork();
+    if (pid < 0) return 0;
+    if (!pid) {
+        if (out && (!freopen(out, "wb", stdout) || !freopen(err, "wb", stderr))) _exit(126);
+        execvp(args[0], args);
+        _exit(127);
+    }
+    return pid;
+}
+static void terminate(Process p) { kill(p, SIGKILL); }
+static int poll_child(Process p) {
+    int status;
+    pid_t r = waitpid(p, &status, WNOHANG);
+    if (r < 0) return errno == EINTR ? -1 : 1;
+    if (!r) return -1;
+    return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
+}
+#endif
+
+static int wait_child(Process p) {
+    if (!p) return 127;
+    for (;;) {
+        int n = poll_child(p);
+        if (n >= 0) return n;
+        if (cancelled) terminate(p);
+        pause_ms(10);
+    }
+}
+static void stop(int slot) {
+    if (servers[slot]) {
+        terminate(servers[slot]);
+        wait_child(servers[slot]);
+        servers[slot] = 0;
+    }
+}
+static void cleanup(void) {
+    stop(0); stop(1);
+    if (!workspace[0]) return;
+    static const char *files[] = {"a.ll","b.ll","current.ll","last.err","emit.err","ready",
+                                  "0","1","0.exe","1.exe","0.lib","1.lib","0.exp","1.exp",NULL};
+    for (int i = 0; files[i]; ++i)
+        if (join(result, workspace, files[i])) erase(result, 0);
+    erase(workspace, 1);
+}
+static int equal_files(const char *left, const char *right) {
+    FILE *a = input(left), *b = input(right);
+    int same = a && b;
+    while (same) {
+        char x[8192], y[8192];
+        size_t n = fread(x, 1, sizeof x, a);
+        if (fread(y, 1, sizeof y, b) != n || memcmp(x,y,n)) same = 0;
+        if (n < sizeof x) {
+            if (ferror(a) || ferror(b)) same = 0;
+            break;
+        }
+    }
+    if (a) fclose(a);
+    if (b) fclose(b);
+    return same;
+}
+
+static const char *inspect(const char *path) {
+    FILE *f = input(path);
+    if (!f) return "";
+    char buf[256];
+    const char *kind = "cli";
+    while (fgets(buf, sizeof buf, f)) {
+        if (!strcmp(buf, "declare ptr @gorac_host(ptr, ptr, i64)\n")) kind = "compiler";
+        int port;
+        if (sscanf(buf, "call void @serve_dev(i64 %d)", &port) == 1 ||
+            sscanf(buf, "call void @serve(i64 %d)", &port) == 1) {
+            kind = number(port);
+            break;
+        }
+    }
+    fclose(f);
+    return kind;
+}
+
+// Returned text is borrowed until the next call. The LLVM bridge copies it.
+const char *gorac_host(const char *op, char **v, int64_t n) {
+    static int started;
+    if (!started) { init(); atexit(cleanup); started = 1; }
+#define IS(name) (!strcmp(op,name))
+    if (IS("self")) return self;
+    if (IS("platform")) return PLATFORM;
+    if (IS("arch")) return CPU;
+    if (IS("version")) return "gorac " GORA_VERSION " (" GORA_REVISION ", LLVM, " PLATFORM "/" CPU ")";
+    if (IS("clang")) {
+#ifdef _WIN32
+        const wchar_t *w = _wgetenv(L"CLANG");
+        if (w && *w) return utf8(result, w) ? result : "";
+        static wchar_t clang[32768];
+        _wsearchenv_s(L"clang.exe", L"PATH", clang, 32768);
+        return *clang && utf8(result, clang) ? result : "";
+#else
+        const char *s = getenv("CLANG");
+        return s && *s ? s : "clang";
+#endif
+    }
+    if (IS("protect") && n > 0) {
+        uint64_t a[2], b[2];
+        int kind = identity(v[0], a);
+        if (kind < 0) return "invalid output path";
+        if (!kind) return "";
+        for (int64_t i = 1; i < n; ++i)
+            if (identity(v[i], b) == 1 && a[0] == b[0] && a[1] == b[1]) return "output would overwrite input";
+        return "";
+    }
+    if (IS("temp") && n == 1 && !workspace[0]) {
+        const char *base = ".";
+        char *sep = last_separator(v[0]);
+        if (sep) { sep[1] = 0; base = v[0]; }
+        else if (!*v[0]) {
+#ifdef _WIN32
+            static wchar_t tmp[32768];
+            DWORD size = GetTempPathW(32768, tmp);
+            if (size && size < 32768 && utf8(result, tmp)) base = result;
+#else
+            const char *tmp = getenv("TMPDIR");
+            base = tmp && *tmp ? tmp : "/tmp";
+#endif
+        }
+        return new_dir(base) ? workspace : "";
+    }
+    if (IS("exec") && n) return number(wait_child(launch(v, NULL, NULL)));
+    if (IS("emit") && n > 2) return number(wait_child(launch(v+2, v[0], v[1])));
+    if (IS("kind") && n == 1) return inspect(v[0]);
+    if (IS("move") && n == 2) return move_file(v[0], v[1]) ? "ok" : "";
+    if (IS("equal") && n == 2) return equal_files(v[0], v[1]) ? "yes" : "";
+    if (IS("cancelled")) return cancelled ? "yes" : "";
+    if (IS("wait")) {
+        pause_ms(250);
+#ifdef _WIN32
+        // A supervising process without a console can close its input pipe.
+        HANDLE h = GetStdHandle(STD_INPUT_HANDLE);
+        DWORD available;
+        if (GetFileType(h) == FILE_TYPE_PIPE && !PeekNamedPipe(h, NULL, 0, NULL, &available, NULL)
+            && GetLastError() == ERROR_BROKEN_PIPE) cancelled = 1;
+#endif
+        return cancelled ? "stop" : "";
+    }
+    if (n && (IS("start") || IS("alive") || IS("stop"))) {
+        int slot = !strcmp(v[0], "1");
+        if (IS("stop")) { stop(slot); return ""; }
+        if (IS("start") && n == 3 && !servers[slot]) {
+            if (!workspace[0] || !join(result, workspace, "ready") || strcmp(result, v[2])) return "";
+            erase(v[2], 0);
+            servers[slot] = launch(v+1, NULL, NULL);
+        }
+        for (int i = 0; servers[slot] && !cancelled; ++i) {
+            if (poll_child(servers[slot]) >= 0) { servers[slot] = 0; break; }
+            if (IS("alive")) return "yes";
+            uint64_t id[2];
+            if (n == 3 && identity(v[2], id) == 1) return "yes";
+            if (i >= 500) break;
+            pause_ms(10);
+        }
+        stop(slot);
+    }
+    return "";
+}

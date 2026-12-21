@@ -54,6 +54,14 @@ def check_frontend(executable, root, entries, sources):
             scan, tree = verify_source(executable, verifier, work, root / item, item not in entries)
             tokens += scan.count
             nodes += tree.count
+        frontend_cases(executable)
+        print(f"Verified frontend against Go on {len(entries)} entries and {len(sources) - len(entries)} libraries "
+              f"({tokens} tokens, {nodes} AST objects), including standalone diagnostics")
+
+
+def frontend_cases(executable):
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp).resolve()
         path = work / "input.gr"
 
         def check(flags, data, expected=None, error=b""):
@@ -93,5 +101,3 @@ def check_frontend(executable, root, entries, sources):
         check(["--ast"], b"main()=>{let x=01}", error=b"[E004] input.gr:1:16 [15, 17)\n")
         check(["--ast"], b"main()=>{" + b"if true{" * 256 + b"}" * 257,
               error=b"[E018] input.gr:1:2050 [2049, 2051)\n")
-        print(f"Verified frontend against Go on {len(entries)} entries and {len(sources) - len(entries)} libraries "
-              f"({tokens} tokens, {nodes} AST objects), including standalone diagnostics")

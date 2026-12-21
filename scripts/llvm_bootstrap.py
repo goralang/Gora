@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 
 from bootstrap import EXTRA, FIXTURES, check_cli_examples, check_files, require_same
+from runtime_cases import check_tools
 from check_compat import CORE, ERRORS, check_program, prepare_error
 from check_http import SERVICES, check_service, example_responses, free_port, running, service_entry, service_source
 from check_limits import check_limits, diagnose
@@ -85,40 +86,6 @@ def rebuild(work, seed, root):
     manifest["compiler_body"] = common
     (work / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return compiler, src, clang, common
-
-
-def check_tools(work, program, copy, symbols):
-    root = work / "io-test"
-    (root / "sub").mkdir(parents=True)
-    (root / "private").write_bytes(b"secret")
-    (root / "混合.txt").write_bytes(b"a\r\nb\nc\r")
-    expected = (r"""empty
-<script>let x="\u003c\u0026\"'/+";</script><style>p{color:ZgotmplZ}</style>
-[{"a":[true,null],"z":7}]
-�X�
-error invalid JSON string
-error invalid template
-error expected a regular file
-error expected a regular file
-""" + "[a b c\r]\nnone\nerror data too large\n").encode()
-    expect(root, program, env=EMPTY, output=expected)
-    dest = root / "输出.txt"
-    saved = "中\n\n😀\n".encode()
-    if dest.read_bytes() != saved:
-        raise SystemExit("LLVM line output mismatch")
-    for data, tool, error in [(b"\xed\xa0\x80", copy, b"invalid UTF-8"),
-                              (b"\n" * 65537, symbols, b"too many lines"),
-                              (b"a" * ((16 << 20) + 1), copy, b"file too large")]:
-        (root / "invalid").write_bytes(data)
-        expect(root, tool, "invalid", dest, env=EMPTY, code=1, output=error + b"\n")
-    if os.name != "nt":
-        alias = root / "alias"
-        alias.symlink_to(dest)
-        expect(root, copy, "private", alias, env=EMPTY, code=1, output=b"expected a regular file\n")
-        if not alias.is_symlink():
-            raise SystemExit("LLVM replaced a symlink")
-    if dest.read_bytes() != saved or list(root.glob(".gora-*")):
-        raise SystemExit("LLVM failed write damaged the target or left temporary data")
 
 
 def large_site(work, compiler, src, clang):
