@@ -2,6 +2,21 @@
 
 [全部示例](../EXAMPLES.md) · [安装与构建](../../README.md)
 
+## 检查端口配置
+
+主分支新增的 [config.gr](../../examples/config.gr) 接受一个 UTF-8 文件，内容为一条 `port=整数` 配置。用开发版工具链运行。
+
+```sh
+printf 'port = 08080\n' > settings.txt
+./gorac run examples/config.gr -- settings.txt
+```
+
+成功输出 `port=8080`。改成 `port=0`，工具会输出 `settings.txt: port must be in 1..65535` 并退出 1。文件缺失、编码错误、格式错误、整数溢出也会保留各自原因。参数个数不对时退出 2。
+
+- `load` 用 `let raw = read_file(path)?` 读取文件，失败时直接返回，避免对错误值继续解析。
+- `parse` 先检查拆分后的字段数，只有两个字段时才检查键和值。`num.parse_int` 区分格式错误与溢出，随后单独校验端口范围。
+- `main` 用显式匹配决定输出和退出码。这里需要给错误补上文件名，所以把错误交给入口处理。
+
 ## 试用字段标注
 
 在解压目录运行 [fields.gr](../../examples/fields.gr)，观察命名字段与基础类型的输出。

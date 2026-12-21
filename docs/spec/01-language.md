@@ -4,6 +4,8 @@ Gora 面向后端服务和命令行工具，使用简短英文词、无分号语
 
 ## 1. 当前可执行子集
 
+本页包含主分支尚未发版的短路运算、`std/num` 和局部绑定错误传播。使用已发布的 v2.0.0 时请继续使用嵌套条件与显式结果匹配。
+
 ```ebnf
 program = { importDecl } { binding | function | typeDecl | viewDecl } [ service ] EOF ;
 library = { importDecl } { [ "pub" ] ( function | typeDecl ) } EOF ;
@@ -19,7 +21,7 @@ cors    = "cors" string ;
 mount   = "static" string "=>" string ;
 function = name "(" [ name { "," name } ] ")" [ ":" resultType ] "=>" (expr | block) ;
 route   = ("GET" | "POST") string [ "(" name ")" ] "=>" block ;
-block   = "{" { binding | indexedWrite | branch | match | return | loop | task | send | close | effect } "}" ;
+block   = "{" { binding | propagate | indexedWrite | branch | match | return | loop | task | send | close | effect } "}" ;
 indexedWrite = name "[" [ expr ] "]" "=" expr ;
 loop    = "loop" name "in" expr block ;
 effect  = "print" "(" [ expr { "," expr } ] ")" | "exit" "(" expr ")" ;
@@ -32,12 +34,15 @@ arm     = ("ok" | "err") "(" name ")" "=>" (return | block) ;
 return  = "ret" (expr | number (expr | page)) ;
 page    = ("html" string | "view" name) [ "," object ] ;
 binding = [ "let" [ "~" ] ] name "=" expr ;
+propagate = "let" [ "~" ] name "=" expr "?" ;
 object  = "{" [ field { "," field } ] "}" ;
 field   = ident ":" expr ;
-expr    = sum { ("==" | "!=" | "<" | "<=" | ">" | ">=") sum } ;
+expr    = conjunction { "||" conjunction } ;
+conjunction = comparison { "&&" comparison } ;
+comparison = sum { ("==" | "!=" | "<" | "<=" | ">" | ">=") sum } ;
 sum     = product { ("+" | "-") product } ;
 product = unary { ("*" | "/" | "%") unary } ;
-unary   = ("-" | "<-") unary | primary { "." ident | "[" (expr | [ expr ] ".." [ expr ]) "]" } ;
+unary   = ("!" | "-" | "<-") unary | primary { "." ident | "[" (expr | [ expr ] ".." [ expr ]) "]" } ;
 primary = "(" expr ")" | name [ "(" [ expr { "," expr } ] ")" ] | number | string
         | name "." name "(" [ expr { "," expr } ] ")"
         | "[" [ expr { "," expr } ] "]" | "chan" "(" ")"
@@ -91,6 +96,17 @@ main() => {
 `text.byte_slice("中😀", 3, 7)` 返回 `"😀"`。要求 `0 ≤ start ≤ end ≤ text.byte_len(s)`，两端均须位于码点边界。允许在文件末尾取空串。越界、逆序或切开码点时，编译期求值报 E034，运行时命令行程序退出 1、HTTP 请求返回 500。普通字符串下标和切片仍按码点计算。应用示例见[词法器](../../examples/gorafmt/lexer.gr)。
 
 `byte_len`、`len` 和 `split` 的旧用法保持不变。`rune_count` 和 `byte_slice` 仍可作为用户声明的名称。同名函数或构造器不会改变 `text.byte_len` 等标准库调用。静态检查和运行时使用相同的参数约束，拆分产生的数组计入现有资源预算。实际用法见[多文件扫描模块](../../examples/positions/scan.gr)。
+
+### 十进制整数转换
+
+使用 `import num "std/num"`。命令行、静态路由与动态请求使用相同的转换规则。
+
+| 调用 | 结果 |
+| --- | --- |
+| `num.parse_int(text)` | 返回 `result[int, string]`。接受一个可选的 ASCII 正负号和至少一位 ASCII 数字。允许前导零，`"-0"` 得到 `ok(0)` |
+| `num.format_int(value)` | 将有符号 64 位整数转换为十进制字符串。零写作 `"0"`，负数带负号，其余不带符号或前导零 |
+
+解析覆盖 −9223372036854775808 至 9223372036854775807。空串、单独的符号、空白、小数点、进制前缀、分隔符、非 ASCII 数字和内嵌零字节都返回 `err("invalid integer")`。格式合法但超出范围时返回 `err("integer overflow")`。若业务允许两端空白，显式调用 `trim`。源码中的十进制字面量仍沿用原规则。
 
 ### 字典与索引赋值
 
@@ -252,7 +268,8 @@ app 8080 {
 
 - `let` 声明不可重新赋值的变量，`let~` 允许同类型赋值。初始化时推断类型。引用前必须先声明，同一作用域不能重复声明。
 - 文件级语句按顺序执行。每条路由拥有独立作用域，能读取文件级变量，不能给它们赋值。局部同名声明可遮蔽外层变量，初始化表达式先读取外层值。
-- 优先级从高到低为括号、一元负号、乘除与取余、加减、比较。二元运算同级左结合。整数使用有符号 64 位，除法向零截断，余数与被除数同号或为零。编译期求值时溢出报 E016，除零或模零报 E015。运行时发生这些错误，命令行程序退出 1，HTTP 请求返回 500。
+- 优先级从高到低为括号、一元运算（`!`、`-`、`<-`）、乘除与取余、加减、比较、`&&`、`||`。二元运算同级左结合。整数使用有符号 64 位，除法向零截断，余数与被除数同号或为零。编译期求值时溢出报 E016，除零或模零报 E015。运行时发生这些错误，命令行程序退出 1，HTTP 请求返回 500。
+- `!`、`&&`、`||` 只接受布尔值。先求左侧且只求一次。`false && rhs` 直接得到 `false`，`true || rhs` 直接得到 `true`，其余情况计算右侧一次。未执行的表达式仍检查名字、参数个数与已知类型，但不会产生副作用或触发除零、越界等求值错误。
 - `+` 也可以拼接两个字符串。`==` 和 `!=` 要求两侧类型相同，大小比较仅支持整数。比较结果为布尔值。无隐式类型转换。
 - 命令行程序只在运行时初始化。服务的文件级绑定要求编译期可求值。声明请求参数或使用并发操作的路由按请求计算，程序含文件操作或打印语句时所有路由均按请求计算。表达式和条件块嵌套上限为 256 层，函数调用栈最多 128 层。入口与所有依赖共享编译预算。检查与求值合计最多访问 100 万个表达式节点，字符串拼接结果、数组开销、字典写入与响应键名、字符串值累计不超过 16 MiB。
 
@@ -287,12 +304,18 @@ find_user("1") ? {
 ```
 
 - `ok(value)` 和 `err(message)` 各接受一个参数。通常 `err` 接受字符串。带结果标注的函数可在返回位置构造命名错误。空字符串仍表示失败，成功值可以是零或 `false`。
-- `?` 是匹配语句。左侧表达式只求值一次，必须产生结果值。`ok` 和 `err` 分支各写一次，顺序不限。绑定只在所属分支内可见，不可重新赋值。
+- `expr ? { ... }` 是匹配语句。左侧表达式只求值一次，必须产生结果值。`ok` 和 `err` 分支各写一次，顺序不限。绑定只在所属分支内可见，不可重新赋值。
 - 分支可以直接写 `ret` 或使用语句块。只有两个分支都保证返回时，整个匹配才保证返回。未返回的分支执行完后继续下一条语句。
 - `let user = { id: "1", name: "Zack" }` 创建扁平对象。`user.name` 读取字段，字段缺失时报错。字段可使用标量或数组，数组中可包含子数组和命名记录。返回对象的单行函数需写作 `user() => ({ name: "Zack" })`，避免与函数块混淆。
 - 对象与结果值均不能直接参与算术或比较。路由可用 `ret 200 user` 返回对象。结果值须先匹配，不能直接写入 JSON。可变绑定保持外层类型，赋新值时允许改变对象字段或成功值类型。
 
 参见[用户查询示例](../../examples/results.gr)。也可使用[动态路由](../../examples/requests.gr)处理不同用户。
+
+### 局部绑定与错误传播
+
+在标注了 `result[T, E]` 的函数内，`let value = expr?` 和 `let~ value = expr?` 对整个右侧求值一次。得到 `ok(v)` 时绑定 `v` 并继续执行。得到 `err(e)` 时立即从当前函数返回原错误，即使位于分支或循环中。被调用函数的成功类型可以与外层不同，错误类型须一致。命名错误按模块和类型名区分，不会转换成字符串。
+
+`?` 在这里仅用于局部声明，不能附在一般表达式、文件级绑定或重新赋值后。路由与无结果标注的函数使用显式匹配。已知的非结果值报 E026，错误类型不匹配报 E075，缺少外层结果标注报 E090。动态值在实际求值时检查。需要改写错误、提供默认值或转换 HTTP 状态时，使用显式分支。参见[配置检查工具](../../examples/config.gr)。
 
 ### 函数的结果类型
 
@@ -475,7 +498,8 @@ main() => {
 | --- | --- |
 | `~` | 紧跟 `let` 声明可变绑定 |
 | `=>` | 引出路由、函数或匹配分支。`add(a, b) => a + b` 隐式返回表达式 |
-| `?` | 对结果值求值一次，要求 `ok` 与 `err` 各出现一次，绑定仅在对应分支可见 |
+| `?` | 显式匹配结果的两个分支，或在局部声明末尾传播错误 |
+| `!`、`&&`、`\|\|` | 布尔取反、短路与、短路或 |
 | `<-` | 发送 `ch <- value` 或接收 `<-ch` |
 | `:` | 分隔键值，或标记路由参数段 `:id` |
 | `//` | 单行注释 |

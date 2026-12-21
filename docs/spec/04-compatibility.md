@@ -12,11 +12,14 @@
 | 数据和错误 | 标量、对象、命名记录、可选的字段类型标注、按位置或字段名构造、嵌套字段、`ok` 和 `err`、双分支匹配、`result[T,E]` 标注和跨模块转发。保留字符串错误 |
 | 容器 | 数组、嵌套容器、索引、半开切片、局部可变数组的替换与追加、字典覆写。写入不改变旧值。键按首次插入顺序枚举，缺键与存入 `none` 可用 `has` 区分 |
 
+主分支新增 `!`、`&&`、`||` 和局部声明末尾的 `?`，没有增加保留字。原有运算符之间的优先级、显式匹配和十进制字面量规则保持不变。配置文本中的前导零仅由 `std/num` 的解析规则处理。
+
 ### 内建函数和标准库
 
 | 用途 | 接口 |
 | --- | --- |
 | 数组和文本 | `len`、`push`、`byte_len`、`split`、`join`、`trim`、`upper`、`lower`、`contains`、`starts_with`、`ends_with`、`replace`、`is_alpha`、`is_digit` |
+| `std/num` | [十进制整数转换](01-language.md#十进制整数转换)，`parse_int` 返回结果，`format_int` 返回字符串 |
 | `std/text` | `byte_len`、`byte_slice`、`rune_count`、`split`。字符串下标、普通切片和遍历按码点，字节切片两端须落在码点边界 |
 | `std/dict` | `new`、`has`、`keys` |
 | 命令行 | `args`、`print`、`exit`、`read_file`、`write_file`。文件路径相对进程工作目录解析，导入相对声明文件解析 |
