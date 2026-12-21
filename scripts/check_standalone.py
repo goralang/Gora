@@ -277,9 +277,11 @@ def check_runtime_locations(exe, work, build):
 
 
 def regression(root, work, env):
+    from check_lsp import check_lsp
     from runtime_cases import check_files, check_tools, tools_probe
     work.mkdir()
     tutorials(root, work / "tutorials", env)
+    check_lsp(root / ("gorac" + SUFFIX), work / "editor", env)
     exe = root / ("gorac" + SUFFIX)
     fixtures = json.loads((ROOT / "toolchain/fixtures.json").read_bytes())
     entries = sorted([*root.glob("examples/*.gr"), *root.glob("examples/*/main.gr"),
@@ -377,4 +379,4 @@ def regression(root, work, env):
         list(pool.map(failure, enumerate(FAILURES)))
     return dict(examples=len(entries), services=len(ports), responses=sum(map(len, SERVICES.values())),
                 sources=len(sources), diagnostics=len(cases), limits=limits, failures=len(FAILURES),
-                type_warnings=type_cases, flow=flow, dev=True, recovery=True)
+                type_warnings=type_cases, flow=flow, lsp=True, dev=True, recovery=True)

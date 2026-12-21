@@ -398,6 +398,23 @@ const char *gorac_host(const char *op, char **v, int64_t n) {
     if (IS("platform")) return PLATFORM;
     if (IS("arch")) return CPU;
     if (IS("version")) return "gorac " GORA_VERSION " (" GORA_REVISION ", LLVM, " PLATFORM "/" CPU ")";
+    if (IS("python")) {
+#ifdef _WIN32
+        const wchar_t *w = _wgetenv(L"GORA_PYTHON");
+        if (w && *w) return utf8(result, w) ? result : "";
+        // Limit discovery to PATH. Never prefer a project's python.exe.
+        static wchar_t path[32768], exe[32768];
+        DWORD npath = GetEnvironmentVariableW(L"PATH", path, 32768);
+        if (npath && npath < 32768) {
+            DWORD size = SearchPathW(path, L"python.exe", NULL, 32768, exe, NULL);
+            if (size && size < 32768 && utf8(result, exe)) return result;
+        }
+        return "";
+#else
+        const char *s = getenv("GORA_PYTHON");
+        return s && *s ? s : "python3";
+#endif
+    }
     if (IS("clang")) {
 #ifdef _WIN32
         const wchar_t *w = _wgetenv(L"CLANG");

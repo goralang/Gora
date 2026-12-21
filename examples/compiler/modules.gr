@@ -65,7 +65,17 @@ read(name, file, at) => {
     }
 }
 
-readLocal(root, rel, file, at) => {
+readLocal(root, rel, file, at, overlay) => {
+    if overlay != "" {
+        fs.read_local(overlay, rel) ? {
+            ok(source) => ret src.File(src.localPath(root, rel), source)
+            err(reason) => {
+                if reason == "file too large" {
+                    ret src.reject(file, at, "E081", rel)
+                }
+            }
+        }
+    }
     fs.read_local(root, rel) ? {
         ok(source) => ret src.File(src.localPath(root, rel), source)
         err(reason) => {
@@ -79,8 +89,7 @@ readLocal(root, rel, file, at) => {
 
 // Load once by normalized path, assigning deterministic postorder module IDs.
 // Keep only exported signatures and emitted text after checking each file.
-visit(root, name, file, stack, loaded, http, target, prelude) => {
-    let library = len(stack) > 0
+visit(root, name, file, stack, loaded, http, target, prelude, overlay, library) => {
     let parsed = src.parse(file, library, tree.one(target, "llvm llvm-dev"))
     let nodes = parsed[0]
     let decls = src.children(nodes, nodes[0])
@@ -90,7 +99,7 @@ visit(root, name, file, stack, loaded, http, target, prelude) => {
     let~ host = false
     let~ height = 0
     let~ serviceMode = http
-    if library == false {
+    if len(stack) == 0 {
         modules["$size"] = 0
         loop n in decls {
             if n.edge == "Port" {
@@ -139,12 +148,12 @@ visit(root, name, file, stack, loaded, http, target, prelude) => {
                     if files >= 128 {
                         ret src.reject(file, at, "E081", rel)
                     }
-                    let child = readLocal(root, rel, file, at)
+                    let child = readLocal(root, rel, file, at, overlay)
                     modules["$size"] = modules["$size"] + byte_len(child.source)
                     if modules["$size"] > 8388608 {
                         ret src.reject(file, at, "E081", rel)
                     }
-                    modules = visit(root, rel, child, next, modules, serviceMode, target, "")
+                    modules = visit(root, rel, child, next, modules, serviceMode, target, "", overlay, true)
                 }
                 let dep = modules[rel]
                 let levels = dep["$height"] + 1
@@ -242,13 +251,21 @@ visit(root, name, file, stack, loaded, http, target, prelude) => {
 
 pub type Program { code: string, http: bool, inputs }
 
-pub program(entry, target, prelude) => {
+pub program(entry, target, prelude) => load(entry, target, prelude, "", false)
+
+// Only editor checks supply a private snapshot. Keep the original paths
+// for diagnostics, import resolution, static assets and templates.
+pub load(entry, target, prelude, overlay, library) => {
     let parts = split(replace(entry, "\\", "/"), "/")
     let name = parts[len(parts) - 1]
     let~ root = "./"
     if len(parts) > 1 {
         root = join(parts[..len(parts) - 1], "/") + "/"
     }
+    if overlay != "" {
+        let snapshot = read(overlay + name, src.File(entry, ""), 0)
+        ret visit(root, name, src.File(entry, snapshot.source), [], dict.new(), false, target, prelude, overlay, library)
+    }
     let mainFile = read(entry, src.File(entry, ""), 0)
-    ret visit(root, name, mainFile, [], dict.new(), false, target, prelude)
+    ret visit(root, name, mainFile, [], dict.new(), false, target, prelude, "", false)
 }

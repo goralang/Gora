@@ -37,16 +37,16 @@
       "4d37ceedf5fc38e33328f6caa7426d7408760359938d595f58b039b46f3d0e0e"
     ],
     "examples/compiler/modules.gr": [
-      "cf1484f72ac10015445b534d765bcb672800da621ca3fa7b5e68672649ee9cae",
-      "ebaea9b82cda08c1f9826e4eea90a2cbd5e659fd93ab6b6ac21c177381d3b6be"
+      "2d98794c38be132e8c9a88b521d7304f473f71db1a5731440314e89c6b8353ad",
+      "16f3c8934fa7c431aa5c5f419fdb5b57cae4d971778b41b628402ac6bdd752e0"
     ],
     "examples/compiler/resources.gr": [
       "a40f330ce66c422d8413cbf68bcf1937b8fbcb13126e13afd877da8b3ccb3830",
       "443249f5b662ab3619de3133080633ae60be431409d1905d666ac3351b52d76e"
     ],
     "examples/compiler/source.gr": [
-      "89e1a54f791a644d7a51f8433d0be07f632a23a35b4efc05799a07784cd5268b",
-      "b5ec44d0ef54caa3db32907d4b7ee8a81ebad80e5d3367ee9268aa3a66533007"
+      "b54b74f86050b3257127730fa89dc01f4ae288e711d93414825b6e431bced51f",
+      "a5c1c25a730e0f82a8150b4dda28e6e27feb47b7f0e0cdaaf2810bae47ef46eb"
     ],
     "examples/compiler/symbols.gr": [
       "f258a22407304b0fdc9847141e6f18a0838fee9eb269b376d89bd59ccf103fc5",
@@ -129,8 +129,8 @@
       "311dd8727e066c293bc17089860db77b1cbf62b8d5b47dee23c11a441ef3df52"
     ],
     "examples/gorac.gr": [
-      "303edd43915d4e74d6e6febbc5307634cc6d44956bfabbe01af078133e3b780b",
-      "77f022d595a59373a9835e922d27ada76779d6bebf4d5f48b4c0eb9026aefdb6"
+      "364e5f0530f32631d76a74f9acebe68db5942438eb4941d10e751b19bd9eb597",
+      "cd130d0dca5f93ef67b7d735f3f5e635b9bd1275c72ca7f4fa68bd988696ffd6"
     ],
     "examples/gorafmt/format.gr": [
       "fd8d95c56a8bc383d559771b9dcb59c935e28e7cf8c9b3bd8b0333e764fc8aa8",

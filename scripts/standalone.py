@@ -31,6 +31,7 @@ def inputs(host, version, revision):
     files = {name: ROOT / name for name in ("LICENSE", "NOTICE")}
     for name in ("bootstrap.py", "seed.json", "seed.ll.gz", "host.c"):
         files["bootstrap/" + name] = ROOT / "toolchain" / name
+    files["internal/llvm/lsp.py"] = ROOT / "toolchain/lsp.py"
     files["README.md"] = ROOT / "INSTALL.md"
     for lib in ("values", "runtime", "posix" if system == "linux" else system):
         name = f"internal/llvm/{lib}.ll"
@@ -206,7 +207,7 @@ def collect(folder, evidence, version, revision, verify):
         digest = sha(path.read_bytes())
         if report["tests"] != dict(examples=24, services=8, responses=32, sources=61, diagnostics=98,
                                     limits=39, failures=24, type_warnings=[19, 17],
-                                    flow=[33, 15], dev=True, recovery=True):
+                                    flow=[33, 15], lsp=True, dev=True, recovery=True):
             raise SystemExit(f"incomplete regression results for {host}")
         if (report["target"], report["version"], report["revision"], report["archive"], report["files"],
             report["body"]) != (host, version, revision, digest, hashes, expected):

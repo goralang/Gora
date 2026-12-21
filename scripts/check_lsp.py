@@ -1,0 +1,113 @@
+"""Drive the installed server through real stdio pipes, without an editor."""
+from pathlib import Path
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+
+def check_lsp(exe, work, env):
+    work.mkdir()
+    entry = work / "中文 main.gr"
+    dep = work / "helper.gr"
+    dep.write_bytes(b"pub twice(n)=>n+n")
+    uri, lib = entry.as_uri(), dep.as_uri()
+    messages = []
+    requests = {}
+
+    def add(method, params=None, key=None):
+        request = dict(jsonrpc="2.0", method=method, params=params)
+        if key:
+            requests[key] = request["id"] = len(requests)
+        messages.append(json.dumps(request, ensure_ascii=False).encode())
+
+    def notify(action, file, version=None, source=None):
+        info = dict(uri=file)
+        args = dict(textDocument=info)
+        if version:
+            info["version"] = version
+            if action == "didOpen":
+                info.update(text=source, languageId="gora")
+            else:
+                args.update(contentChanges=[dict(text=source)])
+        add("textDocument/" + action, args)
+
+    def ask(key, line=0, col=0, **args):
+        add("textDocument/" + key.split("_")[0], dict(textDocument=dict(uri=uri),
+            position=dict(line=line, character=col), **args), key)
+
+    add("test", key="early")
+    messages.append(b"{")
+    add("initialize", dict(capabilities={}), "init")
+    add("initialized", {})
+    add("test", key="unknown")
+    notify("didOpen", uri, 1, 'main()=>{print("中😀") print(bad)}')
+    source = 'import h "helper.gr"\r\nf(x)=>x+1\r\nmain()=>{print(f(h.twice(1)))}'
+    notify("didChange", uri, 2, source)
+    ask("documentSymbol")
+    ask("definition", 2, 21)
+    ask("hover", 2, 21)
+    ask("references", 2, 15, context=dict(includeDeclaration=True))
+    ask("rename", 2, 15, newName="incr")
+    ask("rename_bad", 2, 15, newName="main")
+    ask("formatting")
+    notify("didOpen", lib, 1, "pub twice(n)=>bad")
+    notify("didChange", lib, 2, "pub twice(n)=>n+n")
+    notify("didClose", lib)
+    notify("didChange", uri, 3, 'import h "helper.gr"\nmain()=>{print(h.)}')
+    ask("completion", 1, 17)
+    notify("didChange", uri, 4, 'f(x)=>x+1\nmain()=>{print(f("x"))}')
+    notify("didChange", uri, 3, "stale")
+    notify("didSave", uri)
+    notify("didClose", uri)
+    add("shutdown", key="stop")
+    add("exit")
+    wire = b"".join(f"Content-Length: {len(m)}\r\n\r\n".encode() + m for m in messages)
+    child = subprocess.run([exe, "--lang=zh", "lsp", "--stdio", "--warn-types"], cwd=work,
+                           input=wire, capture_output=True, timeout=90, env=dict(env, GORA_PYTHON=sys.executable))
+    if child.returncode or child.stderr:
+        raise SystemExit(f"LSP exit {child.returncode}: {child.stderr!r}")
+    out = child.stdout
+    replies, diagnostics = {}, []
+    while out:
+        header, out = out.split(b"\r\n\r\n", 1)
+        size = int(header.removeprefix(b"Content-Length: "))
+        msg, out = json.loads(out[:size]), out[size:]
+        if "id" in msg:
+            replies[msg["id"]] = msg
+        elif msg["method"] == "textDocument/publishDiagnostics":
+            diagnostics.append(msg["params"])
+        else:
+            raise SystemExit(f"unexpected server message: {msg}")
+
+    def answer(key):
+        return replies[requests[key]]["result"]
+
+    codes = [replies[requests[k]]["error"]["code"] for k in ("early", "unknown", "rename_bad")]
+    if codes != [-32002, -32601, -32602] or replies[None]["error"]["code"] != -32700:
+        raise SystemExit("LSP error recovery")
+    if answer("init")["capabilities"]["textDocumentSync"]["change"] != 1 or answer("stop") is not None:
+        raise SystemExit("LSP lifecycle")
+    definition = answer("definition")
+    if (definition["uri"] != lib or definition["range"]["start"]["character"] != 4
+            or answer("hover")["contents"]["value"] != "twice(n)"
+            or [s["name"] for s in answer("documentSymbol")] != ["h", "f", "main"]
+            or len(answer("references")) != 2 or len(answer("rename")["changes"][uri]) != 2
+            or "f(x) => x + 1" not in answer("formatting")[0]["newText"]
+            or [i["label"] for i in answer("completion")] != ["twice"]):
+        raise SystemExit(f"LSP language features: {replies}")
+    first = diagnostics[0]["diagnostics"][0]
+    if (first["code"] != "E011" or first["range"]["start"]["character"] != 28
+            or diagnostics[1]["diagnostics"] or diagnostics[-1]["diagnostics"]
+            or not any(d["uri"] == lib and d.get("version") == 1 and d["diagnostics"] for d in diagnostics)
+            or not any(d["uri"] == lib and d.get("version") == 2 and not d["diagnostics"] for d in diagnostics)
+            or diagnostics[-2]["diagnostics"][0]["code"] != "W001"
+            or entry.exists() or dep.read_bytes() != b"pub twice(n)=>n+n"):
+        raise SystemExit(f"LSP diagnostics: {diagnostics}")
+    print("Verified gorac lsp over stdio", flush=True)
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        check_lsp(Path(sys.argv[1]).resolve(), Path(tmp) / "editor", os.environ)
