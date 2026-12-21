@@ -16,7 +16,7 @@ from bootstrap import EXTRA, FIXTURES, check_cli_examples, check_files, require_
 from check_compat import CORE, ERRORS, check_program, prepare_error
 from check_http import SERVICES, check_service, example_responses, free_port, running, service_entry, service_source
 from check_limits import check_limits, diagnose
-from check_llvm import EMPTY, FLAG, SUFFIX, emit, verify_arch
+from check_llvm import EMPTY, SUFFIX, emit, llvm_options, verify_arch
 from check_native import ROOT, expect
 from example_files import example_files
 from native_bootstrap import tools_probe
@@ -200,7 +200,7 @@ def llvm_bootstrap(work, seed, root=ROOT, extensive=False, references=()):
     tools = ROOT / "scripts/testdata/native_tools.gr"
     tools_probe(link(work, clang, "tools", emit(work, compiler, tools, src)), work)
     expect(work, compiler, "check", FIXTURES / "fold/main.gr", env=EMPTY)
-    check_files(compiler, work / "private", src, (FLAG,))
+    check_files(compiler, work / "private", src, llvm_options(src))
     for i, case in enumerate(ERRORS + EXTRA):
         folder = work / str(i)
         folder.mkdir()

@@ -56,12 +56,17 @@ EXAMPLES = {
 }
 
 
-def emit(work, compiler, source, root=None):
+def llvm_options(root):
     options = [FLAG]
     if root is not None and os.name == "nt":
         options.append("--target=windows")
     if root is not None and platform.system() == "Darwin":
         options.append("--target=darwin")
+    return options
+
+
+def emit(work, compiler, source, root=None):
+    options = llvm_options(root)
     expect(work, compiler, *options, "check", source, env=EMPTY)
     cmd = [compiler, *options, "emit", source]
     if root is not None:
