@@ -2,14 +2,14 @@
 
 **最终目标是彻底摆脱对 Go 的依赖。** Gora 要能独立构建自己的编译器、标准库和运行时，完成测试与发布，并让用户在没有 Go 的环境中开发、构建和运行应用。Go 转译是过渡方案。
 
-当前稳定版 [v0.9.0](https://github.com/goralang/Gora/releases/tag/v0.9.0) 附带用 Gora 编写的实验性前端源码，支持查看词法单元、抽象语法树和首个诊断。语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
+当前稳定版 [v1.0.0](https://github.com/goralang/Gora/releases/tag/v1.0.0) 明确了自举所用的语言子集、标准库接口和首个诊断的兼容范围。语法见[语言规范](docs/spec/01-language.md)，各版变化见[变更记录](CHANGELOG.md)。
 
-## v1.0.0 开发中 · 固定自举兼容范围
+## v1.0.0 已完成 · 固定自举兼容范围
 
 [1.x 核心兼容规则](docs/spec/04-compatibility.md)列出编译器源码可用的语法、标准库、首个诊断和版本演进规则。当前以 v0.9.0 为引导基线，保持 Go 版 gorac 和现有发布流程。
 
 - [固定回归](https://github.com/goralang/Gora/blob/main/scripts/check_compat.py)覆盖多文件命令行程序、运行时越界和 19 个双语诊断反例。源码检查和本机解压测试共用同一份预期。
-- 发布前在各支持平台复核完整示例、前端对照和解压包结果。后续自举仍需迁移语义分析与代码生成。
+- [六个平台的候选归档](https://github.com/goralang/Gora/actions/runs/50697849433)已通过原生测试，覆盖完整示例、前端对照与解压包验证。后续自举仍需迁移语义分析与代码生成。
 
 ## v0.9.0 已完成 · 启动实验性自举
 

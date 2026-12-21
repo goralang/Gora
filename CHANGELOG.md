@@ -1,8 +1,9 @@
 # 变更记录
 
-## v1.0.0 开发中
+## [v1.0.0](https://github.com/goralang/Gora/releases/tag/v1.0.0) · 2026-12-21
 
 - 明确[自举核心语法、标准库接口和诊断兼容范围](docs/spec/04-compatibility.md)。源码检查和本机解压验收新增固定回归，核对多文件程序的输出与退出码，以及中英文首个诊断的错误码、文件和行列。
+- 新增[候选归档验收](https://github.com/goralang/Gora/actions/runs/50697849433)，在 Linux、macOS 和 Windows 的 amd64、arm64 环境分别核验同一批开发包。正式包见[发布工作流](https://github.com/goralang/Gora/actions/runs/50698878943)。
 
 ## [v0.9.0](https://github.com/goralang/Gora/releases/tag/v0.9.0) · 2026-12-21
 
