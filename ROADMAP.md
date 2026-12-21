@@ -1,11 +1,12 @@
 # Gora 开发路线图
 
-当前稳定版为 [v2.1.0](https://github.com/goralang/Gora/releases/tag/v2.1.0)。[六平台验收](https://github.com/goralang/Gora/actions/runs/50840615937)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
+当前稳定版为 [v2.1.1](https://github.com/goralang/Gora/releases/tag/v2.1.1)。[六平台验收](https://github.com/goralang/Gora/actions/runs/50859367096)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
 
 ## 2.1 已交付
 
 | 任务 | 实现与验证 |
 | --- | --- |
+| 在编辑器中检查代码 | 2.1.1 的[实验性语言服务](docs/guides/lsp.md)支持未保存内容、诊断、补全、导航和格式化。[协议测试](scripts/check_lsp.py)随六平台 SDK 执行 |
 | 在运行前发现类型冲突 | [可选 W001](docs/spec/02-compiler.md#可选类型警告)覆盖跨函数和跨模块调用。继续按[对照用例](docs/MATURITY.md#1-能否在运行前发现明显的类型错误)记录误报与漏报 |
 | 定位运行时错误 | [分类和源码位置](docs/spec/02-compiler.md#运行时诊断)覆盖类型、下标、算术和资源超限。保留退出码和 HTTP 状态码 |
 | 处理配置输入 | [配置检查工具](docs/guides/cli.md#检查端口配置)使用短路运算、整数转换与错误传播。[同一批表达式](scripts/check_config.py)分别验证静态求值和运行结果 |

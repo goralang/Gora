@@ -16,12 +16,14 @@
 
 仅支持 amd64、arm64。Linux 需要 [statx](https://man7.org/linux/man-pages/man2/statx.2.html)（内核 4.11、glibc 2.28 开始提供），预编译程序还受链接时使用的 glibc 版本约束。用 `ldd --version` 核对本机。上游 [LLVM 15 起默认使用不透明指针](https://llvm.org/docs/OpaquePointers.html)，这是 IR 语法要求，不能据此保证某个旧版 Clang 能链接整套 SDK。Python 仅在自举或启用 [LSP](lsp.md) 时需要，最低 3.10。
 
-目前没有更早系统版本的兼容承诺。下表给出 [2.1.0 六平台实际验证环境](https://github.com/goralang/Gora/actions/runs/50840615937)，两列依次为 amd64 和 arm64。新环境先试 `gorac run examples/modules.gr`，预期输出 42。
+核对 [2.1.1 正式包](https://github.com/goralang/Gora/releases/tag/v2.1.1)中的 gorac 可执行文件，两种 Linux 架构用到的最高 glibc 符号版本均为 2.34，两种 macOS 架构的最低部署目标均为 15.0。低于这些要求的主机请在兼容环境重建。Windows 只列实际验收环境，未对更早系统逐版测试。
+
+下表给出 [2.1.1 六平台实际验证环境](https://github.com/goralang/Gora/actions/runs/50859367096)，两列依次为 amd64 和 arm64。新环境先试 `gorac run examples/modules.gr`，预期输出 42。
 
 | 平台 | amd64 | arm64 |
 | --- | --- | --- |
 | Linux | glibc 2.43、Clang 21 | glibc 2.39、Clang 18 |
-| macOS | 15、Apple Clang 17 | 26、Apple Clang 21 |
+| macOS | 15、Apple Clang 17 | 15、Apple Clang 17 |
 | Windows | Server 2025、Clang 20 | Windows 11、Clang 22 |
 
 从[正式发布页](https://github.com/goralang/Gora/releases/latest)下载并校验后，在下载目录执行相应的一行。以下以 2.1.1 和常见架构为例，文件名按实际下载替换。macOS 缺少开发工具时先运行 `xcode-select --install`，Windows 需单独准备 LLVM 和带目标架构工具的 MSVC 开发环境。

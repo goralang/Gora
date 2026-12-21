@@ -53,15 +53,15 @@ app 8080 {
 
 ## 下载稳定版
 
-[Gora v2.1.0](https://github.com/goralang/Gora/releases/tag/v2.1.0) 新增短路运算、整数转换、错误传播、可选类型警告和 HTTP 服务管理。从 2.0 升级请先看[升级与回退清单](docs/spec/04-compatibility.md#从-20-升级)。
+[Gora v2.1.1](https://github.com/goralang/Gora/releases/tag/v2.1.1) 修订文档与离线 SDK，新增可选的实验性 [`gorac lsp`](docs/guides/lsp.md)。语言服务需要 Python 3.10+，普通编译和运行不需要。从 2.0 升级请先看[升级与回退清单](docs/spec/04-compatibility.md#从-20-升级)。
 
 | 系统 | amd64 | arm64 |
 | --- | --- | --- |
-| Linux | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_linux_amd64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_linux_amd64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_linux_amd64.rpm) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_linux_arm64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_linux_arm64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_linux_arm64.rpm) |
-| macOS | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_darwin_amd64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_darwin_amd64.pkg) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_darwin_arm64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_darwin_arm64.pkg) |
-| Windows | [zip](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_windows_amd64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_windows_amd64.exe) | [zip](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_windows_arm64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.1.0/gorac_v2.1.0_windows_arm64.exe) |
+| Linux | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.1.1/gorac_v2.1.1_linux_amd64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.1.1/gorac_v2.1.1_linux_amd64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.1.1/gorac_v2.1.1_linux_amd64.rpm) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.1.1/gorac_v2.1.1_linux_arm64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.1.1/gorac_v2.1.1_linux_arm64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.1.1/gorac_v2.1.1_linux_arm64.rpm) |
+| macOS | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.1.1/gorac_v2.1.1_darwin_amd64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.1.1/gorac_v2.1.1_darwin_amd64.pkg) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.1.1/gorac_v2.1.1_darwin_arm64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.1.1/gorac_v2.1.1_darwin_arm64.pkg) |
+| Windows | [zip](https://github.com/goralang/Gora/releases/download/v2.1.1/gorac_v2.1.1_windows_amd64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.1.1/gorac_v2.1.1_windows_amd64.exe) | [zip](https://github.com/goralang/Gora/releases/download/v2.1.1/gorac_v2.1.1_windows_arm64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.1.1/gorac_v2.1.1_windows_arm64.exe) |
 
-按系统和架构选择一个文件，核对 [SHA256SUMS](https://github.com/goralang/Gora/releases/download/v2.1.0/SHA256SUMS)。便携包请完整解压到空目录并保留 `internal/llvm`。系统安装包未做系统代码签名或 macOS 公证。编译应用需要 Clang、系统链接器和开发文件，详见[安装与离线恢复](docs/guides/llvm.md)。
+按系统和架构选择一个文件，核对 [SHA256SUMS](https://github.com/goralang/Gora/releases/download/v2.1.1/SHA256SUMS)。便携包请完整解压到空目录并保留 `internal/llvm`。系统安装包未做系统代码签名或 macOS 公证。编译应用需要 Clang、系统链接器和开发文件，详见[安装与离线恢复](docs/guides/llvm.md)。
 
 ## 快速开始
 
@@ -78,7 +78,7 @@ app 8080 {
 
 ## 从源码构建
 
-若要复现稳定版，请检出 [v2.1.0 源码](https://github.com/goralang/Gora/tree/v2.1.0)。准备 Git、Python 3.10+ 和上述链接环境，在仓库根目录执行以下命令。源码构建默认显示开发标识，正式包从发布页获取。
+若要复现稳定版，请检出 [v2.1.1 源码](https://github.com/goralang/Gora/tree/v2.1.1)。准备 Git、Python 3.10+ 和上述链接环境，在仓库根目录执行以下命令。源码构建默认显示开发标识，正式包从发布页获取。
 
 ```sh
 python3 scripts/build.py
