@@ -1,5 +1,10 @@
 # 变更记录
 
+## 未发布
+
+- 新增[语言介绍](docs/LANGUAGE.md)和[语法教程](docs/SYNTAX.md)，归档已完成的 2.0 切换记录。
+- 增加两种架构的 EXE、DEB、RPM、PKG 构建和校验，保留原有独立归档。
+
 ## [v2.0.0](https://github.com/goralang/Gora/releases/tag/v2.0.0) · 2026-12-21
 
 - 编译器、格式化器与命令行统一使用 Gora 源码。LLVM 是唯一后端。`emit` 输出宿主 LLVM IR，`build`、`run` 和 `dev` 调用 Clang。

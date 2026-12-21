@@ -9,19 +9,23 @@
 | 文档、版本与发布规则 | `python3 scripts/check_repo.py` 和 `python3 scripts/test_release.py -v` |
 | 编译器或运行时 | `python3 scripts/build.py`，再运行 `python3 scripts/check_compat.py dist/sdk/gorac` |
 | 编译、服务与交付 | `python3 scripts/standalone.py` |
+| 安装包 | 准备[平台打包工具](RELEASING.md#2-按需验收候选包)，执行 `python3 scripts/standalone.py --installers` |
 | 固定候选 | 干净提交执行 `python3 scripts/standalone.py --rc 1`。分支上启动 [Release 工作流](RELEASING.md#2-按需验收候选包) |
 
-PR 运行文档、清单、版本规则及 DCO 检查。涉及实现时增加 Linux 原生回归。六平台验收由手动候选或正式标签触发。维护运行时源码后按[生成说明](design/llvm.md#更新运行时)刷新 IR。
+PR 运行文档、清单、版本规则及 DCO 检查。涉及实现、[语言介绍](LANGUAGE.md)或[语法教程](SYNTAX.md)时增加 Linux 原生回归。六平台验收由手动候选或正式标签触发。维护运行时源码后按[生成说明](design/llvm.md#更新运行时)刷新 IR。
 
 ## 归档验证
 
 输出在 `dist/standalone/packages` 和 `dist/standalone/evidence`。工作区中已有的历史包不作为输入。归档按清单读取，拒绝额外文件、重复成员、非法路径、摘要差异和错误架构。工作流汇总时复核每份 IR、宿主二进制与归档的对应关系。每个平台保留 `manifest.json`、`recovery/`、`dependencies.txt` 和 `result.json`。
+
+启用安装包时，Linux 构建 DEB 和 RPM，macOS 构建 PKG，Windows 构建 EXE。测试使用临时目录，Windows 运行安装器的验证模式，其他系统解包后检查链接。逐文件比对 SDK，验证版本与模块输出。系统级升级、卸载和桌面交互需在独立环境中另测。
 
 ## v2 验收
 
 - **自举**　[同一批引导材料](design/bootstrap.md)在两个新目录分别生成三代编译器。注入损坏后必须拒绝恢复，原编译器保持可用。两轮同平台二进制和复编 IR 一致。
 - **安装**　在解压目录外调用八个命令，覆盖中文与空格路径、参数引用、退出码、缺少 Clang、拒绝旧选项、硬链接与输出保护。
 - **工具**　运行 23 个示例，核对 59 份源码的词法与语法树摘要、格式化及幂等性。`toolchain/fixtures.json` 固定参考输出，初始预期取自 1.8 的 LLVM 前端与服务，变更源码时逐项复核摘要，测试时不调用历史编译器。
+- **教程**　直接提取两份教程中的六段完整程序，核对五组标准输出和一个 HTTP 响应。
 - **语言**　核心程序、静态求值、98 组中英文首错、39 项资源边界、24 个运行时反例和额外的整数、容器、UTF-8 与文件失败输入。
 - **服务**　删除构建副本后核对 8 个服务的 32 份响应。另测分块传输、非法请求、CORS、HEAD、范围、模板转义、并发、取消和超时。`dev` 验证依赖、资源、语法错误、占用端口、端口切换与关闭。
 

@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       rc:
-        description: Candidate number (positive integer, no tag or GitHub Release)
+        description: Candidate number or dev (validation only, no tag or GitHub Release)
         required: true
-        default: '1'
+        default: 'dev'
         type: string
 
 permissions:
@@ -47,7 +47,14 @@ jobs:
       - name: Select native linker and SDK
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./scripts/setup-msvc.ps1
+        run: |
+          ./scripts/setup-msvc.ps1
+          ./scripts/setup-inno.ps1
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends rpm rpm2cpio cpio
       - name: Bootstrap, package, unpack, recover and run regressions
         shell: bash
         env:
@@ -55,9 +62,9 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           channel="--rc=$RC"
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then channel="--tag=$GITHUB_REF_NAME"; fi
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then channel="--tag=$GITHUB_REF_NAME"; elif [[ "$RC" == dev ]]; then channel=""; fi
           echo "id=${TARGET/\//-}" >> "$GITHUB_ENV"
-          python -u scripts/standalone.py "$channel" --target "$TARGET"
+          python -u scripts/standalone.py ${channel:+"$channel"} --target "$TARGET" --installers
       - uses: actions/upload-artifact@v7
         with:
           name: archive-${{ env.id }}
@@ -88,15 +95,15 @@ jobs:
         with:
           pattern: llvm-*
           path: dist/evidence
-      - name: Verify six archives and compiler bodies against the pinned seed
+      - name: Verify six archives, eight installers and compiler evidence
         env:
           RC: ${{ inputs.rc }}
         run: |
           channel="--rc=$RC"
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then channel="--tag=$GITHUB_REF_NAME"; fi
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then channel="--tag=$GITHUB_REF_NAME"; elif [[ "$RC" == dev ]]; then channel=""; fi
           python3 scripts/check_repo.py
           python3 scripts/test_release.py
-          python3 scripts/standalone.py "$channel" --collect dist/packages --evidence dist/evidence
+          python3 scripts/standalone.py ${channel:+"$channel"} --collect dist/packages --evidence dist/evidence
           cd dist/packages
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v7
@@ -125,4 +132,4 @@ jobs:
           sha256sum -c SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
             --draft --verify-tag --title "Gora $GITHUB_REF_NAME" --generate-notes \
-            *.tar.gz *.zip SHA256SUMS
+            *.tar.gz *.zip *.deb *.rpm *.pkg *.exe SHA256SUMS

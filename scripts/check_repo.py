@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def checks(paths):
-    return any(path == "INSTALL.md" or not (path.endswith(".md") or path.startswith(".github/ISSUE_TEMPLATE/"))
+    return any(path in {"INSTALL.md", "docs/LANGUAGE.md", "docs/SYNTAX.md"} or
+               not (path.endswith(".md") or path.startswith(".github/ISSUE_TEMPLATE/"))
                for path in paths)
 
 
@@ -54,7 +55,10 @@ def check_docs():
             root = Path(tmp).resolve()
             stage(root, host, target_version(), "0" * 40)
             check_links(root, sorted(root.rglob("*.md")))
-    for file in subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0"):
+    tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
+    sources = [ROOT / file for file in tracked if file.endswith(".gr") and (ROOT / file).is_file()]
+    print(f"Gora: {len(sources)} tracked .gr files, {sum(p.stat().st_size for p in sources)} bytes", file=sys.stderr)
+    for file in tracked:
         if (ROOT / file).is_file() and (file.endswith((".go", ".go.tmpl", ".hpp", ".cpp", ".cxx")) or
                                          file in {"go.mod", "go.sum", "examples/compiler/native.gr"}):
             raise SystemExit(f"retired toolchain input: {file}")

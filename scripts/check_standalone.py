@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import socket
@@ -13,7 +14,7 @@ import time
 from check_compat import CORE, ERRORS, prepare_error, check_program
 from check_frontend import frontend_cases
 from check_gorafmt import check_gorafmt
-from check_http import SERVICES, check_service, example_responses, free_port, service_entry, service_source
+from check_http import SERVICES, check_service, example_responses, free_port, running, service_entry, service_source
 from check_limits import diagnose, check_limits
 from runtime_cases import EMPTY, EXPECTED, VALUE_OUTPUT, SOURCE, VALUES, verify_arch
 from runtime_cases import expect, RUNTIME_ERROR
@@ -176,9 +177,37 @@ def check_index(exe, work, root):
         raise SystemExit("failed write changed a file or left temporary output")
 
 
+def tutorials(root, work, env):
+    exe = root / ("gorac" + SUFFIX)
+    programs = []
+    for name in ("LANGUAGE.md", "SYNTAX.md"):
+        text = (root / "docs" / name).read_text(encoding="utf-8")
+        programs.extend(re.findall(r"^```gora\n(.*?)^```$", text, re.M | re.S))
+    source = work / "demo.gr"
+    outputs = ["3 梅\n", "34\n", "2 7 😀\nb/c\n", "80 true\n", "4\nodd\n"]
+    for code, output in zip(programs[:-1], outputs, strict=True):
+        source.write_bytes(code.encode())
+        expect(work, exe, "run", source, env=env, output=output.encode())
+    port = free_port()
+    source.write_bytes(programs[-1].replace("app 8080", f"app {port}").encode())
+    binary = work / ("tutorial" + SUFFIX)
+    subprocess.run([exe, "build", source, "-o", binary], cwd=work, env=env, check=True, timeout=90)
+    with running(binary, port, env):
+        conn = HTTPConnection("127.0.0.1", port, timeout=5)
+        try:
+            conn.request("GET", "/hello/Ada")
+            response = conn.getresponse()
+            if response.status != 200 or json.loads(response.read()) != {"greeting": "Hello, Ada"}:
+                raise SystemExit("tutorial HTTP response mismatch")
+        finally:
+            conn.close()
+    print("Verified six Gora tutorial programs", flush=True)
+
+
 def regression(root, work, env):
     from runtime_cases import check_files, check_tools, tools_probe
     work.mkdir()
+    tutorials(root, work, env)
     exe = root / ("gorac" + SUFFIX)
     fixtures = json.loads((ROOT / "toolchain/fixtures.json").read_bytes())
     entries = sorted([*root.glob("examples/*.gr"), *root.glob("examples/*/main.gr"),

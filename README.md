@@ -1,12 +1,21 @@
 # Gora
 
-Gora 用于编写命令行工具和 HTTP 服务。编译器由 Gora 编写，从 Gora IR 生成 LLVM IR，再调用 Clang 和系统链接器构建本机可执行程序。
+Gora 是一门用于命令行工具和 HTTP 服务的编译型语言。用 `.gr` 文件编写程序，显式处理错误，通过路由、通道和模板构建服务。编译器由 [Gora 自身](examples/gorac.gr)编写，通过 LLVM 和系统链接器生成本机程序。
 
-**当前稳定版为 [Gora v2.0.0](https://github.com/goralang/Gora/releases/tag/v2.0.0)。** 1.x 及更早版本已停止维护。升级前请阅读[迁移清单](docs/MIGRATING.md)。
+[语言介绍](docs/LANGUAGE.md) · [语法教程](docs/SYNTAX.md) · [示例](docs/EXAMPLES.md) · [文档](docs/README.md) · [变更记录](CHANGELOG.md)
 
-[文档](docs/README.md) · [示例](docs/EXAMPLES.md) · [语言规范](docs/spec/01-language.md) · [命令与错误码](docs/spec/02-compiler.md) · [变更记录](CHANGELOG.md)
+```gora
+main() => {
+    let names = split("Ada,Lin,梅", ",")
+    loop name in names {
+        print("Hello,", name)
+    }
+}
+```
 
 ## 下载稳定版
+
+[Gora v2.0.0](https://github.com/goralang/Gora/releases/tag/v2.0.0) 提供以下便携包。主分支新增的 [EXE、DEB、RPM 和 PKG](docs/guides/llvm.md#系统安装包) 随后续版本交付。
 
 | 系统 | amd64 | arm64 |
 | --- | --- | --- |
@@ -18,24 +27,16 @@ Gora 用于编写命令行工具和 HTTP 服务。编译器由 Gora 编写，从
 
 ## 快速开始
 
-在解压目录执行以下命令。Windows 使用对应架构的 Developer PowerShell，将 `./gorac` 换为 `.\gorac.exe`。
+将上面的代码保存为 `hello.gr`，在解压目录运行以下命令。Windows 在 Developer PowerShell 中用 `.\gorac.exe` 和 `-o hello.exe`。
 
 ```sh
 ./gorac version
-./gorac check examples/modules.gr
-./gorac run examples/modules.gr
-./gorac dev examples/site.gr
+./gorac check hello.gr
+./gorac run hello.gr
+./gorac build hello.gr -o hello
 ```
 
-第三条输出 `42`。看到 `serving` 后打开 [本地站点](http://127.0.0.1:8080/)，按 Ctrl+C 停止服务。
-
-将下列代码保存为 `hello.gr`。运行 `./gorac run hello.gr`，或用 `./gorac build hello.gr -o hello` 生成独立程序。Windows 请用 `-o hello.exe`。
-
-```gora
-main() => {
-    print("你好，Gora")
-}
-```
+程序依次向 Ada、Lin 和梅问好。想试试网页服务，运行 `./gorac dev examples/site.gr`，打开[本地站点](http://127.0.0.1:8080/)，按 Ctrl+C 停止。
 
 ## 从源码构建
 
@@ -50,6 +51,8 @@ python3 scripts/build.py
 Windows 使用 `python scripts/build.py` 和 `.\dist\sdk\gorac.exe version`。
 
 ## 项目维护
+
+GitHub 的 [Linguist 语言表](https://github.com/github-linguist/linguist/blob/main/lib/linguist/languages.yml)尚未收录 Gora，侧栏不统计 `.gr`。在仓库中运行 `python3 scripts/check_repo.py` 可查看 Gora 源文件数和字节数。
 
 [开发计划](ROADMAP.md) · [编译器设计](docs/design/README.md) · [测试](docs/TESTING.md) · [参与贡献](CONTRIBUTING.md) · [支持范围](SUPPORT.md) · [安全报告](SECURITY.md)
 

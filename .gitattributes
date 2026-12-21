@@ -1,9 +1,12 @@
 * text=auto
-*.gr text eol=lf
+# Linguist has no Gora entry yet. Keep source diffs visible without guessing Go.
+*.gr text eol=lf linguist-language=Text linguist-detectable=false
+*.iss text eol=lf
 *.sh text eol=lf
 *.py text eol=lf
 *.css text eol=lf
 *.html text eol=lf
+examples/views/**/*.html linguist-language=HTML
 *.ll text eol=lf
 *.c text eol=lf
 internal/llvm/*.ll linguist-generated=true
@@ -12,6 +15,6 @@ toolchain/seed.ll.gz binary
 toolchain/seed.json text eol=lf
 LICENSE text eol=lf
 NOTICE text eol=lf
-*.inc text eol=lf
+*.inc text eol=lf linguist-language=C
 *.md text eol=lf
 VERSION text eol=lf

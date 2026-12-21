@@ -6,14 +6,26 @@ from pathlib import Path
 from unittest.mock import patch
 
 import check_repo
+import installers
+from standalone import TARGETS
 from release_audit import pending
 import version
 
 
 class TestSelection(unittest.TestCase):
+    def test_language_overrides(self):
+        paths = ["examples/gorac.gr", "examples/views/article.html",
+                 "examples/views/components/nav.html", "internal/llvm/runtime/ranges.inc"]
+        output = subprocess.check_output(["git", "check-attr", "-z", "linguist-language",
+                                          "linguist-detectable", "--", *paths], cwd=check_repo.ROOT)
+        values = output.decode().split("\0")[2::3]
+        self.assertEqual(values, ["Text", "false", "HTML", "unspecified",
+                                  "HTML", "unspecified", "C", "unspecified"])
+
     def test_paths(self):
         self.assertFalse(check_repo.checks(["README.md", "docs/guides/http.md", ".github/ISSUE_TEMPLATE/config.yml"]))
-        for path in ("VERSION", "toolchain/seed.ll.gz", "internal/llvm/runtime/ranges.inc",
+        for path in ("VERSION", "docs/SYNTAX.md", "docs/LANGUAGE.md",
+                     "toolchain/seed.ll.gz", "internal/llvm/runtime/ranges.inc",
                      "internal/llvm/windows.ll", "examples/gorac.gr", "scripts/standalone.py",
                      ".github/workflows/release.yml", "examples/assets/site.css", "new-file"):
             with self.subTest(path=path):
@@ -29,6 +41,39 @@ main()=>{print(1)}
             ("../file.md", "section"), ("a b.md", ""), ("", "发布前检查"),
         ])
         self.assertEqual(list(check_repo.headings("## 发布前检查\n### CLI usage")), ["发布前检查", "cli-usage"])
+
+
+class TestInstallers(unittest.TestCase):
+    def test_platforms(self):
+        names = [n for host in TARGETS for n in installers.names("v2.0.1", host)]
+        self.assertEqual(len(set(names)), 8)
+        for arch in ("amd64", "arm64"):
+            for os_name, ext in [("linux", "deb"), ("linux", "rpm"), ("windows", "exe"), ("darwin", "pkg")]:
+                self.assertIn(f"gorac_v2.0.1_{os_name}_{arch}.{ext}", names)
+
+    def test_versions(self):
+        self.assertEqual(installers.package_version("v2.0.1-dev+gabcdef.dirty"), "2.0.1~dev.gabcdef.dirty")
+        self.assertEqual(installers.package_version("v2.0.1-rc.12"), "2.0.1~rc.12")
+        self.assertEqual(installers.package_version("v2.0.1"), "2.0.1")
+
+    def test_receipt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            args = folder, "v2.0.1", "linux/arm64"
+            a, b = installers.names(*args[1:])
+            for name in (a, b):
+                (folder / name).write_bytes(name.encode())
+            receipt = {n: installers.digest(folder / n) for n in (a, b)}
+            self.assertEqual(installers.verify(*args, receipt), [f"{receipt[n]}  {n}\n" for n in (a, b)])
+            for invalid in (None, {}, {a: receipt[a]}, {**receipt, "other": "bad"}, {**receipt, b: receipt[a]}):
+                with self.assertRaises(SystemExit):
+                    installers.verify(*args, invalid)
+            (folder / a).write_bytes(b"changed")
+            with self.assertRaises(SystemExit):
+                installers.verify(*args, receipt)
+            (folder / a).unlink()
+            with self.assertRaises(SystemExit):
+                installers.verify(*args, receipt)
 
 
 class TestVersion(unittest.TestCase):

@@ -12,6 +12,21 @@
 
 使用支持 LLVM 不透明指针的 Clang。用 `clang --version` 确认工具来源，必要时设置环境变量 `CLANG` 为可执行文件的路径。`version`、`fmt`、`check`、`ir`、`emit` 无需启动 Clang。生成应用可在兼容系统上单独运行。编译器应与 `internal/llvm` 一起移动。
 
+## 系统安装包
+
+v2.0.0 仅提供便携归档。以下说明适用于包含安装包的新构建。按系统和 CPU 选择同一版本的一个文件，先核对同批 `SHA256SUMS`。安装包不含 Clang 或平台 SDK，未做系统代码签名或 macOS 公证。开发包和候选包建议在隔离环境中试用。
+
+| 平台 | 安装 | SDK 目录与卸载 |
+| --- | --- | --- |
+| Debian、Ubuntu | `sudo apt install ./文件名.deb` | `/usr/lib/gora`，用 `sudo apt remove gorac` 卸载 |
+| Fedora 等 RPM 系统 | `sudo dnf install ./文件名.rpm` | `/usr/lib/gora`，用 `sudo dnf remove gorac` 卸载 |
+| macOS | 打开 `.pkg`，按系统安装器提示操作 | `/usr/local/lib/gora`。卸载前用 `pkgutil --files org.goralang.gorac` 核对清单，只移除该包安装的文件和链接，再用 `sudo pkgutil --forget org.goralang.gorac` 注销收据 |
+| Windows | 打开安装程序 `.exe`，按当前用户安装 | 默认在 `%LOCALAPPDATA%\Programs\Gora`，可在“已安装的应用”中卸载 |
+
+Linux 和 macOS 分别通过 `/usr/bin/gorac` 和 `/usr/local/bin/gorac` 调用。Windows 在开始菜单打开 Gora SDK 目录，在该目录的 Developer PowerShell 中执行 `.\gorac.exe version`。安装程序不修改 Windows PATH。
+
+先运行 `gorac version`，再在个人工作目录编写程序。若要跟随下文修改示例或重建编译器，先把整个 SDK 复制到可写的新目录，保留 `internal/llvm`，避免覆盖包管理器维护的文件。
+
 ## 第一个程序
 
 ```sh

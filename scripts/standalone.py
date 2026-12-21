@@ -12,6 +12,7 @@ import tarfile
 import tempfile
 import zipfile
 
+import installers
 from version import build_version, target_version
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,7 +39,7 @@ def inputs(host, version, revision):
         name = source.relative_to(ROOT).as_posix()
         if source.suffix in (".gr", ".html", ".css"):
             files[name] = source
-    for name in ("MIGRATING.md", "EXAMPLES.md", "spec/01-language.md", "spec/02-compiler.md",
+    for name in ("LANGUAGE.md", "SYNTAX.md", "EXAMPLES.md", "spec/01-language.md", "spec/02-compiler.md",
                  "spec/04-compatibility.md", "guides/cli.md", "guides/modules.md", "guides/http.md",
                  "guides/site.md", "guides/tools.md", "guides/frontend.md", "guides/llvm.md"):
         files["docs/" + name] = ROOT / "docs" / name
@@ -119,7 +120,7 @@ def stage(root, host, version, revision):
     return data
 
 
-def build(base, out, host, version, revision):
+def build(base, out, host, version, revision, with_installers=False):
     from check_standalone import regression, dev, smoke
     receipt = out / "evidence"
     receipt.mkdir(parents=True, exist_ok=True)
@@ -158,6 +159,8 @@ def build(base, out, host, version, revision):
     shutil.rmtree(root)
     install = base / "独立 Gora"
     hashes = unpack(archive, host, version, revision, install)
+    if with_installers:
+        native = installers.build(base, install, version, revision, host, hashes, env)
     compiler = install / ("gorac" + SUFFIX)
     smoke(install, base / "client", env, version, revision)
     dev(compiler, base / "editing", env)
@@ -182,9 +185,13 @@ def build(base, out, host, version, revision):
     report = dict(target=host, version=version, revision=revision, body=first["body"], clang=first["clang"],
                   archive=sha(archive.read_bytes()), files=hashes, ir=first["ir"], binaries=first["bin"],
                   recovered=second["bin"], tests=result)
-    (receipt / "result.json").write_bytes(dump(report))
     package = out / "packages"
     package.mkdir(exist_ok=True)
+    if with_installers:
+        report["installers"] = native
+        for name in native:
+            shutil.copyfile(base / name, package / name)
+    (receipt / "result.json").write_bytes(dump(report))
     shutil.copyfile(archive, package / archive.name)
     print("Verified", archive.name, report["archive"])
 
@@ -231,10 +238,12 @@ def collect(folder, evidence, version, revision, verify):
         if len(set(report["ir"].values())) != 1 or len(report["ir"]) != 4:
             raise SystemExit(f"IR mismatch: {host}")
         lines.append(f"{digest}  {path.name}\n")
+        lines.extend(installers.verify(folder, version, host, report.get("installers")))
         print(host, report["clang"], report["tests"], digest)
     checksums = folder / "SHA256SUMS"
-    if {p.name for p in folder.iterdir()} - {"SHA256SUMS"} != {filename(version, h) for h in TARGETS}:
-        raise SystemExit("unexpected archive set")
+    expected_names = {name for h in TARGETS for name in [filename(version, h), *installers.names(version, h)]}
+    if {p.name for p in folder.iterdir()} - {"SHA256SUMS"} != expected_names:
+        raise SystemExit("unexpected package set")
     if verify:
         if checksums.read_bytes() != "".join(lines).encode():
             raise SystemExit("SHA256SUMS mismatch")
@@ -254,6 +263,7 @@ if __name__ == "__main__":
     parser.add_argument("--rc")
     parser.add_argument("--tag")
     parser.add_argument("--target", choices=TARGETS)
+    parser.add_argument("--installers", action="store_true", help="also build and test native installers")
     parser.add_argument("--out", type=Path, default=ROOT / "dist/standalone")
     parser.add_argument("--collect", type=Path)
     parser.add_argument("--evidence", type=Path)
@@ -270,4 +280,4 @@ if __name__ == "__main__":
         if args.target and args.target != target():
             raise SystemExit(f"expected {args.target}, got {target()}")
         with tempfile.TemporaryDirectory() as tmp:
-            build(Path(tmp).resolve(), args.out.resolve(), target(), version, revision)
+            build(Path(tmp).resolve(), args.out.resolve(), target(), version, revision, args.installers)
