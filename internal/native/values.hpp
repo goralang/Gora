@@ -181,8 +181,7 @@ static V lookup(const V& v, const string& name, bool strict) {
 static V inputField(const V&, const string&, bool);
 static V field(const V& v, const string& key) {
     if (v.kind == Input) return inputField(v,key,true);
-    if (v.kind == Request) {
-        require(active != nullptr);
+    if (v.kind == Request && active) {
         if (key == "json") return active->readBody();
         return lookup(v,key,true);
     }
