@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 调整 HTTP 监听器满载时的等待方式，修复请求内通道可能错过通知的问题。连接上限仍为 8，参见[并发性能对照](docs/benchmarks/wakeup.md)。
 - 新增 [HTTP 服务负载基线](docs/benchmarks/http.md)，在 Linux 回归中检查连接占满、客户端断开后的请求处理和资源回收。
 - 增加布尔短路运算、`std/num` 十进制整数转换和 `result` 函数内的 `let value = expr?` 错误传播。参见[端口配置示例](docs/guides/cli.md#检查端口配置)。
 - 新增 [`gorac check --warn-types`](docs/spec/02-compiler.md#可选类型警告)，可选报告跨函数与跨模块的类型冲突，定位调用与约束来源。默认检查和退出码保持不变。
