@@ -45,7 +45,7 @@ FILES = [*EXAMPLE_FILES, "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROAD
          "internal/codegen/runtime.go.tmpl", "internal/codegen/tools.go.tmpl",
          "internal/codegen/static.go.tmpl", "internal/codegen/render.go.tmpl", "internal/codegen/cors.go.tmpl",
          *[f"internal/native/{name}.hpp" for name in ("values", "unicode", "text", "io", "files", "json", "escape", "html", "network", "input", "tasks", "static", "http")],
-         "internal/llvm/runtime.ll", "internal/llvm/posix.ll", "internal/llvm/windows.ll",
+         "internal/llvm/runtime.ll", "internal/llvm/values.ll", "internal/llvm/posix.ll", "internal/llvm/windows.ll",
          "internal/value/value.go", "internal/value/containers.go",
          "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SUPPORT.md", "SECURITY.md"]
 

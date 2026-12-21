@@ -130,7 +130,7 @@ main() => {
                 if windows {
                     ioFile = "windows.ll"
                 }
-                prelude = runtimeFile(base + "runtime.ll") + runtimeFile(base + ioFile)
+                prelude = runtimeFile(base + "runtime.ll") + runtimeFile(base + "values.ll") + runtimeFile(base + ioFile)
             } else if backend == "native" {
                 prelude = nativeRuntime(argv[2], program.http)
             } else {

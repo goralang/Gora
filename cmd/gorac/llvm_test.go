@@ -58,7 +58,7 @@ func TestLLVMSelection(t *testing.T) {
 func TestLLVMCapabilityDiagnostics(t *testing.T) {
 	dir := t.TempDir()
 	src := moduleFile(t, dir, "entry.gr", `import lib "lib.gr" main()=>{}`)
-	lib := moduleFile(t, dir, "lib.gr", "// 中文\r\npub f()=>{ if false {ret \"text\"} ret 1 }")
+	lib := moduleFile(t, dir, "lib.gr", "// 中文\r\npub f()=>{ if false {ret args()} ret 1 }")
 	t.Setenv("CLANG", "must-not-run")
 	for lang, want := range map[string]string{"en": "LLVM backend", "zh": "LLVM 后端"} {
 		for _, mode := range []string{"check", "emit", "build", "run"} {
@@ -72,14 +72,47 @@ func TestLLVMCapabilityDiagnostics(t *testing.T) {
 	for _, test := range []struct{ source, code string }{
 		{"// app\napp 80{GET \"/\"=>{ret 200 {}}}", "E089"},
 		{`main()=>{print(args())}`, "E089"},
-		{`main()=>{let~ a=[1] a[]=2}`, "E089"},
-		{`f():result[int,string]=>ok(1) main()=>{}`, "E089"},
+		{`main()=>{print(read_file("a"))}`, "E089"},
+		{`main()=>{print(write_file("a","b"))}`, "E089"},
 		{`main()=>{print(missing)}`, "E011"},
 	} {
 		path := moduleFile(t, dir, "probe.gr", test.source)
 		var out, stderr bytes.Buffer
 		if run([]string{"--backend=llvm", "emit", path}, &out, &stderr) != 1 || out.Len() != 0 || !strings.HasPrefix(stderr.String(), "["+test.code+"]") {
 			t.Fatalf("%s: %.300q", test.source, stderr.String())
+		}
+	}
+}
+
+func TestLLVMValueLowering(t *testing.T) {
+	dir := t.TempDir()
+	src := moduleFile(t, dir, "entry.gr", `import dict "std/dict"
+type Box { value: string }
+wrap(x): result[Box,string] => ok(Box(x))
+main() => {
+    let~ d = dict.new()
+    let~ items = []
+    items[] = ["\u0000\"\\\n中"]
+    d["s"] = items[0][0][..]
+    wrap(d["s"]) ? {
+        ok(b) => {print(b.value)}
+        err(e) => {print(e)}
+    }
+}`)
+	t.Setenv("PATH", dir)
+	var out, stderr bytes.Buffer
+	if run([]string{"--backend=llvm", "emit", src}, &out, &stderr) != 0 {
+		t.Fatal(stderr.String())
+	}
+	// Check emitted call sites, not just declarations in the shared runtime.
+	code := out.String()
+	start := strings.Index(code, "define internal %V @fn0_")
+	if start < 0 {
+		t.Fatal("missing generated functions")
+	}
+	for _, op := range []string{"@dict_new(", "@append(", "@store_item(", "@slice(", "@checked_result(", "@payload(", "@field(", "@verify_clean()", `\00\22\5C\0A中\00`} {
+		if !strings.Contains(code[start:], op) {
+			t.Errorf("missing %s", op)
 		}
 	}
 }

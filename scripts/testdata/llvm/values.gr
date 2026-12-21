@@ -1,0 +1,76 @@
+import dict "std/dict"
+import text "std/text"
+import data "std/data"
+
+let greeting = "Hi\u0000\"\\\n"
+type Box { label: string, items }
+type Pair { first: Box, second: int }
+
+pick(xs): result[Box, string] => {
+    loop x in xs {
+        if len(x) > 0 {
+            ret ok(Box { items: x, label: "✓" })
+        }
+    }
+    ret err("empty")
+}
+
+show(xs) => {
+    pick(xs) ? {
+        err(e) => ret e
+        ok(b) => {
+            let pair = Pair(b, 5)
+            ret pair.first.label + join(pair.first.items, "!")
+        }
+    }
+}
+
+main() => {
+    print(byte_len(greeting), greeting[2] == "\u0000", greeting[3..5] == "\"\\")
+    print(len(split("", "")), len(split("", ",")), replace("", "", "z"), "abc"[1..1] == "")
+    let s = "中😀ß"
+    print(len(s), byte_len(s), s[1], s[..2], s[1..], s[..], text.byte_slice(s, 3, 7))
+    print(text.rune_count(s), text.byte_len(s), is_alpha("中"), is_digit("٣"), is_alpha("ab"))
+    let~ chars = []
+    loop c in s {
+        chars[] = c
+    }
+    print(chars, lower("ÉΣ"), upper("éσ"), trim("　a\t"), replace("文😀", "", ":"))
+    print(contains(s, "😀"), starts_with(s, "中"), ends_with(s, "ß"), join(text.split(s, ""), "/"))
+    print(join(split(",x,,", ","), "-"), replace("ababa", "ab", "c"), "a" + "b" == "ab")
+    let~ xs = [["a"], ["b", "c"]]
+    let old = xs
+    loop row in xs {
+        xs[0] = row
+        xs[] = row
+    }
+    print(old, xs, xs[1..3], show(old[1..]), show([]))
+    let~ d = dict.new()
+    d["z"] = xs
+    d["a"] = none
+    let saved = d
+    d["z"] = 42
+    print(dict.keys(d), d["z"], dict.has(d, "a"), dict.has(d, "x"), d["x"] == none)
+    print(saved["z"], d)
+    let obj = { name: "x", items: xs }
+    print(obj.name, obj["items"][0], data.kind(obj), data.kind(pick([])))
+    let~ chain = []
+    chain[] = chain
+    print(push(chain, 9), chain)
+    let~ shared = dict.new()
+    shared["self"] = shared
+    let before = shared
+    shared["b"] = ["<&", "😀"]
+    print(before, shared)
+    print(Box("q", [1]), ok(42), err("bad"), obj["missing"])
+    let~ count = 0
+    loop i in "abcdefghijklmnop" {
+        loop j in "abcdefghijklmnop" {
+            loop k in "abcdefghijklmnop" {
+                let next = show([[i, j, k]])
+                count = count + len(next)
+            }
+        }
+    }
+    print(count)
+}

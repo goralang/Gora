@@ -187,7 +187,7 @@ visit(root, name, file, stack, loaded, http, target) => {
     if tree.one(target, "llvm llvm-check") {
         let checked = llvm.check(file, unit)
         if target == "llvm" {
-            code = llvm.generate(unit)
+            code = llvm.generate(unit, prefix, name, modules)
         }
     } else if target == "check" {
         if dict.has(unit, "port") {

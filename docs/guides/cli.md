@@ -4,7 +4,7 @@
 
 ## 试用字段标注
 
-在解压目录运行 [fields.gr](../../examples/fields.gr)。本页示例需要字符串、记录和文件等功能，使用 1.x 的默认后端或 [C++17 后端](native.md)。
+在解压目录运行 [fields.gr](../../examples/fields.gr)。`fields.gr` 和 `diagnostics.gr` 也可用 [LLVM](llvm.md) 运行。需要文件或命令行参数的示例请使用默认后端或 [C++17 后端](native.md)。
 
 ```sh
 ./gorac check examples/fields.gr

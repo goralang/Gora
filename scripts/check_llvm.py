@@ -5,6 +5,7 @@ import hashlib
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import tempfile
@@ -26,6 +27,32 @@ true false true true true
 15 8
 -9223372036854775808 9223372036854775807
 """
+
+
+VALUES = SOURCE.with_name("values.gr")
+VALUE_OUTPUT = r"""6 true true
+0 1 z true
+3 9 😀 中😀 😀ß 中😀ß 😀
+3 9 true true false
+[中 😀 ß] éσ ÉΣ a :文:😀:
+true true true 中/😀/ß
+-x-- cca true
+[[a] [b c]] [[b c] [b c] [a] [b c]] [[b c] [a]] ✓b!c empty
+[z a] 42 true false true
+[[b c] [b c] [a] [b c]] {"z": 42, "a": null}
+x [b c] object result
+[[] 9] [[]]
+{"self": {}} {"self": {}, "b": ["\u003c\u0026","😀"]}
+{Box map[items:[1] label:q]} {true 42} {false bad} none
+24576
+""".encode()
+EXAMPLES = {
+    "words": "中😀 7\nempty 0\n",
+    "fields": "你好 2 false\nGora 4 false\n",
+    "diagnostics": "abc 11 14\nempty 缺少单词 11 11\n",
+    "dict": "2 4 Token,Span\ntrue false true\n",
+    "tree": "Token text span\n",
+}
 
 
 def emit(work, compiler, source, root=None):
@@ -60,7 +87,38 @@ def verify_arch(binary):
         raise SystemExit(f"unexpected LLVM target {actual:#x} on {platform.machine()}")
 
 
-def check_llvm(seed, root=None, stages=()):
+def check_values(work, clang, target, seed, root, stages, sanitize):
+    exe = work / ("values" + SUFFIX)
+    src = work / "values.ll"
+    examples = (root or SOURCE.parents[3]) / "examples"
+    cases = [(VALUES, VALUE_OUTPUT)]
+    cases.extend((examples / (name + ".gr"), output.encode()) for name, output in EXAMPLES.items())
+    digest = hashlib.sha256()
+    for source, expected in cases:
+        previous = None
+        for i, compiler in enumerate((seed, *stages)):
+            code = emit(work, compiler, source, root if i else None)
+            if i == 0:
+                digest.update(code)
+            elif previous is not None and previous != code:
+                raise SystemExit(f"Stage 3 LLVM mismatch: {source}")
+            if i:
+                previous = code
+            src.write_bytes(code)
+            flags = ["-O0" if i == 1 else "-O2"]
+            if sanitize:
+                # Clang does not add the per-function attribute to .ll inputs.
+                code = re.sub(rb"^(define .*?) \{$", rb"\1 sanitize_address {", code, flags=re.M)
+                src.write_bytes(code)
+                flags.append("-fsanitize=address")
+            subprocess.run([clang, *target, *flags, "-Wno-override-module", src, "-o", exe],
+                           cwd=work, check=True, timeout=120)
+            verify_arch(exe)
+            expect(work, exe, output=expected, env=dict(EMPTY, ASAN_OPTIONS="detect_leaks=1"))
+    print(f"Verified LLVM values: {len(cases)} programs x {1+len(stages)} compilers, SHA-256 {digest.hexdigest()}")
+
+
+def check_llvm(seed, root=None, stages=(), sanitize=False):
     clang = shutil.which(os.environ.get("CLANG") or "clang")
     if not clang:
         raise SystemExit("Set CLANG to a Clang executable with LLVM IR support")
@@ -96,14 +154,27 @@ def check_llvm(seed, root=None, stages=()):
                            cwd=work, check=True, timeout=120)
             verify_arch(exe)
             expect(work, exe, code=23, output=EXPECTED, env=EMPTY)
+        check_values(work, clang, target, seed, root, stages, sanitize)
         src = work / "probe.gr"
-        for body in ("print(9223372036854775807+1)", "print(-9223372036854775808-1)",
+        (work / "other.gr").write_text("pub type Box {x:int} pub box(n)=>Box(n)", encoding="ascii")
+        failures = ("print(9223372036854775807+1)", "print(-9223372036854775808-1)",
                      "print(4611686018427387904*2)", "print(1/0)", "print(1%0)",
                      "print(-9223372036854775808 / -1)", "print([2][-1])", "exit(256)",
-                     "print(f(127))", "print(id(true)+1)"):
-            src.write_text("id(x)=>x f(n)=>{if n==0 {ret 1} ret f(n-1)} main()=>{" + body + "}", encoding="ascii")
+                     "print(f(127))", "print(id(true)+1)",
+                     'print(text.byte_slice("中", 1, 2))', 'print("中"[1])', 'print("😀"[1..0])',
+                     'print(join(["a",id(3)],""))', 'print(id("x")+1)', 'print(id(2).x)',
+                     'let~ a=[1] a[2]=3', 'let~ d=dict.new() d[id(1)]=2',
+                     'print(Box(id("wrong")))', 'print(typed("wrong"))',
+                     'let~ box=Box(4) box=id(other.box(7))',
+                     'print("x"[1..id(-9223372036854775808)])',
+                     'let~ x=[] loop i in "' + "x"*64 + '" {x=[x]}',
+                     'let~ s="a" loop i in "' + "x"*25 + '" {s=s+s}')
+        prefix = ('import text "std/text" import dict "std/dict" import other "other.gr" type Box {x:int} '
+                  'typed(n):result[int,string]=>ok(n) id(x)=>x f(n)=>{if n==0 {ret 1} ret f(n-1)} ')
+        for body in failures:
+            src.write_text(prefix + "main()=>{" + body + "}", encoding="utf-8")
             expect(work, seed, FLAG, "run", src, code=1, error=RUNTIME_ERROR, env=env)
-        src.write_text('main()=>{print("not supported")}', encoding="ascii")
+        src.write_text('main()=>{print(args())}', encoding="ascii")
         for compiler in [seed, *stages]:
             for lang in ("en", "zh"):
                 p = subprocess.run([compiler, FLAG, "--lang=" + lang, "check", src], cwd=work,
@@ -111,10 +182,12 @@ def check_llvm(seed, root=None, stages=()):
                 if p.returncode != 1 or p.stdout or b"[E089]" not in p.stderr or b":1:16" not in p.stderr:
                     raise SystemExit(f"{compiler} LLVM diagnostic: {p.stderr!r}")
         print(f"Verified LLVM on {platform.system()}/{platform.machine()}: seed and {len(stages)} rebuilt compilers, "
-              f"10 runtime failures, bilingual diagnostics, SHA-256 {hashlib.sha256(code).hexdigest()}")
+              f"{len(failures)} runtime failures, bilingual diagnostics, SHA-256 {hashlib.sha256(code).hexdigest()}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("gorac", type=Path)
-    check_llvm(parser.parse_args().gorac.resolve())
+    parser.add_argument("--sanitize", action="store_true", help="instrument LLVM values with AddressSanitizer")
+    args = parser.parse_args()
+    check_llvm(args.gorac.resolve(), sanitize=args.sanitize)

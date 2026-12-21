@@ -8,9 +8,9 @@
 | --- | --- | --- |
 | 默认 Go 1.22+ | `./gorac run examples/words.gr` | 依次输出 `中😀 7` 和 `empty 0` |
 | C++17 过渡后端 | `./gorac --backend=native run examples/words.gr` | 与 Go 输出相同 |
-| LLVM 原型，需 Clang | `./gorac --backend=llvm run examples/modules.gr` | 输出 `42` |
+| LLVM，需 Clang | `./gorac --backend=llvm run examples/words.gr` | 与 Go 输出相同 |
 
-v1.3.0 正式包仅支持前两种方式，服务使用 Go。当前源码的 [C++17 后端](guides/native.md)也已覆盖服务。[LLVM 原型](guides/llvm.md)仅支持整数程序，完整覆盖计划见[实施方案](design/llvm.md)。
+v1.3.0 正式包仅支持前两种方式，服务使用 Go。当前源码的 [C++17 后端](guides/native.md)也已覆盖服务。[LLVM 后端](guides/llvm.md)支持整数、文本、容器、记录与结果，完整覆盖计划见[实施方案](design/llvm.md)。
 
 ## 按任务选例子
 

@@ -9,7 +9,7 @@ Gora 是一门用于编写命令行工具和 HTTP 服务的语言。一个 `.gr`
 | 使用场景 | 选择 |
 | --- | --- |
 | 使用已发布版本 | [v1.3.0 源码与文档](https://github.com/goralang/Gora/tree/v1.3.0) · 默认 Go，C++17 可构建命令行工具 |
-| 试用 LLVM | 从 `main` 构建。v1.5.0 候选已通过[六平台验收](https://github.com/goralang/Gora/actions/runs/50736391660)，LLVM 目前支持整数程序 |
+| 试用 LLVM | 从 `main` 构建。v1.6.0 支持文本、容器、记录和结果匹配，详见 [LLVM 指南](docs/guides/llvm.md) |
 | 开发完整应用 | 当前源码可用 Go 或 C++17 运行全部示例。`dev` 仍需要 Go |
 
 ## 快速开始
@@ -35,7 +35,7 @@ go build -o bin/gorac ./cmd/gorac
 ./bin/gorac --backend=llvm run examples/modules.gr
 ```
 
-`ir` 输出 [Gora IR](docs/design/ir.md) 的 JSON。最后一条命令将同一个程序编译为机器码并运行，输出 `42`。试用范围与依赖见 [LLVM 指南](docs/guides/llvm.md)。
+`ir` 输出 [Gora IR](docs/design/ir.md) 的 JSON。最后一条命令将同一个程序编译为机器码并运行，输出 `42`。继续运行 `./bin/gorac --backend=llvm run examples/words.gr`，可验证跨模块记录、Unicode 码点和结构化错误，输出 `中😀 7` 和 `empty 0`。
 
 ## 启动本地服务
 

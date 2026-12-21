@@ -11,15 +11,15 @@ checkBlock(file, block) => {
         loop steps in action[1] {
             loop step in steps {
                 if step.op == "intrinsic" {
-                    if step.text != "len" {
+                    if tree.one(step.text, "len byte_len push join split trim lower upper replace is_alpha is_digit starts_with ends_with contains std/text.rune_count std/text.byte_slice std/dict.new std/dict.has std/dict.keys std/data.kind") == false {
                         ret src.reject(file, step.at, "E089", step.text)
                     }
-                } else if tree.one(step.op, "none int bool load binary array index call print exit") == false {
+                } else if tree.one(step.op, "none int bool string load binary array index slice call print exit record object field ok err typed_err") == false {
                     ret src.reject(file, step.at, "E089", step.op)
                 }
             }
         }
-        if tree.one(s.op, "let var set loop end_loop if else end effect return") == false {
+        if tree.one(s.op, "let var set loop end_loop if else end effect return store append match payload") == false {
             ret src.reject(file, s.at, "E089", s.op)
         }
     }
@@ -32,9 +32,6 @@ pub check(file, unit) => {
     }
     let globals = checkBlock(file, unit["globals"])
     loop fn in unit["functions"] {
-        if fn[0].success != "" {
-            ret src.reject(file, fn[2], "E089", "result")
-        }
         let checked = checkBlock(file, fn[1])
     }
     ret true
@@ -50,12 +47,15 @@ slot(name, depth) => {
 type Part { code: string, value: string }
 
 binary(op, a, b, reg) => {
+    if op == "+" {
+        ret reg + " = call %V @plus(%V " + a + ", %V " + b + ")\n"
+    }
     if tree.one(op, "== !=") {
-        let~ invert = "false"
+        let~ invert = "0"
         if op == "!=" {
-            invert = "true"
+            invert = "1"
         }
-        ret reg + " = call %V @equal(%V " + a + ", %V " + b + ", i1 " + invert + ")\n"
+        ret reg + " = call %V @equal(%V " + a + ", %V " + b + ", i64 " + invert + ")\n"
     }
     let cast = reg + "x = call i64 @as(%V " + a + ", i64 1)\n" + reg + "y = call i64 @as(%V " + b + ", i64 1)\n"
     let args = "(i64 " + reg + "x, i64 " + reg + "y"
@@ -68,20 +68,69 @@ binary(op, a, b, reg) => {
     }
     let~ i = 0
     let~ name = ""
-    loop key in ["+", "-", "*", "<", "<=", ">", ">="] {
+    loop key in ["-", "*", "<", "<=", ">", ">="] {
         if op == key {
-            name = ["sadd", "ssub", "smul", "slt", "sle", "sgt", "sge"][i]
+            name = ["ssub", "smul", "slt", "sle", "sgt", "sge"][i]
         }
         i = i + 1
     }
-    if tree.one(op, "+ - *") {
+    if tree.one(op, "- *") {
         let pair = reg + "p = call {i64,i1} @llvm." + name + ".with.overflow.i64" + args + ")\n"
         ret cast + pair + reg + " = call %V @checked({i64,i1} " + reg + "p)\n"
     }
     ret cast + reg + "b = icmp " + name + " i64 " + reg + "x, " + reg + "y\n" + reg + " = call %V @boolean(i1 " + reg + "b)\n"
 }
 
-operation(s, args, reg) => {
+// Each constant has a module/function/step prefix. The terminating zero
+// belongs to type and field metadata, not to the value's byte length.
+constant(name, value) => {
+    let bytes = replace(replace(value, "\\", "\\5C"), "\"", "\\22")
+    let escaped = replace(replace(replace(bytes, "\u0000", "\\00"), "\r", "\\0D"), "\n", "\\0A")
+    ret name + " = private constant [" + model.decimal(byte_len(value) + 1) + " x i8] c\"" + escaped + "\\00\"\n"
+}
+
+identity(kind, paths) => {
+    if starts_with(kind, "m") {
+        let id = split(kind, "_")[0]
+        ret paths[id] + kind[len(id) + 1..]
+    }
+    ret kind
+}
+
+constants(s, label, paths) => {
+    if tree.one(s.op, "string field") {
+        ret constant(label, s.text)
+    }
+    if tree.one(s.op, "record object") {
+        let~ out = [constant(label, identity(s.text, paths))]
+        let~ i = 0
+        loop key in s.keys {
+            let part = label + "_" + model.decimal(i)
+            out[] = constant(part, key)
+            out[] = constant(part + "t", identity(s.kinds[i], paths))
+            i = i + 1
+        }
+        ret join(out, "")
+    }
+    ret ""
+}
+
+intrinsic(name) => {
+    if starts_with(name, "std/text.") {
+        ret name[9..]
+    }
+    ret replace(replace(name, "std/", ""), ".", "_")
+}
+
+params(args) => {
+    let~ result = []
+    loop a in args {
+        result[] = "%V " + a
+    }
+    ret join(result, ", ")
+}
+
+operation(s, args, reg, label) => {
     let op = s.op
     if op == "none" {
         ret Part("", "zeroinitializer")
@@ -102,18 +151,52 @@ operation(s, args, reg) => {
     if op == "binary" {
         ret Part(binary(s.text, args[0], args[1], reg), reg)
     }
+    if op == "string" {
+        ret Part(call + "literal(ptr " + label + ", i64 " + model.decimal(byte_len(s.text)) + ")\n", reg)
+    }
     if op == "intrinsic" {
-        ret Part(call + "len(%V " + args[0] + ")\n", reg)
+        ret Part(call + intrinsic(s.text) + "(" + params(args) + ")\n", reg)
     }
     if op == "index" {
-        ret Part(call + "index(%V " + args[0] + ", %V " + args[1] + ")\n", reg)
+        ret Part(call + "index_value(" + params(args) + ")\n", reg)
+    }
+    if op == "slice" {
+        let~ lo = "zeroinitializer"
+        let~ hi = "zeroinitializer"
+        let~ mask = 0
+        if tree.one(s.text, "lo both") {
+            lo = args[1]
+            mask = 1
+        }
+        if tree.one(s.text, "hi both") {
+            hi = args[len(args) - 1]
+            mask = mask + 2
+        }
+        ret Part(call + "slice(" + params([args[0], lo, hi]) + ", i64 " + model.decimal(mask) + ")\n", reg)
     }
     if op == "call" {
-        let~ params = []
+        ret Part(call + "fn" + s.text + "(" + params(args) + ")\n", reg)
+    }
+    if tree.one(op, "record object") {
+        let~ out = [call + "object(ptr " + label + ")\n"]
         loop arg in args {
-            params[] = "%V " + arg
+            let part = label + "_" + model.decimal(len(out) - 1)
+            out[] = "call void @init_field(%V " + reg + ", ptr " + part + ", ptr " + part + "t, %V " + arg + ")\n"
         }
-        ret Part(call + "fn" + s.text + "(" + join(params, ", ") + ")\n", reg)
+        ret Part(join(out, ""), reg)
+    }
+    if op == "field" {
+        ret Part(call + "field(%V " + args[0] + ", ptr " + label + ")\n", reg)
+    }
+    if op == "err" {
+        ret Part(call + "error_text(%V " + args[0] + ")\n", reg)
+    }
+    if tree.one(op, "ok typed_err") {
+        let~ bit = "0"
+        if op == "ok" {
+            bit = "1"
+        }
+        ret Part(call + "result(%V " + args[0] + ", i64 " + bit + ")\n", reg)
     }
     if op == "array" {
         let~ out = [call + "array(i64 " + model.decimal(s.n) + ")\n"]
@@ -127,48 +210,53 @@ operation(s, args, reg) => {
     }
     let~ out = []
     loop arg in args {
-        if len(out) > 0 {
-            out[] = "call void @char(i8 32)\n"
-        }
         out[] = "call void @print(%V " + arg + ")\n"
     }
-    ret Part(join(out, "") + "call void @char(i8 10)\n", "")
+    ret Part(join(out, "") + "call void @newline()\n", "")
 }
 
-expression(steps, id) => {
+type Expr { code: string, value: string, literals: string }
+
+expression(steps, id, prefix, paths) => {
+    let~ literals = []
     let~ stack = []
     let~ out = []
     loop s in steps {
         let cut = len(stack) - s.n
-        let part = operation(s, stack[cut..], "%r" + id + "_" + model.decimal(len(out)))
+        let suffix = id + "_" + model.decimal(len(out))
+        let label = "@lit." + prefix + "." + suffix
+        literals[] = constants(s, label, paths)
+        let part = operation(s, stack[cut..], "%r" + suffix, label)
         out[] = part.code
         stack = stack[..cut]
         stack[] = part.value
     }
-    ret Part(join(out, ""), stack[0])
+    ret Expr(join(out, ""), stack[0], join(literals, ""))
 }
 
-put(name, value, assign) => "call void @put(ptr " + name + ", %V " + value + ", i1 " + assign + ")\n"
+put(name, value, assign) => "call void @put(ptr " + name + ", %V " + value + ", i64 " + assign + ")\n"
 
 beginLoop(id, name, value) => {
     let hold = "%hold" + id
-    let~ out = [put(hold, value, "false")]
+    let~ out = [put(hold, value, "0")]
+    out[] = "%source" + id + " = load %V, ptr " + hold + "\n"
     out[] = "%len" + id + " = call i64 @size(%V " + value + ")\n"
     out[] = "br label %start" + id + "\nstart" + id + ":\nbr label %test" + id + "\ntest" + id + ":\n"
     out[] = "%i" + id + " = phi i64 [0, %start" + id + "], [%inc" + id + ", %next" + id + "]\n"
     out[] = "%more" + id + " = icmp ult i64 %i" + id + ", %len" + id + "\n"
     out[] = "br i1 %more" + id + ", label %body" + id + ", label %end" + id + "\nbody" + id + ":\n"
     out[] = "%item" + id + " = call %V @item(%V " + value + ", i64 %i" + id + ")\n"
-    out[] = put(name, "%item" + id, "false")
+    out[] = put(name, "%item" + id, "0")
     ret join(out, "")
 }
 
 endLoop(id) => {
-    let next = "br label %next" + id + "\nnext" + id + ":\n%inc" + id + " = add i64 %i" + id + ", 1\n"
-    ret next + "br label %test" + id + "\nend" + id + ":\n" + put("%hold" + id, "zeroinitializer", "false")
+    let next = "br label %next" + id + "\nnext" + id + ":\n%inc" + id + " = call i64 @next_pos(%V %source" + id + ", i64 %i" + id + ")\n"
+    ret next + "br label %test" + id + "\nend" + id + ":\n" + put("%hold" + id, "zeroinitializer", "0")
 }
 
-function(sym, actions) => {
+function(sym, actions, paths) => {
+    let~ literals = []
     let~ params = []
     let~ slots = dict.new()
     loop name in sym.names {
@@ -195,27 +283,58 @@ function(sym, actions) => {
                     out[] = "br label %join" + key + "\njoin" + key + ":\n"
                 }
             }
+        } else if op == "payload" {
+            let name = slot(s.name, s.depth)
+            slots[name] = "zeroinitializer"
+            out[] = put(name, "%payload" + blocks[len(blocks) - 1], "0")
         } else {
-            let part = expression(action[1][0], id)
+            let part = expression(action[1][0], id, sym.id, paths)
+            literals[] = part.literals
             out[] = part.code
             let name = slot(s.name, s.depth)
             if op == "return" {
                 // A dead continuation lets delimiters close uniformly.
-                out[] = "store %V " + part.value + ", ptr %retval\nbr label %done\ndead" + id + ":\n"
-            } else if op == "if" {
+                let~ value = part.value
+                if s.name != "" {
+                    let kinds = split(s.name, ":")
+                    let key = "@sig." + sym.id + "." + id
+                    literals[] = constant(key + "ok", identity(kinds[1], paths))
+                    literals[] = constant(key + "err", identity(kinds[2], paths))
+                    value = "%checked" + id
+                    out[] = value + " = call %V @checked_result(%V " + part.value + ", ptr " + key + "ok, ptr " + key + "err)\n"
+                }
+                out[] = "store %V " + value + ", ptr %retval\nbr label %done\ndead" + id + ":\n"
+            } else if tree.one(op, "if match") {
                 blocks[] = id
-                out[] = "%cond" + id + " = call i1 @truth(%V " + part.value + ")\n"
+                if op == "match" {
+                    let~ bit = "1"
+                    if s.name == "err" {
+                        bit = "0"
+                    }
+                    out[] = "%success" + id + " = call i64 @success(%V " + part.value + ")\n"
+                    out[] = "%payload" + id + " = call %V @payload(%V " + part.value + ")\n"
+                    out[] = "%cond" + id + " = icmp eq i64 %success" + id + ", " + bit + "\n"
+                } else {
+                    out[] = "%cond" + id + " = call i1 @truth(%V " + part.value + ")\n"
+                }
                 out[] = "br i1 %cond" + id + ", label %yes" + id + ", label %no" + id + "\nyes" + id + ":\n"
             } else if op == "loop" {
                 blocks[] = id
                 slots[name] = "zeroinitializer"
                 slots["%hold" + id] = "zeroinitializer"
                 out[] = beginLoop(id, name, part.value)
+            } else if op == "store" {
+                let rhs = expression(action[1][1], id + "b", sym.id, paths)
+                literals[] = rhs.literals
+                out[] = rhs.code
+                out[] = "call void @store_item(ptr " + name + ", %V " + part.value + ", %V " + rhs.value + ")\n"
+            } else if op == "append" {
+                out[] = "call void @append(ptr " + name + ", %V " + part.value + ")\n"
             } else if op == "set" {
-                out[] = put(name, part.value, "true")
+                out[] = put(name, part.value, "1")
             } else if tree.one(op, "let var") {
                 slots[name] = "zeroinitializer"
-                out[] = put(name, part.value, "false")
+                out[] = put(name, part.value, "0")
             }
         }
     }
@@ -223,36 +342,47 @@ function(sym, actions) => {
     out[] = "unreachable\ndone:\n"
     loop name in dict.keys(slots) {
         head[] = name + " = alloca %V\nstore %V " + slots[name] + ", ptr " + name + "\n"
-        out[] = put(name, "zeroinitializer", "false")
+        out[] = put(name, "zeroinitializer", "0")
     }
     out[] = "call void @leave()\n%out = load %V, ptr %retval\nret %V %out\n}\n"
-    ret join(head, "") + join(out, "")
+    ret join(literals, "") + join(head, "") + join(out, "")
 }
 
-pub generate(unit) => {
+pub generate(unit, prefix, path, modules) => {
+    let~ paths = dict.new()
+    paths["m0"] = ""
+    loop key in dict.keys(modules) {
+        if key != "$size" {
+            paths["m" + model.decimal(len(dict.keys(paths)))] = key + "."
+        }
+    }
+    if prefix != "m0_" {
+        paths[prefix[..len(prefix) - 1]] = path + "."
+    }
     let~ out = []
     let~ init = []
     let~ cleanup = []
     loop action in unit["globals"] {
         let s = action[0]
         let name = slot(s.name, 0)
-        let part = expression(action[1][0], model.decimal(len(init)))
+        let part = expression(action[1][0], model.decimal(len(init)), "global", paths)
+        out[] = part.literals
         init[] = part.code
         if s.op == "set" {
-            init[] = put(name, part.value, "true")
+            init[] = put(name, part.value, "1")
         } else {
             out[] = name + " = internal global %V zeroinitializer\n"
-            init[] = put(name, part.value, "false")
-            cleanup[] = put(name, "zeroinitializer", "false")
+            init[] = put(name, part.value, "0")
+            cleanup[] = put(name, "zeroinitializer", "0")
         }
     }
     loop fn in unit["functions"] {
-        out[] = function(fn[0], fn[1])
+        out[] = function(fn[0], fn[1], paths)
     }
     if unit["entry"] {
         out[] = "\ndefine i32 @main() {\ncall void @init()\n" + join(init, "")
         out[] = "%result = call %V @fnm0_main()\ncall void @drop(%V %result)\n"
-        out[] = join(cleanup, "") + "ret i32 0\n}\n"
+        out[] = join(cleanup, "") + "call void @verify_clean()\nret i32 0\n}\n"
     }
     ret join(out, "")
 }

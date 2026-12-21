@@ -1,4 +1,4 @@
-# gorac 命令与诊断 · v1.5.0 候选
+# gorac 命令与诊断 · v1.6.0
 
 [命令行](#命令行) · [开发模式](#开发模式) · [定位与错误码](#定位与错误码) · [v2 迁移](../MIGRATING.md)
 
@@ -22,7 +22,7 @@ Go 模块为 `github.com/goralang/Gora`。编译器读取一个 `.gr` 入口及�
 | [internal/ir](https://github.com/goralang/Gora/tree/main/internal/ir) | 定义中间表示，检查指令操作数、作用域、控制流与服务引用 |
 | [internal/codegen](https://github.com/goralang/Gora/tree/main/internal/codegen) | 生成独立 Go 源码并调用 go/format |
 | [internal/native](https://github.com/goralang/Gora/tree/main/internal/native) | 将命令行程序和受支持的 HTTP 服务转译为带运行时的 C++17 源码 |
-| [internal/llvm](https://github.com/goralang/Gora/tree/main/internal/llvm) | 将整数程序转换成 LLVM IR，嵌入标量、数组和输出运行时 |
+| [internal/llvm](https://github.com/goralang/Gora/tree/main/internal/llvm) | 生成 LLVM IR，嵌入值、容器、文本与输出运行时 |
 | [internal/diag](https://github.com/goralang/Gora/tree/main/internal/diag) | 将错误码和偏移渲染为带源码定位的中英文诊断 |
 
 入口及其依赖各自完成扫描和解析后，先登记视图、布局和组件，解析静态引用并检查组合后的页面和未使用的声明。收集全部类型后检查字段引用与循环，再登记函数签名、验证函数体，按顺序初始化文件级变量，最后检查路由。无文件操作或打印语句的服务中，未使用并发且无请求绑定的路由直接求值，其他路由转换为可执行的 IR 语句块，交由选定后端生成源码。语义检查会遍历未调用的函数和未选中的分支，验证名称、实参数量、匹配分支是否完整、返回路径与不可达语句。
@@ -189,6 +189,6 @@ gorac --lang=zh emit main.gr
 | E086 | 公开字段或结果签名引用了私有类型 | 公开相关类型，或将引用它的声明改为私有 |
 | E087 | 未知标准库模块 | 检查固定路径 `"std/text"`、`"std/dict"`、`"std/fs"`、`"std/data"` 或 `"std/io"`。标准库成员不存在时报 E083，参数个数或类型错误分别报 E022、E014 |
 | E088 | 原生后端暂不支持该功能 | 参阅[原生后端范围](../guides/native.md#工具链与边界)，或改用 `--backend=go` |
-| E089 | LLVM 后端暂不支持该功能 | 参阅 [LLVM 原型范围](../guides/llvm.md#整数与控制流)，或切换后端 |
+| E089 | LLVM 后端暂不支持该功能 | 参阅 [LLVM 原型范围](../guides/llvm.md#当前限制)，或切换后端 |
 
 [消息模板](https://github.com/goralang/Gora/blob/main/internal/diag/diag.go) 定义 Go 引导编译器的双语文案。[自举编译器](../../examples/compiler/messages.gr)另有对应实现。参见[解析测试](https://github.com/goralang/Gora/blob/main/internal/parser/parser_test.go)和[语义测试](https://github.com/goralang/Gora/blob/main/internal/sema/check_test.go)。

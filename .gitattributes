@@ -8,3 +8,5 @@
 *.html text eol=lf
 *.hpp text eol=lf
 *.ll text eol=lf
+*.c text eol=lf
+internal/llvm/values.ll linguist-generated=true

@@ -5,11 +5,12 @@
 ## 起点
 
 - 当前稳定版为 [v1.3.0](https://github.com/goralang/Gora/tree/v1.3.0)。[v1.4.0](https://github.com/goralang/Gora/pull/11) 已完成原生 HTTP 验收。
-- [v1.5.0 候选](https://github.com/goralang/Gora/pull/12)已在[六个平台验证](https://github.com/goralang/Gora/actions/runs/50736391660)。Go 与 C++17 后端能自举并运行全部 23 个示例。两条自举链产出的编译器都能生成整数程序的 LLVM IR。LLVM 尚不能编译 `gorac` 自身。
+- [v1.5.0 候选](https://github.com/goralang/Gora/pull/12)已在[六个平台验证](https://github.com/goralang/Gora/actions/runs/50736391660)。Go 与 C++17 后端能自举并运行全部 23 个示例。两条自举链产出的编译器都能生成整数程序的 LLVM IR。
+- v1.6.0 在此基础上实现[文本、容器、记录与错误处理](docs/guides/llvm.md#值与容器)。LLVM 尚不能编译 `gorac` 自身。
 
 ## 开发顺序
 
-以下次版本是规划里程碑，按验收结果推进。**下一步是 v1.6.0 的值和内存管理。** 迁移期保留现有两条路径用于应用兼容、行为对照和引导。新增后端工作集中在 LLVM。
+以下次版本是规划里程碑，按验收结果推进。**当前阶段为 v1.6.0 的值与内存管理，下一阶段是 v1.7.0 工具与自举。** 迁移期保留现有两条路径用于应用兼容、行为对照和引导。新增后端工作集中在 LLVM。
 
 | 里程碑 | 交付内容 | 完成条件 |
 | --- | --- | --- |
