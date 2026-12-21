@@ -1509,6 +1509,22 @@ entry:
 
 declare void @AcquireSRWLockExclusive(ptr noundef)
 
+define internal void @os_wait_slot(ptr noundef %g) {
+entry:
+  %g.addr = alloca ptr, align 8
+  store ptr %g, ptr %g.addr, align 8
+  %0 = load ptr, ptr %g.addr, align 8
+  %cond = getelementptr inbounds %struct.Gate, ptr %0, i32 0, i32 1
+  %arraydecay = getelementptr inbounds [16 x i64], ptr %cond, i64 0, i64 0
+  %1 = load ptr, ptr %g.addr, align 8
+  %mutex = getelementptr inbounds %struct.Gate, ptr %1, i32 0, i32 0
+  %arraydecay1 = getelementptr inbounds [16 x i64], ptr %mutex, i64 0, i64 0
+  %call = call i32 @SleepConditionVariableSRW(ptr noundef %arraydecay, ptr noundef %arraydecay1, i32 noundef -1, i32 noundef 0)
+  ret void
+}
+
+declare i32 @SleepConditionVariableSRW(ptr noundef, ptr noundef, i32 noundef, i32 noundef)
+
 define internal void @os_wait(ptr noundef %g, i32 noundef %changed) {
 entry:
   %g.addr = alloca ptr, align 8
@@ -1538,8 +1554,6 @@ if.end:                                           ; preds = %if.then, %entry
 }
 
 declare void @WakeAllConditionVariable(ptr noundef)
-
-declare i32 @SleepConditionVariableSRW(ptr noundef, ptr noundef, i32 noundef, i32 noundef)
 
 define internal void @os_unlock(ptr noundef %g, i32 noundef %dispose) {
 entry:

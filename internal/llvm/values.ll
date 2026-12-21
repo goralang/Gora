@@ -60,7 +60,6 @@
 @.str.33 = private unnamed_addr constant [5 x i8] c"json\00", align 1
 @current = internal thread_local global ptr null, align 8
 @actor = internal thread_local global ptr null, align 8
-@connections = internal global i32 0, align 4
 @.str.34 = private unnamed_addr constant [32 x i8] c"application/json; charset=utf-8\00", align 1
 @.str.35 = private unnamed_addr constant [41 x i8] c"{\22error\22:\22invalid JSON object or field\22}\00", align 1
 @.str.36 = private unnamed_addr constant [35 x i8] c"{\22error\22:\22request body too large\22}\00", align 1
@@ -118,6 +117,8 @@
 @.str.87 = private unnamed_addr constant [3 x i8] c"\\b\00", align 1
 @.str.88 = private unnamed_addr constant [3 x i8] c"\\f\00", align 1
 @.str.89 = private unnamed_addr constant [3 x i8] c"\\u\00", align 1
+@slots = internal global ptr null, align 8
+@connections = internal global i32 0, align 4
 @.str.90 = private unnamed_addr constant [26 x i8] c"HTTP/1.1 100 Continue\0D\0A\0D\0A\00", align 1
 @.str.91 = private unnamed_addr constant [5 x i8] c"host\00", align 1
 @.str.92 = private unnamed_addr constant [7 x i8] c" \09,/@\\\00", align 1
@@ -11756,8 +11757,6 @@ entry:
   %r = alloca ptr, align 8
   %tmp = alloca %struct.Reply, align 8
   %last = alloca i32, align 4
-  %.atomictmp = alloca i32, align 4
-  %atomic-temp = alloca i32, align 4
   store i32 %status, ptr %status.addr, align 4
   %0 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @current)
   %1 = load ptr, ptr %0, align 8
@@ -11841,19 +11840,14 @@ if.end13:                                         ; preds = %if.then12, %if.then
   call void @os_finish(i64 noundef %23)
   %24 = load ptr, ptr %r, align 8
   call void @free(ptr noundef %24)
-  store i32 1, ptr %.atomictmp, align 4
-  %25 = load i32, ptr %.atomictmp, align 4
-  %26 = atomicrmw sub ptr @connections, i32 %25 release, align 4
-  %27 = sub i32 %26, %25
-  store i32 %27, ptr %atomic-temp, align 4
-  %28 = load i32, ptr %atomic-temp, align 4
+  call void @release_slot()
   br label %if.end14
 
 if.end14:                                         ; preds = %if.end13, %if.end6
-  %29 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @current)
-  store ptr null, ptr %29, align 8
-  %30 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @shared)
-  store ptr null, ptr %30, align 8
+  %25 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @current)
+  store ptr null, ptr %25, align 8
+  %26 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @shared)
+  store ptr null, ptr %26, align 8
   ret void
 }
 
@@ -12073,6 +12067,18 @@ if.end23:                                         ; preds = %if.then21, %lor.lhs
   ret void
 }
 
+
+define internal void @release_slot() {
+entry:
+  %0 = load ptr, ptr @slots, align 8
+  call void @os_lock(ptr noundef %0)
+  %1 = load i32, ptr @connections, align 4
+  %dec = add nsw i32 %1, -1
+  store i32 %dec, ptr @connections, align 4
+  %2 = load ptr, ptr @slots, align 8
+  call void @os_unlock(ptr noundef %2, i32 noundef 0)
+  ret void
+}
 
 define internal ptr @reason(i32 noundef %status) {
 entry:
@@ -13274,6 +13280,7 @@ do.end:                                           ; preds = %land.end7
   %14 = load i64, ptr %pos.addr, align 8
   ret i64 %14
 }
+
 
 
 
@@ -15891,82 +15898,57 @@ entry:
   %0 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @current)
   %1 = load ptr, ptr %0, align 8
   store ptr %1, ptr %r, align 8
+  call void @check_request()
   %2 = load ptr, ptr %r, align 8
-  %cancelled = getelementptr inbounds %struct.Request, ptr %2, i32 0, i32 7
-  %3 = load i32, ptr %cancelled, align 8
+  %concurrent = getelementptr inbounds %struct.Request, ptr %2, i32 0, i32 8
+  %3 = load i32, ptr %concurrent, align 4
   %tobool = icmp ne i32 %3, 0
-  br i1 %tobool, label %if.then, label %if.end
+  br i1 %tobool, label %land.lhs.true, label %if.end6
 
-if.then:                                          ; preds = %entry
-  call void @reject(i32 noundef 0)
-  unreachable
-
-if.end:                                           ; preds = %entry
+land.lhs.true:                                    ; preds = %entry
   %4 = load ptr, ptr %r, align 8
-  %concurrent = getelementptr inbounds %struct.Request, ptr %4, i32 0, i32 8
-  %5 = load i32, ptr %concurrent, align 4
-  %tobool1 = icmp ne i32 %5, 0
-  br i1 %tobool1, label %if.end3, label %if.then2
+  %active = getelementptr inbounds %struct.Request, ptr %4, i32 0, i32 6
+  %5 = load i32, ptr %active, align 4
+  %cmp = icmp sgt i32 %5, 1
+  br i1 %cmp, label %land.lhs.true1, label %if.end6
 
-if.then2:                                         ; preds = %if.end
-  br label %if.end14
-
-if.end3:                                          ; preds = %if.end
-  %call = call i64 @os_time()
-  %6 = load ptr, ptr %r, align 8
-  %deadline = getelementptr inbounds %struct.Request, ptr %6, i32 0, i32 4
-  %7 = load i64, ptr %deadline, align 8
-  %cmp = icmp sge i64 %call, %7
-  br i1 %cmp, label %if.then4, label %if.end5
-
-if.then4:                                         ; preds = %if.end3
-  call void @timeout_error()
-  br label %if.end5
-
-if.end5:                                          ; preds = %if.then4, %if.end3
-  %8 = load ptr, ptr %r, align 8
-  %active = getelementptr inbounds %struct.Request, ptr %8, i32 0, i32 6
-  %9 = load i32, ptr %active, align 4
-  %cmp6 = icmp sgt i32 %9, 1
-  br i1 %cmp6, label %land.lhs.true, label %if.end14
-
-land.lhs.true:                                    ; preds = %if.end5
-  %10 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @shared)
-  %11 = load ptr, ptr %10, align 8
-  %iterations = getelementptr inbounds %struct.Heap, ptr %11, i32 0, i32 5
-  %12 = load i64, ptr %iterations, align 8
-  %13 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @shared)
-  %14 = load ptr, ptr %13, align 8
-  %calls = getelementptr inbounds %struct.Heap, ptr %14, i32 0, i32 4
-  %15 = load i64, ptr %calls, align 8
-  %add = add nsw i64 %12, %15
+land.lhs.true1:                                   ; preds = %land.lhs.true
+  %6 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @shared)
+  %7 = load ptr, ptr %6, align 8
+  %iterations = getelementptr inbounds %struct.Heap, ptr %7, i32 0, i32 5
+  %8 = load i64, ptr %iterations, align 8
+  %9 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @shared)
+  %10 = load ptr, ptr %9, align 8
+  %calls = getelementptr inbounds %struct.Heap, ptr %10, i32 0, i32 4
+  %11 = load i64, ptr %calls, align 8
+  %add = add nsw i64 %8, %11
   %and = and i64 %add, 255
-  %cmp7 = icmp eq i64 %and, 0
-  br i1 %cmp7, label %if.then8, label %if.end14
+  %cmp2 = icmp eq i64 %and, 0
+  br i1 %cmp2, label %if.then, label %if.end6
 
-if.then8:                                         ; preds = %land.lhs.true
+if.then:                                          ; preds = %land.lhs.true1
+  %12 = load ptr, ptr %r, align 8
+  %gate = getelementptr inbounds %struct.Request, ptr %12, i32 0, i32 1
+  %13 = load ptr, ptr %gate, align 8
+  call void @os_unlock(ptr noundef %13, i32 noundef 0)
+  %14 = load ptr, ptr %r, align 8
+  %gate3 = getelementptr inbounds %struct.Request, ptr %14, i32 0, i32 1
+  %15 = load ptr, ptr %gate3, align 8
+  call void @os_lock(ptr noundef %15)
   %16 = load ptr, ptr %r, align 8
-  %gate = getelementptr inbounds %struct.Request, ptr %16, i32 0, i32 1
-  %17 = load ptr, ptr %gate, align 8
-  call void @os_unlock(ptr noundef %17, i32 noundef 0)
-  %18 = load ptr, ptr %r, align 8
-  %gate9 = getelementptr inbounds %struct.Request, ptr %18, i32 0, i32 1
-  %19 = load ptr, ptr %gate9, align 8
-  call void @os_lock(ptr noundef %19)
-  %20 = load ptr, ptr %r, align 8
-  %cancelled10 = getelementptr inbounds %struct.Request, ptr %20, i32 0, i32 7
-  %21 = load i32, ptr %cancelled10, align 8
-  %tobool11 = icmp ne i32 %21, 0
-  br i1 %tobool11, label %if.then12, label %if.end13
+  %cancelled = getelementptr inbounds %struct.Request, ptr %16, i32 0, i32 7
+  %17 = load i32, ptr %cancelled, align 8
+  %tobool4 = icmp ne i32 %17, 0
+  br i1 %tobool4, label %if.then5, label %if.end
 
-if.then12:                                        ; preds = %if.then8
+if.then5:                                         ; preds = %if.then
   call void @reject(i32 noundef 0)
   unreachable
 
-if.end13:                                         ; preds = %if.then8
-  br label %if.end14
+if.end:                                           ; preds = %if.then
+  br label %if.end6
 
-if.end14:                                         ; preds = %if.then2, %if.end13, %land.lhs.true, %if.end5
+if.end6:                                          ; preds = %if.end, %land.lhs.true1, %land.lhs.true, %entry
   ret void
 }
 
@@ -16062,6 +16044,45 @@ return:                                           ; preds = %if.end8, %if.then
   ret i64 %24
 }
 
+define internal void @check_request() {
+entry:
+  %r = alloca ptr, align 8
+  %0 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @current)
+  %1 = load ptr, ptr %0, align 8
+  store ptr %1, ptr %r, align 8
+  %2 = load ptr, ptr %r, align 8
+  %cancelled = getelementptr inbounds %struct.Request, ptr %2, i32 0, i32 7
+  %3 = load i32, ptr %cancelled, align 8
+  %tobool = icmp ne i32 %3, 0
+  br i1 %tobool, label %if.then, label %if.end
+
+if.then:                                          ; preds = %entry
+  call void @reject(i32 noundef 0)
+  unreachable
+
+if.end:                                           ; preds = %entry
+  %4 = load ptr, ptr %r, align 8
+  %concurrent = getelementptr inbounds %struct.Request, ptr %4, i32 0, i32 8
+  %5 = load i32, ptr %concurrent, align 4
+  %tobool1 = icmp ne i32 %5, 0
+  br i1 %tobool1, label %land.lhs.true, label %if.end3
+
+land.lhs.true:                                    ; preds = %if.end
+  %call = call i64 @os_time()
+  %6 = load ptr, ptr %r, align 8
+  %deadline = getelementptr inbounds %struct.Request, ptr %6, i32 0, i32 4
+  %7 = load i64, ptr %deadline, align 8
+  %cmp = icmp sge i64 %call, %7
+  br i1 %cmp, label %if.then2, label %if.end3
+
+if.then2:                                         ; preds = %land.lhs.true
+  call void @timeout_error()
+  br label %if.end3
+
+if.end3:                                          ; preds = %if.then2, %land.lhs.true, %if.end
+  ret void
+}
+
 define internal void @timeout_error() {
 entry:
   %d = alloca %struct.Diagnostic, align 4
@@ -16071,7 +16092,6 @@ entry:
   call void @reject(i32 noundef 504)
   unreachable
 }
-
 
 define internal ptr @pipe_of(i64 %v.coerce0, i64 %v.coerce1) {
 entry:
@@ -16097,7 +16117,7 @@ entry:
   %0 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @current)
   %1 = load ptr, ptr %0, align 8
   store ptr %1, ptr %r, align 8
-  call void @tick()
+  call void @check_request()
   %2 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @actor)
   %3 = load ptr, ptr %2, align 8
   %tobool = icmp ne ptr %3, null
@@ -16128,7 +16148,7 @@ if.end:                                           ; preds = %land.lhs.true, %ent
   %10 = load ptr, ptr %gate, align 8
   %11 = load i32, ptr %changed, align 4
   call void @os_wait(ptr noundef %10, i32 noundef %11)
-  call void @tick()
+  call void @check_request()
   ret void
 }
 
@@ -23025,14 +23045,9 @@ entry:
   %listener = alloca i64, align 8
   %ready = alloca ptr, align 8
   %p = alloca ptr, align 8
-  %atomic-temp = alloca i32, align 4
   %fd = alloca i64, align 8
   %r = alloca ptr, align 8
   %.compoundliteral = alloca %struct.Request, align 8
-  %.atomictmp = alloca i32, align 4
-  %atomic-temp23 = alloca i32, align 4
-  %.atomictmp35 = alloca i32, align 4
-  %atomic-temp36 = alloca i32, align 4
   store i64 %port, ptr %port.addr, align 8
   store i32 %local, ptr %local.addr, align 4
   call void @impl_locate(ptr noundef null, i64 noundef 0, i64 noundef 0)
@@ -23045,111 +23060,125 @@ entry:
   %cmp = icmp ne i64 %2, -1
   %conv1 = zext i1 %cmp to i32
   call void @check(i32 noundef %conv1)
-  %3 = load i32, ptr %local.addr, align 4
-  %tobool = icmp ne i32 %3, 0
+  %call2 = call ptr @os_gate()
+  store ptr %call2, ptr @slots, align 8
+  %3 = load ptr, ptr @slots, align 8
+  %cmp3 = icmp ne ptr %3, null
+  %conv4 = zext i1 %cmp3 to i32
+  call void @check(i32 noundef %conv4)
+  %4 = load i32, ptr %local.addr, align 4
+  %tobool = icmp ne i32 %4, 0
   br i1 %tobool, label %if.then, label %if.end
 
 if.then:                                          ; preds = %entry
-  %call2 = call ptr @os_arg(i32 noundef 1)
-  store ptr %call2, ptr %ready, align 8
-  %4 = load ptr, ptr %ready, align 8
-  %tobool3 = icmp ne ptr %4, null
-  br i1 %tobool3, label %land.rhs, label %land.end
+  %call5 = call ptr @os_arg(i32 noundef 1)
+  store ptr %call5, ptr %ready, align 8
+  %5 = load ptr, ptr %ready, align 8
+  %tobool6 = icmp ne ptr %5, null
+  br i1 %tobool6, label %land.rhs, label %land.end
 
 land.rhs:                                         ; preds = %if.then
-  %5 = load ptr, ptr %ready, align 8
-  %call4 = call i32 @os_replace(ptr noundef %5, ptr noundef @.str.223, i32 noundef 5)
-  %tobool5 = icmp ne i32 %call4, 0
-  %lnot = xor i1 %tobool5, true
+  %6 = load ptr, ptr %ready, align 8
+  %call7 = call i32 @os_replace(ptr noundef %6, ptr noundef @.str.223, i32 noundef 5)
+  %tobool8 = icmp ne i32 %call7, 0
+  %lnot = xor i1 %tobool8, true
   br label %land.end
 
 land.end:                                         ; preds = %land.rhs, %if.then
-  %6 = phi i1 [ false, %if.then ], [ %lnot, %land.rhs ]
-  %land.ext = zext i1 %6 to i32
+  %7 = phi i1 [ false, %if.then ], [ %lnot, %land.rhs ]
+  %land.ext = zext i1 %7 to i32
   call void @check(i32 noundef %land.ext)
-  %7 = load ptr, ptr %ready, align 8
-  call void @free(ptr noundef %7)
+  %8 = load ptr, ptr %ready, align 8
+  call void @free(ptr noundef %8)
   br label %if.end
 
 if.end:                                           ; preds = %land.end, %entry
-  %call6 = call ptr @heap()
-  %head = getelementptr inbounds %struct.Heap, ptr %call6, i32 0, i32 0
-  %8 = load ptr, ptr %head, align 8
-  store ptr %8, ptr %p, align 8
+  %call9 = call ptr @heap()
+  %head = getelementptr inbounds %struct.Heap, ptr %call9, i32 0, i32 0
+  %9 = load ptr, ptr %head, align 8
+  store ptr %9, ptr %p, align 8
   br label %for.cond
 
 for.cond:                                         ; preds = %for.inc, %if.end
-  %9 = load ptr, ptr %p, align 8
-  %tobool7 = icmp ne ptr %9, null
-  br i1 %tobool7, label %for.body, label %for.end
+  %10 = load ptr, ptr %p, align 8
+  %tobool10 = icmp ne ptr %10, null
+  br i1 %tobool10, label %for.body, label %for.end
 
 for.body:                                         ; preds = %for.cond
-  %10 = load ptr, ptr %p, align 8
-  %refs = getelementptr inbounds %struct.Node, ptr %10, i32 0, i32 2
+  %11 = load ptr, ptr %p, align 8
+  %refs = getelementptr inbounds %struct.Node, ptr %11, i32 0, i32 2
   store i64 -1, ptr %refs, align 8
   br label %for.inc
 
 for.inc:                                          ; preds = %for.body
-  %11 = load ptr, ptr %p, align 8
-  %next = getelementptr inbounds %struct.Node, ptr %11, i32 0, i32 0
-  %12 = load ptr, ptr %next, align 8
-  store ptr %12, ptr %p, align 8
+  %12 = load ptr, ptr %p, align 8
+  %next = getelementptr inbounds %struct.Node, ptr %12, i32 0, i32 0
+  %13 = load ptr, ptr %next, align 8
+  store ptr %13, ptr %p, align 8
   br label %for.cond
 
 for.end:                                          ; preds = %for.cond
-  br label %for.cond8
+  br label %for.cond11
 
-for.cond8:                                        ; preds = %if.end37, %if.then18, %if.then14, %for.end
+for.cond11:                                       ; preds = %if.end37, %if.then21, %if.then17, %for.end
+  %14 = load ptr, ptr @slots, align 8
+  call void @os_lock(ptr noundef %14)
   br label %while.cond
 
-while.cond:                                       ; preds = %while.body, %for.cond8
-  %13 = load atomic i32, ptr @connections acquire, align 4
-  store i32 %13, ptr %atomic-temp, align 4
-  %14 = load i32, ptr %atomic-temp, align 4
-  %cmp9 = icmp sge i32 %14, 8
-  br i1 %cmp9, label %while.body, label %while.end
+while.cond:                                       ; preds = %while.body, %for.cond11
+  %15 = load i32, ptr @connections, align 4
+  %cmp12 = icmp sge i32 %15, 8
+  br i1 %cmp12, label %while.body, label %while.end
 
 while.body:                                       ; preds = %while.cond
-  call void @os_pause()
+  %16 = load ptr, ptr @slots, align 8
+  call void @os_wait_slot(ptr noundef %16)
   br label %while.cond
 
 while.end:                                        ; preds = %while.cond
-  %15 = load i64, ptr %listener, align 8
-  %call11 = call i64 @os_accept(i64 noundef %15)
-  store i64 %call11, ptr %fd, align 8
-  %16 = load i64, ptr %fd, align 8
-  %cmp12 = icmp eq i64 %16, -1
-  br i1 %cmp12, label %if.then14, label %if.end15
+  %17 = load i32, ptr @connections, align 4
+  %inc = add nsw i32 %17, 1
+  store i32 %inc, ptr @connections, align 4
+  %18 = load ptr, ptr @slots, align 8
+  call void @os_unlock(ptr noundef %18, i32 noundef 0)
+  %19 = load i64, ptr %listener, align 8
+  %call14 = call i64 @os_accept(i64 noundef %19)
+  store i64 %call14, ptr %fd, align 8
+  %20 = load i64, ptr %fd, align 8
+  %cmp15 = icmp eq i64 %20, -1
+  br i1 %cmp15, label %if.then17, label %if.end18
 
-if.then14:                                        ; preds = %while.end
+if.then17:                                        ; preds = %while.end
+  call void @release_slot()
   call void @os_pause()
-  br label %for.cond8
+  br label %for.cond11
 
-if.end15:                                         ; preds = %while.end
-  %call16 = call ptr @malloc(i64 noundef 8520)
-  store ptr %call16, ptr %r, align 8
-  %17 = load ptr, ptr %r, align 8
-  %tobool17 = icmp ne ptr %17, null
-  br i1 %tobool17, label %if.end19, label %if.then18
+if.end18:                                         ; preds = %while.end
+  %call19 = call ptr @malloc(i64 noundef 8520)
+  store ptr %call19, ptr %r, align 8
+  %21 = load ptr, ptr %r, align 8
+  %tobool20 = icmp ne ptr %21, null
+  br i1 %tobool20, label %if.end22, label %if.then21
 
-if.then18:                                        ; preds = %if.end15
-  %18 = load i64, ptr %fd, align 8
-  call void @os_disconnect(i64 noundef %18)
-  br label %for.cond8
+if.then21:                                        ; preds = %if.end18
+  %22 = load i64, ptr %fd, align 8
+  call void @os_disconnect(i64 noundef %22)
+  call void @release_slot()
+  br label %for.cond11
 
-if.end19:                                         ; preds = %if.end15
-  %19 = load ptr, ptr %r, align 8
+if.end22:                                         ; preds = %if.end18
+  %23 = load ptr, ptr %r, align 8
   call void @llvm.memset.p0.i64(ptr align 8 %.compoundliteral, i8 0, i64 8520, i1 false)
   %heap = getelementptr inbounds %struct.Request, ptr %.compoundliteral, i32 0, i32 0
   %gate = getelementptr inbounds %struct.Request, ptr %.compoundliteral, i32 0, i32 1
-  %call20 = call ptr @os_gate()
-  store ptr %call20, ptr %gate, align 8
-  %fd21 = getelementptr inbounds %struct.Request, ptr %.compoundliteral, i32 0, i32 2
-  %20 = load i64, ptr %fd, align 8
-  store i64 %20, ptr %fd21, align 8
+  %call23 = call ptr @os_gate()
+  store ptr %call23, ptr %gate, align 8
+  %fd24 = getelementptr inbounds %struct.Request, ptr %.compoundliteral, i32 0, i32 2
+  %24 = load i64, ptr %fd, align 8
+  store i64 %24, ptr %fd24, align 8
   %start = getelementptr inbounds %struct.Request, ptr %.compoundliteral, i32 0, i32 3
-  %call22 = call i64 @os_time()
-  store i64 %call22, ptr %start, align 8
+  %call25 = call i64 @os_time()
+  store i64 %call25, ptr %start, align 8
   %deadline = getelementptr inbounds %struct.Request, ptr %.compoundliteral, i32 0, i32 4
   %workers = getelementptr inbounds %struct.Request, ptr %.compoundliteral, i32 0, i32 5
   %active = getelementptr inbounds %struct.Request, ptr %.compoundliteral, i32 0, i32 6
@@ -23175,59 +23204,49 @@ if.end19:                                         ; preds = %if.end15
   %body = getelementptr inbounds %struct.Request, ptr %.compoundliteral, i32 0, i32 24
   %extra = getelementptr inbounds %struct.Request, ptr %.compoundliteral, i32 0, i32 25
   %reply = getelementptr inbounds %struct.Request, ptr %.compoundliteral, i32 0, i32 26
-  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %19, ptr align 8 %.compoundliteral, i64 8520, i1 false)
-  store i32 1, ptr %.atomictmp, align 4
-  %21 = load i32, ptr %.atomictmp, align 4
-  %22 = atomicrmw add ptr @connections, i32 %21 release, align 4
-  %23 = add i32 %22, %21
-  store i32 %23, ptr %atomic-temp23, align 4
-  %24 = load i32, ptr %atomic-temp23, align 4
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %23, ptr align 8 %.compoundliteral, i64 8520, i1 false)
   %25 = load ptr, ptr %r, align 8
-  %gate24 = getelementptr inbounds %struct.Request, ptr %25, i32 0, i32 1
-  %26 = load ptr, ptr %gate24, align 8
-  %tobool25 = icmp ne ptr %26, null
-  br i1 %tobool25, label %lor.lhs.false, label %if.then28
+  %gate26 = getelementptr inbounds %struct.Request, ptr %25, i32 0, i32 1
+  %26 = load ptr, ptr %gate26, align 8
+  %tobool27 = icmp ne ptr %26, null
+  br i1 %tobool27, label %lor.lhs.false, label %if.then30
 
-lor.lhs.false:                                    ; preds = %if.end19
+lor.lhs.false:                                    ; preds = %if.end22
   %27 = load ptr, ptr %r, align 8
-  %call26 = call i32 @os_thread(ptr noundef @handle, ptr noundef %27)
-  %tobool27 = icmp ne i32 %call26, 0
-  br i1 %tobool27, label %if.end37, label %if.then28
+  %call28 = call i32 @os_thread(ptr noundef @handle, ptr noundef %27)
+  %tobool29 = icmp ne i32 %call28, 0
+  br i1 %tobool29, label %if.end37, label %if.then30
 
-if.then28:                                        ; preds = %lor.lhs.false, %if.end19
+if.then30:                                        ; preds = %lor.lhs.false, %if.end22
   %28 = load ptr, ptr %r, align 8
-  %gate29 = getelementptr inbounds %struct.Request, ptr %28, i32 0, i32 1
-  %29 = load ptr, ptr %gate29, align 8
-  %tobool30 = icmp ne ptr %29, null
-  br i1 %tobool30, label %if.then31, label %if.end34
+  %gate31 = getelementptr inbounds %struct.Request, ptr %28, i32 0, i32 1
+  %29 = load ptr, ptr %gate31, align 8
+  %tobool32 = icmp ne ptr %29, null
+  br i1 %tobool32, label %if.then33, label %if.end36
 
-if.then31:                                        ; preds = %if.then28
+if.then33:                                        ; preds = %if.then30
   %30 = load ptr, ptr %r, align 8
-  %gate32 = getelementptr inbounds %struct.Request, ptr %30, i32 0, i32 1
-  %31 = load ptr, ptr %gate32, align 8
+  %gate34 = getelementptr inbounds %struct.Request, ptr %30, i32 0, i32 1
+  %31 = load ptr, ptr %gate34, align 8
   call void @os_lock(ptr noundef %31)
   %32 = load ptr, ptr %r, align 8
-  %gate33 = getelementptr inbounds %struct.Request, ptr %32, i32 0, i32 1
-  %33 = load ptr, ptr %gate33, align 8
+  %gate35 = getelementptr inbounds %struct.Request, ptr %32, i32 0, i32 1
+  %33 = load ptr, ptr %gate35, align 8
   call void @os_unlock(ptr noundef %33, i32 noundef 1)
-  br label %if.end34
+  br label %if.end36
 
-if.end34:                                         ; preds = %if.then31, %if.then28
+if.end36:                                         ; preds = %if.then33, %if.then30
   %34 = load ptr, ptr %r, align 8
   call void @free(ptr noundef %34)
   %35 = load i64, ptr %fd, align 8
   call void @os_disconnect(i64 noundef %35)
-  store i32 1, ptr %.atomictmp35, align 4
-  %36 = load i32, ptr %.atomictmp35, align 4
-  %37 = atomicrmw sub ptr @connections, i32 %36 release, align 4
-  %38 = sub i32 %37, %36
-  store i32 %38, ptr %atomic-temp36, align 4
-  %39 = load i32, ptr %atomic-temp36, align 4
+  call void @release_slot()
   br label %if.end37
 
-if.end37:                                         ; preds = %if.end34, %lor.lhs.false
-  br label %for.cond8
+if.end37:                                         ; preds = %if.end36, %lor.lhs.false
+  br label %for.cond11
 }
+
 
 
 

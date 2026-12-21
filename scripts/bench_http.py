@@ -3,7 +3,7 @@
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing, ExitStack
+from contextlib import closing, contextmanager, ExitStack
 from http.client import HTTPConnection, HTTPException
 import json
 import math
@@ -219,13 +219,9 @@ def validate(report):
         raise AssertionError(f"idle RSS grew by more than 4 MiB after first round: {rss}")
 
 
-def benchmark(compiler, work, rounds, requests):
-    from check_http import DEADLINE, service_source
-    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    if subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT):
-        revision += ".dirty"
-    source, port = service_source(work)
-    clang = os.getenv("CLANG") or "clang"
+@contextmanager
+def local_service(compiler, clang, source, port, expected_log=b""):
+    work = source.parent
     ir = work / "server.ll"
     binary = work / "server"
     # Use the dev listener without the file watcher. Never bind a public port.
@@ -246,14 +242,25 @@ def benchmark(compiler, work, rounds, requests):
                 sleep(.01)
             else:
                 raise TimeoutError("service did not start")
-            report = exercise(port, server.pid, rounds, requests)
+            yield server.pid
         finally:
             server.terminate()
             server.wait(timeout=5)
         log.seek(0)
         diagnostics = log.read()
-        if diagnostics != DEADLINE * rounds:
+        if diagnostics != expected_log:
             raise AssertionError(f"unexpected service diagnostics: {diagnostics[:500]!r}")
+
+
+def benchmark(compiler, work, rounds, requests):
+    from check_http import DEADLINE, service_source
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    if subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT):
+        revision += ".dirty"
+    source, port = service_source(work)
+    clang = os.getenv("CLANG") or "clang"
+    with local_service(compiler, clang, source, port, DEADLINE * rounds) as pid:
+        report = exercise(port, pid, rounds, requests)
     report.update(platform=platform.platform(), python=platform.python_version(), cpus=len(os.sched_getaffinity(0)),
                   compiler=subprocess.check_output([compiler, "version"], text=True).strip(),
                   clang=subprocess.check_output([clang, "--version"], text=True).splitlines()[0],

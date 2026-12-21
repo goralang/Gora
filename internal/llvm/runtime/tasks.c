@@ -1,12 +1,13 @@
 // A request owns one heap, gate and deadline. Tasks run on system threads,
-// yielding the heap on a rendezvous or a scheduling point. No gate is
-// shared across requests. The last task owns teardown, even after failure.
+// yielding the heap on a rendezvous or a scheduling point. The listener
+// has a separate gate. The last task owns teardown, even after failure.
 extern I os_time(void),os_listen(int,int),os_accept(I);
 extern void os_pause(void),os_disconnect(I),os_finish(I);
 extern int os_recv(I,void *,int),os_send(I,const void *,int),os_gone(I);
 extern int os_thread(void (*)(void *),void *);
 extern void os_done(void) __attribute__((noreturn));
 extern void *os_gate(void);
+extern void os_wait_slot(void *);
 extern void os_wait(void *,int),os_lock(void *),os_unlock(void *,int);
 
 typedef struct Request Request;
@@ -55,12 +56,15 @@ static void *scratch(I n) {
     return owner->bytes;
 }
 static void timeout_error(void);
-static void tick(void) {
+static void check_request(void) {
     Request *r=current;
     if (r->cancelled) reject(0);
-    if (!r->concurrent) return;
-    if (os_time()>=r->deadline) timeout_error();
-    if (r->active>1 && ((shared->iterations+shared->calls)&255)==0) {
+    if (r->concurrent && os_time()>=r->deadline) timeout_error();
+}
+static void tick(void) {
+    Request *r=current;
+    check_request();
+    if (r->concurrent && r->active>1 && ((shared->iterations+shared->calls)&255)==0) {
         os_unlock(r->gate,0);
         os_lock(r->gate);
         if (r->cancelled) reject(0);
@@ -115,12 +119,14 @@ API V channel(void) {
 static Pipe *pipe_of(V v) { return (Pipe *)get(v,CHANNEL)->bytes; }
 static void wait_for_change(void) {
     Request *r=current;
-    tick();
+    // The caller just tested the channel under this lock. A scheduling
+    // yield here could let a peer notify us before the atomic wait.
+    check_request();
     if (!actor && os_gone(r->fd)) reject(-1);
     int changed=r->changed;
     r->changed=0;
     os_wait(r->gate,changed);
-    tick();
+    check_request();
 }
 API void channel_close(V v) {
     pipe_of(v)->closed=1;

@@ -165,7 +165,15 @@ static void deliver(Request *r) {
     write_all(r,out->bytes,out->len);
     if (!r->method || !same(r->method,"HEAD")) write_all(r,reply.data,reply.size);
 }
+// The listener reserves a slot before accept. Only the last request task
+// returns it, after teardown. Never hold this gate across socket operations.
+static void *slots;
 static int connections;
+static void release_slot(void) {
+    os_lock(slots);
+    --connections;
+    os_unlock(slots,0);
+}
 static void finish(int status) {
     Request *r=current;
     if (status && !r->cancelled) r->reply=failure(status,r->reading);
@@ -177,7 +185,7 @@ static void finish(int status) {
         cleanup();
         os_finish(r->fd);
         free(r);
-        __atomic_sub_fetch(&connections,1,__ATOMIC_RELEASE);
+        release_slot();
     }
     current=0; shared=0;
 }
@@ -195,6 +203,8 @@ static void listen_http(I port,int local) {
     locate(0,0,0);
     I listener=os_listen(port,local);
     check(listener!=-1);
+    slots=os_gate();
+    check(slots!=0);
     if (local) {
         char *ready=os_arg(1);
         check(ready && !os_replace(ready,(const Byte *)"ready",5));
@@ -203,18 +213,20 @@ static void listen_http(I port,int local) {
     // All globals and their children become read-only before publication.
     for (Node *p=live;p;p=p->next) p->refs=-1;
     for (;;) {
-        while (__atomic_load_n(&connections,__ATOMIC_ACQUIRE)>=8) os_pause();
+        os_lock(slots);
+        while (connections>=8) os_wait_slot(slots);
+        ++connections;
+        os_unlock(slots,0);
         I fd=os_accept(listener);
-        if (fd==-1) { os_pause(); continue; }
+        if (fd==-1) { release_slot(); os_pause(); continue; }
         Request *r=malloc(sizeof(Request));
-        if (!r) { os_disconnect(fd); continue; }
+        if (!r) { os_disconnect(fd); release_slot(); continue; }
         *r=(Request){.gate=os_gate(),.fd=fd,.start=os_time(),.active=1,.overhead=65536};
-        __atomic_add_fetch(&connections,1,__ATOMIC_RELEASE);
         if (!r->gate || !os_thread(handle,r)) {
             if (r->gate) { os_lock(r->gate); os_unlock(r->gate,1); }
             free(r);
             os_disconnect(fd);
-            __atomic_sub_fetch(&connections,1,__ATOMIC_RELEASE);
+            release_slot();
         }
     }
 }

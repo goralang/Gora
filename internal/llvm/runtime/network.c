@@ -50,6 +50,7 @@ extern int pthread_mutex_lock(void *);
 extern int pthread_mutex_unlock(void *);
 extern int pthread_mutex_destroy(void *);
 extern int pthread_cond_init(void *,void *);
+extern int pthread_cond_wait(void *,void *);
 extern int pthread_cond_timedwait(void *,void *,I *);
 extern int pthread_cond_broadcast(void *);
 extern int pthread_cond_destroy(void *);
@@ -203,6 +204,15 @@ void os_lock(Gate *g) {
     AcquireSRWLockExclusive(g->mutex);
 #else
     pthread_mutex_lock(g->mutex);
+#endif
+}
+// Only the listener waits here. Unlike a channel it has no request
+// deadline or peer disconnect to poll while all slots are occupied.
+void os_wait_slot(Gate *g) {
+#ifdef WINDOWS
+    SleepConditionVariableSRW(g->cond,g->mutex,0xffffffffu,0);
+#else
+    pthread_cond_wait(g->cond,g->mutex);
 #endif
 }
 void os_wait(Gate *g,int changed) {

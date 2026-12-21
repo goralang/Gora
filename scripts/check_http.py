@@ -1,9 +1,10 @@
 """Exercise the LLVM HTTP runtime through real sockets."""
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, ExitStack
 from http.client import HTTPConnection
 from pathlib import Path
+from select import select
 import socket
 import subprocess
 import sys
@@ -33,6 +34,44 @@ def service_source(work):
     source = work / "server.gr"
     source.write_text(template.read_text(encoding="utf-8").replace("app 8080", f"app {port}"), encoding="utf-8")
     return source, port
+
+
+def slot_handoffs(port, count):
+    """Leave seven handlers busy and repeatedly recycle only the eighth slot."""
+    ack = b"HTTP/1.1 100 Continue\r\n\r\n"
+    timings = []
+    with ExitStack() as stack:
+        def submit():
+            client = stack.enter_context(closing(HTTPConnection("127.0.0.1", port, timeout=5)))
+            client.request("POST", "/raw", headers={"Content-Length": "2", "Expect": "100-continue"})
+            return client
+
+        def admitted(client):
+            with client.sock.makefile("rb") as stream:
+                if stream.read(len(ack)) != ack:
+                    raise AssertionError("expected 100 Continue on admission")
+
+        def finish(client):
+            client.send(b"{}")
+            reply = client.getresponse()
+            if reply.status != 200 or reply.read() != b"{}":
+                raise AssertionError("incorrect response during slot handoff")
+
+        active = [submit() for _ in range(8)]
+        for client in active:
+            admitted(client)
+        for i in range(count):
+            pending = submit()
+            if select([pending.sock], [], [], .001)[0]:
+                raise AssertionError("ninth request admitted before a slot was released")
+            start = time.perf_counter()
+            finish(active[i % 8])
+            admitted(pending)
+            timings.append((time.perf_counter() - start) * 1000)
+            active[i % 8] = pending
+        for client in active:
+            finish(client)
+    return timings
 
 
 def probe(port):
@@ -211,6 +250,8 @@ def check_service(binary, port, env):
     with tempfile.TemporaryFile() as log:
         with running(binary, port, env, stderr=log) as server:
             probe(port)
+            slot_handoffs(port, 24)
+            print("Verified 24 single-slot HTTP handoffs under saturation", flush=True)
             if sys.platform == "linux":
                 from bench_http import exercise, validate
                 validate(exercise(port, server.pid, rounds=2, requests=64, smoke=True))
