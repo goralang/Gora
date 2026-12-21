@@ -1,11 +1,12 @@
 # 变更记录
 
-## 未发布 · v1.3.0
+## [v1.3.0](https://github.com/goralang/Gora/releases/tag/v1.3.0) · 2026-12-21
 
 - 新增实验性[原生后端](docs/guides/native.md)。命令行程序可用 `--backend=native` 检查、导出 C++17 源码、构建和运行。默认 Go 后端和现有命令保持兼容。
-- [Gora 版编译器](examples/gorac.gr)可直接生成 C++，在只提供 Gora 源码和原生运行时的目录中连续重建。新增受限文件读取、静态资源遍历、JSON 编解码和受限模板渲染。
+- [Gora 版编译器](examples/gorac.gr)可直接生成 C++，在只提供 Gora 源码和原生运行时的目录中连续重建。新增受限文件读取、静态资源遍历、JSON 编码、单个 JSON 字符串解码和受限模板渲染。
 - 新增双语诊断 E088。未支持的功能在构建前报告源码位置，不自动回退。
 - 新增隔离工具链测试，覆盖多文件类型索引、UTF-8 定位、快照、资源边界、格式化和前端对照。
+- [六平台验收](https://github.com/goralang/Gora/actions/runs/50721425124)通过。Go 和原生后端分别完成三代自举与复编，各自生成的第二代、第三代和复编源码逐字节相同。Go 后端覆盖全部 23 个示例。
 
 ## [v1.2.0](https://github.com/goralang/Gora/releases/tag/v1.2.0) · 2026-12-21
 

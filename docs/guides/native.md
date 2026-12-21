@@ -1,22 +1,16 @@
-# 原生后端试用 · v1.3.0 开发版
+# 原生后端试用 · v1.3.0
 
-使用本分支构建的 `gorac`，可以在 Linux、macOS 或 Windows 上用系统 C++17 编译器构建命令行工具。构建这些应用无需安装 Go。当前发布的 v1.2.0 还没有此选项。
+下载 [v1.3.0](https://github.com/goralang/Gora/releases/tag/v1.3.0) 对应平台的归档，校验后解压。在 Linux、macOS 或 Windows 上，实验性原生后端可以用系统 C++17 编译器构建命令行工具，无需安装 Go。
 
 ## 构建类型索引工具
 
-从源码构建 `gorac` 仍需 Go 1.22+。已有本版编译器可跳过这一步。
+在解压目录运行，先确认输出路径可以覆盖。源码用户请先[从源码构建](../../README.md#从源码构建)，再把示例中的 `./gorac` 换成 `./bin/gorac`。
 
 ```sh
-go build -o bin/gorac ./cmd/gorac
-```
-
-在仓库根目录执行。请先确认输出路径可以覆盖。
-
-```sh
-./bin/gorac --backend=native check examples/symbols/main.gr
-./bin/gorac --backend=native build examples/symbols/main.gr -o bin/symbols-native
-./bin/symbols-native examples/positions/model.gr bin/index.txt
-cat bin/index.txt
+./gorac --backend=native check examples/symbols/main.gr
+./gorac --backend=native build examples/symbols/main.gr -o symbols-native
+./symbols-native examples/positions/model.gr index.txt
+cat index.txt
 ```
 
 工具按声明顺序列出类型与字段。遇到重复声明、语法错误或无效 UTF-8 时，工具返回 1，保留原索引。
@@ -30,18 +24,18 @@ Diagnostic code text span
 也可临时运行，或单独保存源码交给 C++ 编译器。两种方式均输出 `中😀 7` 和 `empty 0`。
 
 ```sh
-./bin/gorac --backend=native run examples/words.gr
-./bin/gorac --backend=native emit examples/words.gr > bin/words.cpp
-c++ -std=c++17 -O1 bin/words.cpp -o bin/words-native
-./bin/words-native
+./gorac --backend=native run examples/words.gr
+./gorac --backend=native emit examples/words.gr > words.cpp
+c++ -std=c++17 -O1 words.cpp -o words-native
+./words-native
 ```
 
 ## 用原生编译器连续重建
 
-在同一版本的源码或解压目录中运行。以下 Bash 命令使用同一个 `examples/gorac.gr`。归档用户将第一行的 `./bin/gorac` 换成 `./gorac`。输出目录须可写，重定向会覆盖同名文件。
+在同一版本的源码或解压目录中运行。以下 Bash 命令使用同一个 `examples/gorac.gr`。输出目录须可写，重定向会覆盖同名文件。
 
 ```sh
-./bin/gorac --backend=native build examples/gorac.gr -o stage1
+./gorac --backend=native build examples/gorac.gr -o stage1
 ./stage1 --backend=native emit examples/gorac.gr . > N2.cpp
 c++ -std=c++17 -O1 N2.cpp -o stage2
 ./stage2 --backend=native emit examples/gorac.gr . > N3.cpp
@@ -57,7 +51,7 @@ cmp N3.cpp replay.cpp
 ## 工具链与边界
 
 - Linux 使用支持 C++17 和标准文件系统库的 GCC 或 Clang，macOS 安装 Xcode 命令行工具。默认驱动为 `c++`，可用 `CXX` 指定单个编译器路径。程序运行需要匹配的系统库。
-- Windows 在与目标架构一致的 Visual Studio 开发者命令提示符中使用 `cl.exe`，命令如 `bin\gorac.exe --backend=native build examples\words.gr -o words.exe`。手动生成 C++ 时使用 cmd.exe 的字节重定向，再用 `cl /std:c++17 /utf-8 /EHsc /bigobj /O1 N2.cpp /FeStage2.exe /link /STACK:16777216` 构建。
+- Windows 在与目标架构一致的 Visual Studio 开发者命令提示符中使用 `cl.exe`，命令如 `gorac.exe --backend=native build examples\words.gr -o words.exe`。手动生成 C++ 时使用 cmd.exe 的字节重定向，再用 `cl /std:c++17 /utf-8 /EHsc /bigobj /O1 N2.cpp /FeStage2.exe /link /STACK:16777216` 构建。
 - 两版编译器的 `check` 和 `emit` 都支持 `--backend=native`。仅 Go 版提供 `build` 和 `run`。默认后端保持 Go，也可显式选 `--backend=go`。原生模式暂不生成 HTTP 服务、通道或静态站点程序，报告 [E088](../spec/02-compiler.md#定位与错误码)，不会自动切换工具链。
 - 原生程序支持[自举核心](../spec/04-compatibility.md#自举源码可以使用什么)和[工具接口](../spec/01-language.md#工具程序的文件和数据接口v110)。`read_local` 和 `read_tree` 要求可信根目录和构建期间保持不变的输入，逐级匹配大小写，拒绝符号链接。目录遍历排除隐藏项，以文件身份排除私有输入。原始数据合计最多 16 MiB、4096 个文件。
 - `data.encode` 编码 JSON，`data.decode_string` 解码单个 JSON 字符串。`data.render_html` 仅接收可信模板，支持 HTML 文本、常用带引号的属性、完整 URL、路径与查询参数、条件和单层列表。脚本、样式、HTML 注释、动态属性名和无法确认的上下文会被拒绝。需要完整 Go 模板上下文时使用 Go 版编译器。

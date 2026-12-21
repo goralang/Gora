@@ -8,7 +8,7 @@ Gora 用于编写 HTTP 服务和命令行工具。编译器 `gorac` 默认将一
 
 1. 下载系统对应的归档。Linux、macOS（`darwin`）和 Windows 均提供 `amd64` 与 `arm64`。对照 [SHA256SUMS](https://github.com/goralang/Gora/releases/latest/download/SHA256SUMS) 校验后解压。
 2. 进入包含 `gorac` 和 `examples` 的目录。Windows PowerShell 下用 `.\gorac.exe` 替换 `./gorac`。
-3. 检查并启动[示例服务](examples/main.gr)。`check`、`fmt`、`emit` 可独立运行，`dev`、`run`、`build` 需要 PATH 中有 Go 1.22+。
+3. 检查并启动[示例服务](examples/main.gr)。`check`、`fmt`、`emit` 可独立运行。启动服务或用默认后端构建应用需要 PATH 中有 Go 1.22+。
 
 ```gora
 app 8080 {
@@ -26,16 +26,22 @@ app 8080 {
 
 打开 [127.0.0.1:8080/ping](http://127.0.0.1:8080/ping)，应看到 `{"status":"ok"}`。保存源码后 `dev` 会自动重启服务。按 Ctrl+C 停止。`dev` 只监听本机，`run` 启动的服务默认监听所有网络接口。
 
+## 用 C++17 运行命令行示例
+
+[v1.3.0](https://github.com/goralang/Gora/releases/tag/v1.3.0) 提供实验性[原生后端](docs/guides/native.md)。已有系统 C++17 工具链时，在解压目录执行以下命令，无需安装 Go。HTTP 服务、通道和静态站点仍使用 Go 后端。
+
+```sh
+./gorac --backend=native run examples/words.gr
+```
+
 ## 从源码构建
 
-在仓库根目录执行以下命令，示例会输出 `中😀 7` 和 `empty 0`。
+在仓库根目录使用 Go 1.22+ 构建编译器。两种后端运行该示例都会输出 `中😀 7` 和 `empty 0`。
 
 ```sh
 go build -o bin/gorac ./cmd/gorac
 ./bin/gorac run examples/words.gr
 ```
-
-v1.3.0 开发版可在 Linux、macOS 和 Windows 上试用[原生后端](docs/guides/native.md)。已有本版 `gorac` 和 C++17 工具链时，运行 `./bin/gorac --backend=native run examples/words.gr` 无需安装 Go。
 
 ## 继续使用
 
