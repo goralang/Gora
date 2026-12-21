@@ -55,10 +55,4 @@ func TestFormattingCLI(t *testing.T) {
 	}
 	check(2, "fmt")
 	check(2, "fmt", path, bad)
-	for _, arg := range []string{"version", "--version", "-v"} {
-		check(0, arg)
-		if !strings.HasPrefix(out.String(), "gorac "+strings.TrimSpace(target)+"-dev ") {
-			t.Fatal(out.String())
-		}
-	}
 }

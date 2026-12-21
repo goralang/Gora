@@ -9,7 +9,6 @@ import io
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import socket
 import subprocess
@@ -24,6 +23,7 @@ from check_gorafmt import check_gorafmt
 from check_source import check_source
 from check_symbols import check_symbols
 from example_files import example_files
+from version import build_version, target_version
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = [(system, arch) for system in ("linux", "darwin", "windows")
@@ -38,7 +38,8 @@ EXAMPLE_FILES = [
     "examples/views/components/footer.html",
     "examples/views/components/card.html",
 ]
-FILES = [*EXAMPLE_FILES, "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROADMAP.md", "CONTRIBUTING.md"]
+FILES = [*EXAMPLE_FILES, "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROADMAP.md",
+         "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SUPPORT.md", "SECURITY.md"]
 
 
 def output(*args):
@@ -242,28 +243,26 @@ def smoke(folder, version, rev, host):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tag", help="exact release tag at HEAD, default is a dev build")
+    channel = parser.add_mutually_exclusive_group()
+    channel.add_argument("--tag", help="exact release tag at HEAD, default is a dev build")
+    channel.add_argument("--rc", metavar="N", help="build release candidate N from a clean checkout")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--print-version", action="store_true", help="validate and print the build version only")
     mode.add_argument("--native", action="store_true", help="test only the host archive without saving it")
     mode.add_argument("--verify", type=Path, help="test the host archive from a trusted package directory")
     args = parser.parse_args()
     if args.verify:
         args.verify = args.verify.resolve()
     os.chdir(ROOT)
-    target = Path("cmd/gorac/VERSION").read_text().strip()
-    if not re.fullmatch(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", target):
-        parser.error("invalid cmd/gorac/VERSION")
     rev = output("git", "rev-parse", "HEAD")
     dirty = bool(output("git", "status", "--porcelain"))
-    version = target + "-dev"
-    if args.tag is not None:
-        if args.tag != target or dirty:
-            parser.error("release needs a clean checkout and a tag matching cmd/gorac/VERSION")
-        if output("git", "rev-parse", f"refs/tags/{target}^{{commit}}") != rev:
-            parser.error("release tag does not point to HEAD")
-        version = target
-    elif dirty:
-        version += "-dirty"
+    try:
+        version = build_version(target_version(), rev, dirty, args.tag, args.rc)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if args.print_version:
+        print(version)
+        return
     host = (output("go", "env", "GOHOSTOS"), output("go", "env", "GOHOSTARCH"))
     if args.verify:
         smoke(args.verify, version, rev, host)

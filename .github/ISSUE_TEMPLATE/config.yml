@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 私下报告安全问题
+    url: https://github.com/goralang/Gora/security/advisories/new
+    about: 请勿在公开 Issue 中提供漏洞细节。
+  - name: 使用帮助
+    url: https://github.com/goralang/Gora/blob/main/SUPPORT.md
+    about: 查阅文档和常见问题入口。
