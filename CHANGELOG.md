@@ -1,10 +1,11 @@
 # 变更记录
 
-## 未发布 · v1.2.0
+## [v1.2.0](https://github.com/goralang/Gora/releases/tag/v1.2.0) · 2026-12-21
 
 - [Gora 版编译器](docs/guides/bootstrap.md)在 Go 后端上连续编译自身。Stage 3 再次生成自身源码，验收要求它与 G2、G3 逐字节相同。
 - 新增中英文首错、外部模板位置和声明来源。表达式、语句块与类型依赖改用显式栈，分段生成大文件的 Go 字面量，核对深度、容量及超限诊断。
 - [干净重建和回退演练](docs/guides/bootstrap.md#干净重建与回退)从保留的 Go 源码开始，注入差异并验证拒绝后，在另一套空缓存中恢复工具链。默认命令和发布包仍使用 Go 实现。
+- [正式归档](https://github.com/goralang/Gora/actions/runs/50714299407)在 Linux、macOS 和 Windows 的 amd64 与 arm64 环境通过原生重建。六个平台的 G2、G3 摘要一致，覆盖全部 23 个示例和每代 98 个双语诊断反例。
 
 ## [v1.1.0](https://github.com/goralang/Gora/releases/tag/v1.1.0) · 2026-12-21
 
