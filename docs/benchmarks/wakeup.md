@@ -1,5 +1,7 @@
 # HTTP 连接等待和通道调度对照
 
+本文记录 8 个活动连接下的历史对照。新默认值及过载行为见[连接上限评估](overload.md)。
+
 2026-12-21，在同一台 Linux 主机上交替测试[原实现](https://github.com/goralang/Gora/commit/82efdeecebaa8032b64521c908882d30a651eac2)和[优化实现](https://github.com/goralang/Gora/commit/378cd5a2d5d55c5cce4f4de4bfa43a449b33f8b3)。保留 8 个活动连接上限、每请求 64 个任务和通道 5 秒期限。主要收益出现在并发负载，单路吞吐量基本持平。
 
 ## 相同负载下的变化
