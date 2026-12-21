@@ -8,7 +8,7 @@ import (
 	"github.com/goralang/Gora/internal/value"
 )
 
-// RuntimePage is the validated pattern and field contract emitted as Go.
+// RuntimePage is the validated pattern and field contract for deferred rendering.
 type RuntimePage struct {
 	Literal *ast.Expr
 	Pattern string

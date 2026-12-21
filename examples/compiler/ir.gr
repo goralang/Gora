@@ -1,0 +1,88 @@
+// An expression is a postfix array of Steps. Each step consumes n operands
+// in source order and leaves one value. Empty kind means dynamic.
+pub type Step { op: string, at: int, n: int, text: string, kind: string, depth: int, keys, kinds }
+
+pub step(op, at, n, text, kind) => Step(op, at, n, text, kind, 0, [], [])
+
+pub kind(steps) => steps[len(steps) - 1].kind
+
+// A block is a flat array of [Action, expressions]. Explicit delimiters
+// avoid nesting runtime containers once per source block. Bindings use
+// (name, lexical depth) within each function or request.
+pub type Action { op: string, at: int, name: string, depth: int, status: int }
+
+pub action(op, at, name, depth, args) => [Action(op, at, name, depth, 0), args]
+
+pub control(op, at) => action(op, at, "", 0, [])
+
+pub type Route { pattern: string, request: string, concurrent: bool }
+pub type Mount { pattern: string, dir: string, at: int }
+
+// Verify the stack and block layout before dispatching to either backend.
+// Scope, types and termination have already been checked during lowering.
+validBlock(actions) => {
+    let~ blocks = []
+    loop action in actions {
+        let op = action[0].op
+        loop steps in action[1] {
+            let~ height = 0
+            loop s in steps {
+                if s.n < 0 {
+                    ret false
+                }
+                if s.n > height {
+                    ret false
+                }
+                height = height - s.n + 1
+            }
+            if height != 1 {
+                ret false
+            }
+        }
+        if op == "if" {
+            blocks[] = "else"
+        } else if op == "match" {
+            blocks[] = "else"
+        } else if op == "spawn" {
+            blocks[] = "end_spawn"
+        } else if op == "loop" {
+            blocks[] = "end_loop"
+        } else if starts_with(op, "end") {
+            let last = len(blocks) - 1
+            if last < 0 {
+                ret false
+            }
+            if blocks[last] != op {
+                ret false
+            }
+            blocks = blocks[..last]
+        } else if op == "else" {
+            let last = len(blocks) - 1
+            if last < 0 {
+                ret false
+            }
+            if blocks[last] != "else" {
+                ret false
+            }
+            blocks[last] = "end"
+        }
+    }
+    ret len(blocks) == 0
+}
+
+pub valid(unit) => {
+    if validBlock(unit["globals"]) == false {
+        ret false
+    }
+    loop fn in unit["functions"] {
+        if validBlock(fn[1]) == false {
+            ret false
+        }
+    }
+    loop route in unit["routes"] {
+        if validBlock(route[1]) == false {
+            ret false
+        }
+    }
+    ret true
+}

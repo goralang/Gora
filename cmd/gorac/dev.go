@@ -14,6 +14,7 @@ import (
 
 	"github.com/goralang/Gora/internal/ast"
 	"github.com/goralang/Gora/internal/codegen"
+	"github.com/goralang/Gora/internal/lower"
 	"github.com/goralang/Gora/internal/modules"
 	"github.com/goralang/Gora/internal/sema"
 )
@@ -144,7 +145,11 @@ func (d *devSession) rebuild(ctx context.Context, tree *ast.App) error {
 	if err != nil {
 		return err
 	}
-	code, err := codegen.GenerateDev(app)
+	program, err := lower.Program(app)
+	if err != nil {
+		return err
+	}
+	code, err := codegen.GenerateDev(program)
 	if err != nil {
 		return err
 	}

@@ -1,44 +1,35 @@
-import native "native.gr"
+import ir "ir.gr"
 import fold "fold.gr"
 import views "views.gr"
-import site "site.gr"
-import model "../gorafmt/model.gr"
 import dict "std/dict"
 import tree "../frontend/tree.gr"
 import src "source.gr"
 import symbols "symbols.gr"
 import expr "expr.gr"
 
-type Flow { code: string, stops: bool }
-
-declare(name, value) => "var v_" + name + " any=" + value + "\n_=v_" + name + "\n"
-
 branch(file, nodes, n, env, locals) => {
     let test = nodes[n.first]
     let cond = expr.build(file, nodes, test, env, locals, "")
-    let valid = expr.require(file, src.at(test), "bool", cond.kind, "E019")
-    if dict.has(env, "$native") {
-        ret ["if (truth(" + cond.code + ")){\n", [nodes[n.first + 1], locals, ""], [nodes[n.first + 2], locals, ""]]
-    }
-    ret ["if condition(" + cond.code + "){\n", [nodes[n.first + 1], locals, ""], [nodes[n.first + 2], locals, ""]]
+    let valid = expr.require(file, src.at(test), "bool", ir.kind(cond), "E019")
+    ret [ir.action("if", src.at(test), "", 0, [cond]), [nodes[n.first + 1], locals], [nodes[n.first + 2], locals]]
 }
 
 matching(file, nodes, n, env, locals, depth) => {
     let test = nodes[n.first]
     let value = expr.build(file, nodes, test, env, locals, "")
-    if value.kind != "" {
-        if starts_with(value.kind, "result") == false {
+    if ir.kind(value) != "" {
+        if starts_with(ir.kind(value), "result") == false {
             ret src.reject(file, src.at(test), "E026", "?")
         }
     }
     let~ arms = []
-    let~ first = "matched.success"
+    let~ first = "ok"
     loop arm in nodes[n.first + 1..n.first + 3] {
         let success = src.get(arm, "Success")
         let name = src.get(arm, "Name")
         let~ payload = ""
-        if starts_with(value.kind, "result:") {
-            let parts = split(value.kind, ":")
+        if starts_with(ir.kind(value), "result:") {
+            let parts = split(ir.kind(value), ":")
             payload = parts[2]
             if success {
                 payload = parts[1]
@@ -46,21 +37,14 @@ matching(file, nodes, n, env, locals, depth) => {
         }
         if len(arms) == 0 {
             if success == false {
-                first = "!matched.success"
+                first = "err"
             }
         }
         let~ scope = locals
         scope[name] = symbols.Binding(depth, false, payload)
-        if dict.has(env, "$native") {
-            arms[] = [nodes[arm.first], scope, "V " + native.local(name, depth) + "=matchValue.node->items[0];\n"]
-        } else {
-            arms[] = [nodes[arm.first], scope, declare(name, "matched.value")]
-        }
+        arms[] = [nodes[arm.first], scope, ir.action("payload", src.at(test), name, depth, [])]
     }
-    if dict.has(env, "$native") {
-        ret ["if (V matchValue=matched(" + value.code + ");" + replace(first, "matched.success", "matchValue.n") + "){\n", arms[0], arms[1]]
-    }
-    ret ["if matched:=match(" + value.code + ");" + first + "{\n", arms[0], arms[1]]
+    ret [ir.action("match", src.at(test), first, 0, [value]), arms[0], arms[1]]
 }
 
 returned(file, nodes, resultNode, env, locals, expected) => {
@@ -71,7 +55,9 @@ returned(file, nodes, resultNode, env, locals, expected) => {
             let page = env["$pages"][key]
             let fields = nodes[resultNode.first + 1]
             let rules = page["rules"]
-            let~ pairs = []
+            let~ keys = []
+            let~ kinds = []
+            let~ steps = []
             loop field in src.children(nodes, fields) {
                 let name = field.properties[1]
                 if dict.has(rules, name) == false {
@@ -80,78 +66,56 @@ returned(file, nodes, resultNode, env, locals, expected) => {
                 let arg = nodes[field.first]
                 let val = expr.build(file, nodes, arg, env, locals, "")
                 let r = rules[name]
-                if val.kind != "" {
+                if ir.kind(val) != "" {
                     if r.weight > 0 {
-                        let valid = expr.require(file, src.at(arg), "array", val.kind, "E014")
+                        let valid = expr.require(file, src.at(arg), "array", ir.kind(val), "E014")
                     } else if r.boolean {
-                        let valid = expr.require(file, src.at(arg), "bool", val.kind, "E014")
-                    } else if tree.one(val.kind, "int string bool none") == false {
+                        let valid = expr.require(file, src.at(arg), "bool", ir.kind(val), "E014")
+                    } else if tree.one(ir.kind(val), "int string bool none") == false {
                         ret src.reject(file, src.at(arg), "E014", name)
                     }
                 }
-                if dict.has(env, "$native") {
-                    pairs[] = "{" + src.quote(name) + ",\"\"," + val.code + "}"
-                } else {
-                    pairs[] = src.quote(name) + ":c.item(" + val.code + ",false)"
+                keys[] = name
+                kinds[] = ""
+                loop step in val {
+                    steps[] = step
                 }
             }
-            if len(pairs) != len(dict.keys(rules)) {
+            if len(keys) != len(dict.keys(rules)) {
                 ret src.reject(file, src.at(item), "E047", "missing field")
             }
-            if dict.has(env, "$native") {
-                let~ pattern = page["literal"]
-                if dict.has(page, "size") == false {
-                    pattern = "asText(literal(" + native.quoted(pattern) + "))"
-                }
-                ret "return web::html(" + model.decimal(src.get(resultNode, "Status")) + "," + pattern + ",object(\"\",{" + join(pairs, ",") + "}));\n"
-            }
-            let~ body = "htmlBody(" + page["literal"] + ")"
-            if len(pairs) > 0 {
-                body = "c.render(" + key + ",map[string]any{" + join(pairs, ",") + "})"
-            }
-            ret "c.respond(" + model.decimal(src.get(resultNode, "Status")) + "," + body + ")\nreturn\n"
+            steps[] = ir.Step("object", src.at(item), len(keys), "", "object", 0, keys, kinds)
+            ret [ir.Action("render", src.at(item), key, 0, src.get(resultNode, "Status")), [steps]]
         }
         let value = expr.build(file, nodes, item, env, locals, "")
-        if value.kind != "" {
-            if value.kind != "object" {
-                if starts_with(value.kind, "m") == false {
-                    ret src.reject(file, src.at(item), "E028", value.kind)
+        if ir.kind(value) != "" {
+            if ir.kind(value) != "object" {
+                if starts_with(ir.kind(value), "m") == false {
+                    ret src.reject(file, src.at(item), "E028", ir.kind(value))
                 }
             }
         }
-        if dict.has(env, "$native") {
-            ret "return web::json(" + model.decimal(src.get(resultNode, "Status")) + "," + value.code + ");\n"
-        }
-        ret "c.respond(" + model.decimal(src.get(resultNode, "Status")) + "," + value.code + ")\nreturn\n"
+        ret [ir.Action("respond", src.at(item), "", 0, src.get(resultNode, "Status")), [value]]
     }
     let value = expr.build(file, nodes, item, env, locals, expected)
-    let~ suffix = "\n"
-    if dict.has(env, "$native") {
-        suffix = ";\n"
-    }
     if expected == "" {
-        ret "return " + value.code + suffix
+        ret ir.action("return", src.at(item), "", 0, [value])
     }
-    if value.kind != "" {
-        if value.kind != "result" {
-            if starts_with(value.kind, "result:") == false {
+    if ir.kind(value) != "" {
+        if ir.kind(value) != "result" {
+            if starts_with(ir.kind(value), "result:") == false {
                 ret src.reject(file, src.at(item), "E074", "result")
             }
-            let valid = expr.require(file, src.at(item), expected, value.kind, "E075")
+            let valid = expr.require(file, src.at(item), expected, ir.kind(value), "E075")
         }
     }
-    let parts = split(expected, ":")
-    if dict.has(env, "$native") {
-        ret "return checked(" + value.code + "," + src.quote(parts[1]) + "," + src.quote(parts[2]) + ");\n"
-    }
-    ret "return checkedResult(" + value.code + "," + src.quote(parts[1]) + "," + src.quote(parts[2]) + ")\n"
+    ret ir.action("return", src.at(item), expected, 0, [value])
 }
 
 // Each iteration consumes a statement or closes one block. A continuation
-// saves the caller's cursor, scope, closing text and optional second arm.
+// saves the caller's cursor, scope, closing instruction and optional second arm.
 // Only a branch with two terminating arms terminates the enclosing block.
 block(file, nodes, n, env, outer, expected) => {
-    let cpp = dict.has(env, "$native")
     let~ locals = outer
     let~ out = []
     let~ stops = false
@@ -162,13 +126,16 @@ block(file, nodes, n, env, outer, expected) => {
         let depth = len(stack) + 1
         if pos == end {
             if len(stack) == 0 {
-                ret Flow(join(out, ""), stops)
+                ret [out, stops]
             }
             let frame = stack[len(stack) - 1]
             stack = stack[..len(stack) - 1]
             let next = frame[4]
             if len(next) > 0 {
-                out[] = "}else{\n" + next[2]
+                out[] = ir.control("else", frame[3][0].at)
+                if len(next) == 3 {
+                    out[] = next[2]
+                }
                 stack[] = [frame[0], frame[1], frame[2], frame[3], [], stops]
                 stops = false
                 locals = next[1]
@@ -201,11 +168,7 @@ block(file, nodes, n, env, outer, expected) => {
                 stops = true
             } else if first.edge == "Effect" {
                 let effect = expr.build(file, nodes, first, env, locals, "")
-                if cpp {
-                    out[] = effect.code + ";\n"
-                } else {
-                    out[] = effect.code + "\n"
-                }
+                out[] = ir.action("effect", at, "", 0, [effect])
                 stops = first.properties[1] == "exit"
             } else if tree.one(first.edge, "Branch Match") {
                 let~ arms = []
@@ -214,26 +177,25 @@ block(file, nodes, n, env, outer, expected) => {
                 } else {
                     arms = matching(file, nodes, first, env, locals, depth + 1)
                 }
-                out[] = arms[0] + arms[1][2]
-                stack[] = [pos, end, locals, "}\n", arms[2], false]
+                out[] = arms[0]
+                if len(arms[1]) == 3 {
+                    out[] = arms[1][2]
+                }
+                stack[] = [pos, end, locals, ir.control("end", at), arms[2], false]
                 locals = arms[1][1]
                 pos = arms[1][0].first
                 end = pos + arms[1][0].count
             } else if last.edge == "Loop" {
                 let value = expr.build(file, nodes, first, env, locals, "")
-                if value.kind != "" {
-                    if tree.one(value.kind, "array string channel") == false {
+                if ir.kind(value) != "" {
+                    if tree.one(ir.kind(value), "array string channel") == false {
                         ret src.reject(file, src.at(first), "E033", name)
                     }
                 }
                 let~ inner = locals
                 inner[name] = symbols.Binding(depth + 1, false, "")
-                if cpp {
-                    out[] = "{ Iterator iter{" + value.code + "}; while(iter.more()){ V " + native.local(name, depth + 1) + "=iter.next();\n"
-                } else {
-                    out[] = "{ next:=c.iterator(" + value.code + ")\nfor { item,more:=next(); if !more {break}\n" + declare(name, "item")
-                }
-                stack[] = [pos, end, locals, "}}\n", [], false]
+                out[] = ir.action("loop", at, name, depth + 1, [value])
+                stack[] = [pos, end, locals, ir.control("end_loop", at), [], false]
                 locals = inner
                 pos = last.first
                 end = pos + last.count
@@ -247,32 +209,19 @@ block(file, nodes, n, env, outer, expected) => {
                     }
                     let~ worker = locals
                     worker["$worker"] = depth + 1
-                    if cpp {
-                        out[] = "web::tasks().spawn([=]{\n"
-                        stack[] = [pos, end, locals, "});\n", [], false]
-                    } else {
-                        out[] = "c.spawn(func(c *request){\n"
-                        stack[] = [pos, end, locals, "})\n", [], false]
-                    }
+                    out[] = ir.control("spawn", at)
+                    stack[] = [pos, end, locals, ir.control("end_spawn", at), [], false]
                     locals = worker
                     pos = first.first
                     end = pos + first.count
                 } else {
                     let ch = expr.build(file, nodes, first, env, locals, "")
-                    let valid = expr.require(file, src.at(first), "channel", ch.kind, "E035")
+                    let valid = expr.require(file, src.at(first), "channel", ir.kind(ch), "E035")
                     if first.edge == "Close" {
-                        if cpp {
-                            out[] = "web::tasks().close(" + ch.code + ");\n"
-                        } else {
-                            out[] = "closeChannel(" + ch.code + ")\n"
-                        }
+                        out[] = ir.action("close", at, "", 0, [ch])
                     } else {
                         let sent = expr.build(file, nodes, last, env, locals, "")
-                        if cpp {
-                            out[] = "web::tasks().send({" + ch.code + "," + sent.code + "});\n"
-                        } else {
-                            out[] = "c.send(" + ch.code + ",Snapshot(" + sent.code + "))\n"
-                        }
+                        out[] = ir.action("send", at, "", 0, [ch, sent])
                     }
                 }
             } else if stmt.properties[5] {
@@ -282,12 +231,12 @@ block(file, nodes, n, env, outer, expected) => {
                     }
                 }
                 let value = expr.build(file, nodes, last, env, locals, "")
-                locals[name] = symbols.Binding(depth, stmt.properties[7], value.kind)
-                if cpp {
-                    out[] = "V " + native.local(name, depth) + "=" + value.code + ";\n"
-                } else {
-                    out[] = declare(name, "Snapshot(" + value.code + ")")
+                locals[name] = symbols.Binding(depth, stmt.properties[7], ir.kind(value))
+                let~ op = "let"
+                if stmt.properties[7] {
+                    op = "var"
                 }
+                out[] = ir.action(op, at, name, depth, [value])
             } else {
                 if dict.has(locals, name) == false {
                     ret src.reject(file, at, "E011", name)
@@ -303,75 +252,32 @@ block(file, nodes, n, env, outer, expected) => {
                 if locals[name].depth == 0 {
                     ret src.reject(file, at, "E017", name)
                 }
-                let~ index = ""
+                let~ op = "set"
+                let~ args = []
                 if stmt.properties[9] {
                     let array = expr.require(file, at, "array", locals[name].kind, "E014")
-                    index = "AppendIndex{}"
+                    op = "append"
                 } else if first.edge == "Index" {
                     let key = expr.build(file, nodes, first, env, locals, "")
-                    let valid = expr.index(file, src.at(first), locals[name].kind, key.kind, false)
+                    let valid = expr.index(file, src.at(first), locals[name].kind, ir.kind(key), false)
                     if locals[name].kind == "string" {
                         ret src.reject(file, src.at(first), "E014", name)
                     }
-                    index = key.code
+                    op = "store"
+                    args[] = key
                 }
                 let value = expr.build(file, nodes, last, env, locals, "")
-                let target = "v_" + name
-                if index == "" {
-                    let valid = expr.require(file, at, locals[name].kind, value.kind, "E014")
-                    if cpp {
-                        out[] = "assign(" + native.local(name, locals[name].depth) + "," + value.code + ");\n"
-                    } else {
-                        out[] = target + "=assign(" + target + ",Snapshot(" + value.code + "))\n"
-                    }
-                } else {
-                    if expr.element(value.kind) == false {
-                        ret src.reject(file, src.at(last), "E014", "[]")
-                    }
-                    if cpp {
-                        let local = native.local(name, locals[name].depth)
-                        if stmt.properties[9] {
-                            out[] = "append(" + local + "," + value.code + ");\n"
-                        } else {
-                            out[] = "store(" + local + ",{" + index + "," + value.code + "});\n"
-                        }
-                    } else {
-                        out[] = target + "=c.setIndex(" + target + "," + index + "," + value.code + ")\n"
-                    }
+                if op == "set" {
+                    let valid = expr.require(file, at, locals[name].kind, ir.kind(value), "E014")
+                } else if expr.element(ir.kind(value)) == false {
+                    ret src.reject(file, src.at(last), "E014", "[]")
                 }
+                args[] = value
+                out[] = ir.action(op, at, name, locals[name].depth, args)
             }
         }
     }
     ret src.reject(file, 0, "E018", "block")
-}
-
-params(sym) => {
-    let~ parts = []
-    loop name in sym.names {
-        parts[] = "v_" + name + " any"
-    }
-    ret "func(c *request) fn_" + sym.id + "(" + join(parts, ",") + ")any{\n"
-}
-
-record(sym) => {
-    let~ fields = []
-    let~ checks = []
-    let~ i = 0
-    loop name in sym.names {
-        let key = src.quote(name)
-        let kind = sym.kinds[i]
-        let slot = "fields[" + key + "]"
-        fields[] = key + ":v_" + name
-        if kind != "" {
-            checks[] = "if !MatchesType(" + slot + "," + src.quote(kind) + "){panic(failure(500))}\n"
-        }
-        if starts_with(kind, "m") == false {
-            checks[] = slot + "=c.item(" + slot + ",true)\n"
-        }
-        i = i + 1
-    }
-    let ctor = params(sym) + "return c.record_" + sym.id + "(map[string]any{" + join(fields, ",") + "})}\n"
-    ret ctor + "func(c *request) record_" + sym.id + "(fields map[string]any) Record{\n" + join(checks, "") + "return Record{" + src.quote(sym.id) + ",fields}}\n"
 }
 
 function(file, nodes, n, env, globals, sym) => {
@@ -385,20 +291,15 @@ function(file, nodes, n, env, globals, sym) => {
     }
     let body = nodes[n.first + n.count - 1]
     let flow = block(file, nodes, body, env, locals, expected)
-    let~ end = ""
-    if flow.stops == false {
+    let~ actions = flow[0]
+    if flow[1] == false {
+        let at = src.get(body, "End")
         if src.get(n, "Name") != "main" {
-            ret src.reject(file, src.get(body, "End"), "E020", sym.id)
+            ret src.reject(file, at, "E020", sym.id)
         }
-        end = "return None{}\n"
+        actions[] = ir.action("return", at, "", 0, [[ir.step("none", at, 0, "", "none")]])
     }
-    if dict.has(env, "$native") {
-        if flow.stops == false {
-            end = "return {};\n"
-        }
-        ret native.definition(sym) + flow.code + end + "}\n"
-    }
-    ret params(sym) + "c.enter()\ndefer c.leave()\n" + flow.code + end + "}\n"
+    ret actions
 }
 
 concurrent(nodes, root) => {
@@ -429,66 +330,48 @@ route(file, nodes, n, env, globals) => {
     locals["$route"] = true
     let request = src.get(n, "Request")
     let body = nodes[n.first + n.count - 1]
-    let~ bind = ""
     if request != "" {
         locals[request] = symbols.Binding(1, false, "request")
-        if dict.has(env, "$native") {
-            bind = "const V& " + native.local(request, 1) + "=req;\n"
-        } else {
-            bind = declare(request, "c")
-        }
         loop param in nodes[n.first..n.first + n.count - 1] {
             locals["$param." + src.get(param, "Value")] = true
         }
     }
     let flow = block(file, nodes, body, env, locals, "")
-    if flow.stops == false {
+    if flow[1] == false {
         ret src.reject(file, src.get(body, "End"), "E020", "route")
     }
-    if dict.has(env, "$native") {
-        if concurrent(nodes, body) {
-            bind = "web::tasks().concurrent=true;\n" + bind
-        }
-        ret native.handler(src.quote(src.get(n, "Pattern")), bind, flow.code)
-    }
-    if concurrent(nodes, body) {
-        bind = "c.start()\ndefer c.stop()\n" + bind
-    }
-    let pattern = src.quote(src.get(n, "Pattern"))
-    ret "mux.HandleFunc(" + pattern + ",func(w http.ResponseWriter,r *http.Request){\nc:=&request{w:w,r:r}\ndefer c.handleFailure()\n" + bind + flow.code + "})\n"
+    let meta = ir.Route(src.get(n, "Pattern"), request, concurrent(nodes, body))
+    ret [meta, flow[0], []]
 }
 
-pub generate(file, nodes, imports, root, modules) => {
+pub build(file, nodes, imports, root, modules) => {
     let~ env = imports
     let http = dict.has(env, "$http")
-    let cpp = dict.has(env, "$native")
     if nodes[0].kind == "App" {
         env["$pages"] = views.prepare(file, nodes, root, http)
     }
     let~ globals = dict.new()
-    let~ out = []
+    let~ unit = dict.new()
     let~ init = []
+    let~ functions = []
+    let~ records = []
+    let~ handlers = []
+    let~ origins = []
+    let~ mounts = []
     let decls = src.children(nodes, nodes[0])
-    if cpp {
-        loop n in decls {
-            if n.kind == "Function" {
-                out[] = native.header(env[src.get(n, "Name")]) + ";\n"
-            }
-        }
-    }
     loop n in decls {
         if n.edge == "Globals" {
             let name = src.get(n, "Name")
             let value = expr.build(file, nodes, nodes[n.first], env, globals, "")
+            let~ op = "set"
             if src.get(n, "Declare") {
                 if dict.has(globals, name) {
                     ret src.reject(file, src.at(n), "E012", name)
                 }
-                globals[name] = symbols.Binding(0, src.get(n, "Mutable"), value.kind)
-                if cpp {
-                    out[] = "static V " + native.local(name, 0) + ";\n"
-                } else {
-                    out[] = "var v_" + name + " any\n"
+                globals[name] = symbols.Binding(0, src.get(n, "Mutable"), ir.kind(value))
+                op = "let"
+                if src.get(n, "Mutable") {
+                    op = "var"
                 }
             } else {
                 if dict.has(globals, name) == false {
@@ -498,88 +381,59 @@ pub generate(file, nodes, imports, root, modules) => {
                     ret src.reject(file, src.at(n), "E013", name)
                 }
             }
-            if cpp {
-                init[] = native.local(name, 0) + "=" + value.code + ";\n"
-            } else {
-                init[] = "v_" + name + "=Snapshot(" + value.code + ")\n"
-            }
-        }
-    }
-    let~ setup = ""
-    let~ port = ""
-    let~ handlers = []
-    if cpp == false {
-        if len(init) > 0 {
-            setup = "initialize(c)\n"
-            out[] = "func initialize(c *request){\n" + join(init, "") + "}\n"
+            init[] = ir.action(op, src.at(n), name, 0, [value])
         }
     }
     loop n in decls {
         if n.edge == "Port" {
             let value = expr.build(file, nodes, n, env, globals, "")
-            let valid = expr.require(file, src.at(n), "int", value.kind, "E006")
-            port = value.code
+            let valid = expr.require(file, src.at(n), "int", ir.kind(value), "E006")
+        } else if n.edge == "Origins" {
+            origins[] = n.properties[1]
+        } else if n.kind == "Static" {
+            mounts[] = ir.Mount(src.get(n, "Pattern"), src.get(n, "Directory"), src.at(n))
         } else if n.kind == "Route" {
             handlers[] = route(file, nodes, n, env, globals)
         } else if n.kind == "Type" {
-            if cpp == false {
-                out[] = record(env[src.get(n, "Name")])
-            }
+            records[] = env[src.get(n, "Name")]
         } else if n.kind == "Function" {
-            out[] = function(file, nodes, n, env, globals, env[src.get(n, "Name")])
+            let sym = env[src.get(n, "Name")]
+            functions[] = [sym, function(file, nodes, n, env, globals, sym)]
         }
     }
-    if nodes[0].kind == "App" {
-        if port == "" {
-            if cpp {
-                ret join(out, "") + native.entry(init, native.function("m0_main") + "({});return 0;")
-            }
-            out[] = "func main(){defer finishCLI()\nc:=new(request)\n" + setup + "c.fn_m0_main()}\n"
-        } else {
-            let unit = fold.unit(file, nodes, env)
-            let initial = fold.initialize(unit, modules)
-            port = initial["$port"]
-            let runtime = fold.deferred(modules, unit)
+    unit["routes"] = []
+    unit["globals"] = init
+    unit["functions"] = functions
+    unit["records"] = records
+    unit["entry"] = nodes[0].kind == "App"
+    if unit["entry"] {
+        if http {
+            let program = fold.unit(file, nodes, env)
+            let initial = fold.initialize(program, modules)
+            let runtime = fold.deferred(modules, program)
             let~ budget = initial["$budget"]
             let~ i = 0
-            let~ dynamic = false
             loop n in decls {
                 if n.kind == "Route" {
-                    let~ deferred = runtime
-                    if src.get(n, "Request") != "" {
-                        deferred = true
-                    }
-                    if concurrent(nodes, nodes[n.first + n.count - 1]) {
-                        deferred = true
-                    }
-                    if deferred {
-                        dynamic = true
-                    } else {
-                        let folded = fold.handler(unit, modules, initial, n, budget)
-                        handlers[i] = folded[0]
-                        budget = folded[1]
+                    let meta = handlers[i][0]
+                    if runtime == false {
+                        if meta.request == "" {
+                            if meta.concurrent == false {
+                                let folded = fold.handler(program, modules, initial, n, budget)
+                                handlers[i] = [meta, [], folded[0]]
+                                budget = folded[1]
+                            }
+                        }
                     }
                     i = i + 1
                 }
             }
-            if cpp {
-                let plain = env["$pages"]["$plain"]
-                // Escaped page literals may exceed a single 16 MiB array.
-                let~ prefix = join(out, "")
-                loop path in dict.keys(plain) {
-                    prefix = prefix + views.constant(file, root, path, plain[path], true)
-                }
-                ret prefix + native.server(init, nodes, port, handlers, site.mounts(file, nodes, root, env["$pages"], true))
-            }
-            let server = site.server(file, nodes, root, env["$pages"], handlers)
-            let~ startup = ""
-            if dynamic {
-                if len(init) > 0 {
-                    startup = "func init(){initialize(new(request))}\n"
-                }
-            }
-            ret join(out, "") + server + startup + "func main(){log.Fatal(http.ListenAndServe(\":" + port + "\",routes()))}\n"
+            unit["routes"] = handlers
+            unit["port"] = initial["$port"]
+            unit["pages"] = env["$pages"]
+            unit["mounts"] = mounts
+            unit["origins"] = origins
         }
     }
-    ret join(out, "")
+    ret unit
 }

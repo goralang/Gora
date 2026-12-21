@@ -43,7 +43,9 @@ go build -o bin/gorac ./cmd/gorac
 ./bin/gorac run examples/words.gr
 ```
 
-v1.4.0 开发版还可用 `./bin/gorac --backend=native run examples/requests.gr` 启动[原生 HTTP 示例](docs/guides/native.md#原生-http-服务)。服务默认监听所有网络接口。也可将入口换成 `examples/channels.gr` 或 `examples/site.gr`，体验请求内任务与自带资源的站点。
+v1.5.0 开发版可用 `./bin/gorac ir examples/modules.gr` 查看[目标无关的 Gora IR](docs/design/ir.md)。
+
+用 `./bin/gorac --backend=native run examples/requests.gr` 启动[原生 HTTP 示例](docs/guides/native.md#原生-http-服务)。服务默认监听所有网络接口。也可将入口换成 `examples/channels.gr` 或 `examples/site.gr`，体验请求内任务与自带资源的站点。
 
 ## 继续使用
 

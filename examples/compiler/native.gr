@@ -1,8 +1,8 @@
 // C++17 emission uses resolved symbols and checked operands. Braced lists
 // preserve Gora's left-to-right evaluation of arguments and operands.
+import dict "std/dict"
 import model "../gorafmt/model.gr"
 import src "source.gr"
-import tree "../frontend/tree.gr"
 
 // Split JSON on scalar boundaries before escaping each C++ literal.
 pieces(text) => {
@@ -40,12 +40,10 @@ pub entry(init, start) => {
     ret "int GORA_MAIN{try{\nstartup(argc,argv);\n" + join(init, "") + start + "\n}catch(const Exit& e){return e.code;}catch(...){return failed();}}\n"
 }
 
-pub server(init, nodes, port, handlers, mounts) => {
+pub server(init, names, port, handlers, mounts) => {
     let~ origins = []
-    loop n in src.children(nodes, nodes[0]) {
-        if n.edge == "Origins" {
-            origins[] = src.quote(n.properties[1])
-        }
+    loop origin in names {
+        origins[] = src.quote(origin)
     }
     ret entry(init, "return web::serve(" + port + ",web::Router{{\n" + join(handlers, "") + mounts + "},{" + join(origins, ",") + "}});")
 }
@@ -67,118 +65,163 @@ operation(file, at, op) => {
     ret src.reject(file, at, "E088", op)
 }
 
-call(file, nodes, n, shape, expected, target, operands) => {
-    let op = target[0]
+pub expression(file, s, a) => {
+    let op = s.op
+    let text = s.text
+    if op == "receive" {
+        ret "web::tasks().receive(" + a[0] + ")"
+    }
     if op == "chan" {
         ret "web::tasks().channel()"
     }
-    let sym = target[2]
     if op == "ok" {
-        ret "result(true," + operands[0] + ")"
+        ret "result(true," + a[0] + ")"
     }
     if op == "err" {
-        if expected == "" {
-            ret "errorText(" + operands[0] + ")"
-        }
-        ret "result(false," + operands[0] + ")"
+        ret "errorText(" + a[0] + ")"
     }
-    if shape == "Fields" {
-        ret object(nodes, n, sym, operands, true)
+    if op == "typed_err" {
+        ret "result(false," + a[0] + ")"
     }
-    if sym.record {
-        ret object(nodes, n, sym, operands, false)
+    if op == "string" {
+        ret "literal(" + quoted(src.json(file, s.at, text)) + ")"
     }
-    let~ fn = function(sym.id)
-    if sym.id == "" {
-        fn = operation(file, src.at(n), op)
-    }
-    ret fn + "({" + join(operands, ",") + "})"
-}
-
-object(nodes, n, sym, operands, named) => {
-    let~ fields = []
-    loop child in src.children(nodes, n) {
-        let i = len(fields)
-        let~ key = ""
-        let~ kind = ""
-        if named {
-            key = src.get(child, "Key")
-            let~ j = 0
-            loop name in sym.names {
-                if name == key {
-                    kind = sym.kinds[j]
-                }
-                j = j + 1
-            }
-        } else {
-            key = sym.names[i]
-            kind = sym.kinds[i]
-        }
-        fields[] = "{" + src.quote(key) + "," + src.quote(kind) + "," + operands[i] + "}"
-    }
-    ret "object(" + src.quote(sym.id) + ",{" + join(fields, ",") + "})"
-}
-
-pub expression(file, nodes, n, locals, edge, expected, callee, inputs) => {
-    let name = n.properties[1]
-    if name == "<-" {
-        ret "web::tasks().receive(" + inputs[0].code + ")"
-    }
-    if edge == "" {
-        if starts_with(name, "\"") {
-            ret "literal(" + quoted(name) + ")"
-        }
-        if is_digit(name[0]) {
-            ret "integer(" + name + "LL)"
-        }
-        if tree.one(name, "true false") {
-            ret "boolean(" + name + ")"
-        }
-        if name == "none" {
-            ret "V{}"
-        }
-        ret local(name, locals[name].depth)
-    }
-    let~ args = []
-    loop input in inputs {
-        args[] = input.code
-    }
-    if tree.one(edge, "Fields Args") {
-        ret call(file, nodes, n, edge, expected, callee, args)
-    }
-    if edge == "Elements" {
-        ret "array({" + join(args, ",") + "})"
-    }
-    if n.properties[11] != "" {
-        ret "field(" + args[0] + "," + src.quote(name) + ")"
-    }
-    if name == "[" {
-        let~ lo = "V{}"
-        let~ hi = "V{}"
-        let~ slice = "false"
-        let~ start = "false"
-        let~ end = "false"
-        if n.properties[9] {
-            slice = "true"
-        }
-        let~ i = 1
-        loop child in nodes[n.first + 1..n.first + n.count] {
-            if child.edge == "Index" {
-                lo = args[i]
-                start = "true"
-            } else {
-                hi = args[i]
-                end = "true"
-            }
-            i = i + 1
-        }
-        ret "access({" + args[0] + "," + lo + "," + hi + "}," + slice + "," + start + "," + end + ")"
-    }
-    if edge == "Right" {
-        if nodes[n.first].properties[1] == "9223372036854775808" {
+    if op == "int" {
+        if text == "-9223372036854775808" {
             ret "integer(INT64_MIN)"
         }
-        args = ["integer(0)", args[0]]
+        ret "integer(" + text + "LL)"
     }
-    ret "binary(" + src.quote(name) + ",{" + join(args, ",") + "})"
+    if op == "bool" {
+        ret "boolean(" + text + ")"
+    }
+    if op == "none" {
+        ret "V{}"
+    }
+    if op == "load" {
+        ret local(text, s.depth)
+    }
+    if op == "field" {
+        ret "field(" + a[0] + "," + src.quote(text) + ")"
+    }
+    if op == "index" {
+        ret "access({" + a[0] + "," + a[1] + ",V{}},false,true,false)"
+    }
+    if op == "slice" {
+        let~ lo = "V{}"
+        let~ hi = "V{}"
+        let~ start = "false"
+        let~ end = "false"
+        if text == "lo" {
+            lo = a[1]
+            start = "true"
+        } else if text == "hi" {
+            hi = a[1]
+            end = "true"
+        } else if text == "both" {
+            lo = a[1]
+            hi = a[2]
+            start = "true"
+            end = "true"
+        }
+        ret "access({" + a[0] + "," + lo + "," + hi + "},true," + start + "," + end + ")"
+    }
+    if op == "array" {
+        ret "array({" + join(a, ",") + "})"
+    }
+    if op == "binary" {
+        ret "binary(" + src.quote(text) + ",{" + join(a, ",") + "})"
+    }
+    if op == "call" {
+        ret function(text) + "({" + join(a, ",") + "})"
+    }
+    if op == "record" {
+        ret object(s, a)
+    }
+    if op == "object" {
+        ret object(s, a)
+    }
+    if op == "intrinsic" {
+        ret operation(file, s.at, text) + "({" + join(a, ",") + "})"
+    }
+    ret operation(file, s.at, op) + "({" + join(a, ",") + "})"
+}
+
+object(s, a) => {
+    let~ fields = []
+    loop key in s.keys {
+        let i = len(fields)
+        fields[] = "{" + src.quote(key) + "," + src.quote(s.kinds[i]) + "," + a[i] + "}"
+    }
+    ret "object(" + src.quote(s.text) + ",{" + join(fields, ",") + "})"
+}
+
+pub statement(file, s, args, pages) => {
+    let op = s.op
+    let name = local(s.name, s.depth)
+    if op == "if" {
+        ret "if (truth(" + args[0] + ")){\n"
+    }
+    if op == "match" {
+        let~ test = "matchValue.n"
+        if s.name == "err" {
+            test = "!matchValue.n"
+        }
+        ret "if (V matchValue=matched(" + args[0] + ");" + test + "){\n"
+    }
+    if op == "payload" {
+        ret "V " + name + "=matchValue.node->items[0];\n"
+    }
+    if op == "loop" {
+        ret "{ Iterator iter{" + args[0] + "}; while(iter.more()){ V " + name + "=iter.next();\n"
+    }
+    if op == "spawn" {
+        ret "web::tasks().spawn([=]{\n"
+    }
+    if op == "end_spawn" {
+        ret "});\n"
+    }
+    if op == "close" {
+        ret "web::tasks().close(" + args[0] + ");\n"
+    }
+    if op == "send" {
+        ret "web::tasks().send({" + args[0] + "," + args[1] + "});\n"
+    }
+    if op == "effect" {
+        ret args[0] + ";\n"
+    }
+    if op == "return" {
+        if s.name == "" {
+            ret "return " + args[0] + ";\n"
+        }
+        let parts = split(s.name, ":")
+        ret "return checked(" + args[0] + "," + src.quote(parts[1]) + "," + src.quote(parts[2]) + ");\n"
+    }
+    if op == "render" {
+        let page = pages[s.name]
+        let~ pattern = page["literal"]
+        if dict.has(page, "size") == false {
+            pattern = "asText(literal(" + quoted(pattern) + "))"
+        }
+        ret "return web::html(" + model.decimal(s.status) + "," + pattern + "," + args[0] + ");\n"
+    }
+    if op == "respond" {
+        ret "return web::json(" + model.decimal(s.status) + "," + args[0] + ");\n"
+    }
+    if op == "set" {
+        ret "assign(" + name + "," + args[0] + ");\n"
+    }
+    if op == "store" {
+        ret "store(" + name + ",{" + args[0] + "," + args[1] + "});\n"
+    }
+    if op == "append" {
+        ret "append(" + name + "," + args[0] + ");\n"
+    }
+    if op == "let" {
+        ret "V " + name + "=" + args[0] + ";\n"
+    }
+    if op == "var" {
+        ret "V " + name + "=" + args[0] + ";\n"
+    }
+    ret src.reject(file, s.at, "E088", op)
 }

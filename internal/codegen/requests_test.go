@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/goralang/Gora/internal/lower"
 	"github.com/goralang/Gora/internal/modules"
 	"github.com/goralang/Gora/internal/sema"
 )
@@ -153,7 +154,11 @@ func testServiceDir(t *testing.T, source, testFile, root string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	code, err := Generate(service)
+	program, err := lower.Program(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, err := Generate(program)
 	if err != nil {
 		t.Fatal(err)
 	}

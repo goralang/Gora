@@ -1,4 +1,4 @@
-# gorac 编译器架构与诊断 · v1.4.0 开发版
+# gorac 编译器架构与诊断 · v1.5.0 开发版
 
 Go 模块为 `github.com/goralang/Gora`。编译器读取一个 `.gr` 入口及其导入的本地模块、外部视图和静态资源，按以下顺序处理。
 
@@ -12,15 +12,17 @@ Go 模块为 `github.com/goralang/Gora`。编译器读取一个 `.gr` 入口及�
 | [internal/formatter](https://github.com/goralang/Gora/tree/main/internal/formatter) | 利用解析器提供的语句边界与运算符角色调整空白，核对格式化前后的词法单元 |
 | [internal/sema](https://github.com/goralang/Gora/tree/main/internal/sema) | 按声明顺序解析名称、检查类型与赋值权限，计算端口及响应字段 |
 | [internal/value](https://github.com/goralang/Gora/tree/main/internal/value) | 编译期和运行时共用的码点索引、切片、字符串、数组与字典操作 |
+| [internal/lower](https://github.com/goralang/Gora/tree/main/internal/lower) | 将检查结果转换为[目标无关的 IR](../design/ir.md)，固定槽位、调用目标、求值顺序与静态响应 |
+| [internal/ir](https://github.com/goralang/Gora/tree/main/internal/ir) | 定义中间表示，检查指令操作数、作用域、控制流与服务引用 |
 | [internal/codegen](https://github.com/goralang/Gora/tree/main/internal/codegen) | 生成独立 Go 源码并调用 go/format |
 | [internal/native](https://github.com/goralang/Gora/tree/main/internal/native) | 将命令行程序和受支持的 HTTP 服务转译为带运行时的 C++17 源码 |
 | [internal/diag](https://github.com/goralang/Gora/tree/main/internal/diag) | 将错误码和偏移渲染为带源码定位的中英文诊断 |
 
-入口及其依赖各自完成扫描和解析后，先登记视图、布局和组件，解析静态引用并检查组合后的页面和未使用的声明。收集全部类型后检查字段引用与循环，再登记函数签名、验证函数体，按顺序初始化文件级变量，最后检查路由。无文件操作或打印语句的服务中，未使用并发且无请求绑定的路由直接求值，其他路由保留 AST 供 Go 生成器使用。语义检查会遍历未调用的函数和未选中的分支，验证名称、实参数量、匹配分支是否完整、返回路径与不可达语句。
+入口及其依赖各自完成扫描和解析后，先登记视图、布局和组件，解析静态引用并检查组合后的页面和未使用的声明。收集全部类型后检查字段引用与循环，再登记函数签名、验证函数体，按顺序初始化文件级变量，最后检查路由。无文件操作或打印语句的服务中，未使用并发且无请求绑定的路由直接求值，其他路由转换为可执行的 IR 语句块，交由选定后端生成源码。语义检查会遍历未调用的函数和未选中的分支，验证名称、实参数量、匹配分支是否完整、返回路径与不可达语句。
 
 ## 命令行
 
-`check`、`emit`、`build`、`run` 和 `dev` 只接收一个入口路径，按[本地模块规则](01-language.md)加载依赖。`fmt` 按文件解析入口或库，无需依赖存在。`dev` 要求入口声明 HTTP 服务。`std/text`、`std/dict`、`std/fs`、`std/data` 和 `std/io` 由编译器提供，既不读取也不监听同名的磁盘文件。
+`check`、`ir`、`emit`、`build`、`run` 和 `dev` 只接收一个入口路径，按[本地模块规则](01-language.md)加载依赖。`fmt` 按文件解析入口或库，无需依赖存在。`dev` 要求入口声明 HTTP 服务。`std/text`、`std/dict`、`std/fs`、`std/data` 和 `std/io` 由编译器提供，既不读取也不监听同名的磁盘文件。
 
 ```sh
 gorac version
@@ -28,6 +30,7 @@ gorac fmt main.gr
 gorac fmt -w main.gr other.gr
 gorac fmt --check main.gr other.gr
 gorac check main.gr
+gorac ir main.gr
 gorac emit main.gr
 gorac build main.gr -o server
 gorac run main.gr
@@ -39,7 +42,8 @@ gorac --lang=zh emit main.gr
 - `version`、`--version` 和 `-v` 输出编译器版本、提交短哈希、Go 版本及平台。源码构建显示开发版本，找不到提交信息时标记为 `unknown`。开发包、候选包与正式包的区别见[版本号](../VERSIONING.md)。
 - `fmt` 仅要求语法正确，默认接收一个文件并输出格式化源码。`-w` 对每个有变化的普通文件先写同目录临时文件再替换，保留权限位。`--check` 仅列出有差异的路径。两种模式都支持多文件，互斥。各文件独立处理，语法错误的文件保持原样。
 - 格式化使用四个空格缩进和 LF 换行，保留注释、字面量及已有的分行，连续空行压缩为一个。格式化后校验词法单元序列。
-- `check` 完成解析和语义检查后退出，不生成文件，成功时静默。
+- `check` 完成语义检查和 IR 校验后退出，不生成文件，成功时静默。
+- `ir` 将已校验的 [Gora IR](../design/ir.md) 以 JSON 写入标准输出，不接受 `--backend` 或 `-o`。格式用于同版调试，包含已嵌入的公开资源。
 - `check`、`emit`、`build` 和 `run` 可选 `--backend=go`（默认）或 [`--backend=native`](../guides/native.md)。原生模式额外检查支持范围，成功后才会调用外部工具。
 - `emit` 仅向标准输出写入源码。默认输出 Go，原生模式输出 C++17。
 - `build` 在临时目录编译，默认输出到当前目录的 `server`（服务）或 `program`（命令行）。仅该命令接受 `-o`，可覆盖已有的目标程序。禁止以入口、依赖源码、外部视图文件或目录为输出，指向同一文件的硬链接也会被拒绝。

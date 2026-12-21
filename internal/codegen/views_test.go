@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/goralang/Gora/internal/lower"
 	"github.com/goralang/Gora/internal/parser"
 	"github.com/goralang/Gora/internal/sema"
 )
@@ -116,7 +117,11 @@ app 80 {
 	if err != nil {
 		t.Fatal(err)
 	}
-	code, err := Generate(svc)
+	program, err := lower.Program(svc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, err := Generate(program)
 	if err != nil {
 		t.Fatal(err)
 	}

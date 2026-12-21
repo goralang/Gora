@@ -2,7 +2,7 @@ import dict "std/dict"
 import src "source.gr"
 import tree "../frontend/tree.gr"
 
-// id is a Go-safe module-qualified symbol. Record identities are nominal.
+// id is a module-qualified symbol. Record identities are nominal.
 // Empty kinds mean that the value is only known at run time.
 pub type Symbol { id: string, public: bool, record: bool, names, kinds, success: string, failure: string }
 pub type Binding { depth: int, mutable: bool, kind: string }

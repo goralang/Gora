@@ -13,6 +13,8 @@
 | v1.1.0 已发布 | [用 Gora 编译 Gora](../guides/bootstrap.md) | 语义分析、生成 Go 源码和三代重建 |
 | v1.2.0 已发布 | [干净重建与回退](../guides/bootstrap.md#干净重建与回退) | 自举复编、诊断、边界及恢复验证 |
 | v1.3.0 已发布 | [原生后端与连续重建](../guides/native.md) | C++17 命令行程序、双后端自举与[六平台验收](https://github.com/goralang/Gora/actions/runs/50721425124) |
+| v1.4.0 已验收 | [原生 HTTP](../guides/native.md#原生-http-服务) | 请求内并发、模板与静态站点 |
+| v1.5.0 开发中 | [Gora IR](ir.md) | 表达式指令、控制流、校验、双后端与 LLVM 接入计划 |
 | 长期规划 | [编译器自举与移除 Go 依赖](bootstrap.md) | 前端对照、连续重建、独立后端与无 Go 环境验收 |
 
 开发顺序见[路线图](../../ROADMAP.md)，当前可运行代码见[示例指南](../EXAMPLES.md)。以下两项为尚未排期的设计草案，代码用于说明设计。

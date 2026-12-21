@@ -5,14 +5,6 @@ import (
 	"github.com/goralang/Gora/internal/value"
 )
 
-var effects = map[string]int{
-	"std/data.kind": 1, "std/data.encode": 1, "std/data.decode_string": 1, "std/data.render_html": 2,
-	"std/fs.read_local": 2, "std/fs.read_tree": 3,
-	"read_file": 1, "write_file": 2, "args": 0, "exit": 1, "print": -1,
-	"std/io.write_stdout": 1, "std/io.write_stderr": 1,
-	"std/fs.read_lines": 1, "std/fs.write_lines": 2,
-}
-
 // byte_len was a legal function and type name before v0.5.0. Its built-in
 // meaning is a fallback when the program has no such declaration.
 func reservedBuiltin(name string) bool {
@@ -21,7 +13,7 @@ func reservedBuiltin(name string) bool {
 
 func builtin(name string) bool {
 	_, pure := value.Arity[name]
-	_, effect := effects[name]
+	_, effect := value.Effects[name]
 	return pure || effect
 }
 
@@ -31,7 +23,7 @@ func (s scope) builtinCall(e *ast.Expr, op string, depth int) (any, error) {
 		name = e.Qualifier + "." + name
 	}
 	e.Builtin = op
-	count, runtime := effects[op]
+	count, runtime := value.Effects[op]
 	if !runtime {
 		count = value.Arity[op]
 	}

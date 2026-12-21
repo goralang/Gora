@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | 文档与发布规则 | `python3 scripts/check_repo.py` 和 `python3 scripts/test_release.py` | 本地 Markdown 文件与章节链接、打包输入、版本与任务选择 |
 | 词法、语法或格式化 | `go test ./internal/parser ./internal/formatter ./cmd/gorac` | 入口与库、首个差异、UTF-8 位置、二次格式化结果 |
+| [Gora IR](design/ir.md) | `go test ./internal/ir ./internal/lower ./internal/native ./cmd/gorac` | 校验反例、求值顺序、变量遮蔽、JSON 往返、后端重放与诊断一致性 |
 | 模块与类型 | `go test ./internal/modules ./internal/sema ./cmd/gorac` | 跨模块转发、两种记录构造、字符串错误兼容 |
 | 求值、容器或文件 | `go test ./internal/... ./cmd/gorac` | 对照编译期和运行时，验证写入失败后原文件不变 |
 | 原生编译器自举 | `python3 scripts/native_bootstrap.py ./bin/gorac --extensive` | N2、N3 和复编结果，文件、JSON、模板、原生 HTTP、98 组双语反例与扩展边界 |

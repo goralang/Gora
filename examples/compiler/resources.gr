@@ -1,0 +1,79 @@
+// Common input checks for check and emit. Keep each tree outside the
+// module dictionary: Base64 expands a legal 16 MiB mount past its limit.
+import dict "std/dict"
+import fs "std/fs"
+import src "source.gr"
+
+pub readPage(file, root, path, at) => {
+    fs.read_local(root, path) ? {
+        ok(text) => ret text
+        err(message) => {
+            if message == "file too large" {
+                ret src.reject(file, at, "E058", path)
+            }
+            if message == "invalid UTF-8" {
+                ret src.reject(file, at, "E057", path)
+            }
+            ret src.reject(file, at, "E056", path)
+        }
+    }
+}
+
+pub plain(file, root, path, page) => {
+    let at = page["at"]
+    let text = readPage(file, root, path, at)
+    if byte_len(text) != page["size"] {
+        ret src.reject(file, at, "E056", path)
+    }
+    if contains(text, "{{") {
+        ret src.reject(file, at, "E056", path)
+    }
+    ret text
+}
+
+pub files(file, root, mount, private) => {
+    fs.read_tree(root, mount.dir, dict.keys(private)) ? {
+        err(reason) => {
+            if reason == "too large" {
+                ret src.reject(file, mount.at, "E050", mount.dir)
+            }
+            if starts_with(reason, "excluded: ") {
+                let path = reason[10..]
+                ret src.reject(file, private[path], "E059", path)
+            }
+            ret src.reject(file, mount.at, "E049", mount.dir)
+        }
+        ok(entries) => ret entries
+    }
+}
+
+pub budget() => [4096, 16777216]
+
+pub account(file, mount, budget, entries) => {
+    let count = budget[0] - len(entries)
+    if count < 0 {
+        ret src.reject(file, mount.at, "E050", mount.dir)
+    }
+    let~ bytes = budget[1]
+    loop entry in entries {
+        bytes = bytes - entry[2]
+        if bytes < 0 {
+            ret src.reject(file, mount.at, "E050", mount.dir)
+        }
+    }
+    ret [count, bytes]
+}
+
+pub check(file, root, unit) => {
+    let pages = unit["pages"]
+    let refs = pages["$plain"]
+    loop path in dict.keys(refs) {
+        let text = plain(file, root, path, refs[path])
+    }
+    let~ remaining = budget()
+    loop mount in unit["mounts"] {
+        let entries = files(file, root, mount, pages["$private"])
+        remaining = account(file, mount, remaining, entries)
+    }
+    ret true
+}

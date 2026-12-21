@@ -1,0 +1,365 @@
+// Consume lowered modules only. Neither backend visits frontend nodes.
+import dict "std/dict"
+import model "../gorafmt/model.gr"
+import native "native.gr"
+import site "site.gr"
+import src "source.gr"
+
+declare(name, value) => "var v_" + name + " any=" + value + "\n_=v_" + name + "\n"
+
+params(sym) => {
+    let~ parts = []
+    loop name in sym.names {
+        parts[] = "v_" + name + " any"
+    }
+    ret "func(c *request) fn_" + sym.id + "(" + join(parts, ",") + ")any{\n"
+}
+
+record(sym) => {
+    let~ checks = []
+    let~ i = 0
+    loop name in sym.names {
+        let key = src.quote(name)
+        let kind = sym.kinds[i]
+        let slot = "fields[" + key + "]"
+        if kind != "" {
+            checks[] = "if !MatchesType(" + slot + "," + src.quote(kind) + "){panic(failure(500))}\n"
+        }
+        if starts_with(kind, "m") == false {
+            checks[] = slot + "=c.item(" + slot + ",true)\n"
+        }
+        i = i + 1
+    }
+    ret "func(c *request) record_" + sym.id + "(fields map[string]any) Record{\n" + join(checks, "") + "return Record{" + src.quote(sym.id) + ",fields}}\n"
+}
+
+intrinsic(name, args) => {
+    let list = join(args, ",")
+    let names = split("std/fs.read_tree std/fs.read_local std/data.kind std/data.encode std/data.decode_string std/data.render_html args read_file write_file std/fs.read_lines std/fs.write_lines", " ")
+    let calls = split("readTree readLocal dataKind encodeJSON decodeString renderHTML args read_file write_file readLines writeLines", " ")
+    let~ i = 0
+    loop key in names {
+        if name == key {
+            ret calls[i] + "(" + list + ")"
+        }
+        i = i + 1
+    }
+    if name == "std/io.write_stdout" {
+        ret "writeText(os.Stdout," + list + ")"
+    }
+    if name == "std/io.write_stderr" {
+        ret "writeText(os.Stderr," + list + ")"
+    }
+    ret "c.apply(" + src.quote(name) + ",[]any{" + list + "})"
+}
+
+operation(file, s, a) => {
+    let op = s.op
+    let text = s.text
+    if op == "load" {
+        ret "v_" + text
+    }
+    if op == "string" {
+        ret src.json(file, s.at, text)
+    }
+    if op == "int" {
+        ret "int64(" + text + ")"
+    }
+    if op == "bool" {
+        ret text
+    }
+    if op == "none" {
+        ret "None{}"
+    }
+    if op == "binary" {
+        ret "c.binary(" + src.quote(text) + "," + a[0] + "," + a[1] + ")"
+    }
+    if op == "field" {
+        ret "c.field(" + a[0] + "," + src.quote(text) + ")"
+    }
+    if op == "index" {
+        ret "c.access(" + a[0] + "," + a[1] + ",nil,false)"
+    }
+    if op == "slice" {
+        let~ lo = "nil"
+        let~ hi = "nil"
+        if text == "lo" {
+            lo = a[1]
+        } else if text == "hi" {
+            hi = a[1]
+        } else if text == "both" {
+            lo = a[1]
+            hi = a[2]
+        }
+        ret "c.access(" + a[0] + "," + lo + "," + hi + ",true)"
+    }
+    if op == "chan" {
+        ret "newChannel()"
+    }
+    if op == "receive" {
+        ret "c.receive(" + a[0] + ")"
+    }
+    if op == "ok" {
+        ret "result{true,Snapshot(" + a[0] + ")}"
+    }
+    if op == "err" {
+        ret "makeError(" + a[0] + ")"
+    }
+    if op == "typed_err" {
+        ret "result{false," + a[0] + "}"
+    }
+    if op == "call" {
+        ret "c.fn_" + text + "(" + join(a, ",") + ")"
+    }
+    if op == "intrinsic" {
+        ret intrinsic(text, a)
+    }
+    if op == "print" {
+        ret "c.print(" + join(a, ",") + ")"
+    }
+    if op == "exit" {
+        ret "panic(exitCode(" + a[0] + "))"
+    }
+    if op == "array" {
+        ret "c.array(" + join(a, ",") + ")"
+    }
+    let~ fields = []
+    loop key in s.keys {
+        let~ value = a[len(fields)]
+        if op == "object" {
+            value = "c.item(" + value + ",false)"
+        }
+        fields[] = src.quote(key) + ":" + value
+    }
+    let obj = "map[string]any{" + join(fields, ",") + "}"
+    if op == "record" {
+        ret "c.record_" + text + "(" + obj + ")"
+    }
+    if op == "object" {
+        ret obj
+    }
+    ret src.reject(file, s.at, "E088", op)
+}
+
+expression(file, steps, cpp) => {
+    let~ stack = []
+    loop step in steps {
+        let cut = len(stack) - step.n
+        let args = stack[cut..]
+        stack = stack[..cut]
+        if cpp {
+            stack[] = native.expression(file, step, args)
+        } else {
+            stack[] = operation(file, step, args)
+        }
+    }
+    ret stack[0]
+}
+
+statement(file, s, args, pages) => {
+    let name = s.name
+    let target = "v_" + name
+    let op = s.op
+    if op == "if" {
+        ret "if condition(" + args[0] + "){\n"
+    }
+    if op == "match" {
+        let~ first = "matched.success"
+        if name == "err" {
+            first = "!matched.success"
+        }
+        ret "if matched:=match(" + args[0] + ");" + first + "{\n"
+    }
+    if op == "payload" {
+        ret declare(name, "matched.value")
+    }
+    if op == "loop" {
+        ret "{ next:=c.iterator(" + args[0] + ")\nfor { item,more:=next(); if !more {break}\n" + declare(name, "item")
+    }
+    if op == "spawn" {
+        ret "c.spawn(func(c *request){\n"
+    }
+    if op == "end_spawn" {
+        ret "})\n"
+    }
+    if op == "send" {
+        ret "c.send(" + args[0] + ",Snapshot(" + args[1] + "))\n"
+    }
+    if op == "close" {
+        ret "closeChannel(" + args[0] + ")\n"
+    }
+    if op == "return" {
+        if name == "" {
+            ret "return " + args[0] + "\n"
+        }
+        let parts = split(name, ":")
+        ret "return checkedResult(" + args[0] + "," + src.quote(parts[1]) + "," + src.quote(parts[2]) + ")\n"
+    }
+    if op == "render" {
+        let page = pages[name]
+        let~ body = "htmlBody(" + page["literal"] + ")"
+        if len(dict.keys(page["rules"])) > 0 {
+            body = "c.render(" + name + "," + args[0] + ")"
+        }
+        ret "c.respond(" + model.decimal(s.status) + "," + body + ")\nreturn\n"
+    }
+    if op == "respond" {
+        ret "c.respond(" + model.decimal(s.status) + "," + args[0] + ")\nreturn\n"
+    }
+    if op == "effect" {
+        ret args[0] + "\n"
+    }
+    if op == "set" {
+        ret target + "=assign(" + target + ",Snapshot(" + args[0] + "))\n"
+    }
+    if op == "store" {
+        ret target + "=c.setIndex(" + target + "," + args[0] + "," + args[1] + ")\n"
+    }
+    if op == "append" {
+        ret target + "=c.setIndex(" + target + ",AppendIndex{}," + args[0] + ")\n"
+    }
+    if op == "let" {
+        ret declare(name, "Snapshot(" + args[0] + ")")
+    }
+    if op == "var" {
+        ret declare(name, "Snapshot(" + args[0] + ")")
+    }
+    ret src.reject(file, s.at, "E088", op)
+}
+
+block(file, actions, pages, cpp) => {
+    let~ out = []
+    loop action in actions {
+        let s = action[0]
+        let~ args = []
+        loop steps in action[1] {
+            args[] = expression(file, steps, cpp)
+        }
+        if s.op == "else" {
+            out[] = "}else{\n"
+        } else if s.op == "end" {
+            out[] = "}\n"
+        } else if s.op == "end_loop" {
+            out[] = "}}\n"
+        } else if cpp {
+            out[] = native.statement(file, s, args, pages)
+        } else {
+            out[] = statement(file, s, args, pages)
+        }
+    }
+    ret join(out, "")
+}
+
+fixed(file, pattern, value, cpp) => {
+    let~ payload = value[2]
+    if value[4] == false {
+        payload = src.json(file, 0, value[2])
+    }
+    if cpp {
+        if value[4] == false {
+            payload = "asText(literal(" + native.quoted(payload) + "))"
+        }
+        let result = "return {" + value[0] + "," + payload + ",\"" + value[1] + "; charset=utf-8\"};\n"
+        ret native.handler(pattern, "", result)
+    }
+    ret "mux.HandleFunc(" + pattern + ",func(w http.ResponseWriter,r *http.Request){\nw.Header().Set(\"Content-Type\",\"" + value[1] + "; charset=utf-8\")\nw.WriteHeader(" + value[0] + ")\n_,_=io.WriteString(w," + payload + ")})\n"
+}
+
+handler(file, route, pages, cpp) => {
+    let meta = route[0]
+    let pattern = src.quote(meta.pattern)
+    if len(route[2]) > 0 {
+        ret fixed(file, pattern, route[2], cpp)
+    }
+    let body = block(file, route[1], pages, cpp)
+    let~ bind = ""
+    if cpp {
+        if meta.concurrent {
+            bind = "web::tasks().concurrent=true;\n"
+        }
+        if meta.request != "" {
+            bind = bind + "const V& " + native.local(meta.request, 1) + "=req;\n"
+        }
+        ret native.handler(pattern, bind, body)
+    }
+    if meta.concurrent {
+        bind = "c.start()\ndefer c.stop()\n"
+    }
+    if meta.request != "" {
+        bind = bind + declare(meta.request, "c")
+    }
+    ret "mux.HandleFunc(" + pattern + ",func(w http.ResponseWriter,r *http.Request){\nc:=&request{w:w,r:r}\ndefer c.handleFailure()\n" + bind + body + "})\n"
+}
+
+pub generate(file, root, unit, cpp) => {
+    let~ out = []
+    let~ init = []
+    if cpp {
+        loop fn in unit["functions"] {
+            out[] = native.header(fn[0]) + ";\n"
+        }
+    } else {
+        loop sym in unit["records"] {
+            out[] = record(sym)
+        }
+    }
+    loop action in unit["globals"] {
+        let s = action[0]
+        let rhs = expression(file, action[1][0], cpp)
+        if cpp {
+            let name = native.local(s.name, 0)
+            if s.op != "set" {
+                out[] = "static V " + name + ";\n"
+            }
+            init[] = name + "=" + rhs + ";\n"
+        } else {
+            if s.op != "set" {
+                out[] = "var v_" + s.name + " any\n"
+            }
+            init[] = "v_" + s.name + "=Snapshot(" + rhs + ")\n"
+        }
+    }
+    let~ setup = ""
+    if cpp == false {
+        if len(init) > 0 {
+            setup = "initialize(c)\n"
+            out[] = "func initialize(c *request){\n" + join(init, "") + "}\n"
+        }
+    }
+    loop fn in unit["functions"] {
+        let body = block(file, fn[1], dict.new(), cpp)
+        if cpp {
+            out[] = native.definition(fn[0]) + body + "}\n"
+        } else {
+            out[] = params(fn[0]) + "c.enter()\ndefer c.leave()\n" + body + "}\n"
+        }
+    }
+    if unit["entry"] == false {
+        ret join(out, "")
+    }
+    if dict.has(unit, "port") == false {
+        if cpp {
+            ret join(out, "") + native.entry(init, native.function("m0_main") + "({});return 0;")
+        }
+        ret join(out, "") + "func main(){defer finishCLI()\nc:=new(request)\n" + setup + "c.fn_m0_main()}\n"
+    }
+    let~ handlers = []
+    let~ dynamic = false
+    loop route in unit["routes"] {
+        if len(route[2]) == 0 {
+            dynamic = true
+        }
+        handlers[] = handler(file, route, unit["pages"], cpp)
+    }
+    let server = site.server(file, root, unit, handlers, init, cpp)
+    if cpp {
+        ret join(out, "") + server
+    }
+    let~ startup = ""
+    if dynamic {
+        if len(init) > 0 {
+            startup = "func init(){initialize(new(request))}\n"
+        }
+    }
+    ret join(out, "") + server + startup + "func main(){log.Fatal(http.ListenAndServe(\":" + unit["port"] + "\",routes()))}\n"
+}

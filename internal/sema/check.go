@@ -11,7 +11,7 @@ import (
 
 type requestFields map[string]bool
 
-// Service keeps validated syntax for runtime generation and precomputed static responses.
+// Service keeps checked syntax for IR lowering and precomputed static responses.
 type Service struct {
 	Source    *ast.App
 	Port      int

@@ -6,6 +6,9 @@ import src "source.gr"
 import symbols "symbols.gr"
 import fold "fold.gr"
 import body "body.gr"
+import emit "emit.gr"
+import ir "ir.gr"
+import resources "resources.gr"
 
 path(file, current, raw, at) => {
     if starts_with(raw, "std/") {
@@ -74,7 +77,7 @@ readLocal(root, rel, file, at) => {
 
 // Load once by normalized path, assigning deterministic postorder module IDs.
 // Keep only exported signatures and emitted text after checking each file.
-visit(root, name, file, stack, loaded, http, native) => {
+visit(root, name, file, stack, loaded, http, target) => {
     let library = len(stack) > 0
     let nodes = src.parse(file, library)
     let decls = src.children(nodes, nodes[0])
@@ -91,9 +94,6 @@ visit(root, name, file, stack, loaded, http, native) => {
                 serviceMode = true
             }
         }
-    }
-    if native {
-        imports["$native"] = true
     }
     if serviceMode {
         imports["$http"] = true
@@ -135,7 +135,7 @@ visit(root, name, file, stack, loaded, http, native) => {
                     if modules["$size"] > 8388608 {
                         ret src.reject(file, at, "E081", rel)
                     }
-                    modules = visit(root, rel, child, next, modules, serviceMode, native)
+                    modules = visit(root, rel, child, next, modules, serviceMode, target)
                 }
                 let dep = modules[rel]
                 let levels = dep["$height"] + 1
@@ -178,7 +178,18 @@ visit(root, name, file, stack, loaded, http, native) => {
             exports["$unit"] = fold.unit(file, nodes, env)
         }
     }
-    let code = body.generate(file, nodes, env, root, modules)
+    let unit = body.build(file, nodes, env, root, modules)
+    if ir.valid(unit) == false {
+        ret src.fail("invalid Gora IR in " + file.path, 1)
+    }
+    let~ code = ""
+    if target == "check" {
+        if dict.has(unit, "port") {
+            let checked = resources.check(file, root, unit)
+        }
+    } else {
+        code = emit.generate(file, root, unit, target == "native")
+    }
     if library {
         exports["$code"] = code
         modules[name] = exports
@@ -200,7 +211,7 @@ visit(root, name, file, stack, loaded, http, native) => {
 
 pub type Program { code: string, http: bool, tools: bool }
 
-pub program(entry, native) => {
+pub program(entry, target) => {
     let parts = split(replace(entry, "\\", "/"), "/")
     let name = parts[len(parts) - 1]
     let~ root = "./"
@@ -208,5 +219,5 @@ pub program(entry, native) => {
         root = join(parts[..len(parts) - 1], "/") + "/"
     }
     let mainFile = read(entry, src.File(entry, ""), 0)
-    ret visit(root, name, mainFile, [], dict.new(), false, native)
+    ret visit(root, name, mainFile, [], dict.new(), false, target)
 }

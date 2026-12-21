@@ -1,11 +1,9 @@
-import native "native.gr"
+import ir "ir.gr"
 import dict "std/dict"
 import tree "../frontend/tree.gr"
 import src "source.gr"
 import literals "literals.gr"
 import symbols "symbols.gr"
-
-pub type Value { code: string, kind: string }
 
 pub require(file, at, want, got, code) => {
     if want != "" {
@@ -29,52 +27,18 @@ field(file, sym, name, at, code) => {
     ret src.reject(file, at, code, name)
 }
 
-builtin(name, args) => {
-    let list = join(args, ",")
+builtin(name) => {
     if name == "chan" {
-        ret Value("newChannel()", "channel")
-    }
-    if name == "std/fs.read_tree" {
-        ret Value("readTree(" + list + ")", "result")
-    }
-    if name == "std/fs.read_local" {
-        ret Value("readLocal(" + list + ")", "result")
-    }
-    if name == "std/data.kind" {
-        ret Value("dataKind(" + list + ")", "string")
-    }
-    if name == "std/data.encode" {
-        ret Value("encodeJSON(" + list + ")", "result")
-    }
-    if name == "std/data.decode_string" {
-        ret Value("decodeString(" + list + ")", "result")
-    }
-    if name == "std/data.render_html" {
-        ret Value("renderHTML(" + list + ")", "result")
-    }
-    if name == "print" {
-        ret Value("c.print(" + list + ")", "")
-    }
-    if name == "exit" {
-        ret Value("panic(exitCode(" + list + "))", "")
+        ret "channel"
     }
     if name == "args" {
-        ret Value("args()", "array")
+        ret "array"
     }
-    if tree.one(name, "write_file read_file") {
-        ret Value(name + "(" + list + ")", "result")
+    if tree.one(name, "exit print") {
+        ret ""
     }
-    if name == "std/fs.read_lines" {
-        ret Value("readLines(" + list + ")", "result")
-    }
-    if name == "std/fs.write_lines" {
-        ret Value("writeLines(" + list + ")", "result")
-    }
-    if name == "std/io.write_stdout" {
-        ret Value("writeText(os.Stdout," + list + ")", "result")
-    }
-    if name == "std/io.write_stderr" {
-        ret Value("writeText(os.Stderr," + list + ")", "result")
+    if tree.one(name, "read_file write_file std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines std/fs.read_tree std/fs.read_local std/data.encode std/data.decode_string std/data.render_html") {
+        ret "result"
     }
     let~ kind = "string"
     if tree.one(name, "len byte_len std/text.rune_count") {
@@ -86,7 +50,7 @@ builtin(name, args) => {
     } else if name == "std/dict.new" {
         kind = "dict"
     }
-    ret Value("c.apply(" + src.quote(name) + ",[]any{" + list + "})", kind)
+    ret kind
 }
 
 pub standard(env, alias, name) => {
@@ -210,7 +174,8 @@ call(file, nodes, n, shape, expected, target, inputs) => {
     let name = n.properties[1]
     let at = n.properties[3]
     let named = shape == "Fields"
-    let~ args = []
+    let~ keys = []
+    let~ kinds = []
     let~ i = 0
     loop child in src.children(nodes, n) {
         let~ arg = child
@@ -224,6 +189,7 @@ call(file, nodes, n, shape, expected, target, inputs) => {
             }
         } else if sym.record {
             want = sym.kinds[i]
+            key = sym.names[i]
         }
         let value = inputs[i]
         let pos = arg.properties[3]
@@ -251,53 +217,47 @@ call(file, nodes, n, shape, expected, target, inputs) => {
             if expected != "" {
                 let validReturn = require(file, pos, split(expected, ":")[1], value.kind, "E075")
             }
-            ret Value("result{true,Snapshot(" + value.code + ")}", "result")
+            ret ir.step("ok", at, 1, "", "result")
         }
         if op == "err" {
             if expected != "" {
                 let validReturn = require(file, pos, split(expected, ":")[2], value.kind, "E075")
-                ret Value("result{false," + value.code + "}", "result")
+                ret ir.step("typed_err", at, 1, "", "result")
             }
             let validError = require(file, pos, "string", value.kind, "E027")
-            ret Value("makeError(" + value.code + ")", "result")
+            ret ir.step("err", at, 1, "", "result")
         }
-        if name == "{" {
-            args[] = src.quote(key) + ":c.item(" + value.code + ",false)"
-        } else if named {
-            args[] = src.quote(key) + ":" + value.code
-        } else {
-            args[] = value.code
+        if key != "" {
+            keys[] = key
+            kinds[] = want
         }
         i = i + 1
     }
-    if named {
-        let obj = "map[string]any{" + join(args, ",") + "}"
-        if name == "{" {
-            ret Value(obj, "object")
-        }
+    if name == "{" {
+        ret ir.Step("object", at, n.count, "", "object", 0, keys, kinds)
+    }
+    if sym.record {
         if n.count != len(sym.names) {
             ret src.reject(file, at, "E041", name)
         }
-        ret Value("c.record_" + sym.id + "(" + obj + ")", sym.id)
+        ret ir.Step("record", at, n.count, sym.id, sym.id, 0, keys, kinds)
     }
     if sym.id == "" {
-        ret builtin(op, args)
+        if tree.one(op, "chan exit print") {
+            ret ir.step(op, at, n.count, "", builtin(op))
+        }
+        ret ir.step("intrinsic", at, n.count, op, builtin(op))
     }
     let~ kind = ""
-    if sym.record {
-        kind = sym.id
-    } else if sym.success != "" {
+    if sym.success != "" {
         kind = "result:" + sym.success + ":" + sym.failure
     }
-    ret Value("c.fn_" + sym.id + "(" + join(args, ",") + ")", kind)
+    ret ir.step("call", at, n.count, sym.id, kind)
 }
 
 leaf(file, name, at, locals) => {
     if starts_with(name, "\"") {
-        if contains(name, "\\") {
-            ret Value("grLiteral(" + src.quote(name) + ")", "string")
-        }
-        ret Value(name, "string")
+        ret ir.step("string", at, 0, src.decode(file, at, name), "string")
     }
     if is_digit(name[0]) {
         if len(name) >= 19 {
@@ -305,13 +265,13 @@ leaf(file, name, at, locals) => {
                 ret src.reject(file, at, "E016", name)
             }
         }
-        ret Value("int64(" + name + ")", "int")
+        ret ir.step("int", at, 0, name, "int")
     }
     if tree.one(name, "true false") {
-        ret Value(name, "bool")
+        ret ir.step("bool", at, 0, name, "bool")
     }
     if name == "none" {
-        ret Value("None{}", "none")
+        ret ir.step("none", at, 0, "", "none")
     }
     if dict.has(locals, name) == false {
         ret src.reject(file, at, "E011", name)
@@ -323,7 +283,7 @@ leaf(file, name, at, locals) => {
             }
         }
     }
-    ret Value("v_" + name, locals[name].kind)
+    ret ir.Step("load", at, 0, name, locals[name].kind, locals[name].depth, [], [])
 }
 
 pub index(file, at, base, key, slice) => {
@@ -363,6 +323,7 @@ shape(nodes, n) => {
 pub build(file, nodes, root, env, locals, expected) => {
     let~ todo = [[root, 0, 0, false, []]]
     let~ values = []
+    let~ steps = []
     loop tick in nodes {
         loop step in "ab" {
             let i = len(todo) - 1
@@ -378,10 +339,8 @@ pub build(file, nodes, root, env, locals, expected) => {
                     want = expected
                 }
                 let inputs = values[cut..]
-                let~ value = combine(file, nodes, n, env, locals, edge, want, job[4], inputs)
-                if dict.has(env, "$native") {
-                    value = Value(native.expression(file, nodes, n, locals, edge, want, job[4], inputs), value.kind)
-                }
+                let value = combine(file, nodes, n, env, locals, edge, want, job[4], inputs)
+                steps[] = value
                 values = values[..cut]
                 values[] = value
             } else {
@@ -409,8 +368,11 @@ pub build(file, nodes, root, env, locals, expected) => {
                     }
                     if edge == "Right" {
                         if child.properties[1] == "9223372036854775808" {
-                            values[] = Value("int64(-9223372036854775808)", "int")
+                            values[] = ir.step("int", src.at(n), 0, "-9223372036854775808", "int")
                         } else {
+                            if n.properties[1] == "-" {
+                                steps[] = ir.step("int", src.at(n), 0, "0", "int")
+                            }
                             todo[] = [child, depth + 1, arrays, false, []]
                         }
                     } else {
@@ -419,7 +381,7 @@ pub build(file, nodes, root, env, locals, expected) => {
                 }
             }
             if len(todo) == 0 {
-                ret values[0]
+                ret steps
             }
         }
     }
@@ -436,15 +398,15 @@ combine(file, nodes, n, env, locals, edge, expected, callee, inputs) => {
         ret call(file, nodes, n, edge, expected, callee, inputs)
     }
     if edge == "Elements" {
-        let~ items = []
+        let~ count = 0
         loop child in src.children(nodes, n) {
-            let item = inputs[len(items)]
+            let item = inputs[count]
             if element(item.kind) == false {
                 ret src.reject(file, src.at(child), "E014", "[]")
             }
-            items[] = item.code
+            count = count + 1
         }
-        ret Value("c.array(" + join(items, ",") + ")", "array")
+        ret ir.step("array", at, n.count, "", "array")
     }
     if name == "<-" {
         let target = nodes[n.first]
@@ -453,9 +415,9 @@ combine(file, nodes, n, env, locals, edge, expected, callee, inputs) => {
         }
         let ch = inputs[0]
         let valid = require(file, src.at(target), "channel", ch.kind, "E035")
-        ret Value("c.receive(" + ch.code + ")", "")
+        ret ir.step("receive", at, 1, "", "")
     }
-    let~ left = Value("int64(0)", "int")
+    let~ left = ir.step("int", at, 0, "0", "int")
     if edge == "Left" {
         left = inputs[0]
     }
@@ -479,16 +441,15 @@ combine(file, nodes, n, env, locals, edge, expected, callee, inputs) => {
         if dict.has(env, "#" + left.kind) {
             kind = field(file, env["#" + left.kind], name, at, "E029")
         }
-        ret Value("c.field(" + left.code + "," + src.quote(name) + ")", kind)
+        ret ir.step("field", at, 1, name, kind)
     }
     if name == "[" {
-        let~ lo = "nil"
-        let~ hi = "nil"
-        let~ slice = "false"
+        let~ bounds = ""
+        let~ op = "index"
         let~ kind = ""
         if n.properties[9] {
             let validSlice = index(file, at, left.kind, "", true)
-            slice = "true"
+            op = "slice"
             kind = left.kind
         }
         let~ i = 0
@@ -497,17 +458,23 @@ combine(file, nodes, n, env, locals, edge, expected, callee, inputs) => {
             let bound = inputs[i]
             let validIndex = index(file, at, left.kind, bound.kind, n.properties[9])
             if child.edge == "Index" {
-                lo = bound.code
+                if n.properties[9] {
+                    bounds = "lo"
+                }
             } else {
-                hi = bound.code
+                if bounds == "lo" {
+                    bounds = "both"
+                } else {
+                    bounds = "hi"
+                }
             }
         }
-        ret Value("c.access(" + left.code + "," + lo + "," + hi + "," + slice + ")", kind)
+        ret ir.step(op, at, n.count, bounds, kind)
     }
     let last = nodes[n.first + n.count - 1]
     if edge == "Right" {
         if last.properties[1] == "9223372036854775808" {
-            ret Value("int64(-9223372036854775808)", "int")
+            ret inputs[0]
         }
     }
     let right = inputs[n.count - 1]
@@ -542,5 +509,5 @@ combine(file, nodes, n, env, locals, edge, expected, callee, inputs) => {
             kind = want
         }
     }
-    ret Value("c.binary(" + src.quote(name) + "," + left.code + "," + right.code + ")", kind)
+    ret ir.step("binary", at, 2, name, kind)
 }

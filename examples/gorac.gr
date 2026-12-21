@@ -30,8 +30,7 @@ runtime(root, program) => {
     let core = runtimeFile(base + "codegen/runtime.go.tmpl")
     let values = shared(base + "value/value.go")
     let containers = shared(base + "value/containers.go")
-    let literal = "func grLiteral(raw string)string{var s string;if json.Unmarshal([]byte(raw),&s)!=nil{panic(failure(500))};return s}\n"
-    let baseRuntime = core[len("package main")..] + values + containers + literal
+    let baseRuntime = core[len("package main")..] + values + containers
     if program.http {
         let~ imports = "package main\nimport (\"encoding/base64\";\"mime\";\"path\")\n"
         let~ server = section(base, "cors", "CORS") + section(base, "static", "STATIC")
@@ -97,13 +96,13 @@ main() => {
     }
     if len(argv) == 2 {
         if argv[0] == "check" {
-            let checked = modules.program(argv[1], backend == "native")
+            let checked = modules.program(argv[1], "check")
             ret 0
         }
     }
     if len(argv) == 3 {
         if argv[0] == "emit" {
-            let program = modules.program(argv[1], backend == "native")
+            let program = modules.program(argv[1], backend)
             let~ prelude = ""
             if backend == "native" {
                 prelude = nativeRuntime(argv[2], program.http)

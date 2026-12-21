@@ -16,7 +16,7 @@
 ## 参与开发
 
 - [贡献与 DCO](../CONTRIBUTING.md) · [按改动选择测试](TESTING.md) · [版本号](VERSIONING.md) · [发布](RELEASING.md)
-- [路线图](../ROADMAP.md) · [编译器自举](design/bootstrap.md) · [Go 转译映射](spec/03-go.md)
+- [路线图](../ROADMAP.md) · [Gora IR](design/ir.md) · [编译器自举](design/bootstrap.md) · [Go 转译映射](spec/03-go.md)
 - [设计与历次验收](design/README.md) · [原始设计稿](archive/v0.1.0/)
 
 当前实现以规范和测试为准。设计草案中的语法可能尚未实现。

@@ -24,6 +24,7 @@ MULTIFILE = {
 }
 MULTIFILE["gorac.gr"] = (
     "compiler/modules.gr", "compiler/native.gr", "compiler/messages.gr", "compiler/source.gr", "compiler/symbols.gr",
+    "compiler/ir.gr", "compiler/emit.gr", "compiler/resources.gr",
     "compiler/body.gr", "compiler/expr.gr", "compiler/fold.gr", "compiler/values.gr",
     "compiler/literals.gr", "compiler/views.gr", "compiler/site.gr",
     *(name for name in MULTIFILE["frontend.gr"] if name != "frontend/output.gr"),

@@ -1,7 +1,6 @@
-import native "native.gr"
 import dict "std/dict"
 import data "std/data"
-import fs "std/fs"
+import resources "resources.gr"
 import model "../gorafmt/model.gr"
 import src "source.gr"
 import tree "../frontend/tree.gr"
@@ -50,18 +49,7 @@ load(file, root, path, at, mounts) => {
             ret src.reject(file, at, "E059", path)
         }
     }
-    fs.read_local(root, path) ? {
-        ok(text) => ret text
-        err(message) => {
-            if message == "file too large" {
-                ret src.reject(file, at, "E058", path)
-            }
-            if message == "invalid UTF-8" {
-                ret src.reject(file, at, "E057", path)
-            }
-            ret src.reject(file, at, "E056", path)
-        }
-    }
+    ret resources.readPage(file, root, path, at)
 }
 
 // Expand complete fragments first. Rename only field references, never HTML text.
@@ -380,13 +368,8 @@ compile(file, declaration, text, named, parts, origins) => {
     page["text"] = join(out, "")
     page["rules"] = rules
     let~ dummy = dict.new()
-    let~ checks = []
     loop key in dict.keys(rules) {
         let r = rules[key]
-        let~ flag = "false"
-        if r.boolean {
-            flag = "true"
-        }
         if r.weight > 0 {
             dummy[key] = []
         }
@@ -396,50 +379,14 @@ compile(file, declaration, text, named, parts, origins) => {
         else {
             dummy[key] = ""
         }
-        checks[] = "{Name:" + src.quote(key) + ",Boolean:" + flag + ",Weight:" + model.decimal(r.weight) + "}"
     }
     let checked = render(file, at, page, dummy)
     let literal = src.json(file, at, page["text"])
     page["literal"] = literal
-    page["code"] = "viewTemplate{template.Must(template.New(\"page\").Option(\"missingkey=error\").Parse(" + literal + ")),[]PageField{" + join(checks, ",") + "}}"
     ret page
 }
 
 pub key(item) => "page" + model.decimal(src.at(item))
-
-// Plain external pages need no template engine. Keep only a reference
-// during analysis. Quote bounded chunks so a legal 16 MiB file remains
-// representable even when JSON escaping expands every character.
-pub constant(file, root, path, page, cpp) => {
-    let at = page["at"]
-    let text = load(file, root, path, at, [])
-    if byte_len(text) != page["size"] {
-        ret src.reject(file, at, "E056", path)
-    }
-    if contains(text, "{{") {
-        ret src.reject(file, at, "E056", path)
-    }
-    let~ code = "const " + page["literal"] + "=\"\""
-    if cpp {
-        code = "static const string " + page["literal"] + "=string()"
-    }
-    let~ rest = text
-    loop tick in "0123456789abcdef" {
-        if len(rest) <= 1048576 {
-            if cpp {
-                ret code + "+asText(literal(" + native.quoted(src.json(file, at, rest)) + "));\n"
-            }
-            ret code + "+" + src.json(file, at, rest) + "\n"
-        }
-        if cpp {
-            code = code + "+asText(literal(" + native.quoted(src.json(file, at, rest[..1048576])) + "))"
-        } else {
-            code = code + "+" + src.json(file, at, rest[..1048576])
-        }
-        rest = rest[1048576..]
-    }
-    ret src.reject(file, at, "E058", path)
-}
 
 pub prepare(file, nodes, root, http) => {
     let~ parts = dict.new()

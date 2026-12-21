@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -16,12 +17,14 @@ import (
 
 	"github.com/goralang/Gora/internal/codegen"
 	"github.com/goralang/Gora/internal/diag"
+	"github.com/goralang/Gora/internal/lower"
 	"github.com/goralang/Gora/internal/modules"
 	"github.com/goralang/Gora/internal/native"
 	"github.com/goralang/Gora/internal/sema"
 )
 
 const usage = `Usage: gorac [--lang=en|zh] [--backend=go|native] <check|emit|build|run> FILE.gr [-o OUTPUT]
+       gorac [--lang=en|zh] ir FILE.gr
        gorac [--lang=en|zh] dev FILE.gr
        gorac [--lang=en|zh] fmt [-w|--check] FILE.gr...
        gorac version
@@ -30,6 +33,7 @@ const usage = `Usage: gorac [--lang=en|zh] [--backend=go|native] <check|emit|bui
   version show version, revision, Go toolchain and platform
   fmt     print formatted source, write with -w or list changes with --check
   check   validate syntax and semantics
+  ir      write verified Gora IR as JSON to stdout
   emit    write Go source or native C++17 source to stdout
   build   build an executable (default: server or program)
   dev     watch an HTTP app, rebuild and restart on 127.0.0.1
@@ -75,7 +79,7 @@ func run(args []string, out, stderr io.Writer) int {
 		return 2
 	}
 	mode := pos[0]
-	valid := mode == "check" || mode == "emit" || mode == "build" || mode == "run" || (mode == "dev" && backend == "")
+	valid := mode == "check" || mode == "emit" || mode == "build" || mode == "run" || ((mode == "dev" || mode == "ir") && backend == "")
 	if !valid || (dest != "" && mode != "build") {
 		fmt.Fprintln(stderr, usage)
 		return 2
@@ -104,19 +108,29 @@ func compile(backend, mode, path, dest, lang string, out, stderr io.Writer, prog
 	if err != nil {
 		return buildError(err, build, lang)
 	}
-	if mode == "check" && backend != "native" {
+	program, err := lower.Program(app)
+	if err != nil {
+		return err
+	}
+	if mode == "ir" {
+		enc := json.NewEncoder(out)
+		enc.SetIndent("", "  ")
+		enc.SetEscapeHTML(false)
+		return enc.Encode(program)
+	}
+	if mode == "check" {
+		if backend == "native" {
+			return buildError(native.Check(program), build, lang)
+		}
 		return nil
 	}
 	generate, builder := codegen.Generate, buildGo
 	if backend == "native" {
 		generate, builder = native.Generate, buildNative
 	}
-	code, err := generate(app)
+	code, err := generate(program)
 	if err != nil {
 		return buildError(err, build, lang)
-	}
-	if mode == "check" {
-		return nil
 	}
 	if mode == "emit" {
 		_, err = out.Write(code)
@@ -133,7 +147,7 @@ func compile(backend, mode, path, dest, lang string, out, stderr io.Writer, prog
 		dest = filepath.Join(dir, "server")
 	} else if dest == "" {
 		dest = "server"
-		if build.App.Port == nil {
+		if program.Port == 0 {
 			dest = "program"
 		}
 	}
