@@ -19,6 +19,7 @@ import zipfile
 
 from bootstrap import bootstrap
 from check_compat import check_compat
+from native_bootstrap import native_bootstrap
 from check_frontend import check_frontend
 from check_gorafmt import check_gorafmt
 from check_source import check_source
@@ -42,6 +43,7 @@ EXAMPLE_FILES = [
 FILES = [*EXAMPLE_FILES, "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROADMAP.md",
          "internal/codegen/runtime.go.tmpl", "internal/codegen/tools.go.tmpl",
          "internal/codegen/static.go.tmpl", "internal/codegen/render.go.tmpl", "internal/codegen/cors.go.tmpl",
+         *[f"internal/native/{name}.hpp" for name in ("values", "unicode", "text", "io", "files", "json", "html")],
          "internal/value/value.go", "internal/value/containers.go",
          "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SUPPORT.md", "SECURITY.md"]
 
@@ -185,9 +187,13 @@ def smoke(folder, version, rev, host, rebuild):
             work = deploy / "bootstrap"
             work.mkdir()
             digest = bootstrap(work, gorac, root)
+            native = deploy / "native"
+            native.mkdir()
+            native_digest = native_bootstrap(native, gorac, root)
             if os.environ.get("GITHUB_OUTPUT"):
                 with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as outputs:
                     print(f"g2={digest}", file=outputs)
+                    print(f"n2={native_digest}", file=outputs)
         for name in ("main", "site"):
             with socket.socket() as sock:
                 sock.bind(("127.0.0.1", 0))

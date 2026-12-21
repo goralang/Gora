@@ -6,3 +6,4 @@
 *.py text eol=lf
 *.css text eol=lf
 *.html text eol=lf
+*.hpp text eol=lf

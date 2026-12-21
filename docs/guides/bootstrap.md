@@ -2,6 +2,8 @@
 
 [v1.2.0](https://github.com/goralang/Gora/releases/tag/v1.2.0) 的[自举编译器](../../examples/gorac.gr)能检查自己的源码并生成下一代的 Go 源码。每代都需要 Go 1.22+ 将生成物构建成可执行文件。默认命令、发布和回退保留 Go 实现。请使用同一提交的引导编译器、示例和运行时。
 
+v1.3.0 开发版另提供[三代原生自举](native.md#用原生编译器连续重建)。下面的命令沿用 Go 后端。
+
 ## 手动编译一次
 
 在 v1.2.0 正式包的解压目录中执行。源码仓库用户先运行 `go build -o bin/gorac ./cmd/gorac`，将第一行的 `./gorac` 换成 `./bin/gorac`。请使用空闲的输出文件名，shell 重定向会清空已有文件。

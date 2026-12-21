@@ -62,7 +62,10 @@ jobs:
         with:
           python-version: '3.12'
       - name: Verify compiler and examples
-        run: python scripts/check.py ${{ matrix.os == 'ubuntu-latest' && matrix.go == 'stable' && '--race' || '' }}
+        run: >-
+          python scripts/check.py
+          ${{ matrix.os == 'ubuntu-latest' && matrix.go == 'stable' && '--race --native-backend full' || '' }}
+          ${{ matrix.os == 'macos-latest' && '--native-backend smoke' || '' }}
       - name: Bootstrap in a clean workspace and rehearse Go recovery
         if: matrix.os == 'ubuntu-latest' && matrix.go == 'stable'
         run: python scripts/rebuild.py --out dist/bootstrap

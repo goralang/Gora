@@ -1,3 +1,4 @@
+import native "native.gr"
 import fold "fold.gr"
 import views "views.gr"
 import site "site.gr"
@@ -16,6 +17,9 @@ branch(file, nodes, n, env, locals) => {
     let test = nodes[n.first]
     let cond = expr.build(file, nodes, test, env, locals, "")
     let valid = expr.require(file, src.at(test), "bool", cond.kind, "E019")
+    if dict.has(env, "$native") {
+        ret ["if (truth(" + cond.code + ")){\n", [nodes[n.first + 1], locals, ""], [nodes[n.first + 2], locals, ""]]
+    }
     ret ["if condition(" + cond.code + "){\n", [nodes[n.first + 1], locals, ""], [nodes[n.first + 2], locals, ""]]
 }
 
@@ -47,7 +51,14 @@ matching(file, nodes, n, env, locals, depth) => {
         }
         let~ scope = locals
         scope[name] = symbols.Binding(depth, false, payload)
-        arms[] = [nodes[arm.first], scope, declare(name, "matched.value")]
+        if dict.has(env, "$native") {
+            arms[] = [nodes[arm.first], scope, "V " + native.local(name, depth) + "=matchValue.node->items[0];\n"]
+        } else {
+            arms[] = [nodes[arm.first], scope, declare(name, "matched.value")]
+        }
+    }
+    if dict.has(env, "$native") {
+        ret ["if (V matchValue=matched(" + value.code + ");" + replace(first, "matched.success", "matchValue.n") + "){\n", arms[0], arms[1]]
     }
     ret ["if matched:=match(" + value.code + ");" + first + "{\n", arms[0], arms[1]]
 }
@@ -100,8 +111,12 @@ returned(file, nodes, resultNode, env, locals, expected) => {
         ret "c.respond(" + model.decimal(src.get(resultNode, "Status")) + "," + value.code + ")\nreturn\n"
     }
     let value = expr.build(file, nodes, item, env, locals, expected)
+    let~ suffix = "\n"
+    if dict.has(env, "$native") {
+        suffix = ";\n"
+    }
     if expected == "" {
-        ret "return " + value.code + "\n"
+        ret "return " + value.code + suffix
     }
     if value.kind != "" {
         if value.kind != "result" {
@@ -112,6 +127,9 @@ returned(file, nodes, resultNode, env, locals, expected) => {
         }
     }
     let parts = split(expected, ":")
+    if dict.has(env, "$native") {
+        ret "return checked(" + value.code + "," + src.quote(parts[1]) + "," + src.quote(parts[2]) + ");\n"
+    }
     ret "return checkedResult(" + value.code + "," + src.quote(parts[1]) + "," + src.quote(parts[2]) + ")\n"
 }
 
@@ -119,6 +137,7 @@ returned(file, nodes, resultNode, env, locals, expected) => {
 // saves the caller's cursor, scope, closing text and optional second arm.
 // Only a branch with two terminating arms terminates the enclosing block.
 block(file, nodes, n, env, outer, expected) => {
+    let cpp = dict.has(env, "$native")
     let~ locals = outer
     let~ out = []
     let~ stops = false
@@ -168,7 +187,11 @@ block(file, nodes, n, env, outer, expected) => {
                 stops = true
             } else if first.edge == "Effect" {
                 let effect = expr.build(file, nodes, first, env, locals, "")
-                out[] = effect.code + "\n"
+                if cpp {
+                    out[] = effect.code + ";\n"
+                } else {
+                    out[] = effect.code + "\n"
+                }
                 stops = first.properties[1] == "exit"
             } else if tree.one(first.edge, "Branch Match") {
                 let~ arms = []
@@ -191,7 +214,11 @@ block(file, nodes, n, env, outer, expected) => {
                 }
                 let~ inner = locals
                 inner[name] = symbols.Binding(depth + 1, false, "")
-                out[] = "{ next:=c.iterator(" + value.code + ")\nfor { item,more:=next(); if !more {break}\n" + declare(name, "item")
+                if cpp {
+                    out[] = "{ Iterator iter{" + value.code + "}; while(iter.more()){ V " + native.local(name, depth + 1) + "=iter.next();\n"
+                } else {
+                    out[] = "{ next:=c.iterator(" + value.code + ")\nfor { item,more:=next(); if !more {break}\n" + declare(name, "item")
+                }
                 stack[] = [pos, end, locals, "}}\n", [], false]
                 locals = inner
                 pos = last.first
@@ -229,7 +256,11 @@ block(file, nodes, n, env, outer, expected) => {
                 }
                 let value = expr.build(file, nodes, last, env, locals, "")
                 locals[name] = symbols.Binding(depth, stmt.properties[7], value.kind)
-                out[] = declare(name, "Snapshot(" + value.code + ")")
+                if cpp {
+                    out[] = "V " + native.local(name, depth) + "=" + value.code + ";\n"
+                } else {
+                    out[] = declare(name, "Snapshot(" + value.code + ")")
+                }
             } else {
                 if dict.has(locals, name) == false {
                     ret src.reject(file, at, "E011", name)
@@ -261,12 +292,25 @@ block(file, nodes, n, env, outer, expected) => {
                 let target = "v_" + name
                 if index == "" {
                     let valid = expr.require(file, at, locals[name].kind, value.kind, "E014")
-                    out[] = target + "=assign(" + target + ",Snapshot(" + value.code + "))\n"
+                    if cpp {
+                        out[] = "assign(" + native.local(name, locals[name].depth) + "," + value.code + ");\n"
+                    } else {
+                        out[] = target + "=assign(" + target + ",Snapshot(" + value.code + "))\n"
+                    }
                 } else {
                     if expr.element(value.kind) == false {
                         ret src.reject(file, src.at(last), "E014", "[]")
                     }
-                    out[] = target + "=c.setIndex(" + target + "," + index + "," + value.code + ")\n"
+                    if cpp {
+                        let local = native.local(name, locals[name].depth)
+                        if stmt.properties[9] {
+                            out[] = "append(" + local + "," + value.code + ");\n"
+                        } else {
+                            out[] = "store(" + local + ",{" + index + "," + value.code + "});\n"
+                        }
+                    } else {
+                        out[] = target + "=c.setIndex(" + target + "," + index + "," + value.code + ")\n"
+                    }
                 }
             }
         }
@@ -321,6 +365,12 @@ function(file, nodes, n, env, globals, sym) => {
         }
         end = "return None{}\n"
     }
+    if dict.has(env, "$native") {
+        if flow.stops == false {
+            end = "return {};\n"
+        }
+        ret native.definition(sym) + flow.code + end + "}\n"
+    }
     ret params(sym) + "c.enter()\ndefer c.leave()\n" + flow.code + end + "}\n"
 }
 
@@ -374,6 +424,7 @@ route(file, nodes, n, env, globals) => {
 pub generate(file, nodes, imports, root, modules) => {
     let~ env = imports
     let http = dict.has(env, "$http")
+    let cpp = dict.has(env, "$native")
     if nodes[0].kind == "App" {
         env["$pages"] = views.prepare(file, nodes, root, http)
     }
@@ -381,6 +432,13 @@ pub generate(file, nodes, imports, root, modules) => {
     let~ out = []
     let~ init = []
     let decls = src.children(nodes, nodes[0])
+    if cpp {
+        loop n in decls {
+            if n.kind == "Function" {
+                out[] = native.header(env[src.get(n, "Name")]) + ";\n"
+            }
+        }
+    }
     loop n in decls {
         if n.edge == "Globals" {
             let name = src.get(n, "Name")
@@ -390,7 +448,11 @@ pub generate(file, nodes, imports, root, modules) => {
                     ret src.reject(file, src.at(n), "E012", name)
                 }
                 globals[name] = symbols.Binding(0, src.get(n, "Mutable"), value.kind)
-                out[] = "var v_" + name + " any\n"
+                if cpp {
+                    out[] = "static V " + native.local(name, 0) + ";\n"
+                } else {
+                    out[] = "var v_" + name + " any\n"
+                }
             } else {
                 if dict.has(globals, name) == false {
                     ret src.reject(file, src.at(n), "E011", name)
@@ -399,15 +461,21 @@ pub generate(file, nodes, imports, root, modules) => {
                     ret src.reject(file, src.at(n), "E013", name)
                 }
             }
-            init[] = "v_" + name + "=Snapshot(" + value.code + ")\n"
+            if cpp {
+                init[] = native.local(name, 0) + "=" + value.code + ";\n"
+            } else {
+                init[] = "v_" + name + "=Snapshot(" + value.code + ")\n"
+            }
         }
     }
     let~ setup = ""
     let~ port = ""
     let~ handlers = []
-    if len(init) > 0 {
-        setup = "initialize(c)\n"
-        out[] = "func initialize(c *request){\n" + join(init, "") + "}\n"
+    if cpp == false {
+        if len(init) > 0 {
+            setup = "initialize(c)\n"
+            out[] = "func initialize(c *request){\n" + join(init, "") + "}\n"
+        }
     }
     loop n in decls {
         if n.edge == "Port" {
@@ -417,12 +485,17 @@ pub generate(file, nodes, imports, root, modules) => {
         } else if n.kind == "Route" {
             handlers[] = route(file, nodes, n, env, globals)
         } else if n.kind == "Type" {
-            out[] = record(env[src.get(n, "Name")])
+            if cpp == false {
+                out[] = record(env[src.get(n, "Name")])
+            }
         } else if n.kind == "Function" {
             out[] = function(file, nodes, n, env, globals, env[src.get(n, "Name")])
         }
     }
     if nodes[0].kind == "App" {
+        if cpp {
+            ret join(out, "") + native.entry(init)
+        }
         if port == "" {
             out[] = "func main(){defer finishCLI()\nc:=new(request)\n" + setup + "c.fn_m0_main()}\n"
         } else {

@@ -74,7 +74,7 @@ readLocal(root, rel, file, at) => {
 
 // Load once by normalized path, assigning deterministic postorder module IDs.
 // Keep only exported signatures and emitted text after checking each file.
-visit(root, name, file, stack, loaded, http) => {
+visit(root, name, file, stack, loaded, http, native) => {
     let library = len(stack) > 0
     let nodes = src.parse(file, library)
     let decls = src.children(nodes, nodes[0])
@@ -90,6 +90,11 @@ visit(root, name, file, stack, loaded, http) => {
             if n.edge == "Port" {
                 serviceMode = true
             }
+        }
+    }
+    if native {
+        if serviceMode == false {
+            imports["$native"] = true
         }
     }
     if serviceMode {
@@ -132,7 +137,7 @@ visit(root, name, file, stack, loaded, http) => {
                     if modules["$size"] > 8388608 {
                         ret src.reject(file, at, "E081", rel)
                     }
-                    modules = visit(root, rel, child, next, modules, serviceMode)
+                    modules = visit(root, rel, child, next, modules, serviceMode, native)
                 }
                 let dep = modules[rel]
                 let levels = dep["$height"] + 1
@@ -192,12 +197,21 @@ visit(root, name, file, stack, loaded, http) => {
             }
         }
     }
+    if native {
+        if serviceMode {
+            loop n in decls {
+                if n.edge == "Port" {
+                    ret src.reject(file, src.at(n), "E088", "HTTP")
+                }
+            }
+        }
+    }
     ret Program(join(chunks, "") + code, serviceMode, tools)
 }
 
 pub type Program { code: string, http: bool, tools: bool }
 
-pub program(entry) => {
+pub program(entry, native) => {
     let parts = split(replace(entry, "\\", "/"), "/")
     let name = parts[len(parts) - 1]
     let~ root = "./"
@@ -205,5 +219,5 @@ pub program(entry) => {
         root = join(parts[..len(parts) - 1], "/") + "/"
     }
     let mainFile = read(entry, src.File(entry, ""), 0)
-    ret visit(root, name, mainFile, [], dict.new(), false)
+    ret visit(root, name, mainFile, [], dict.new(), false, native)
 }

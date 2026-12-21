@@ -27,6 +27,7 @@ jobs:
     outputs:
       channel: ${{ steps.version.outputs.channel }}
       g2: ${{ steps.build.outputs.g2 }}
+      n2: ${{ steps.build.outputs.n2 }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -97,6 +98,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - name: Select native MSVC tools
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/setup-msvc.ps1
       - uses: actions/download-artifact@v8
         with:
           name: gorac-packages
@@ -109,14 +114,18 @@ jobs:
         run: |
           test "$(go env GOHOSTOS)/$(go env GOHOSTARCH)" = "${{ matrix.target }}"
           python scripts/package.py "$CHANNEL" --verify dist/verify --bootstrap
-      - name: Compare generated Go source with Linux amd64
+      - name: Compare generated Go and C++ sources with Linux amd64
         shell: bash
         env:
           EXPECTED: ${{ needs.package.outputs.g2 }}
+          NATIVE_EXPECTED: ${{ needs.package.outputs.n2 }}
           ACTUAL: ${{ steps.rebuild.outputs.g2 }}
+          NATIVE_ACTUAL: ${{ steps.rebuild.outputs.n2 }}
         run: |
           [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
           test "$EXPECTED" = "$ACTUAL"
+          [[ "$NATIVE_EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          test "$NATIVE_EXPECTED" = "$NATIVE_ACTUAL"
 
   draft:
     if: github.event_name == 'push' && github.ref_type == 'tag'

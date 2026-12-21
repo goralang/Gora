@@ -10,6 +10,7 @@ import tempfile
 from check_compat import check_compat
 from check_frontend import check_frontend
 from check_gorafmt import check_gorafmt
+from check_native import check_native
 from check_source import check_source
 from check_symbols import check_symbols
 from example_files import example_files
@@ -25,6 +26,8 @@ def run(*args, **kwargs):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--race", action="store_true")
+    parser.add_argument("--native-backend", choices=("smoke", "full"),
+                        help="also build CLI tools with a C++17 compiler")
     args = parser.parse_args()
     os.chdir(ROOT)
     unformatted = subprocess.check_output(
@@ -33,11 +36,13 @@ def main():
     )
     if unformatted:
         raise SystemExit("Run gofmt on:\n" + unformatted)
-    run("go", "vet", "./...")
+    # dist/ may contain several generations of the same bootstrap program.
+    packages = ["./cmd/...", "./internal/..."]
+    run("go", "vet", *packages)
     if args.race:
-        run("go", "test", "-race", "./...", env=dict(os.environ, GORA_RACE="1"))
+        run("go", "test", "-race", *packages, env=dict(os.environ, GORA_RACE="1"))
     else:
-        run("go", "test", "./...")
+        run("go", "test", *packages)
     with tempfile.TemporaryDirectory() as tmp:
         dest = Path(tmp)
         gorac = dest / ("gorac-go" + SUFFIX)
@@ -69,6 +74,8 @@ def main():
         if source.read_bytes() != copy.read_bytes():
             raise SystemExit("copy.gr produced different bytes")
         print(f"Verified {len(examples)} examples")
+        if args.native_backend:
+            check_native(gorac, full=args.native_backend == "full")
 
 
 if __name__ == "__main__":

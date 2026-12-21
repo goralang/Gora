@@ -1,3 +1,4 @@
+import native "native.gr"
 import dict "std/dict"
 import tree "../frontend/tree.gr"
 import src "source.gr"
@@ -376,7 +377,11 @@ pub build(file, nodes, root, env, locals, expected) => {
                 if depth == 0 {
                     want = expected
                 }
-                let value = combine(file, nodes, n, env, locals, edge, want, job[4], values[cut..])
+                let inputs = values[cut..]
+                let~ value = combine(file, nodes, n, env, locals, edge, want, job[4], inputs)
+                if dict.has(env, "$native") {
+                    value = Value(native.expression(file, nodes, n, locals, edge, want, job[4], inputs), value.kind)
+                }
                 values = values[..cut]
                 values[] = value
             } else {

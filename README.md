@@ -1,6 +1,6 @@
 # Gora
 
-Gora 用于编写 HTTP 服务和命令行工具。编译器 `gorac` 将一个 `.gr` 入口及其本地模块转译成只依赖 Go 标准库的程序。
+Gora 用于编写 HTTP 服务和命令行工具。编译器 `gorac` 默认将一个 `.gr` 入口及其本地模块转译成只依赖 Go 标准库的程序。
 
 [下载稳定版](https://github.com/goralang/Gora/releases/latest) · [1.x 兼容范围](docs/spec/04-compatibility.md) · [文档](docs/README.md) · [变更记录](CHANGELOG.md) · [路线图](ROADMAP.md)
 
@@ -34,6 +34,8 @@ app 8080 {
 go build -o bin/gorac ./cmd/gorac
 ./bin/gorac run examples/words.gr
 ```
+
+v1.3.0 开发版可在 Linux、macOS 和 Windows 上试用[原生后端](docs/guides/native.md)。已有本版 `gorac` 和 C++17 工具链时，运行 `./bin/gorac --backend=native run examples/words.gr` 无需安装 Go。
 
 ## 继续使用
 

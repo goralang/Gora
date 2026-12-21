@@ -1,4 +1,4 @@
-// Command gorac translates a Gora entry file and its dependencies to Go.
+// Command gorac compiles a Gora entry file and its dependencies.
 package main
 
 import (
@@ -17,18 +17,20 @@ import (
 	"github.com/goralang/Gora/internal/codegen"
 	"github.com/goralang/Gora/internal/diag"
 	"github.com/goralang/Gora/internal/modules"
+	"github.com/goralang/Gora/internal/native"
 	"github.com/goralang/Gora/internal/sema"
 )
 
-const usage = `Usage: gorac [--lang=en|zh] <check|emit|build|run> FILE.gr [-o OUTPUT]
+const usage = `Usage: gorac [--lang=en|zh] [--backend=go|native] <check|emit|build|run> FILE.gr [-o OUTPUT]
        gorac [--lang=en|zh] dev FILE.gr
        gorac [--lang=en|zh] fmt [-w|--check] FILE.gr...
        gorac version
 
+  native  experimental CLI backend (C++17 for build and run)
   version show version, revision, Go toolchain and platform
   fmt     print formatted source, write with -w or list changes with --check
   check   validate syntax and semantics
-  emit    write Go source to stdout
+  emit    write Go source or native C++17 source to stdout
   build   build an executable (default: server or program)
   dev     watch an HTTP app, rebuild and restart on 127.0.0.1
   run     execute the program (append -- ARG... to pass arguments)`
@@ -44,12 +46,14 @@ func run(args []string, out, stderr io.Writer) int {
 		fmt.Fprintln(out, versionString())
 		return 0
 	}
-	lang, dest := "en", ""
+	lang, dest, backend := "en", "", ""
 	var pos, programArgs []string
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		switch {
-		case a == "fmt" && len(pos) == 0 && dest == "":
+		case (a == "--backend=go" || a == "--backend=native") && backend == "":
+			backend = strings.TrimPrefix(a, "--backend=")
+		case a == "fmt" && backend == "" && len(pos) == 0 && dest == "":
 			return runFmt(args[i+1:], lang, out, stderr)
 		case a == "--" && len(pos) == 2 && pos[0] == "run":
 			programArgs = args[i+1:]
@@ -71,11 +75,12 @@ func run(args []string, out, stderr io.Writer) int {
 		return 2
 	}
 	mode := pos[0]
-	if mode != "build" && (dest != "" || (mode != "emit" && mode != "run" && mode != "dev" && mode != "check")) {
+	valid := mode == "check" || mode == "emit" || mode == "build" || mode == "run" || (mode == "dev" && backend == "")
+	if !valid || (dest != "" && mode != "build") {
 		fmt.Fprintln(stderr, usage)
 		return 2
 	}
-	if err := compile(mode, pos[1], dest, lang, out, stderr, programArgs...); err != nil {
+	if err := compile(backend, mode, pos[1], dest, lang, out, stderr, programArgs...); err != nil {
 		if exit, ok := err.(*exec.ExitError); ok && exit.ExitCode() >= 0 {
 			return exit.ExitCode()
 		}
@@ -85,7 +90,7 @@ func run(args []string, out, stderr io.Writer) int {
 	return 0
 }
 
-func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs ...string) error {
+func compile(backend, mode, path, dest, lang string, out, stderr io.Writer, programArgs ...string) error {
 	if mode == "dev" {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
@@ -99,12 +104,19 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs .
 	if err != nil {
 		return buildError(err, build, lang)
 	}
-	if mode == "check" {
+	if mode == "check" && backend != "native" {
 		return nil
 	}
-	code, err := codegen.Generate(app)
+	generate, builder := codegen.Generate, buildGo
+	if backend == "native" {
+		generate, builder = native.Generate, buildNative
+	}
+	code, err := generate(app)
 	if err != nil {
-		return err
+		return buildError(err, build, lang)
+	}
+	if mode == "check" {
+		return nil
 	}
 	if mode == "emit" {
 		_, err = out.Write(code)
@@ -139,7 +151,7 @@ func compile(mode, path, dest, lang string, out, stderr io.Writer, programArgs .
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err = buildGo(ctx, dir, dest, code, out, stderr); err != nil {
+	if err = builder(ctx, dir, dest, code, out, stderr); err != nil {
 		return err
 	}
 	if mode == "build" {

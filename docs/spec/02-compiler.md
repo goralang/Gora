@@ -1,10 +1,10 @@
-# gorac 编译器架构与诊断 · v1.2.0
+# gorac 编译器架构与诊断 · v1.3.0 开发版
 
 Go 模块为 `github.com/goralang/Gora`。编译器读取一个 `.gr` 入口及其导入的本地模块、外部视图和静态资源，按以下顺序处理。
 
 | 位置 | 职责 |
 | --- | --- |
-| [cmd/gorac](https://github.com/goralang/Gora/tree/main/cmd/gorac) | 处理参数、读写文件、调用 Go 工具链、报告退出状态 |
+| [cmd/gorac](https://github.com/goralang/Gora/tree/main/cmd/gorac) | 处理参数、读写文件、调用所选工具链、报告退出状态 |
 | [internal/modules](https://github.com/goralang/Gora/tree/main/internal/modules) | 按导入顺序深度优先加载依赖，记录每个文件的源码、身份和字节范围 |
 | [internal/lexer](https://github.com/goralang/Gora/tree/main/internal/lexer) | 扫描整个文件，保留每个词法单元的起始字节偏移及 EOF |
 | [internal/parser](https://github.com/goralang/Gora/tree/main/internal/parser) | 递归下降解析，同时检查端口、路径、状态码和重复项 |
@@ -13,6 +13,7 @@ Go 模块为 `github.com/goralang/Gora`。编译器读取一个 `.gr` 入口及�
 | [internal/sema](https://github.com/goralang/Gora/tree/main/internal/sema) | 按声明顺序解析名称、检查类型与赋值权限，计算端口及响应字段 |
 | [internal/value](https://github.com/goralang/Gora/tree/main/internal/value) | 编译期和运行时共用的码点索引、切片、字符串、数组与字典操作 |
 | [internal/codegen](https://github.com/goralang/Gora/tree/main/internal/codegen) | 生成独立 Go 源码并调用 go/format |
+| [internal/native](https://github.com/goralang/Gora/tree/main/internal/native) | 将已检查的命令行程序转译为带运行时的 C++17 源码 |
 | [internal/diag](https://github.com/goralang/Gora/tree/main/internal/diag) | 将错误码和偏移渲染为带源码定位的中英文诊断 |
 
 入口及其依赖各自完成扫描和解析后，先登记视图、布局和组件，解析静态引用并检查组合后的页面和未使用的声明。收集全部类型后检查字段引用与循环，再登记函数签名、验证函数体，按顺序初始化文件级变量，最后检查路由。无文件操作或打印语句的服务中，未使用并发且无请求绑定的路由直接求值，其他路由保留 AST 供 Go 生成器使用。语义检查会遍历未调用的函数和未选中的分支，验证名称、实参数量、匹配分支是否完整、返回路径与不可达语句。
@@ -39,11 +40,12 @@ gorac --lang=zh emit main.gr
 - `fmt` 仅要求语法正确，默认接收一个文件并输出格式化源码。`-w` 对每个有变化的普通文件先写同目录临时文件再替换，保留权限位。`--check` 仅列出有差异的路径。两种模式都支持多文件，互斥。各文件独立处理，语法错误的文件保持原样。
 - 格式化使用四个空格缩进和 LF 换行，保留注释、字面量及已有的分行，连续空行压缩为一个。格式化后校验词法单元序列。
 - `check` 完成解析和语义检查后退出，不生成文件，成功时静默。
-- `emit` 仅向标准输出写入 Go 源码。重定向可保存为 `main.go`。
+- `check`、`emit`、`build` 和 `run` 可选 `--backend=go`（默认）或 [`--backend=native`](../guides/native.md)。原生模式额外检查支持范围，成功后才会调用外部工具。
+- `emit` 仅向标准输出写入源码。默认输出 Go，原生模式输出 C++17。
 - `build` 在临时目录编译，默认输出到当前目录的 `server`（服务）或 `program`（命令行）。仅该命令接受 `-o`，可覆盖已有的目标程序。禁止以入口、依赖源码、外部视图文件或目录为输出，指向同一文件的硬链接也会被拒绝。
-- `run` 在临时目录构建并前台运行，退出时清理临时目录。分隔符 `--` 后的参数原样传递给程序。`build`、`run` 和 `dev` 要求 PATH 中有 Go 1.22+。
+- `run` 在临时目录构建并前台运行，退出时清理临时目录。分隔符 `--` 后的参数原样传递给程序。默认后端的构建、运行和 `dev` 需要 Go 1.22+。原生构建和运行需要 系统 C++17 工具链，Windows 使用 MSVC。
 - `dev` 用于本机开发 HTTP 服务。接受一个 `.gr` 入口和可选的 `--lang`，不接受 `-o` 或 `--` 参数。命令行工具请使用 `run`。
-- `--lang=en` 为默认值，`--lang=zh` 切换源码诊断。命令用法、系统及 Go 工具链消息保留原文。
+- `--lang=en` 为默认值，`--lang=zh` 切换源码诊断。命令用法、系统及外部工具链消息保留原文。
 - 单次命令成功返回 0，源码、文件、构建或服务启动失败返回 1，参数错误返回 2。格式不一致时 `fmt --check` 返回 1。运行的命令行程序正常结束时，gorac run 透传其退出码。
 
 ## 开发模式
@@ -175,5 +177,6 @@ v1.2.0 的 [Gora 版编译器](../guides/bootstrap.md)也支持 `--lang=en` 与 
 | E085 | 引用的类型不存在或未公开 | 检查导入别名、类型名和 `pub type` 声明 |
 | E086 | 公开字段或结果签名引用了私有类型 | 公开相关类型，或将引用它的声明改为私有 |
 | E087 | 未知标准库模块 | 检查固定路径 `"std/text"`、`"std/dict"`、`"std/fs"`、`"std/data"` 或 `"std/io"`。标准库成员不存在时报 E083，参数个数或类型错误分别报 E022、E014 |
+| E088 | 原生后端暂不支持该功能 | 参阅[原生后端范围](../guides/native.md#工具链与边界)，或改用 `--backend=go` |
 
 [消息模板](https://github.com/goralang/Gora/blob/main/internal/diag/diag.go) 是双语文案的唯一实现来源。参见[解析测试](https://github.com/goralang/Gora/blob/main/internal/parser/parser_test.go)和[语义测试](https://github.com/goralang/Gora/blob/main/internal/sema/check_test.go)。

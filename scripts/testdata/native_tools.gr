@@ -1,0 +1,32 @@
+import fs "std/fs"
+import data "std/data"
+import d "std/dict"
+
+show(value) => {
+    value ? {
+        ok(x) => {
+            print(x)
+        }
+        err(e) => {
+            print("error", e)
+        }
+    }
+    ret 0
+}
+
+main() => {
+    let~ fields = d.new()
+    fields["url"] = "javascript:alert(1)"
+    fields["title"] = "<中&\"'>"
+    fields["show"] = true
+    fields["rows"] = ["a+b", "😀"]
+    fields["empty"] = none
+    let a = show(data.encode(fields))
+    let b = show(data.decode_string("\"\\ud83d\\ude00\\u0000x\""))
+    let c = show(data.decode_string("\"a\"x"))
+    let e = show(data.render_html("<a href=\"{{.url}}\" title=\"{{.title}}\">{{if .show}}{{range .rows}}{{.}}:{{$.title}}{{else}}-{{end}}{{end}}</a>", fields))
+    let query = show(data.render_html("<a href=\"/?q={{.title}}\">{{.title}}</a>", fields))
+    let f = show(fs.read_local(".", "private"))
+    let g = show(fs.read_local(".", "../private"))
+    let h = show(fs.read_tree(".", "assets", ["private"]))
+}
