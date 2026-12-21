@@ -10,6 +10,9 @@ class TestSelection(unittest.TestCase):
         for paths, expected in [
             (["README.md", "docs/guides/http.md", ".github/ISSUE_TEMPLATE/config.yml"], (False, False)),
             (["internal/parser/parser.go", "README.md"], (True, False)),
+            (["internal/codegen/runtime.go.tmpl"], (True, True)),
+            (["internal/value/containers.go"], (True, True)),
+            (["internal/value/value.go"], (True, True)),
             (["go.mod"], (True, False)),
             (["scripts/package.py"], (True, True)),
             ([".github/workflows/release.yml"], (True, True)),

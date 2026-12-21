@@ -16,10 +16,10 @@
 
 ```sh
 python3 scripts/package.py --native
-python3 scripts/package.py --rc 1
+python3 scripts/package.py --rc 1 --bootstrap
 ```
 
-第一条只验证本机开发包，结束后清理。第二条在干净提交上生成六个候选归档和 `SHA256SUMS`，保存在 `dist/<版本>/`。交叉编译会检查目标架构、禁用 CGO 并逐文件核对归档。原生测试范围见[归档验证](TESTING.md#归档验证)。
+第一条只验证本机开发包，结束后清理。第二条在干净提交上生成六个候选归档和 `SHA256SUMS`，保存在 `dist/<版本>/`。交叉编译会检查目标架构、禁用 CGO 并逐文件核对归档。每个目标系统都用归档内的编译器和源码重建三代，要求本机 G2 和 G3 逐字节一致，且 G2 的 SHA-256 与 Linux amd64 相同。原生测试范围见[归档验证](TESTING.md#归档验证)。
 
 ## 3. 创建正式标签
 
@@ -45,7 +45,7 @@ tag=$(cat cmd/gorac/VERSION)
 dir=$(mktemp -d)
 gh release download "$tag" --dir "$dir"
 (cd "$dir" && sha256sum -c SHA256SUMS)
-python3 scripts/package.py --tag "$tag" --verify "$dir"
+python3 scripts/package.py --tag "$tag" --verify "$dir" --bootstrap
 ```
 
 macOS 可用 `shasum -a 256 -c SHA256SUMS`，Windows 可用 `Get-FileHash -Algorithm SHA256`。检查六个包和校验文件，确认版本、提交与平台。包未做系统代码签名或 macOS 公证。

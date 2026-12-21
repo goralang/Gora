@@ -28,7 +28,7 @@ def main():
     args = parser.parse_args()
     os.chdir(ROOT)
     unformatted = subprocess.check_output(
-        ["gofmt", "-l", "cmd", "internal", *sorted(Path("internal/codegen").glob("*.go.tmpl"))],
+        ["gofmt", "-l", "cmd", "internal", "scripts/testdata/bootstrap", *sorted(Path("internal/codegen").glob("*.go.tmpl"))],
         text=True,
     )
     if unformatted:
@@ -40,7 +40,7 @@ def main():
         run("go", "test", "./...")
     with tempfile.TemporaryDirectory() as tmp:
         dest = Path(tmp)
-        gorac = dest / ("gorac" + SUFFIX)
+        gorac = dest / ("gorac-go" + SUFFIX)
         run("go", "build", "-o", gorac, "./cmd/gorac")
         run(gorac, "version")
         check_compat(gorac)

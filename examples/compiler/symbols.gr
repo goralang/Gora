@@ -1,0 +1,179 @@
+import dict "std/dict"
+import src "source.gr"
+import tree "../frontend/tree.gr"
+
+// id is a Go-safe module-qualified symbol. Record identities are nominal.
+// Empty kinds mean that the value is only known at run time.
+pub type Symbol { id: string, public: bool, record: bool, names, kinds, success: string, failure: string }
+pub type Binding { depth: int, mutable: bool, kind: string }
+
+pub arity(name) => {
+    if tree.one(name, "args std/dict.new chan") {
+        ret 0
+    }
+    if tree.one(name, "std/data.kind std/data.encode std/data.decode_string len byte_len trim lower upper is_alpha is_digit read_file exit ok err std/text.rune_count std/io.write_stdout std/io.write_stderr std/fs.read_lines std/dict.keys") {
+        ret 1
+    }
+    if tree.one(name, "std/fs.read_local std/data.render_html push join split contains starts_with ends_with write_file std/fs.write_lines std/dict.has") {
+        ret 2
+    }
+    if tree.one(name, "std/fs.read_tree replace std/text.byte_slice") {
+        ret 3
+    }
+    if name == "print" {
+        ret -1
+    }
+    ret -2
+}
+
+pub lookup(file, env, qualifier, name, offset, qualifierOffset, record) => {
+    let~ key = name
+    if qualifier != "" {
+        if dict.has(env, "@" + qualifier) == false {
+            ret src.reject(file, qualifierOffset, "E082", qualifier)
+        }
+        key = qualifier + "." + name
+    }
+    if dict.has(env, key) {
+        let sym = env[key]
+        if record == false {
+            ret sym
+        }
+        if sym.record {
+            ret sym
+        }
+    }
+    if qualifier != "" {
+        if record {
+            ret src.reject(file, offset, "E085", key)
+        }
+        ret src.reject(file, offset, "E083", key)
+    }
+    if record {
+        ret src.reject(file, offset, "E040", key)
+    }
+    ret src.reject(file, offset, "E021", key)
+}
+
+resolve(file, env, kind, offset, public, resultType) => {
+    if tree.one(kind, "int bool string") {
+        ret kind
+    }
+    if kind == "" {
+        ret ""
+    }
+    let parts = split(kind, ".")
+    let~ key = kind
+    if len(parts) == 2 {
+        ret lookup(file, env, parts[0], parts[1], offset, offset, true).id
+    }
+    if dict.has(env, key) == false {
+        if resultType {
+            ret src.reject(file, offset, "E073", kind)
+        }
+        ret src.reject(file, offset, "E070", kind)
+    }
+    let sym = env[key]
+    if sym.record == false {
+        ret src.reject(file, offset, "E070", kind)
+    }
+    if public {
+        if sym.public == false {
+            ret src.reject(file, offset, "E086", kind)
+        }
+    }
+    ret sym.id
+}
+
+signature(file, nodes, n, env, sym) => {
+    let~ names = []
+    let~ kinds = []
+    let~ success = ""
+    let~ failure = ""
+    loop child in src.children(nodes, n) {
+        if child.kind == "ResultType" {
+            success = resolve(file, env, src.get(child, "OK"), src.get(child, "OKOffset"), sym.public, true)
+            let at = src.get(child, "ErrOffset")
+            failure = resolve(file, env, src.get(child, "Err"), at, sym.public, true)
+            if tree.one(failure, "bool int") {
+                ret src.reject(file, at, "E073", failure)
+            }
+        } else if child.edge != "Body" {
+            names[] = src.get(child, "Name")
+            if sym.record {
+                kinds[] = resolve(file, env, src.get(child, "Kind"), src.get(child, "KindOffset"), sym.public, false)
+            }
+        }
+    }
+    if src.get(n, "Name") == "main" {
+        if len(names) > 0 {
+            ret src.reject(file, src.at(n), "E043", "main")
+        }
+    }
+    ret Symbol(sym.id, sym.public, sym.record, names, kinds, success, failure)
+}
+
+// The local type graph may contain forward edges. Imported types have
+// already been checked and cannot depend on this module.
+visitType(file, nodes, types, state, name, at) => {
+    if state[name] == "done" {
+        ret state
+    }
+    if state[name] == "active" {
+        ret src.reject(file, at, "E072", name)
+    }
+    let~ marks = state
+    marks[name] = "active"
+    loop f in src.children(nodes, types[name]) {
+        let kind = src.get(f, "Kind")
+        if dict.has(types, kind) {
+            marks = visitType(file, nodes, types, marks, kind, src.get(f, "KindOffset"))
+        }
+    }
+    marks[name] = "done"
+    ret marks
+}
+
+// Register all local names before resolving fields and result signatures.
+pub collect(file, nodes, imports, prefix) => {
+    let~ env = imports
+    let~ types = dict.new()
+    let decls = src.children(nodes, nodes[0])
+    loop n in decls {
+        if tree.one(n.kind, "Type Function") {
+            let name = src.get(n, "Name")
+            if dict.has(env, name) {
+                ret src.reject(file, src.at(n), "E012", name)
+            }
+            if dict.has(env, "@" + name) {
+                ret src.reject(file, src.at(n), "E012", name)
+            }
+            if name != "byte_len" {
+                if arity(name) != -2 {
+                    ret src.reject(file, src.at(n), "E012", name)
+                }
+            }
+            env[name] = Symbol(prefix + name, src.get(n, "Public"), n.kind == "Type", [], [], "", "")
+        } else if tree.one(n.edge, "Imports Globals Port Routes Views Statics Origins") == false {
+            ret src.fail(file.path + ": invalid declaration " + n.edge, 1)
+        }
+    }
+    loop n in decls {
+        if tree.one(n.kind, "Function Type") {
+            let name = src.get(n, "Name")
+            let sym = signature(file, nodes, n, env, env[name])
+            env[name] = sym
+            if sym.record {
+                env["#" + sym.id] = sym
+                types[name] = n
+            }
+        }
+    }
+    let~ state = dict.new()
+    loop n in decls {
+        if n.kind == "Type" {
+            state = visitType(file, nodes, types, state, src.get(n, "Name"), src.at(n))
+        }
+    }
+    ret env
+}

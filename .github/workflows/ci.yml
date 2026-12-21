@@ -63,6 +63,9 @@ jobs:
           python-version: '3.12'
       - name: Verify compiler and examples
         run: python scripts/check.py ${{ matrix.os == 'ubuntu-latest' && matrix.go == 'stable' && '--race' || '' }}
+      - name: Rebuild the Gora compiler through Stage 3
+        if: matrix.os == 'ubuntu-latest' && matrix.go == 'stable'
+        run: python scripts/bootstrap.py
       - name: Test the unpacked native archive
         if: github.event_name != 'push' && matrix.go == 'stable' && needs.plan.outputs.package == 'true'
         run: python scripts/package.py --native

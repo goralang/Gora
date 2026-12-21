@@ -26,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       channel: ${{ steps.version.outputs.channel }}
+      g2: ${{ steps.build.outputs.g2 }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -50,13 +51,14 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Build six archives and verify Linux amd64
+      - name: Build six archives and bootstrap Linux amd64
+        id: build
         env:
           VERSION: ${{ steps.version.outputs.version }}
           CHANNEL: ${{ steps.version.outputs.channel }}
         run: |
           test "$(go env GOHOSTOS)/$(go env GOHOSTARCH)" = linux/amd64
-          python scripts/package.py "$CHANNEL"
+          python scripts/package.py "$CHANNEL" --bootstrap
           cd "dist/$VERSION"
           test "$(wc -l < SHA256SUMS)" -eq 6
           sha256sum -c SHA256SUMS
@@ -99,13 +101,22 @@ jobs:
         with:
           name: gorac-packages
           path: dist/verify
-      - name: Verify the downloaded archive on ${{ matrix.target }}
+      - name: Verify and bootstrap the downloaded archive on ${{ matrix.target }}
+        id: rebuild
         shell: bash
         env:
           CHANNEL: ${{ needs.package.outputs.channel }}
         run: |
           test "$(go env GOHOSTOS)/$(go env GOHOSTARCH)" = "${{ matrix.target }}"
-          python scripts/package.py "$CHANNEL" --verify dist/verify
+          python scripts/package.py "$CHANNEL" --verify dist/verify --bootstrap
+      - name: Compare generated Go source with Linux amd64
+        shell: bash
+        env:
+          EXPECTED: ${{ needs.package.outputs.g2 }}
+          ACTUAL: ${{ steps.rebuild.outputs.g2 }}
+        run: |
+          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          test "$EXPECTED" = "$ACTUAL"
 
   draft:
     if: github.event_name == 'push' && github.ref_type == 'tag'

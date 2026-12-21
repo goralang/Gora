@@ -10,6 +10,7 @@
 | [站点与热重载](guides/site.md) | 修改页面、共享布局与组件，验证静态资源和跨域请求 |
 | [源码工具与格式化](guides/tools.md) | 运行 gorafmt、还原词法单元、检查码点位置 |
 | [实验性前端](guides/frontend.md) | 查看词法单元、语法树和首个诊断 |
+| [实验性编译器](guides/bootstrap.md) | 检查多文件程序，生成 Go 源码并编译自身 |
 
 第一次试用可运行 `./gorac run examples/words.gr`。两行输出分别是 `中😀 7` 和 `empty 0`，展示跨模块传递的成功值与错误值。
 

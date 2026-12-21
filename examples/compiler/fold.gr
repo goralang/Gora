@@ -1,0 +1,531 @@
+// Interpret the checked tree, never the generated Go source. A frame has
+// its own module, lexical scopes and call arguments. Values are snapshots.
+import dict "std/dict"
+import model "../gorafmt/model.gr"
+import tree "../frontend/tree.gr"
+import src "source.gr"
+import expr "expr.gr"
+import values "values.gr"
+import literals "literals.gr"
+import views "views.gr"
+
+pub unit(file, nodes, env) => {
+    let~ unit = dict.new()
+    unit["file"] = file
+    unit["nodes"] = nodes
+    unit["env"] = env
+    let~ runtime = false
+    loop n in nodes {
+        if n.kind == "Function" {
+            unit[env[src.get(n, "Name")].id] = n.first + n.count - 1
+        } else if n.kind == "Expr" {
+            if tree.one(n.properties[1], "print read_file write_file") {
+                if n.count > 0 {
+                    runtime = true
+                }
+                if len(n.properties) > 12 {
+                    runtime = true
+                }
+            }
+        }
+    }
+    unit["runtime"] = runtime
+    ret unit
+}
+
+pub deferred(modules, program) => {
+    if program["runtime"] {
+        ret true
+    }
+    loop key in dict.keys(modules) {
+        if key != "$size" {
+            if modules[key]["$unit"]["runtime"] {
+                ret true
+            }
+        }
+    }
+    ret false
+}
+
+// Locals are an array of scopes so a shadowed name never overwrites a
+// binding in a parent block. The caller restores its depth after each arm.
+find(stack, name) => {
+    let~ i = len(stack)
+    loop frame in stack {
+        i = i - 1
+        if dict.has(stack[i], name) {
+            ret i
+        }
+    }
+    ret -1
+}
+
+put(stack, i, name, value) => {
+    let~ next = stack
+    let~ local = next[i]
+    local[name] = value
+    next[i] = local
+    ret next
+}
+
+// The work list uses AST indices, never the host call stack. Push operands
+// in reverse order so arguments and assignment indices run left to right.
+type Task { op: string, pos: int, step: int }
+
+shape(nodes, n) => {
+    if n.count > 0 {
+        ret nodes[n.first].edge
+    }
+    if len(n.properties) > 12 {
+        ret n.properties[12]
+    }
+    ret ""
+}
+
+atom(file, n, stack, globals) => {
+    let name = n.properties[1]
+    let at = n.properties[3]
+    if name == "none" {
+        ret none
+    }
+    if name == "true" {
+        ret true
+    }
+    if name == "false" {
+        ret false
+    }
+    if starts_with(name, "\"") {
+        ret src.decode(file, at, name)
+    }
+    if is_digit(name[0]) {
+        ret literals.number(name)
+    }
+    let i = find(stack, name)
+    if i >= 0 {
+        ret stack[i][name]
+    }
+    if dict.has(globals, name) {
+        ret globals[name]
+    }
+    ret src.reject(file, at, "E011", name)
+}
+
+bind(file, nodes, n, sym, args) => {
+    let~ fields = dict.new()
+    let~ i = 0
+    loop value in args {
+        let child = nodes[n.first + i]
+        let~ key = ""
+        let~ offset = src.at(child)
+        if child.kind == "Field" {
+            key = child.properties[1]
+            offset = src.at(nodes[child.first])
+        } else {
+            key = sym.names[i]
+        }
+        if sym != none {
+            if sym.record {
+                let~ j = 0
+                loop param in sym.names {
+                    if param == key {
+                        if sym.kinds[j] != "" {
+                            let valid = values.checked(file, offset, sym.kinds[j], value, "E071")
+                        }
+                    }
+                    j = j + 1
+                }
+            }
+        }
+        fields[key] = value
+        i = i + 1
+    }
+    ret fields
+}
+
+operation(unit, n, args, edge) => {
+    let nodes = unit["nodes"]
+    let file = unit["file"]
+    let env = unit["env"]
+    let at = n.properties[3]
+    let name = n.properties[1]
+    if edge == "Elements" {
+        ret args
+    }
+    if name == "{" {
+        ret values.wrap("object", bind(file, nodes, n, none, args))
+    }
+    if tree.one(edge, "Args Fields") {
+        let op = expr.standard(env, n.properties[5], name)
+        if op != "" {
+            ret values.apply(file, at, op, args)
+        }
+    }
+    if n.properties[11] != "" {
+        let base = args[0]
+        if values.kind(base) != "object" {
+            if starts_with(values.kind(base), "m") == false {
+                ret src.reject(file, at, "E014", ".")
+            }
+        }
+        let fields = values.fields(base)
+        if dict.has(fields, name) == false {
+            ret src.reject(file, at, "E029", name)
+        }
+        ret fields[name]
+    }
+    if name == "[" {
+        let~ bounds = dict.new()
+        let~ i = 1
+        loop child in nodes[n.first + 1..n.first + n.count] {
+            bounds[child.edge] = args[i]
+            i = i + 1
+        }
+        ret values.index(file, at, args[0], bounds["Index"], bounds["End"], n.properties[9])
+    }
+    if edge == "Right" {
+        ret values.binary(file, at, name, 0, args[0])
+    }
+    ret values.binary(file, at, name, args[0], args[1])
+}
+
+response(unit, n, v) => {
+    let nodes = unit["nodes"]
+    let file = unit["file"]
+    let item = nodes[n.first]
+    let at = src.at(item)
+    let status = model.decimal(n.properties[1])
+    let kind = values.kind(v)
+    if kind != "object" {
+        if starts_with(kind, "m") == false {
+            ret src.reject(file, at, "E028", kind)
+        }
+    }
+    let fields = values.plain(v)
+    if item.edge == "Value" {
+        ret [status, "application/json", src.json(file, at, fields)]
+    }
+    let page = unit["env"]["$pages"][views.key(item)]
+    let html = views.render(file, at, page, fields)
+    ret [status, "text/html", html]
+}
+
+verifyResult(file, at, sym, v) => {
+    if sym.success != "" {
+        let tag = values.kind(v)
+        if tree.one(tag, "ok err") == false {
+            ret src.reject(file, at, "E074", sym.id)
+        }
+        let~ want = sym.success
+        if tag == "err" {
+            want = sym.failure
+        }
+        let valid = values.checked(file, at, want, v["value"], "E075")
+    }
+    ret v
+}
+
+assign(file, nodes, stmt, stack, args) => {
+    let name = stmt.properties[3]
+    let at = stmt.properties[1]
+    let v = args[len(args) - 1]
+    if stmt.properties[5] {
+        ret put(stack, len(stack) - 1, name, v)
+    }
+    let i = find(stack, name)
+    let old = stack[i][name]
+    if stmt.properties[9] {
+        ret put(stack, i, name, values.update(file, at, old, none, true, v))
+    }
+    if len(args) == 2 {
+        let key = nodes[stmt.first]
+        ret put(stack, i, name, values.update(file, src.at(key), old, args[0], false, v))
+    }
+    let valid = values.checked(file, at, values.kind(old), v, "E014")
+    ret put(stack, i, name, v)
+}
+
+type Budget { steps: int, bytes: int }
+fuel() => {
+    let~ ticks = "."
+    loop ch in "1234567890" {
+        ticks = ticks + ticks
+    }
+    ret ticks
+}
+
+// Continuations and saved scopes are flat arrays. Recursive user calls
+// consume one explicit frame each, independently of expression nesting.
+run(entry, modules, globals, start, budget) => {
+    let~ frames = []
+    let~ scope = [dict.new()]
+    let~ todo = [start]
+    let~ operands = []
+    let~ path = ""
+    let~ unit = entry
+    let~ steps = budget.steps
+    let~ bytes = budget.bytes
+    let ticks = fuel()
+    loop batch in ticks {
+        loop tick in ticks {
+            let file = unit["file"]
+            let nodes = unit["nodes"]
+            if len(todo) == 0 {
+                ret [operands[0], Budget(steps, bytes)]
+            }
+            let job = todo[len(todo) - 1]
+            todo = todo[..len(todo) - 1]
+            let n = nodes[job.pos]
+            let op = job.op
+            if op == "eval" {
+                steps = steps - 1
+                if steps < 0 {
+                    ret src.reject(file, src.at(n), "E018", "steps")
+                }
+                let edge = shape(nodes, n)
+                if edge == "" {
+                    operands[] = atom(file, n, scope, globals)
+                } else if edge == "Right" {
+                    if nodes[n.first].properties[1] == "9223372036854775808" {
+                        operands[] = -9223372036854775808
+                    }
+                    else {
+                        todo[] = Task("apply", job.pos, 0)
+                        todo[] = Task("eval", n.first, 0)
+                    }
+                } else {
+                    todo[] = Task("apply", job.pos, 0)
+                    let~ i = n.first + n.count
+                    loop child in src.children(nodes, n) {
+                        i = i - 1
+                        if edge == "Fields" {
+                            todo[] = Task("eval", nodes[i].first, 0)
+                        }
+                        else {
+                            todo[] = Task("eval", i, 0)
+                        }
+                    }
+                }
+            } else if op == "apply" {
+                let cut = len(operands) - n.count
+                let args = operands[cut..]
+                operands = operands[..cut]
+                let edge = shape(nodes, n)
+                let name = n.properties[1]
+                let alias = n.properties[5]
+                let at = n.properties[3]
+                let env = unit["env"]
+                let~ key = ""
+                if tree.one(edge, "Args Fields") {
+                    if name != "{" {
+                        if expr.standard(env, alias, name) == "" {
+                            key = name
+                            if alias != "" {
+                                key = alias + "." + name
+                            }
+                        }
+                    }
+                }
+                if key != "" {
+                    let sym = env[key]
+                    let fields = bind(file, nodes, n, sym, args)
+                    if sym.record {
+                        operands[] = values.wrap(sym.id, fields)
+                    }
+                    else {
+                        if len(frames) >= 128 {
+                            ret src.reject(file, at, "E018", name)
+                        }
+                        frames[] = [path, scope, todo, operands, sym]
+                        if alias != "" {
+                            path = env["@" + alias]
+                            unit = modules[path]["$unit"]
+                        }
+                        scope = [fields]
+                        operands = []
+                        todo = [Task("block", unit[sym.id], 0)]
+                    }
+                } else {
+                    let value = operation(unit, n, args, edge)
+                    if values.kind(value) == "string" {
+                        if edge != "Left" {
+                            bytes = bytes - byte_len(value)
+                        }
+                        else if name == "+" {
+                            bytes = bytes - byte_len(value)
+                        }
+                    } else if values.kind(value) == "array" {
+                        if name != "[" {
+                            bytes = bytes - values.cost(value)
+                        }
+                    }
+                    if bytes < 0 {
+                        ret src.reject(file, at, "E018", "bytes")
+                    }
+                    operands[] = value
+                }
+            } else if op == "block" {
+                if job.step < n.count {
+                    let i = n.first + job.step
+                    let stmt = nodes[i]
+                    let first = nodes[stmt.first]
+                    let last = stmt.first + stmt.count - 1
+                    todo[] = Task("block", job.pos, job.step + 1)
+                    if first.edge == "Return" {
+                        todo[] = Task("return", stmt.first, 0)
+                        todo[] = Task("eval", first.first + first.count - 1, 0)
+                    } else if first.edge == "Effect" {
+                        ret src.reject(file, src.at(first), "E044", first.properties[1])
+                    } else if tree.one(first.edge, "Branch Match") {
+                        todo[] = Task("branch", stmt.first, 0)
+                        todo[] = Task("eval", first.first, 0)
+                    } else if nodes[last].edge == "Loop" {
+                        todo[] = Task("loop", i, 0)
+                        todo[] = Task("eval", stmt.first, 0)
+                    } else {
+                        todo[] = Task("assign", i, 0)
+                        todo[] = Task("eval", last, 0)
+                        if first.edge == "Index" {
+                            todo[] = Task("eval", stmt.first, 0)
+                        }
+                    }
+                }
+            } else if op == "assign" {
+                let cut = len(operands) - n.count
+                let args = operands[cut..]
+                operands = operands[..cut]
+                if n.properties[9] {
+                    bytes = bytes - 16 - values.cost(args[0])
+                }
+                else if n.count == 2 {
+                    if values.kind(args[0]) == "string" {
+                        bytes = bytes - 48 - byte_len(args[0]) - values.cost(args[1])
+                    }
+                    else {
+                        bytes = bytes - 16 - values.cost(args[1])
+                    }
+                }
+                if bytes < 0 {
+                    ret src.reject(file, src.at(n), "E018", "bytes")
+                }
+                scope = assign(file, nodes, n, scope, args)
+            } else if op == "branch" {
+                let test = operands[len(operands) - 1]
+                operands = operands[..len(operands) - 1]
+                let at = src.at(nodes[n.first])
+                let~ i = n.first + 1
+                let~ local = dict.new()
+                if n.kind == "Branch" {
+                    if values.checked(file, at, "bool", test, "E019") == false {
+                        i = i + 1
+                    }
+                } else {
+                    let kind = values.kind(test)
+                    if tree.one(kind, "ok err") == false {
+                        ret src.reject(file, at, "E026", "?")
+                    }
+                    if src.get(nodes[i], "Success") != (kind == "ok") {
+                        i = i + 1
+                    }
+                    local[src.get(nodes[i], "Name")] = test["value"]
+                    i = nodes[i].first
+                }
+                scope[] = local
+                todo[] = Task("leave", i, 0)
+                todo[] = Task("block", i, 0)
+            } else if op == "leave" {
+                scope = scope[..len(scope) - 1]
+            } else if op == "loop" {
+                let seq = operands[len(operands) - 1]
+                if tree.one(values.kind(seq), "string array") == false {
+                    ret src.reject(file, src.at(nodes[n.first]), "E033", "loop")
+                }
+                if job.step == len(seq) {
+                    operands = operands[..len(operands) - 1]
+                }
+                else {
+                    steps = steps - 1
+                    if steps < 0 {
+                        ret src.reject(file, src.at(n), "E018", "loop")
+                    }
+                    let~ local = dict.new()
+                    local[n.properties[3]] = seq[job.step]
+                    scope[] = local
+                    todo[] = Task("loop", job.pos, job.step + 1)
+                    todo[] = Task("leave", job.pos, 0)
+                    todo[] = Task("block", n.first + 1, 0)
+                }
+            } else if op == "return" {
+                let v = operands[len(operands) - 1]
+                if n.kind == "Response" {
+                    let result = response(unit, n, v)
+                    bytes = bytes - byte_len(result[2])
+                    if bytes < 0 {
+                        ret src.reject(file, src.at(nodes[n.first]), "E018", "response")
+                    }
+                    ret [result, Budget(steps, bytes)]
+                }
+                let frame = frames[len(frames) - 1]
+                frames = frames[..len(frames) - 1]
+                path = frame[0]
+                if path == "" {
+                    unit = entry
+                }
+                else {
+                    unit = modules[path]["$unit"]
+                }
+                scope = frame[1]
+                todo = frame[2]
+                operands = frame[3]
+                operands[] = verifyResult(file, src.at(nodes[n.first]), frame[4], v)
+            }
+        }
+    }
+    ret src.reject(entry["file"], 0, "E018", "evaluation")
+}
+
+pub initialize(unit, modules) => {
+    let nodes = unit["nodes"]
+    let file = unit["file"]
+    let~ globals = dict.new()
+    let~ budget = Budget(1000000, 16777216)
+    let~ i = nodes[0].first
+    loop n in src.children(nodes, nodes[0]) {
+        if n.edge == "Globals" {
+            let name = src.get(n, "Name")
+            let result = run(unit, modules, globals, Task("eval", n.first, 0), budget)
+            budget = result[1]
+            let value = result[0]
+            if dict.has(globals, name) {
+                let valid = values.checked(file, src.at(n), values.kind(globals[name]), value, "E014")
+            }
+            globals[name] = value
+        }
+        if n.edge == "Port" {
+            let result = run(unit, modules, globals, Task("eval", i, 0), budget)
+            budget = result[1]
+            let port = result[0]
+            let at = src.at(n)
+            let valid = values.checked(file, at, "int", port, "E006")
+            if port < 1 {
+                ret src.reject(file, at, "E006", "port")
+            }
+            if port > 65535 {
+                ret src.reject(file, at, "E006", "port")
+            }
+            globals["$port"] = model.decimal(port)
+        }
+        i = i + 1
+    }
+    globals["$budget"] = budget
+    ret globals
+}
+
+pub handler(unit, modules, globals, route, budget) => {
+    let body = route.first + route.count - 1
+    let result = run(unit, modules, globals, Task("block", body, 0), budget)
+    let value = result[0]
+    let payload = src.json(unit["file"], 0, value[2])
+    let pattern = src.quote(src.get(route, "Pattern"))
+    let code = "mux.HandleFunc(" + pattern + ",func(w http.ResponseWriter,r *http.Request){\nw.Header().Set(\"Content-Type\",\"" + value[1] + "; charset=utf-8\")\nw.WriteHeader(" + value[0] + ")\n_,_=io.WriteString(w," + payload + ")})\n"
+    ret [code, result[1]]
+}

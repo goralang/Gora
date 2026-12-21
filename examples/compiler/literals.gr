@@ -1,0 +1,47 @@
+// Parse decimal literals without overflowing the host compiler.
+digit(ch) => {
+    let~ i = 0
+    loop d in "0123456789" {
+        if d == ch {
+            ret i
+        }
+        i = i + 1
+    }
+    ret -1
+}
+
+pub number(raw) => {
+    let~ n = 0
+    loop ch in raw {
+        let d = digit(ch)
+        if d < 0 {
+            ret -1
+        }
+        if n > (9223372036854775807 - d) / 10 {
+            ret -1
+        }
+        n = n * 10 + d
+    }
+    ret n
+}
+
+pub validSlice(raw, lo, hi) => {
+    let~ start = lo == 0
+    let~ end = hi == 0
+    let~ pos = 0
+    loop ch in raw {
+        pos = pos + byte_len(ch)
+        if pos == lo {
+            start = true
+        }
+        if pos == hi {
+            end = true
+        }
+    }
+    if start {
+        if end {
+            ret lo <= hi
+        }
+    }
+    ret false
+}

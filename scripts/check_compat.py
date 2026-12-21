@@ -34,7 +34,7 @@ ERRORS = [
 ]
 
 
-def check_error(gorac, work, code, entry, library=None):
+def prepare_error(work, code, entry, library=None):
     sources = {"main.gr": entry}
     if library is not None:
         sources["lib.gr"] = library
@@ -45,12 +45,29 @@ def check_error(gorac, work, code, entry, library=None):
     line = before.count("\n") + 1
     column = len(before.rsplit("\n", 1)[-1]) + 1
     expected = f"[{code}] {name}:{line}:{column} ".encode()
+    return expected, len(before.encode())
+
+
+def check_error(gorac, work, *case):
+    expected, offset = prepare_error(work, *case)
     for lang in ("en", "zh"):
         result = subprocess.run([gorac, "--lang=" + lang, "check", "main.gr"], cwd=work,
                                 capture_output=True, timeout=15)
         if result.returncode != 1 or result.stdout or not result.stderr.startswith(expected):
-            raise SystemExit(f"{sources!r} ({lang}) expected {expected!r} at byte {len(before.encode())}, "
+            raise SystemExit(f"{case!r} ({lang}) expected {expected!r} at byte {offset}, "
                              f"got {result}")
+
+
+def check_program(program, work, offline):
+    result = subprocess.run([program, "中😀", ""], cwd=work, env=dict(offline, PATH=""),
+                            capture_output=True, timeout=15)
+    expected = "7 6\n中😀 7\n中😀 A😀 b,a true true\n😀 😀 2 7 中|😀\ndone".encode()
+    if (result.returncode, result.stdout, result.stderr) != (7, expected, b"empty"):
+        raise SystemExit(f"v1 core output mismatch: {result}")
+    result = subprocess.run([program, "中"], cwd=work, env=dict(offline, PATH=""),
+                            capture_output=True, timeout=15)
+    if result.returncode != 1 or result.stdout or not result.stderr:
+        raise SystemExit(f"v1 invalid byte boundary: {result}")
 
 
 def check_compat(gorac):
@@ -69,15 +86,7 @@ def check_compat(gorac):
             result = subprocess.run([gorac, *args], cwd=work, env=offline, capture_output=True, timeout=180)
             if result.returncode or result.stdout or result.stderr:
                 raise SystemExit(f"v1 core compilation failed: {result}")
-        result = subprocess.run([program, "中😀", ""], cwd=work, env=dict(offline, PATH=""),
-                                capture_output=True, timeout=15)
-        expected = "7 6\n中😀 7\n中😀 A😀 b,a true true\n😀 😀 2 7 中|😀\ndone".encode()
-        if (result.returncode, result.stdout, result.stderr) != (7, expected, b"empty"):
-            raise SystemExit(f"v1 core output mismatch: {result}")
-        result = subprocess.run([program, "中"], cwd=work, env=dict(offline, PATH=""),
-                                capture_output=True, timeout=15)
-        if result.returncode != 1 or result.stdout or not result.stderr:
-            raise SystemExit(f"v1 invalid byte boundary: {result}")
+        check_program(program, work, offline)
     print(f"Verified v1 core and {len(ERRORS)} diagnostics in English and Chinese")
 
 

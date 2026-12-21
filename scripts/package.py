@@ -17,6 +17,7 @@ import tempfile
 import time
 import zipfile
 
+from bootstrap import bootstrap
 from check_compat import check_compat
 from check_frontend import check_frontend
 from check_gorafmt import check_gorafmt
@@ -39,6 +40,9 @@ EXAMPLE_FILES = [
     "examples/views/components/card.html",
 ]
 FILES = [*EXAMPLE_FILES, "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "ROADMAP.md",
+         "internal/codegen/runtime.go.tmpl", "internal/codegen/tools.go.tmpl",
+         "internal/codegen/static.go.tmpl", "internal/codegen/render.go.tmpl", "internal/codegen/cors.go.tmpl",
+         "internal/value/value.go", "internal/value/containers.go",
          "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SUPPORT.md", "SECURITY.md"]
 
 
@@ -135,7 +139,7 @@ def check_server(server, port, css=None):
         proc.wait()
 
 
-def smoke(folder, version, rev, host):
+def smoke(folder, version, rev, host, rebuild):
     system, arch = host
     stem = f"gorac_{version}_{system}_{arch}"
     suffix = ".exe" if system == "windows" else ""
@@ -161,7 +165,7 @@ def smoke(folder, version, rev, host):
         if sorted((root / "examples").rglob("*.gr")) != [root / f for f in sources]:
             raise SystemExit("archive example list differs from source")
         css = Path("examples/assets/site.css")
-        for item in [*EXAMPLE_FILES, *sources]:
+        for item in [*EXAMPLE_FILES, *(name for name in FILES if name.startswith("internal/")), *sources]:
             if (root / item).read_bytes() != Path(item).read_bytes():
                 raise SystemExit(f"archive file differs from source: {item}")
         run("fmt", "--check", *sources)
@@ -177,6 +181,13 @@ def smoke(folder, version, rev, host):
             )
             if output != expected:
                 raise SystemExit(f"unexpected {name} output: {output!r}")
+        if rebuild:
+            work = deploy / "bootstrap"
+            work.mkdir()
+            digest = bootstrap(work, gorac, root)
+            if os.environ.get("GITHUB_OUTPUT"):
+                with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as outputs:
+                    print(f"g2={digest}", file=outputs)
         for name in ("main", "site"):
             with socket.socket() as sock:
                 sock.bind(("127.0.0.1", 0))
@@ -234,11 +245,22 @@ def smoke(folder, version, rev, host):
         subprocess.run([gorac, "build", root / "examples/frontend.gr", "-o", frontend],
                        cwd=deploy, env=offline, check=True, timeout=180)
         check_frontend(frontend, root, examples, sources)
+        compiler = deploy / ("gorac-gr" + suffix)
+        subprocess.run([gorac, "build", root / "examples/gorac.gr", "-o", compiler],
+                       cwd=deploy, env=offline, check=True, timeout=180)
+        generated = subprocess.run([compiler, "emit", root / "examples/words.gr", root],
+                                   cwd=deploy, env=dict(offline, PATH=""), capture_output=True, timeout=30)
+        if generated.returncode or generated.stderr or not generated.stdout:
+            raise SystemExit(f"packaged bootstrap compiler failed: {generated.stderr!r}")
+        (deploy / "words.go").write_bytes(generated.stdout)
+        words = subprocess.check_output(["go", "run", "words.go"], cwd=deploy, env=offline, timeout=180)
+        if words != "中😀 7\nempty 0\n".encode():
+            raise SystemExit(f"unexpected bootstrap program output: {words!r}")
         symbols = deploy / ("symbols" + suffix)
         subprocess.run([gorac, "build", root / "examples/symbols/main.gr", "-o", symbols],
                        cwd=deploy, env=offline, check=True, timeout=180)
         check_symbols(symbols, root / "examples/positions/model.gr")
-        print(f"Verified {reported}, {len(examples)} examples, /ping, standalone site, copy, positions, source, tokens, gorafmt, frontend and symbols")
+        print(f"Verified {reported}, {len(examples)} examples, /ping, standalone site, copy, positions, source, tokens, gorafmt, frontend, bootstrap and symbols")
 
 
 def main():
@@ -246,6 +268,7 @@ def main():
     channel = parser.add_mutually_exclusive_group()
     channel.add_argument("--tag", help="exact release tag at HEAD, default is a dev build")
     channel.add_argument("--rc", metavar="N", help="build release candidate N from a clean checkout")
+    parser.add_argument("--bootstrap", action="store_true", help="rebuild three stages using packaged sources and compiler")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--print-version", action="store_true", help="validate and print the build version only")
     mode.add_argument("--native", action="store_true", help="test only the host archive without saving it")
@@ -265,7 +288,7 @@ def main():
         return
     host = (output("go", "env", "GOHOSTOS"), output("go", "env", "GOHOSTARCH"))
     if args.verify:
-        smoke(args.verify, version, rev, host)
+        smoke(args.verify, version, rev, host, args.bootstrap)
         return
     if args.native and host not in TARGETS:
         parser.error(f"unsupported host: {host}")
@@ -297,7 +320,7 @@ def main():
         manifest = stage / "SHA256SUMS"
         manifest.write_bytes("".join(checksums).encode("ascii"))
         if host in TARGETS:
-            smoke(stage, version, rev, host)
+            smoke(stage, version, rev, host, args.bootstrap)
         if args.native:
             return
         dest.mkdir(exist_ok=True)

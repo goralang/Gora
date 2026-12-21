@@ -9,6 +9,7 @@
 | 运行已有项目 | [命令行与退出码](spec/02-compiler.md#命令行) · [开发模式](spec/02-compiler.md#开发模式) |
 | 学习语言 | [语法与类型](spec/01-language.md) · [示例指南](EXAMPLES.md) |
 | 排查错误 | [诊断与错误码](spec/02-compiler.md#定位与错误码) · [获取帮助](../SUPPORT.md) |
+| 重建编译器 | [用 Gora 编译 Gora](guides/bootstrap.md) |
 | 检查源码 | [格式化与词法工具](guides/tools.md) · [实验性前端](guides/frontend.md) |
 
 ## 参与开发

@@ -1,0 +1,206 @@
+import dict "std/dict"
+import model "../gorafmt/model.gr"
+import fs "std/fs"
+import tree "../frontend/tree.gr"
+import src "source.gr"
+import symbols "symbols.gr"
+import fold "fold.gr"
+import body "body.gr"
+
+path(file, current, raw, at) => {
+    if starts_with(raw, "std/") {
+        if ends_with(raw, ".gr") {
+            ret src.reject(file, at, "E077", raw)
+        }
+        if contains(raw, " ") {
+            ret src.reject(file, at, "E087", raw)
+        }
+        if tree.one(raw, "std/text std/dict std/io std/fs std/data") {
+            ret raw
+        }
+        ret src.reject(file, at, "E087", raw)
+    }
+    if ends_with(raw, ".gr") == false {
+        ret src.reject(file, at, "E077", raw)
+    }
+    let~ parts = split(current, "/")
+    parts = parts[..len(parts) - 1]
+    loop part in split(raw, "/") {
+        if part == ".." {
+            if len(parts) == 0 {
+                ret src.reject(file, at, "E077", raw)
+            }
+            parts = parts[..len(parts) - 1]
+        } else if part != "." {
+            if part == "" {
+                ret src.reject(file, at, "E077", raw)
+            }
+            if ends_with(part, ".") {
+                ret src.reject(file, at, "E077", raw)
+            }
+            if ends_with(part, " ") {
+                ret src.reject(file, at, "E077", raw)
+            }
+            if contains(part, ":") {
+                ret src.reject(file, at, "E077", raw)
+            }
+            if contains(part, "\\") {
+                ret src.reject(file, at, "E077", raw)
+            }
+            parts[] = part
+        }
+    }
+    ret join(parts, "/")
+}
+
+read(name, file, at) => {
+    read_file(name) ? {
+        ok(source) => ret src.File(name, source)
+        err(reason) => ret src.reject(file, at, "E078", name)
+    }
+}
+
+readLocal(root, rel, file, at) => {
+    fs.read_local(root, rel) ? {
+        ok(source) => {
+            if root == "./" {
+                ret src.File(rel, source)
+            }
+            ret src.File(root + rel, source)
+        }
+        err(reason) => ret src.reject(file, at, "E078", rel)
+    }
+}
+
+// Load once by normalized path, assigning deterministic postorder module IDs.
+// Keep only exported signatures and emitted text after checking each file.
+visit(root, name, file, stack, loaded, http) => {
+    let library = len(stack) > 0
+    let nodes = src.parse(file, library)
+    let decls = src.children(nodes, nodes[0])
+    let~ modules = loaded
+    let~ imports = dict.new()
+    let~ seen = dict.new()
+    let~ tools = false
+    let~ height = 0
+    let~ serviceMode = http
+    if library == false {
+        modules["$size"] = 0
+        loop n in decls {
+            if n.edge == "Port" {
+                serviceMode = true
+            }
+        }
+    }
+    if serviceMode {
+        imports["$http"] = true
+    }
+    let next = push(stack, name)
+    loop n in decls {
+        if n.kind == "Import" {
+            let alias = src.get(n, "Alias")
+            let at = src.get(n, "PathOffset")
+            let rel = path(file, name, src.decode(file, at, src.get(n, "Path")), at)
+            if dict.has(imports, "@" + alias) {
+                ret src.reject(file, src.at(n), "E012", alias)
+            }
+            if dict.has(seen, rel) {
+                ret src.reject(file, at, "E080", rel)
+            }
+            seen[rel] = true
+            if tree.one(rel, "std/data std/fs") {
+                tools = true
+            }
+            imports["@" + alias] = rel
+            if ends_with(rel, ".gr") {
+                loop prior in next {
+                    if prior == rel {
+                        ret src.reject(file, at, "E079", rel)
+                    }
+                }
+                if len(next) > 32 {
+                    ret src.reject(file, at, "E081", rel)
+                }
+                if dict.has(modules, rel) == false {
+                    // Exclude the size counter, include ancestors awaiting code generation.
+                    let files = len(dict.keys(modules)) - 1 + len(stack)
+                    if files >= 128 {
+                        ret src.reject(file, at, "E081", rel)
+                    }
+                    let child = readLocal(root, rel, file, at)
+                    modules["$size"] = modules["$size"] + byte_len(child.source)
+                    if modules["$size"] > 8388608 {
+                        ret src.reject(file, at, "E081", rel)
+                    }
+                    modules = visit(root, rel, child, next, modules, serviceMode)
+                }
+                let dep = modules[rel]
+                let levels = dep["$height"] + 1
+                if levels > height {
+                    height = levels
+                }
+                if len(stack) + levels > 32 {
+                    ret src.reject(file, at, "E081", rel)
+                }
+                loop key in dict.keys(dep) {
+                    if starts_with(key, "$") == false {
+                        let sym = dep[key]
+                        imports[alias + "." + key] = sym
+                        if sym.record {
+                            imports["#" + sym.id] = sym
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let~ prefix = "m0_"
+    if library {
+        prefix = "m" + model.decimal(len(dict.keys(modules))) + "_"
+    }
+    let env = symbols.collect(file, nodes, imports, prefix)
+    let~ exports = dict.new()
+    loop n in decls {
+        if tree.one(n.kind, "Function Type") {
+            let key = src.get(n, "Name")
+            if env[key].public {
+                exports[key] = env[key]
+            }
+        }
+    }
+    exports["$height"] = height
+    exports["$http"] = serviceMode
+    exports["$tools"] = tools
+    if serviceMode {
+        if library {
+            exports["$unit"] = fold.unit(file, nodes, env)
+        }
+    }
+    exports["$code"] = body.generate(file, nodes, env, root, modules)
+    modules[name] = exports
+    ret modules
+}
+
+pub type Program { code: string, http: bool, tools: bool }
+
+pub program(entry) => {
+    let parts = split(replace(entry, "\\", "/"), "/")
+    let name = parts[len(parts) - 1]
+    let~ root = "./"
+    if len(parts) > 1 {
+        root = join(parts[..len(parts) - 1], "/") + "/"
+    }
+    let mainFile = read(entry, src.File(entry, ""), 0)
+    let modules = visit(root, name, mainFile, [], dict.new(), false)
+    let~ chunks = []
+    let~ tools = false
+    loop key in dict.keys(modules) {
+        if key != "$size" {
+            chunks[] = modules[key]["$code"]
+            if modules[key]["$tools"] {
+                tools = true
+            }
+        }
+    }
+    ret Program(join(chunks, ""), modules[name]["$http"], tools)
+}

@@ -1,0 +1,48 @@
+import lib "helper.gr"
+import d "std/dict"
+import t "std/text"
+
+type Record { key: string, value: int }
+let base = 8000
+let port = base + 80
+
+sum(xs) => {
+    let~ n = 0
+    loop x in xs {
+        lib.next(x) ? {
+            ok(y) => {
+                n = n + y
+            }
+            err(reason) => {
+                n = n - len(reason)
+            }
+        }
+    }
+    ret n
+}
+
+depth(n) => {
+    if n == 0 {
+        ret 0
+    }
+    ret depth(n - 1) + 1
+}
+
+app port {
+    GET "/" => {
+        let~ values = [0, 1, 2]
+        let old = values
+        values[1] = 3
+        values[] = 5
+        let~ index = d.new()
+        index["key"] = sum(values)
+        let r = Record { value: index["key"], key: t.byte_slice("中😀", 3, 7) }
+        if r.value > 0 {
+            ret 200 { depth: depth(127), name: r.key, total: r.value, before: old[1], tail: values[1..], lo: -9223372036854775808 }
+        }
+        ret 400 { unused: 1 / 0 }
+    }
+    GET "/html" => {
+        ret 201 html "<b>{{.text}}</b>", { text: "<中&>" }
+    }
+}

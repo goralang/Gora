@@ -19,7 +19,7 @@ def checks(paths):
         if path.endswith(".md") or path in {"LICENSE", "NOTICE"} or path.startswith(".github/ISSUE_TEMPLATE/"):
             continue
         code = True
-        if path.startswith((".github/workflows/", "scripts/", "cmd/gorac/VERSION", "examples/")):
+        if path in FILES or path.startswith((".github/workflows/", "scripts/", "cmd/gorac/VERSION", "examples/")):
             package = True
     return code, package
 

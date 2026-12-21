@@ -1,0 +1,74 @@
+import io "std/io"
+import modules "compiler/modules.gr"
+import src "compiler/source.gr"
+
+runtimeFile(path) => {
+    read_file(path) ? {
+        ok(data) => ret data
+        err(reason) => ret src.fail(path + ": " + reason, 1)
+    }
+}
+
+shared(path) => {
+    let parts = split(runtimeFile(path), "// BEGIN SHARED VALUES")
+    if len(parts) != 2 {
+        ret src.fail("invalid runtime source: " + path, 1)
+    }
+    ret parts[1]
+}
+
+section(base, name, marker) => {
+    let chunks = split(runtimeFile(base + "codegen/" + name + ".go.tmpl"), "// BEGIN " + marker)
+    if len(chunks) != 2 {
+        ret src.fail("invalid runtime section: " + name, 1)
+    }
+    ret chunks[1]
+}
+
+runtime(root, program) => {
+    let base = root + "/internal/"
+    let core = runtimeFile(base + "codegen/runtime.go.tmpl")
+    let values = shared(base + "value/value.go")
+    let containers = shared(base + "value/containers.go")
+    let literal = "func grLiteral(raw string)string{var s string;if json.Unmarshal([]byte(raw),&s)!=nil{panic(failure(500))};return s}\n"
+    let baseRuntime = core[len("package main")..] + values + containers + literal
+    if program.http {
+        let~ imports = "package main\nimport (\"encoding/base64\";\"mime\";\"path\")\n"
+        let~ server = section(base, "cors", "CORS") + section(base, "static", "STATIC")
+        if contains(program.code, "\nvar page") {
+            imports = imports + "import \"html/template\"\n"
+            server = server + section(base, "render", "RENDER")
+        }
+        let assets = "func asset(s string)string{b,err:=base64.StdEncoding.DecodeString(s);if err!=nil{panic(err)};return string(b)}\n"
+        ret imports + baseRuntime + server + assets
+    }
+    if program.tools {
+        let tools = split(runtimeFile(base + "codegen/tools.go.tmpl"), "// BEGIN TOOL FUNCTIONS")
+        if len(tools) != 2 {
+            ret src.fail("invalid tools runtime", 1)
+        }
+        ret tools[0] + baseRuntime + tools[1]
+    }
+    ret "package main" + baseRuntime
+}
+
+main() => {
+    let argv = args()
+    let usage = "usage: gorac-gr check FILE.gr | emit FILE.gr REPO_ROOT"
+    if len(argv) == 2 {
+        if argv[0] == "check" {
+            let checked = modules.program(argv[1])
+            ret 0
+        }
+    }
+    if len(argv) == 3 {
+        if argv[0] == "emit" {
+            let program = modules.program(argv[1])
+            io.write_stdout(runtime(argv[2], program) + program.code) ? {
+                err(reason) => ret src.fail(reason, 1)
+                ok(done) => ret 0
+            }
+        }
+    }
+    ret src.fail(usage, 2)
+}

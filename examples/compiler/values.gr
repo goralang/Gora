@@ -1,0 +1,327 @@
+import dict "std/dict"
+import data "std/data"
+import text "std/text"
+import tree "../frontend/tree.gr"
+import src "source.gr"
+import expr "expr.gr"
+import literals "literals.gr"
+
+// Use tagged dictionaries for the interpreted program's composite values.
+// User keys always live in a separate dictionary, including empty strings.
+pub wrap(tag, value) => {
+    let~ pair = dict.new()
+    pair["tag"] = tag
+    pair["value"] = value
+    ret pair
+}
+
+pub kind(v) => {
+    let name = data.kind(v)
+    if name == "dict" {
+        ret v["tag"]
+    }
+    ret name
+}
+
+pub fields(v) => {
+    if data.kind(v) == "dict" {
+        ret v["value"]
+    }
+    ret v
+}
+
+pub plain(v) => {
+    if data.kind(v) == "dict" {
+        let items = v["value"]
+        let~ obj = dict.new()
+        loop key in dict.keys(items) {
+            obj[key] = plain(items[key])
+        }
+        ret obj
+    }
+    if data.kind(v) == "array" {
+        let~ items = []
+        loop item in v {
+            items[] = plain(item)
+        }
+        ret items
+    }
+    ret v
+}
+
+pub checked(file, at, want, v, code) => {
+    let got = kind(v)
+    if got != want {
+        ret src.reject(file, at, code, want + " != " + got)
+    }
+    ret v
+}
+
+pub binary(file, at, op, a, b) => {
+    let left = kind(a)
+    let right = kind(b)
+    if tree.one(op, "== !=") {
+        if left == "none" {
+            ret (right == "none") == (op == "==")
+        }
+        if right == "none" {
+            ret op == "!="
+        }
+    }
+    if left != right {
+        ret src.reject(file, at, "E014", op)
+    }
+    if tree.one(left, "bool int string") == false {
+        ret src.reject(file, at, "E014", op)
+    }
+    if op == "==" {
+        ret a == b
+    }
+    if op == "!=" {
+        ret a != b
+    }
+    if left == "string" {
+        if op == "+" {
+            if byte_len(a) + byte_len(b) > 16777216 {
+                ret src.reject(file, at, "E018", op)
+            }
+            ret a + b
+        }
+    }
+    if left != "int" {
+        ret src.reject(file, at, "E014", op)
+    }
+    if op == "<" {
+        ret a < b
+    }
+    if op == ">" {
+        ret a > b
+    }
+    if op == "<=" {
+        ret a <= b
+    }
+    if op == ">=" {
+        ret a >= b
+    }
+    let low = -9223372036854775808
+    let high = 9223372036854775807
+    if op == "+" {
+        if b > 0 {
+            if a > high - b {
+                ret src.reject(file, at, "E016", op)
+            }
+        } else if a < low - b {
+            ret src.reject(file, at, "E016", op)
+        }
+        ret a + b
+    }
+    if op == "-" {
+        if b < 0 {
+            if a > high + b {
+                ret src.reject(file, at, "E016", op)
+            }
+        } else if a < low + b {
+            ret src.reject(file, at, "E016", op)
+        }
+        ret a - b
+    }
+    if op == "*" {
+        if b > 0 {
+            if a > high / b {
+                ret src.reject(file, at, "E016", op)
+            }
+            if a < low / b {
+                ret src.reject(file, at, "E016", op)
+            }
+        } else if b < 0 {
+            if a < high / b {
+                ret src.reject(file, at, "E016", op)
+            }
+            if b != -1 {
+                if a > low / b {
+                    ret src.reject(file, at, "E016", op)
+                }
+            }
+        }
+        ret a * b
+    }
+    if b == 0 {
+        ret src.reject(file, at, "E015", op)
+    }
+    if op == "%" {
+        ret a % b
+    }
+    if b == -1 {
+        if a == low {
+            ret src.reject(file, at, "E016", op)
+        }
+    }
+    ret a / b
+}
+
+pub index(file, at, base, start, end, slice) => {
+    let items = fields(base)
+    if data.kind(items) == "dict" {
+        if slice {
+            ret src.reject(file, at, "E014", "[]")
+        }
+        ret items[checked(file, at, "string", start, "E014")]
+    }
+    if tree.one(kind(base), "string array") == false {
+        ret src.reject(file, at, "E014", "[]")
+    }
+    let~ lo = 0
+    let~ hi = len(items)
+    if start != none {
+        lo = checked(file, at, "int", start, "E014")
+    }
+    if end != none {
+        hi = checked(file, at, "int", end, "E014")
+    }
+    if lo < 0 {
+        ret src.reject(file, at, "E034", "[]")
+    }
+    if hi > len(items) {
+        ret src.reject(file, at, "E034", "[]")
+    }
+    if lo > hi {
+        ret src.reject(file, at, "E034", "[]")
+    }
+    if slice {
+        ret items[lo..hi]
+    }
+    if lo == hi {
+        ret src.reject(file, at, "E034", "[]")
+    }
+    ret items[lo]
+}
+
+pub update(file, at, base, key, append, v) => {
+    if kind(base) == "dict" {
+        if append {
+            ret src.reject(file, at, "E014", "[]")
+        }
+        let~ items = fields(base)
+        items[checked(file, at, "string", key, "E014")] = v
+        ret wrap("dict", items)
+    }
+    let~ items = checked(file, at, "array", base, "E014")
+    if append {
+        items[] = v
+    }
+    else {
+        let old = index(file, at, base, key, none, false)
+        items[key] = v
+    }
+    ret items
+}
+
+pub apply(file, at, op, args) => {
+    if tree.one(op, "ok err") {
+        ret wrap(op, args[0])
+    }
+    if op == "std/dict.new" {
+        ret wrap("dict", dict.new())
+    }
+    if tree.one(op, "print read_file write_file args exit chan") {
+        ret src.reject(file, at, "E044", op)
+    }
+    let~ i = 0
+    loop arg in args {
+        if expr.argument(op, i, kind(arg)) == false {
+            ret src.reject(file, at, "E014", op)
+        }
+        i = i + 1
+    }
+    let a = args[0]
+    if op == "std/dict.has" {
+        ret dict.has(fields(a), args[1])
+    }
+    if op == "std/dict.keys" {
+        ret dict.keys(fields(a))
+    }
+    if op == "push" {
+        ret push(a, args[1])
+    }
+    if op == "len" {
+        ret len(a)
+    }
+    if op == "byte_len" {
+        ret byte_len(a)
+    }
+    if op == "trim" {
+        ret trim(a)
+    }
+    if op == "lower" {
+        ret lower(a)
+    }
+    if op == "upper" {
+        ret upper(a)
+    }
+    if op == "is_digit" {
+        ret is_digit(a)
+    }
+    if op == "is_alpha" {
+        ret is_alpha(a)
+    }
+    if op == "std/text.rune_count" {
+        ret text.rune_count(a)
+    }
+    let b = args[1]
+    if op == "split" {
+        ret split(a, b)
+    }
+    if op == "join" {
+        loop item in a {
+            if kind(item) != "string" {
+                ret src.reject(file, at, "E014", op)
+            }
+        }
+        ret join(a, b)
+    }
+    if op == "contains" {
+        ret contains(a, b)
+    }
+    if op == "starts_with" {
+        ret starts_with(a, b)
+    }
+    if op == "ends_with" {
+        ret ends_with(a, b)
+    }
+    if op == "replace" {
+        ret replace(a, b, args[2])
+    }
+    if op == "std/text.byte_slice" {
+        if literals.validSlice(a, b, args[2]) == false {
+            ret src.reject(file, at, "E034", op)
+        }
+        ret text.byte_slice(a, b, args[2])
+    }
+    ret src.reject(file, at, "E044", op)
+}
+
+pub cost(v) => {
+    let tag = kind(v)
+    if tag == "string" {
+        ret byte_len(v)
+    }
+    let~ size = 0
+    if tag == "array" {
+        loop item in v {
+            size = size + 16 + cost(item)
+        }
+    } else if data.kind(v) == "dict" {
+        let items = fields(v)
+        if tree.one(tag, "ok err") {
+            ret cost(items)
+        }
+        let~ slot = 16
+        if tag == "dict" {
+            slot = 48
+        }
+        loop name in dict.keys(items) {
+            size = size + slot + byte_len(name) + cost(items[name])
+        }
+    }
+    ret size
+}

@@ -41,6 +41,7 @@ go build -o bin/gorac ./cmd/gorac
 | --- | --- |
 | 写程序 | [命令行](docs/guides/cli.md) · [模块与容器](docs/guides/modules.md) · [HTTP](docs/guides/http.md) · [站点](docs/guides/site.md) |
 | 查用法 | [语言规范](docs/spec/01-language.md) · [命令和错误码](docs/spec/02-compiler.md) · [全部示例](docs/EXAMPLES.md) |
+| 试验自举 | [用 Gora 编译 Gora](docs/guides/bootstrap.md) · [重建验收](docs/design/bootstrap.md) |
 | 参与项目 | [贡献指南](CONTRIBUTING.md) · [获取帮助](SUPPORT.md) · [行为准则](CODE_OF_CONDUCT.md) · [报告漏洞](SECURITY.md) |
 
 Gora 由 [goralang 社区](https://github.com/goralang) 维护，采用 [Apache License 2.0](LICENSE)。版权与署名见 [NOTICE](NOTICE)。

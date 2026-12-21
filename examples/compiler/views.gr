@@ -1,0 +1,438 @@
+import dict "std/dict"
+import data "std/data"
+import fs "std/fs"
+import model "../gorafmt/model.gr"
+import src "source.gr"
+import tree "../frontend/tree.gr"
+
+type Fragment { kind: string, text: string, at: int, layout: string, ref: int }
+type Rule { boolean: bool, weight: int }
+type Expansion { text: string, refs: int }
+
+identifier(s) => {
+    if s == "" {
+        ret false
+    }
+    if is_digit(s[0]) {
+        ret false
+    }
+    loop ch in s {
+        if contains("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_", ch) == false {
+            ret false
+        }
+    }
+    ret true
+}
+
+load(file, root, path, at) => {
+    if ends_with(path, ".html") == false {
+        ret src.reject(file, at, "E055", path)
+    }
+    loop part in split(path, "/") {
+        if part == "" {
+            ret src.reject(file, at, "E055", path)
+        }
+        if ends_with(part, ".") {
+            ret src.reject(file, at, "E055", path)
+        }
+        if ends_with(part, " ") {
+            ret src.reject(file, at, "E055", path)
+        }
+        if contains(part, "\\") {
+            ret src.reject(file, at, "E055", path)
+        }
+        if contains(part, ":") {
+            ret src.reject(file, at, "E055", path)
+        }
+    }
+    fs.read_local(root, path) ? {
+        ok(text) => ret text
+        err(message) => {
+            if message == "file too large" {
+                ret src.reject(file, at, "E058", path)
+            }
+            if message == "invalid UTF-8" {
+                ret src.reject(file, at, "E057", path)
+            }
+            ret src.reject(file, at, "E056", path)
+        }
+    }
+}
+
+// Expand complete fragments first. Rename only field references, never HTML text.
+mapFields(file, at, text, words) => {
+    if len(words) == 2 {
+        ret text
+    }
+    let~ mapping = dict.new()
+    let~ used = dict.new()
+    loop pair in words[2..] {
+        let parts = split(pair, "=.")
+        if len(parts) != 2 {
+            ret src.reject(file, at, "E064", pair)
+        }
+        if identifier(parts[0]) == false {
+            ret src.reject(file, at, "E064", pair)
+        }
+        if dict.has(mapping, parts[0]) {
+            ret src.reject(file, at, "E064", pair)
+        }
+        if parts[1] != "" {
+            if identifier(parts[1]) == false {
+                ret src.reject(file, at, "E064", pair)
+            }
+        }
+        mapping[parts[0]] = parts[1]
+    }
+    let chunks = split(text, "{{")
+    let~ out = [chunks[0]]
+    loop chunk in chunks[1..] {
+        let action = split(chunk, "}}")[0]
+        let field = split(action, ".")
+        if len(field) == 2 {
+            if field[1] != "" {
+                if dict.has(mapping, field[1]) == false {
+                    ret src.reject(file, at, "E065", field[1])
+                }
+                used[field[1]] = true
+                out[] = "{{" + field[0] + "." + mapping[field[1]] + chunk[len(action)..]
+            } else {
+                out[] = "{{" + chunk
+            }
+        } else {
+            out[] = "{{" + chunk
+        }
+    }
+    if len(dict.keys(used)) != len(dict.keys(mapping)) {
+        ret src.reject(file, at, "E065", words[1])
+    }
+    ret join(out, "")
+}
+
+expand(file, parts, name, slot, path, refs) => {
+    let part = parts[name]
+    let at = part.at
+    loop parent in path {
+        if parent == name {
+            ret src.reject(file, at, "E063", name)
+        }
+    }
+    if len(path) > 32 {
+        ret src.reject(file, at, "E066", name)
+    }
+    let chunks = split(part.text, "{{")
+    let~ out = [chunks[0]]
+    let~ filled = false
+    let~ count = refs
+    let~ bytes = byte_len(chunks[0])
+    let~ stack = []
+    loop chunk in chunks[1..] {
+        let items = split(chunk, "}}")
+        if len(items) < 2 {
+            ret src.reject(file, at, "E046", name)
+        }
+        let action = items[0]
+        let~ value = "{{" + action + "}}"
+        if action == "content" {
+            if part.kind != "layout" {
+                ret src.reject(file, at, "E062", name)
+            }
+            if filled {
+                ret src.reject(file, at, "E062", name)
+            }
+            filled = true
+            value = slot
+        } else if starts_with(action, "component ") {
+            let~ words = []
+            loop word in split(action, " ") {
+                if word != "" {
+                    words[] = word
+                }
+            }
+            if len(words) < 2 {
+                ret src.reject(file, at, "E064", action)
+            }
+            let child = words[1]
+            if identifier(child) == false {
+                ret src.reject(file, at, "E064", child)
+            }
+            if dict.has(parts, child) == false {
+                ret src.reject(file, at, "E061", child)
+            }
+            if parts[child].kind != "component" {
+                ret src.reject(file, at, "E061", child)
+            }
+            if count >= 100000 {
+                ret src.reject(file, at, "E066", name)
+            }
+            let expanded = expand(file, parts, child, "", push(path, name), count + 1)
+            count = expanded.refs
+            value = mapFields(file, at, expanded.text, words)
+        } else if action == "component" {
+            ret src.reject(file, at, "E064", action)
+        }
+        else if tree.one(action, "else end") {
+            if len(stack) == 0 {
+                ret src.reject(file, at, "E067", action)
+            }
+            if action == "else" {
+                if stack[len(stack) - 1] {
+                    ret src.reject(file, at, "E067", action)
+                }
+                stack[len(stack) - 1] = true
+            } else {
+                stack = stack[..len(stack) - 1]
+            }
+        } else if starts_with(action, "if ") {
+            stack[] = false
+        }
+        else if starts_with(action, "range ") {
+            stack[] = false
+        }
+        let tail = chunk[len(action) + 2..]
+        if ends_with(out[len(out) - 1], "{") {
+            if starts_with(value + tail, "{") {
+                ret src.reject(file, at, "E046", name)
+            }
+        }
+        if ends_with(value, "{") {
+            if starts_with(tail, "{") {
+                ret src.reject(file, at, "E046", name)
+            }
+        }
+        bytes = bytes + byte_len(value) + byte_len(tail)
+        if bytes > 16777216 {
+            ret src.reject(file, at, "E066", name)
+        }
+        out[] = value + tail
+    }
+    if len(stack) > 0 {
+        ret src.reject(file, at, "E067", name)
+    }
+    if part.kind == "layout" {
+        if filled == false {
+            ret src.reject(file, at, "E062", name)
+        }
+    }
+    ret Expansion(join(out, ""), count)
+}
+
+pub render(file, at, page, fields) => {
+    data.render_html(page["text"], fields) ? {
+        ok(value) => ret value
+        err(reason) => ret src.reject(file, at, "E046", reason)
+    }
+}
+
+// Collect the schema from every branch before rendering. Within a range,
+// named references stay bound to the root and bare dot means the item.
+compile(file, at, text, named) => {
+    let~ rules = dict.new()
+    let~ stack = []
+    let~ list = ""
+    let~ inList = false
+    let chunks = split(text, "{{")
+    let~ out = [chunks[0]]
+    loop chunk in chunks[1..] {
+        let items = split(chunk, "}}")
+        if len(items) < 2 {
+            ret src.reject(file, at, "E046", "unclosed")
+        }
+        let action = items[0]
+        let~ token = action
+        if tree.one(action, "else end") {
+            if named == false {
+                ret src.reject(file, at, "E046", action)
+            }
+            if len(stack) == 0 {
+                ret src.reject(file, at, "E067", action)
+            }
+            if stack[len(stack) - 1] == "range" {
+                inList = false
+                if action == "end" {
+                    list = ""
+                }
+            }
+            if action == "end" {
+                stack = stack[..len(stack) - 1]
+            }
+        } else {
+            let words = split(action, ".")
+            if len(words) != 2 {
+                ret src.reject(file, at, "E046", action)
+            }
+            let op = words[0]
+            let key = words[1]
+            if op != "" {
+                if named == false {
+                    ret src.reject(file, at, "E046", action)
+                }
+                if op != "if " {
+                    if op != "range " {
+                        ret src.reject(file, at, "E046", action)
+                    }
+                }
+                if len(stack) >= 32 {
+                    ret src.reject(file, at, "E067", action)
+                }
+                stack[] = trim(op)
+            }
+            if inList {
+                let rule = rules[list]
+                let~ flag = rule.boolean
+                if key == "" {
+                    if op == "if " {
+                        flag = true
+                    }
+                } else {
+                    token = op + "$." + key
+                }
+                rules[list] = Rule(flag, rule.weight + 1)
+            }
+            if key == "" {
+                if inList == false {
+                    ret src.reject(file, at, "E068", action)
+                }
+                if op == "range " {
+                    ret src.reject(file, at, "E068", action)
+                }
+            } else {
+                if identifier(key) == false {
+                    ret src.reject(file, at, "E046", key)
+                }
+                let~ rule = Rule(false, 0)
+                if dict.has(rules, key) {
+                    rule = rules[key]
+                    if (op == "range ") != (rule.weight > 0) {
+                        ret src.reject(file, at, "E069", key)
+                    }
+                }
+                if op == "range " {
+                    if list != "" {
+                        ret src.reject(file, at, "E068", key)
+                    }
+                    list = key
+                    inList = true
+                    rule = Rule(rule.boolean, rule.weight + 1)
+                } else if op == "if " {
+                    rule = Rule(true, 0)
+                }
+                rules[key] = rule
+            }
+        }
+        out[] = "{{" + token + chunk[len(action)..]
+    }
+    if len(stack) > 0 {
+        ret src.reject(file, at, "E067", "unclosed")
+    }
+    let~ page = dict.new()
+    page["text"] = join(out, "")
+    page["rules"] = rules
+    let~ dummy = dict.new()
+    let~ checks = []
+    loop key in dict.keys(rules) {
+        let r = rules[key]
+        let~ flag = "false"
+        if r.boolean {
+            flag = "true"
+        }
+        if r.weight > 0 {
+            dummy[key] = []
+        }
+        else if r.boolean {
+            dummy[key] = false
+        }
+        else {
+            dummy[key] = ""
+        }
+        checks[] = "{Name:" + src.quote(key) + ",Boolean:" + flag + ",Weight:" + model.decimal(r.weight) + "}"
+    }
+    let checked = render(file, at, page, dummy)
+    let literal = src.json(file, at, page["text"])
+    page["literal"] = literal
+    page["code"] = "viewTemplate{template.Must(template.New(\"page\").Option(\"missingkey=error\").Parse(" + literal + ")),[]PageField{" + join(checks, ",") + "}}"
+    ret page
+}
+
+pub key(item) => "page" + model.decimal(src.at(item))
+
+pub prepare(file, nodes, root, http) => {
+    let~ parts = dict.new()
+    let~ pages = dict.new()
+    let~ cache = dict.new()
+    let~ private = dict.new()
+    let~ size = 0
+    loop n in src.children(nodes, nodes[0]) {
+        if n.kind == "View" {
+            let first = nodes[n.first]
+            let name = first.properties[1]
+            if http == false {
+                ret src.reject(file, src.at(first), "E054", name)
+            }
+            if dict.has(parts, name) {
+                ret src.reject(file, src.at(first), "E012", name)
+            }
+            let last = nodes[n.first + n.count - 1]
+            let at = src.at(last)
+            let~ text = src.decode(file, at, last.properties[1])
+            if last.edge == "File" {
+                if dict.has(cache, text) == false {
+                    let body = load(file, root, text, at)
+                    size = size + byte_len(body)
+                    if size > 16777216 {
+                        ret src.reject(file, at, "E058", text)
+                    }
+                    cache[text] = body
+                    private[text] = at
+                }
+                text = cache[text]
+            }
+            let~ layout = ""
+            let~ ref = 0
+            if n.count == 3 {
+                layout = nodes[n.first + 1].properties[1]
+                ref = src.at(nodes[n.first + 1])
+            }
+            parts[name] = Fragment(n.properties[1], text, at, layout, ref)
+        }
+    }
+    let~ refs = 0
+    loop name in dict.keys(parts) {
+        let part = parts[name]
+        let body = expand(file, parts, name, "", [], refs)
+        refs = body.refs
+        let~ text = body.text
+        if part.layout != "" {
+            if dict.has(parts, part.layout) == false {
+                ret src.reject(file, part.ref, "E060", part.layout)
+            }
+            if parts[part.layout].kind != "layout" {
+                ret src.reject(file, part.ref, "E060", part.layout)
+            }
+            let combined = expand(file, parts, part.layout, text, [], refs)
+            refs = combined.refs
+            text = combined.text
+        }
+        let page = compile(file, part.at, text, true)
+        if part.kind == "view" {
+            pages[name] = page
+        }
+    }
+    loop n in nodes {
+        if n.kind == "Response" {
+            let item = nodes[n.first]
+            if item.edge == "HTML" {
+                let at = src.at(item)
+                pages[key(item)] = compile(file, at, src.decode(file, at, item.properties[1]), false)
+            } else if item.edge == "View" {
+                let name = item.properties[1]
+                if dict.has(pages, name) == false {
+                    ret src.reject(file, src.at(item), "E053", name)
+                }
+                pages[key(item)] = pages[name]
+            }
+        }
+    }
+    pages["$private"] = private
+    ret pages
+}

@@ -1,0 +1,6 @@
+pub next(n): result[int, string] => {
+    if n == 0 {
+        ret err("zero")
+    }
+    ret ok(n + 1)
+}
