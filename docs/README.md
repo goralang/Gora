@@ -1,5 +1,7 @@
 # Gora 2.0 文档
 
+[稳定版下载](https://github.com/goralang/Gora/releases/tag/v2.0.0) · [安装与快速开始](../README.md#快速开始) · [版本记录](../CHANGELOG.md)
+
 | 目标 | 入口 |
 | --- | --- |
 | 安装与运行 | [从源码构建](../README.md#从源码构建) · [平台依赖与离线恢复](guides/llvm.md) · [全部示例](EXAMPLES.md) |

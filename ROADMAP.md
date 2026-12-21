@@ -1,8 +1,8 @@
 # Gora 开发计划
 
-## v2.0.0 发布门槛
+## v2.0.0 已发布
 
-主分支只维护 [Gora 版编译器](examples/gorac.gr)、[LLVM 生成器](examples/compiler/llvm.gr)与宿主运行时。全部检查必须指向移除旧实现之后的同一提交。
+[稳定版](https://github.com/goralang/Gora/releases/tag/v2.0.0) 只维护 [Gora 版编译器](examples/gorac.gr)、[LLVM 生成器](examples/compiler/llvm.gr)与宿主运行时。[六平台正式验收](https://github.com/goralang/Gora/actions/runs/50772330178)在提交 [7e86a2b](https://github.com/goralang/Gora/commit/7e86a2b8bf352ace78ec26564caffc6828ce9229) 上通过。
 
 | 项目 | 通过标准 |
 | --- | --- |
@@ -12,9 +12,7 @@
 | 恢复 | 拒绝损坏副本，去除编译器与宿主对象后在另一空目录完成恢复，验证程序行为 |
 | 交付 | 下载并复核六个包、摘要、依赖、许可与版本。用模拟记录演练历史清理及中断恢复 |
 
-## 正式公开之后
-
-完成[公开下载复核](docs/RELEASING.md)后，单独执行历史 Release 清理，保留所有标签。按[支持政策](SUPPORT.md)结束旧版维护。
+所有旧版本均已[停止维护](SUPPORT.md)。旧版 Release 与附件已移除，历史标签和源码保留。
 
 ## 后续重点
 

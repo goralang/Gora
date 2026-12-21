@@ -2,25 +2,34 @@
 
 Gora 用于编写命令行工具和 HTTP 服务。编译器由 Gora 编写，从 Gora IR 生成 LLVM IR，再调用 Clang 和系统链接器构建本机可执行程序。
 
-**主分支已切换到 v2.0.0，正式版尚未发布。** [已发布版本](https://github.com/goralang/Gora/releases/latest)与主分支的命令不同。升级请先读[迁移清单](docs/MIGRATING.md)。
+**当前稳定版为 [Gora v2.0.0](https://github.com/goralang/Gora/releases/tag/v2.0.0)。** 1.x 及更早版本已停止维护。升级前请阅读[迁移清单](docs/MIGRATING.md)。
 
 [文档](docs/README.md) · [示例](docs/EXAMPLES.md) · [语言规范](docs/spec/01-language.md) · [命令与错误码](docs/spec/02-compiler.md) · [变更记录](CHANGELOG.md)
 
-## 从源码构建
+## 下载稳定版
 
-准备 Git、Python 3.10+、Clang 和[本机开发环境](docs/guides/llvm.md#选择平台)。在仓库根目录执行以下命令。构建只使用仓库内的引导材料与本机工具。
+| 系统 | amd64 | arm64 |
+| --- | --- | --- |
+| Linux | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.0.0/gorac_v2.0.0_linux_amd64.tar.gz) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.0.0/gorac_v2.0.0_linux_arm64.tar.gz) |
+| macOS | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.0.0/gorac_v2.0.0_darwin_amd64.tar.gz) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.0.0/gorac_v2.0.0_darwin_arm64.tar.gz) |
+| Windows | [zip](https://github.com/goralang/Gora/releases/download/v2.0.0/gorac_v2.0.0_windows_amd64.zip) | [zip](https://github.com/goralang/Gora/releases/download/v2.0.0/gorac_v2.0.0_windows_arm64.zip) |
 
-```sh
-python3 scripts/build.py
-./dist/sdk/gorac version
-./dist/sdk/gorac run examples/modules.gr
-```
-
-最后一条输出 `42`。Windows 在对应架构的 Developer PowerShell 中运行 `python scripts/build.py` 和 `.\dist\sdk\gorac.exe version`。保留编译器旁的 `internal/llvm` 目录。
+选择与本机匹配的包，按 [SHA256SUMS](https://github.com/goralang/Gora/releases/download/v2.0.0/SHA256SUMS) 核对下载文件的 SHA-256。将整个包解压到空目录，保留 `internal/llvm` 目录。构建程序需要 Clang、系统链接器和开发文件，详见[平台安装与离线恢复](docs/guides/llvm.md)。
 
 ## 快速开始
 
-将下列内容保存为 `hello.gr`。
+在解压目录执行以下命令。Windows 使用对应架构的 Developer PowerShell，将 `./gorac` 换为 `.\gorac.exe`。
+
+```sh
+./gorac version
+./gorac check examples/modules.gr
+./gorac run examples/modules.gr
+./gorac dev examples/site.gr
+```
+
+第三条输出 `42`。看到 `serving` 后打开 [本地站点](http://127.0.0.1:8080/)，按 Ctrl+C 停止服务。
+
+将下列代码保存为 `hello.gr`。运行 `./gorac run hello.gr`，或用 `./gorac build hello.gr -o hello` 生成独立程序。Windows 请用 `-o hello.exe`。
 
 ```gora
 main() => {
@@ -28,14 +37,17 @@ main() => {
 }
 ```
 
+## 从源码构建
+
+若要复现稳定版，请检出 [v2.0.0 源码](https://github.com/goralang/Gora/tree/v2.0.0)。准备 Git、Python 3.10+ 和上述链接环境，在仓库根目录执行以下命令。源码构建默认显示开发标识，正式包从发布页获取。
+
 ```sh
-./dist/sdk/gorac check hello.gr
-./dist/sdk/gorac run hello.gr
-./dist/sdk/gorac build hello.gr -o hello
-./dist/sdk/gorac dev examples/site.gr
+python3 scripts/build.py
+./dist/sdk/gorac version
+./dist/sdk/gorac run examples/modules.gr
 ```
 
-等待 `serving` 后打开 [本地站点](http://127.0.0.1:8080/)。修改模板或资源会触发重建。按 Ctrl+C 停止。使用独立包时将 `./dist/sdk/gorac` 替换为 `./gorac`。
+Windows 使用 `python scripts/build.py` 和 `.\dist\sdk\gorac.exe version`。
 
 ## 项目维护
 

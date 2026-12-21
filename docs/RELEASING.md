@@ -1,6 +1,6 @@
 # gorac 发布手册
 
-下列四步适用于 2.x 工具链。v2.0.0 必须先通过[独立构建验收](design/bootstrap.md#独立构建验收)，再执行[切换与清理](#v200-切换与清理)。
+下列四步适用于 2.x 工具链。发布前必须通过[独立构建验收](design/bootstrap.md#独立构建验收)。历史版本清理在 v2.0.0 切换时已完成。
 
 当前需要 Git、Python 3.10+、Clang 和[系统链接工具](../INSTALL.md)。远端操作还需有权限的 GitHub 账号。以下命令在仓库根目录执行。先阅读[版本规则](VERSIONING.md)，常规开发见[测试指南](TESTING.md)。
 
@@ -58,26 +58,4 @@ macOS 可用 `shasum -a 256 -c SHA256SUMS`，Windows 可用 `Get-FileHash -Algor
 
 ## v2.0.0 切换与清理
 
-本节只在 v2.0.0 切换时执行一次。候选工作流、创建标签和草稿均不触发历史清理。
-
-### 切换前
-
-1. 在隔离环境演练[完整验收](TESTING.md#v2-验收)，使用独立 LLVM 引导材料做恢复测试。确认新工具链、CI 和文档都不依赖旧 Release。公布[迁移说明](MIGRATING.md)，提醒用户提前保存仍需的旧版附件。
-2. 按已验收提交构建 v2.0.0，复核六份归档、校验清单、引导材料、许可和安装说明。确认旧工具链、旧后端及其回退入口已移除，`emit` 和所有命令的文档与交付物一致。
-3. 用 `python3 scripts/test_release.py -v` 在临时 Git 仓库和模拟 Release 清单上演练清理与中断恢复。覆盖旧正式版、预发布、草稿、同名标签、仅有标签的版本、新版和无法归类的条目。[清单检查](../scripts/release_audit.py)只计算待复核的 ID。未分类条目留待人工确认，演练不会访问 GitHub。
-
-### 正式公开后
-
-1. 正式公开 v2.0.0，宣布早期版本全部停止维护。确认 `releases/latest` 指向 v2.0.0，匿名下载并验证每个新归档和校验清单，完成安装、运行和引导复测。**验证未通过时暂停清理。**
-2. 记录全部远端标签及其对象 ID，分页列出 Release、草稿和预发布，保存 ID、标签、时间和附件清单。在仓库根目录确认 `origin` 指向 `goralang/Gora`，用以下只读命令将清单保存到新的临时目录。
-
-```bash
-set -eo pipefail
-snapshot=$(mktemp -d)
-git ls-remote --tags origin | LC_ALL=C sort > "$snapshot/tags.before"
-gh api --paginate repos/goralang/Gora/releases --jq '.[] | [.id,.tag_name,.draft,.prerelease,.created_at,([.assets[].name]|join(","))] | @tsv' > "$snapshot/releases.before"
-```
-
-3. 按版本和发布记录逐项确认此前所有 Release 的 ID，包括早期草稿和预发布。排除 v2.0.0 正式版和更新版本。对指向不明或状态变化的条目先核实。禁止按名称字符串排序或仅凭创建日期批量删除。
-4. 只按已核对的 ID 删除旧 GitHub Release 及其附件。**全部 Git 标签及其原始指向必须保留。** 禁止连带删标签、移动标签或改写 Git 历史。记录每项结果，遇到失败暂停，重新读取清单后只处理剩余条目。
-5. 复用 `$snapshot`，再次执行上面两条查询，将输出分别写入 `tags.after` 和 `releases.after`。用 `diff -u "$snapshot/tags.before" "$snapshot/tags.after"` 确认标签无变化。核对旧记录已清空，v2.0.0 下载、校验文件、源码标签、支持与安全入口有效。保留前后清单和验证记录。
+一次性切换已完成。公开下载核验通过后，14 条旧 Release 及 98 个附件已移除。全部历史 Git 标签及其指向未变。此步骤不适用于后续常规发布。历史演练与检查办法见[切换时的发布手册](https://github.com/goralang/Gora/blob/v2.0.0/docs/RELEASING.md#v200-切换与清理)。
