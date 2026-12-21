@@ -13,6 +13,7 @@
 | Linux 连接等待、任务调度与客户端开销 | 构建后执行 `python3 scripts/profile_http.py > dist/profile.json`，见[双版本复现方法](benchmarks/wakeup.md#复现方法) |
 | 持续负载、突发与慢客户端 | Linux 构建后执行 `python3 scripts/bench_overload.py --connections 12 --deadlines`，见[多档对照](benchmarks/overload.md) |
 | HTTP 统计与开销 | Linux 构建后执行 `python3 scripts/bench_stats.py --deadlines`，见[数据与复现](benchmarks/stats.md) |
+| HTTP 持续运行 | Linux 构建后执行 `python3 scripts/bench_soak.py --csv dist/cycles.csv > dist/soak.json`，见[逐轮统计与资源趋势](benchmarks/soak.md) |
 | 安装包 | 准备[平台打包工具](RELEASING.md#2-按需验收候选包)，执行 `python3 scripts/standalone.py --installers` |
 | 固定候选 | 干净提交执行 `python3 scripts/standalone.py --rc 1`。分支上启动 [Release 工作流](RELEASING.md#2-按需验收候选包) |
 

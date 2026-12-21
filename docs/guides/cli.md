@@ -4,7 +4,7 @@
 
 ## 检查端口配置
 
-主分支新增的 [config.gr](../../examples/config.gr) 接受一个 UTF-8 文件，内容为一条 `port=整数` 配置。用开发版工具链运行。
+2.1 新增的 [config.gr](../../examples/config.gr) 接受一个 UTF-8 文件，内容为一条 `port=整数` 配置。
 
 ```sh
 printf 'port = 08080\n' > settings.txt

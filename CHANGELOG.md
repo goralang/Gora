@@ -1,18 +1,27 @@
 # 变更记录
 
-## 未发布
+## v2.1.0 · 候选
 
-- 新编译的 HTTP 服务可用 [`GORA_HTTP_STATS=1`](docs/guides/http.md#http-服务统计) 向标准错误输出进程级 JSON 快照。默认关闭，覆盖活动连接、拒绝、超时和关闭结果。见[统计验证与性能对照](docs/benchmarks/stats.md)。
-- 新编译的 HTTP 服务支持[优雅关闭与重启](docs/guides/http.md#优雅关闭与重启)。停止接入后默认等待 5 秒，可用 `GORA_HTTP_SHUTDOWN_MS` 调整。`gorac run` 转发停服通知，`gorac dev` 在更新时等待旧请求完成。
-- 新编译的 HTTP 服务默认允许 12 个活动连接，支持 [`GORA_HTTP_CONNECTIONS`](docs/guides/http.md#连接上限和过载响应)。持续满载时尝试返回带重试提示的 503，分段收发共享读写期限。见[性能对照](docs/benchmarks/overload.md)。
-- 调整 HTTP 监听器满载时的等待方式，修复请求内通道可能错过通知的问题。参见 8 个连接下的[并发性能对照](docs/benchmarks/wakeup.md)。
-- 新增 [HTTP 服务负载基线](docs/benchmarks/http.md)，在 Linux 回归中检查连接占满、客户端断开后的请求处理和资源回收。
-- 增加布尔短路运算、`std/num` 十进制整数转换和 `result` 函数内的 `let value = expr?` 错误传播。参见[端口配置示例](docs/guides/cli.md#检查端口配置)。
+本轮集中改进输入校验、错误定位和 HTTP 服务运维。保留原有语法与默认检查方式。已公开版本见[发布页](https://github.com/goralang/Gora/releases/latest)。
+
+**升级提示**　请保留原 SDK 和应用程序。下面的运行时变化在重新编译后生效。HTTP 服务默认活动连接上限由 8 调整为 12，资源受限时可设置 `GORA_HTTP_CONNECTIONS=8`。依赖旧错误文本的脚本请改为识别错误码。详见[升级与回退](docs/spec/04-compatibility.md#从-20-升级)。
+
+### 语言与诊断
+
+- 支持布尔短路运算与取反、`std/num` 十进制整数转换和 `result` 函数内的 `let value = expr?` 错误传播。参见[端口配置示例](docs/guides/cli.md#检查端口配置)。
 - 新增 [`gorac check --warn-types`](docs/spec/02-compiler.md#可选类型警告)，可选报告跨函数与跨模块的类型冲突，定位调用与约束来源。默认检查和退出码保持不变。
-- 新编译的程序会在标准错误报告[运行时错误类别和源码行列](docs/spec/02-compiler.md#运行时诊断)，区分类型、下标、算术和资源限制。HTTP 详细诊断只写入服务端日志。
-- 新增[语言介绍](docs/LANGUAGE.md)和[语法教程](docs/SYNTAX.md)，用同一份名单处理模块演示命令行与 HTTP 两个入口。
-- 补充[能力评估](docs/MATURITY.md)，按验收条件整理[路线图](ROADMAP.md)，明确[版本选择](docs/VERSIONING.md)并归档已完成的 2.0 切换记录。
-- 增加两种架构的 EXE、DEB、RPM、PKG 构建和校验，保留原有独立归档。
+- [运行时诊断](docs/spec/02-compiler.md#运行时诊断)区分类型错误、下标越界、算术错误和资源超限。提供源码文件与行列，HTTP 详细诊断仅写入服务端日志。
+
+### HTTP 服务
+
+- 满载时按空位唤醒监听器，修复请求内通道可能错过通知的问题。持续满载时尝试返回带重试提示的 503，分段收发共享读写期限。参见[连接上限和过载响应](docs/guides/http.md#连接上限和过载响应)。
+- 支持[优雅关闭与重启](docs/guides/http.md#优雅关闭与重启)。默认等待在途请求 5 秒，可用 `GORA_HTTP_SHUTDOWN_MS` 调整。`gorac run` 转发停服通知，`gorac dev` 在更新时等待旧请求完成。
+- 设置 [`GORA_HTTP_STATS=1`](docs/guides/http.md#http-服务统计) 可向标准错误输出进程级 JSON 快照，默认关闭。覆盖活动连接、拒绝、超时和关闭结果。见[统计开销](docs/benchmarks/stats.md)和[持续运行验证](docs/benchmarks/soak.md)。
+
+### 安装与学习
+
+- 六个平台保留便携归档，新增 amd64、arm64 两种架构的 [EXE、DEB、RPM 和 PKG](docs/guides/llvm.md#系统安装包)。安装包不含 Clang 或平台 SDK，未做系统代码签名或 macOS 公证。
+- 新增[语言介绍](docs/LANGUAGE.md)和[语法教程](docs/SYNTAX.md)，用同一份名单处理模块演示命令行与 HTTP 两个入口。补充[能力评估](docs/MATURITY.md)、[路线图](ROADMAP.md)和[版本规则](docs/VERSIONING.md)。
 
 ## [v2.0.0](https://github.com/goralang/Gora/releases/tag/v2.0.0) · 2026-12-21
 

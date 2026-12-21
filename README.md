@@ -17,7 +17,7 @@ main() => {
 
 ## 下载稳定版
 
-[Gora v2.0.0](https://github.com/goralang/Gora/releases/tag/v2.0.0) 提供以下便携包。主分支新增的 [EXE、DEB、RPM 和 PKG](docs/guides/llvm.md#系统安装包) 随后续版本交付。
+[Gora v2.0.0](https://github.com/goralang/Gora/releases/tag/v2.0.0) 提供以下便携包。
 
 | 系统 | amd64 | arm64 |
 | --- | --- | --- |
@@ -39,6 +39,12 @@ main() => {
 ```
 
 程序依次向 Ada、Lin 和梅问好。想试试网页服务，运行 `./gorac dev examples/site.gr`，打开[本地站点](http://127.0.0.1:8080/)，按 Ctrl+C 停止。
+
+## 试用 2.1 候选版
+
+[本轮变化](CHANGELOG.md)包括短路运算、整数转换、错误传播、可选类型警告和 HTTP 服务管理。试用前请读[升级与回退清单](docs/spec/04-compatibility.md#从-20-升级)。候选版另提供 [EXE、DEB、RPM 和 PKG](docs/guides/llvm.md#系统安装包)，稳定版下载仍见上表。
+
+从 [Release 工作流](https://github.com/goralang/Gora/actions/workflows/release.yml)中选择成功的候选运行，下载 `gorac-packages`，核对同批校验清单和 `gorac version` 中的提交。候选产物保留 7 天。也可以按下节从源码构建。
 
 ## 从源码构建
 

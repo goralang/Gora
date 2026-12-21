@@ -1,6 +1,8 @@
-# Gora 2.0 · LLVM 工具链
+# Gora · LLVM 工具链
 
 系统安装包用户先阅读[安装路径与卸载](docs/guides/llvm.md#系统安装包)。以下示例以便携包为例。在空目录解压完整归档，先运行 `./gorac version`。Windows 以 Developer PowerShell 启动，使用 `.\gorac.exe`。构建应用需要 Clang、链接器和系统开发文件，详见[平台安装说明](docs/guides/llvm.md)。
+
+从 2.0 升级时，先查看[升级与回退清单](docs/spec/04-compatibility.md#从-20-升级)。重新编译后，HTTP 服务的默认并发上限和停服行为会变化。
 
 ## 快速开始
 
