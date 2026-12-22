@@ -100,12 +100,15 @@ inspect(root, vendor) => {
     ret [raw, record, graph.load(root, input, vendor)]
 }
 
-pub graphs(roots) => {
+pub graphs(roots, edges) => {
     let~ projects = dict.new()
     loop name in dict.keys(roots) {
         let root = roots[name]
         let~ node = inspect(root, false)[2]
         node["root"] = root
+        if dict.has(edges, name) {
+            node["links"] = edges[name]
+        }
         projects[name] = node
     }
     let encoded = m.quote(projects)
@@ -192,28 +195,4 @@ pub plan(roots, strict, vendor) => {
         edits[root] = [originals[root], next + "\n"]
     }
     ret [changes, edits]
-}
-
-// Roll back prior lock writes on ordinary I/O errors. No manifest is changed.
-pub commit(edits) => {
-    let~ done = []
-    loop root in dict.keys(edits) {
-        if m.read(root, "gora.lock") != edits[root][0] {
-            ret pm.fail("lock changed during resolution: " + root)
-        }
-    }
-    loop root in dict.keys(edits) {
-        write_file(root + "/gora.lock", edits[root][1]) ? {
-            ok(saved) => {
-                done[] = root
-            }
-            err(reason) => {
-                loop prior in done {
-                    let restored = pm.save(prior + "/gora.lock", edits[prior][0])
-                }
-                ret pm.fail("lock update failed: " + root + " " + reason)
-            }
-        }
-    }
-    ret 0
 }

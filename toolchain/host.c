@@ -470,6 +470,20 @@ const char *gorac_host(const char *op, char **v, int64_t n) {
     if (!started) { init(); atexit(cleanup); started = 1; }
 #define IS(name) (!strcmp(op,name))
     if (IS("self")) return self;
+    if (IS("cwd")) {
+#ifdef _WIN32
+        static wchar_t dir[32768];
+        DWORD n = GetCurrentDirectoryW(32768,dir);
+        return n && n<32768 && utf8(result,dir) ? result : "";
+#else
+        return getcwd(result,sizeof result) ? result : "";
+#endif
+    }
+    if (IS("rollback-lock") && n == 1 && join(result, v[0], "gora.lock")) {
+        uint64_t id[2];
+        if (identity(result, id) == 1) erase(result, 0);
+        return "";
+    }
     if (IS("mkdir") && n==1) return directory(v[0],0) ? "ok" : "";
     if (IS("newdir") && n==1) return directory(v[0],1) ? "ok" : "";
     if (IS("exists") && n==1) {

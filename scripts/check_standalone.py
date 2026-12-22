@@ -424,4 +424,4 @@ def regression(root, work, env):
     return dict(examples=len(entries), services=len(ports), responses=sum(map(len, SERVICES.values())),
                 sources=len(sources), diagnostics=len(cases), limits=limits, failures=len(FAILURES),
                 type_warnings=type_cases, flow=flow, streams=True, projects=True, coverage=True,
-                dependencies=True, workspace=True, branches=True, lsp=True, dev=True, recovery=True)
+                dependencies=True, workspace=True, branches=True, links=True, solver=True, lsp=True, dev=True, recovery=True)

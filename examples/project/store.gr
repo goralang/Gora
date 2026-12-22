@@ -4,6 +4,7 @@ import dict "std/dict"
 import data "std/data"
 import m "manifest.gr"
 import ver "version.gr"
+import links "links.gr"
 
 pub table(v) => data.kind(v) == "dict"
 pub string(v) => data.kind(v) == "string"
@@ -170,7 +171,68 @@ pub metadata(root, item, dir) => {
     ret m.parse(raw)
 }
 
-pub resolve(root, current, raw, context) => {
+// Workspace-relative module IDs keep the same library canonical even
+// when two aliases or a diamond of imports refer to the same member.
+pub project(root, cwd) => {
+    let ctx = context(root)
+    if ctx != none {
+        let layout = links.find(root, cwd)
+        if layout != none {
+            ret [layout[0], layout[1], [ctx[0], ctx[1], layout]]
+        }
+    }
+    ret [root, "", ctx]
+}
+
+pub member(ctx, path) => {
+    if ctx != none && len(ctx) == 3 {
+        let roots = ctx[2][2]
+        loop name in dict.keys(roots) {
+            if starts_with(path, roots[name] + "/") {
+                ret roots[name] + "/"
+            }
+        }
+    }
+    ret ""
+}
+
+pub boundary(ctx, path) => {
+    let dir = member(ctx, path)
+    ret dir + prefix(path[len(dir)..])
+}
+
+pub resolve(root, current, raw, ctx) => {
+    if ctx == none {
+        ret ""
+    }
+    let scope = member(ctx, current)
+    if scope == "" {
+        ret own(root, current, raw, ctx)
+    }
+    let local = current[len(scope)..]
+    let base = root + scope
+    let active = context(base)
+    if active == none {
+        ret ""
+    }
+    let name = active[0]["name"]
+    let layout = ctx[2]
+    let row = layout[3][name]
+    if prefix(local) == "" && row != none && dict.has(row, raw[4..]) {
+        let dir = layout[2][row[raw[4..]]] + "/"
+        if context(root + dir) == none {
+            ret ""
+        }
+        ret dir + "src/lib.gr"
+    }
+    let result = own(base, local, raw, active)
+    if result == "" {
+        ret ""
+    }
+    ret scope + result
+}
+
+own(root, current, raw, context) => {
     if context == none {
         ret ""
     }
@@ -200,7 +262,20 @@ pub resolve(root, current, raw, context) => {
     ret directory(root, item) + entry(item)
 }
 
-pub read(root, path, context) => {
+pub read(root, path, ctx) => {
+    let scope = member(ctx, path)
+    if scope != "" {
+        let base = root + scope
+        let local = path[len(scope)..]
+        if prefix(local) == "" {
+            ret m.read(root, path)
+        }
+        ret readOwn(base, local, context(base))
+    }
+    ret readOwn(root, path, ctx)
+}
+
+readOwn(root, path, context) => {
     let dir = prefix(path)
     if dir == "" {
         ret m.read(root, path)

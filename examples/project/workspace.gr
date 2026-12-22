@@ -1,76 +1,40 @@
 // A workspace is an explicit set of independent project roots. The parent
 // validates the entire list before launching a single member command.
 import dict "std/dict"
-import data "std/data"
+import links "links.gr"
 import m "manifest.gr"
 import pm "manager.gr"
 import src "../compiler/source.gr"
 
-pub usage() => src.fail("usage: gorac work init PATH... | add PATH... | remove NAME | list | --package NAME run|add|remove ... | [--package NAME] check|build|test|deps|verify|install|update|vendor|outdated|resolve [OPTIONS]", 2)
+pub usage() => src.fail("usage: gorac work init PATH... | add PATH... | remove NAME | link FROM TO [--as NAME] | unlink FROM NAME | list | --package NAME run|add|remove ... | [--package NAME] check|build|test|deps|verify|install|update|vendor|outdated|resolve [OPTIONS]", 2)
 
-pub safe(path) => {
-    if data.kind(path) != "string" || path == "" || byte_len(path) > 1024 || trim(path) != path || starts_with(path, "-") || contains(m.quote(path), "\\") || contains(path, ":") {
-        ret false
-    }
-    loop part in split(path, "/") {
-        if part == "" || starts_with(part, ".") || lower(part) == "vendor" || trim(part) != part || ends_with(part, ".") {
-            ret false
-        }
-    }
-    ret true
-}
-
-paths() => {
+pub config() => {
     let raw = m.read(".", "gora.work")
     if raw == none {
         ret pm.fail("missing gora.work. Run gorac work init PATH...")
     }
-    data.decode(raw) ? {
-        ok(info) => {
-            if data.kind(info) == "dict" && len(dict.keys(info)) == 2 && data.kind(info["format"]) == "int" && info["format"] == 1 && data.kind(info["members"]) == "array" {
-                ret info["members"]
-            }
-            ret pm.fail("invalid gora.work")
-        }
-        err(reason) => ret pm.fail("invalid gora.work")
+    let info = links.decode(raw)
+    if info == none {
+        ret pm.fail("invalid gora.work")
     }
+    ret info
 }
 
 members(list) => {
-    if len(list) == 0 || len(list) > 64 {
-        ret pm.fail("expected 1 to 64 workspace members")
+    let result = links.members(".", list)
+    if result[0] == none {
+        ret pm.fail(result[1])
     }
-    let~ roots = dict.new()
-    loop path in list {
-        if !safe(path) {
-            ret pm.fail("invalid workspace member path")
-        }
-        loop name in dict.keys(roots) {
-            let a = lower(path) + "/"
-            let b = lower(roots[name]) + "/"
-            if starts_with(a, b) || starts_with(b, a) {
-                ret pm.fail("overlapping member: " + path)
-            }
-        }
-        let raw = m.read(".", path + "/gora.toml")
-        if raw == none {
-            ret pm.fail("missing or unsafe member: " + path)
-        }
-        let info = m.parse(raw)
-        if info == none {
-            ret pm.fail("invalid manifest: " + path)
-        }
-        let name = info["name"]
-        if dict.has(roots, name) {
-            ret pm.fail("duplicate member package: " + name)
-        }
-        roots[name] = path
-    }
-    ret roots
+    ret result[0]
 }
 
 pub select(name) => {
-    let roots = members(paths())
+    let info = config()
+    let roots = members(info["members"])
+    let issue = links.validate(".", roots, info["links"])
+    if issue != "" {
+        ret pm.fail(issue)
+    }
     if name == "" {
         ret roots
     }
@@ -85,14 +49,58 @@ pub select(name) => {
 pub edit(flags, exists) => {
     let action = flags[0]
     let~ list = []
+    let~ edges = dict.new()
     if action == "init" {
         if exists {
             ret pm.fail("refusing to overwrite gora.work")
         }
     } else {
-        list = paths()
+        let previous = config()
+        list = previous["members"]
+        edges = previous["links"]
     }
-    if action == "remove" {
+    if action == "link" || action == "unlink" {
+        if len(flags) != 3 && !(action == "link" && len(flags) == 5 && flags[3] == "--as") {
+            ret usage()
+        }
+        let owner = flags[1]
+        let~ alias = flags[2]
+        if len(flags) == 5 {
+            alias = flags[4]
+        }
+        let~ row = dict.new()
+        if dict.has(edges, owner) {
+            row = edges[owner]
+        }
+        if action == "link" {
+            if dict.has(row, alias) {
+                ret pm.fail("workspace alias already linked: " + alias)
+            }
+            row[alias] = flags[2]
+        } else {
+            if !dict.has(row, alias) {
+                ret pm.fail("unknown workspace alias: " + alias)
+            }
+            let~ keep = dict.new()
+            loop key in dict.keys(row) {
+                if key != alias {
+                    keep[key] = row[key]
+                }
+            }
+            row = keep
+        }
+        if len(dict.keys(row)) > 0 {
+            edges[owner] = row
+        } else {
+            let~ keep = dict.new()
+            loop key in dict.keys(edges) {
+                if key != owner {
+                    keep[key] = edges[key]
+                }
+            }
+            edges = keep
+        }
+    } else if action == "remove" {
         if len(flags) != 2 {
             ret usage()
         }
@@ -118,6 +126,13 @@ pub edit(flags, exists) => {
     let~ info = dict.new()
     info["format"] = 1
     info["members"] = list
+    let issue = links.validate(".", verified, edges)
+    if issue != "" {
+        ret pm.fail(issue)
+    }
+    if len(dict.keys(edges)) > 0 {
+        info["links"] = edges
+    }
     let saved = pm.save("gora.work", m.quote(info) + "\n")
     print("workspace members:", len(dict.keys(verified)))
     ret 0

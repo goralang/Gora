@@ -1,3 +1,4 @@
+import links "links.gr"
 import t "std/test"
 import dict "std/dict"
 import cov "coverage.gr"
@@ -53,4 +54,17 @@ test_branch_union() => {
     let both = cov.merge(left, points, "010101")
     let hits = both["demo.gr"]
     ret hits["4"] == 1 && hits["4,10,0"] == 1 && hits["4,10,1"] == 1 && hits["4,13,0"] == 0 && hits["4,13,1"] == 1
+}
+
+test_member_paths() => {
+    ret links.safe("tools/cli") && !links.safe("tools/../cli") && !links.safe("Vendor/cli") && !links.safe("tool:cli") && !links.safe("tools//cli") && !links.safe(".gora/cache") && links.absolute("./app/../tools", "C:/work") == "C:/work/tools/"
+}
+
+test_linked_hits() => {
+    let points = [["lib/src/lib.gr", ["3", "3,9,0", "3,9,1"]]]
+    let left = cov.merge(dict.new(), points, "0110")
+    let right = cov.merge(dict.new(), points, "0101")
+    let path = "lib/src/lib.gr"
+    let merged = cov.union(left, path, right[path])
+    ret len(dict.keys(merged)) == 1 && merged[path]["3,9,0"] == 1 && merged[path]["3,9,1"] == 1
 }

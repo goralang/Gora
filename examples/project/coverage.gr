@@ -137,3 +137,20 @@ pub report(files, output, minimum, branchMin) => {
     }
     ret ""
 }
+
+// The same local library can be tested directly and through several apps.
+// Merge each member's bit set rather than summing duplicate denominators.
+pub union(previous, path, fresh) => {
+    let~ files = previous
+    let~ hits = fresh
+    if dict.has(files, path) {
+        let old = files[path]
+        loop key in dict.keys(old) {
+            if old[key] != 0 || !dict.has(hits, key) {
+                hits[key] = old[key]
+            }
+        }
+    }
+    files[path] = hits
+    ret files
+}

@@ -27,7 +27,7 @@ pub scaffold(name) => {
     ret files
 }
 
-pub help() => src.fail("usage: gorac init [NAME] | add SOURCE[@VERSION] [--as NAME] | remove NAME | install [--locked] [--offline] | update [NAME] | vendor | deps [--json] | verify [--vendor] [--strict] | resolve [--dry-run] | work ... | outdated [NAME] | test [FILE_test.gr] [--filter TEXT] [--timeout MS] [--cover] [--cover-all] [--coverprofile FILE.info] [--cover-min N] [--branch-min N]", 2)
+pub help() => src.fail("usage: gorac init [NAME] | add SOURCE[@VERSION] [--as NAME] | remove NAME | install [--locked] [--offline] [--allow-source URL] | update [NAME] | vendor | deps [--json] | verify [--vendor] [--strict] | resolve [--dry-run] [--remote [--allow-source URL]] | work ... | outdated [NAME] | test [FILE_test.gr] [--filter TEXT] [--timeout MS] [--cover] [--cover-all] [--coverprofile FILE.info] [--cover-min N] [--branch-min N]", 2)
 
 alias(url) => {
     let parts = split(url, "/")
@@ -82,6 +82,7 @@ pub plan(flags, hasLock) => {
         ret fail("invalid gora.toml")
     }
     let~ manifest = raw
+    let~ allow = dict.new()
     let~ offline = cmd == "vendor" || cmd == "remove"
     let~ locked = cmd == "vendor"
     let~ update = ""
@@ -131,14 +132,26 @@ pub plan(flags, hasLock) => {
         }
         locked = true
     } else if cmd == "install" {
+        let~ pending = false
         loop option in flags[1..] {
-            if option == "--offline" && !offline {
+            if pending {
+                if !m.valid(option + "@latest") {
+                    ret help()
+                }
+                allow[option] = true
+                pending = false
+            } else if option == "--allow-source" {
+                pending = true
+            } else if option == "--offline" && !offline {
                 offline = true
             } else if option == "--locked" && !locked {
                 locked = true
             } else {
                 ret help()
             }
+        }
+        if pending {
+            ret help()
         }
     } else if cmd != "vendor" || len(flags) != 1 {
         ret help()
@@ -164,6 +177,7 @@ pub plan(flags, hasLock) => {
     let~ work = dict.new()
     work["dependencies"] = deps
     work["pins"] = pins
+    work["allow"] = allow
     work["offline"] = offline
     work["locked"] = locked
     work["vendor"] = cmd == "vendor"
@@ -259,7 +273,7 @@ pub trusted(spec, direct) => {
         if starts_with(url, "https://") && starts_with(spec, "https://" + split(url, "/")[2] + "/") {
             ret true
         }
-        if direct[key] == spec {
+        if url == m.source(spec) {
             ret true
         }
     }

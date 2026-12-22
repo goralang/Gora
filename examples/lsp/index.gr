@@ -20,7 +20,7 @@ pub parent(path) => {
 pub scope(path) => {
     let base = m.root(path)
     if base != "" {
-        ret base
+        ret store.project(base, "")[0]
     }
     ret parent(path)
 }
@@ -33,11 +33,12 @@ pub resolve(path, raw) => {
         if base == "" {
             ret ""
         }
-        let rel = store.resolve(base, m.local(base, path), raw, store.context(base))
+        let project = store.project(base, "")
+        let rel = store.resolve(project[0], m.local(project[0], path), raw, project[2])
         if rel == "" {
             ret ""
         }
-        ret base + rel
+        ret project[0] + rel
     }
     if !ends_with(raw, ".gr") || starts_with(raw, "/") || contains(raw, "\\") || contains(raw, ":") {
         ret ""
@@ -228,12 +229,12 @@ pub target(docs, doc, alias) => {
     }
     if starts_with(path, dir) {
         let rel = m.local(dir, path)
-        let context = store.context(dir)
-        if !starts_with(name, "pkg/") && store.prefix(rel) != store.prefix(m.local(dir, doc["path"])) {
+        let context = store.project(m.root(doc["path"]), "")[2]
+        if !starts_with(name, "pkg/") && store.boundary(context, rel) != store.boundary(context, m.local(dir, doc["path"])) {
             ret none
         }
         let text = store.read(dir, rel, context)
-        if text == none && store.prefix(rel) != "" {
+        if text == none && store.boundary(context, rel) != store.member(context, rel) {
             ret none
         }
         if dict.has(docs, path) {

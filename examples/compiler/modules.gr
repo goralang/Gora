@@ -65,7 +65,7 @@ path(file, current, raw, at, root, context) => {
         }
     }
     let rel = join(parts, "/")
-    if context != none && store.prefix(current) != store.prefix(rel) {
+    if context != none && store.boundary(context, current) != store.boundary(context, rel) {
         ret src.reject(file, at, "E077", raw)
     }
     ret rel
@@ -80,7 +80,7 @@ read(name, file, at) => {
 
 readLocal(root, rel, file, at, overlay, context) => {
     let path = src.localPath(root, rel)
-    if context != none && store.prefix(rel) != "" {
+    if context != none && store.boundary(context, rel) != store.member(context, rel) {
         let text = store.read(root, rel, context)
         if text == none {
             ret src.reject(file, at, "E092", rel)
@@ -231,7 +231,7 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library, 
     if target == "llvm-cover" || target == "llvm-map" {
         if !library {
             unit["$profile"] = true
-        } else if store.prefix(name) == "" && !ends_with(name, "_test.gr") {
+        } else if store.boundary(context, name) == store.member(context, name) && !ends_with(name, "_test.gr") {
             let~ offset = 1
             loop key in dict.keys(modules) {
                 if key != "$size" && dict.has(modules[key], "$lines") {
@@ -270,15 +270,28 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library, 
     let~ inputs = assets
     inputs[] = file.path
     if context != none {
-        inputs[] = root + "gora.toml"
-        inputs[] = root + "gora.lock"
+        if len(context) == 3 {
+            inputs[] = root + "gora.work"
+            let roots = context[2][2]
+            loop member in dict.keys(roots) {
+                inputs[] = root + roots[member] + "/gora.toml"
+                inputs[] = root + roots[member] + "/gora.lock"
+            }
+        } else {
+            inputs[] = root + "gora.toml"
+            inputs[] = root + "gora.lock"
+        }
     }
     loop key in dict.keys(modules) {
         if key != "$size" {
             chunks[] = modules[key]["$code"]
             if dict.has(modules[key], "$lines") {
                 let points = modules[key]["$lines"]
-                lines[] = [src.localPath(root, key), points]
+                let~ report = src.localPath(root, key)
+                if context != none && len(context) == 3 && starts_with(key, context[2][1]) {
+                    report = key[len(context[2][1])..]
+                }
+                lines[] = [report, points]
                 count = count + len(points)
             }
             inputs[] = src.localPath(root, key)
@@ -302,22 +315,24 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library, 
 
 pub type Program { code: string, http: bool, inputs, lines: string }
 
-pub program(entry, target, prelude) => load(entry, target, prelude, dict.new(), false)
+pub program(entry, target, prelude, cwd) => load(entry, target, prelude, dict.new(), false, cwd)
 
 // Editor checks supply a map of absolute paths to unsaved text. Keep the original paths
 // for diagnostics, import resolution, static assets and templates.
-pub load(entry, target, prelude, overlay, library) => {
+pub load(entry, target, prelude, overlay, library, cwd) => {
     let normalized = replace(entry, "\\", "/")
     let base = m.root(normalized)
     let~ root = m.parent(normalized)
     if base != "" {
         root = base
     }
-    let context = store.context(root)
+    let layout = store.project(root, cwd)
+    let context = layout[2]
     if base != "" && context == none {
         ret src.reject(src.File(entry, ""), 0, "E091", "gora.toml / gora.lock")
     }
-    let name = m.local(root, normalized)
+    let name = layout[1] + m.local(root, normalized)
+    root = layout[0]
     if dict.has(overlay, entry) {
         ret visit(root, name, src.File(entry, overlay[entry]), [], dict.new(), false, target, prelude, overlay, library, context)
     }

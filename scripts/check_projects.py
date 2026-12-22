@@ -117,7 +117,7 @@ def check_projects(exe, work, env):
     suite = exe.parent / "examples/project/manager_test.gr"
     if not suite.is_file():
         suite = Path(__file__).resolve().parents[1] / "examples/project/manager_test.gr"
-    command("test", suite, "--cover", contains=b"passed: 8 failed: 0")
+    command("test", suite, "--cover", contains=b"passed: 10 failed: 0")
     command("check", "src/lib.gr", config=offline)
     command("run", contains=b"Hello, demo!")
     vcs("init", "--quiet")
@@ -152,6 +152,8 @@ def check_projects(exe, work, env):
     release("v2.0.0", 5)
     from check_workspace import check_workspace
     check_workspace(work, command, online, offline)
+    from check_solver import check_solver
+    check_solver(work / "solver", command, git, online, offline, exe, check_editor)
     command("outdated", "calc", config=online, contains=b"calc v1.2.0 v1.10.0 v2.0.0 update")
     command("outdated", "missing", code=1, contains=b"unknown dependency")
     command("verify", "--vendor", config=offline, code=1, contains=b"missing file")
