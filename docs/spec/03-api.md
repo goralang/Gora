@@ -44,23 +44,29 @@
 | `args()` | [string] | `gorac run tool.gr -- a b` 得 `["a","b"]`，不含程序名 |
 | `print(values...)` | 语句 | `print("n", 3)` 输出 `n 3` 和换行 |
 | `exit(code)` | 终止 CLI | `exit(2)`。范围 0 至 255，越界报 R005 |
+| `io.read_line()` | R(string) | 读取标准输入，去掉 LF 或 CRLF。末行不必有换行，读完后返回 `err("end of input")` |
+| `io.read_exact(bytes)` | R(string) | 精确读取 0 至 16 MiB 字节。`io.read_exact(3)` 可读一个“中”。短读返回 `end of input`，已读字节被消费 |
 | `io.write_stdout(s)`、`io.write_stderr(s)` | R(none) | `io.write_stderr("bad\n")` 不自动换行，失败前可能已部分写入 |
 | `read_file(path)`、`write_file(path, s)` | R(string)、R(none) | UTF-8 普通文件，最多 16 MiB。`read_file("a.txt")` 按工作目录解析 |
+| `fs.read_dir(path)` | R([string]) | `fs.read_dir(".")` 返回按 UTF-8 字节排序的直接子项名称，排除 `.` 和 `..`，最多 65,536 项 |
+| `fs.from_uri(uri)` | R(string) | `file:///tmp/a%20b.gr` 解为 `/tmp/a b.gr`。接受空主机或 localhost，拒绝远程主机、上级路径、查询和片段 |
+| `fs.to_uri(path)` | R(string) | `C:/a b.gr` 转为 `file:///C:/a%20b.gr`。要求绝对路径，转换不检查文件是否存在 |
 | `fs.read_lines(path)` | R([string]) | LF 或 CRLF，最多 65,536 行、16 MiB。空文件返回空数组 |
 | `fs.write_lines(path, lines)` | R(none) | `fs.write_lines("a.txt", ["a","b"])` 写出 `a\nb\n`，最多 16 MiB |
 | `fs.read_local(root, path)` | R(string) | `fs.read_local(".", "lib/a.gr")` 拒绝上级路径、大小写不符与符号链接，最多 16 MiB |
 | `fs.read_tree(root, dir, excluded)` | R([条目]) | `fs.read_tree(".", "assets", [])` 返回 `[相对名, Base64, 字节数]` 的数组。排除路径相对 root，最多 4096 个文件、16 MiB |
 
-文件操作失败返回错误字符串。两种写文件操作都先写同目录临时文件，再替换目标，覆盖原内容且不保留原权限。`std/io`、`std/fs`、`args` 和 `exit` 用于 CLI。HTTP 中 `read_file`、`write_file` 仅接受字面量路径。见[文件复制工具](../../examples/copy.gr)。
+主分支新增的两种标准输入读取共享缓冲区。单次最多 16 MiB，非法字节返回 `invalid UTF-8`。文件操作失败返回错误字符串。两种写文件操作都先写同目录临时文件，再替换目标，覆盖原内容且不保留原权限。`std/io`、`std/fs`、`args` 和 `exit` 用于 CLI。HTTP 中 `read_file`、`write_file` 仅接受字面量路径。见[文件复制工具](../../examples/copy.gr)。
 
 ## 数据编码
 
-`std/data` 用于命令行工具。`std/driver` 是编译器内部宿主接口，不适合作为应用依赖。
+`std/data` 用于命令行工具。主分支的 `data.decode` 将有符号 64 位范围内的整数字面量解为 `int`。小数、指数写法和超范围整数的类型名为 `number`，`data.encode` 保留其原文，不能直接参与整数运算。`std/driver` 是编译器内部宿主接口，不适合作为应用依赖。
 
 | 调用 | 返回值 | 边界和示例 |
 | --- | --- | --- |
-| `data.kind(x)` | string | `data.kind([])` 得 `"array"`。其余为 int、string、bool、none、dict、object、record、result |
+| `data.kind(x)` | string | `data.kind([])` 得 `"array"`。其余为 int、string、bool、none、dict、object、record、result 和 JSON 的 number |
 | `data.encode(x)` | R(string) | `data.encode([1, none])` 编码为 JSON。支持标量、数组、字典、对象和记录，最多 16 MiB |
+| `data.decode(raw)` | R(T) | `data.decode("[1,true,null]")` 得 `ok([1, true, none])`。对象为字典，重名键取最后值。最多 64 层容器，结构和内容共用 16 MiB 预算，语法错误返回 `invalid JSON` |
 | `data.decode_string(raw)` | R(string) | `data.decode_string("\"a\"")` 得 `ok("a")`。输入必须是含引号的 JSON 字符串 |
 | `data.render_html(pattern, fields)` | R(string) | `data.render_html("<p>{{.x}}</p>", d)` 用字典 d 渲染可信模板。模板、字段或大小不合法返回错误，最多 16 MiB |
 

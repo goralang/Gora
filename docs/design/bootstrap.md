@@ -7,8 +7,8 @@
 ## 独立构建验收
 
 1. `bootstrap/manifest.json` 记录归档输入、目标、版本和提交。先在包外核对可信 `SHA256SUMS`，再校验包内清单及种子。
-2. [引导脚本](../../toolchain/bootstrap.py)用 Clang 编译 C11 宿主接口，拼接[运行时前缀](llvm.md)和种子主体，链接 Stage 0。
-3. 每代运行 `emit` 与 `build`，以同一份 `examples/gorac.gr` 生成下一代。L3 再次输出 IR。候选与正式包要求 L1、L2、L3、复编和固定输入逐字节相同。开发构建允许修改编译器源码，要求 L2、L3 与复编一致。
+2. [打包脚本](../../scripts/standalone.py)校验压缩包，拼接[宿主运行时](llvm.md)和 LLVM 主体，生成 `bootstrap/seed.ll`，将版本和提交写入 `bootstrap/host.c`。用户只需 Clang 与平台开发环境即可链接 Stage 0。
+3. [仓库验收脚本](../../toolchain/bootstrap.py)记录各代的 `emit` 与构建命令。固定种子使用 `stage0 bootstrap` 校验 IR 并生成第一代，后续由 `build` 接力，以同一份 `examples/gorac.gr` 生成下一代。L3 再次输出 IR。候选与正式包要求 L1、L2、L3、复编和固定输入逐字节相同。开发构建允许修改编译器源码，要求 L2、L3 与复编一致。
 4. [验收脚本](../../scripts/standalone.py)在另一目录破坏种子，确认旧编译器未受损。重新解压可信副本，移走编译器和宿主对象，换用新临时目录和缓存，从头恢复。两轮六份同平台二进制必须相同。跨平台比较去除前缀后的主体。
 
 ## 维护引导材料

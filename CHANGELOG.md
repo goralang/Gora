@@ -1,5 +1,11 @@
 # 变更记录
 
+## 未发布
+
+- 用 Gora 重写[语言服务](docs/guides/lsp.md)，支持 UTF-16 增量同步。未保存源码保留在内存中，检查和格式化直接复用编译器。
+- [标准库](docs/spec/03-api.md)增加按行和按字节读取标准输入、JSON 解码、目录读取与本地文件 URI 转换。
+- [离线重建](docs/guides/llvm.md#自举编译器)使用 Clang 和 `stage0 bootstrap`。SDK 不再随附 Python 脚本。旧版 `GORA_PYTHON` 设置可以移除，请完整替换 SDK。
+
 ## [v2.1.1](https://github.com/goralang/Gora/releases/tag/v2.1.1) · 2026-12-22
 
 [六平台正式构建](https://github.com/goralang/Gora/actions/runs/50859367096)和[完整差异](https://github.com/goralang/Gora/compare/v2.1.0...v2.1.1)。

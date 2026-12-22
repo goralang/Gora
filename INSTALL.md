@@ -15,9 +15,9 @@
 
 第三条输出 `42`。最后一条启动本地服务，访问 [首页](http://127.0.0.1:8080/)，按 Ctrl+C 结束。
 
-- [内置与标准库速查](docs/spec/03-api.md) · [配置编辑器](docs/guides/lsp.md)。实验性 `gorac lsp` 需要 Python 3.10+，默认通过标准输入输出连接。
+- [内置与标准库速查](docs/spec/03-api.md) · [配置编辑器](docs/guides/lsp.md)。实验性 `gorac lsp` 内置于编译器，通过标准输入输出连接。
 - 保留 `internal/llvm`。普通应用构建后可单独部署。
-- 用 `python3 -I bootstrap/bootstrap.py --evidence evidence` [离线重建](docs/guides/llvm.md#自举编译器)。需要 Python 3.10+，请另存一份可信归档和校验清单。
+- 用 Clang 和包内的 `bootstrap/seed.ll` [离线重建](docs/guides/llvm.md#自举编译器)。本套 SDK 无需 Python。请另存一份可信归档和校验清单。
 - 查阅[语言介绍](docs/LANGUAGE.md)、[语法教程](docs/SYNTAX.md)、[示例](docs/EXAMPLES.md)、[语言规范](docs/spec/01-language.md)、[命令行和错误码](docs/spec/02-compiler.md)。
 
 许可和版权声明见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。

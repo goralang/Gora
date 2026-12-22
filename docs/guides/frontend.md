@@ -50,16 +50,37 @@ printf 'pub type T{x}' > "$work/model.gr"
 
 把上面的 `model.gr` 当作入口会在 `pub` 处报告 E076。工具不会改用另一种模式重试。
 
-可以用同一个工具查看[站点示例](../../examples/site.gr)的路由。下面的命令不启动服务，也不读取模板或静态文件。最后一行用 Python 3 提取第二条路由的模式和参数。
+可以用同一个工具查看[站点示例](../../examples/site.gr)的路由。下面的命令不启动服务，也不读取模板或静态文件。以下示例使用主分支的 `data.decode` 提取第二条路由的模式和参数。
 
 ```sh
 "$work/frontend" --ast examples/site.gr > "$work/site.json"
-python3 -c 'import json, sys
-route = json.load(open(sys.argv[1]))["Routes"][1]
-print(route["Pattern"], route["Params"])' "$work/site.json"
+cat > "$work/route.gr" <<'GORA'
+import data "std/data"
+import io "std/io"
+
+main() => {
+    io.read_line() ? {
+        ok(line) => {
+            data.decode(line) ? {
+                ok(ast) => {
+                    let route = ast["Routes"][1]
+                    print(route["Pattern"], route["Params"])
+                }
+                err(reason) => {
+                    print(reason)
+                }
+            }
+        }
+        err(reason) => {
+            print(reason)
+        }
+    }
+}
+GORA
+./gorac run "$work/route.gr" < "$work/site.json"
 ```
 
-输出为 `GET /hello/{name} ['name']`。把同一个路径注册两次可验证错误定位。以下命令的最后一步预期退出 1，标准输出为空。
+输出为 `GET /hello/{name} [name]`。把同一个路径注册两次可验证错误定位。以下命令的最后一步预期退出 1，标准输出为空。
 
 ```sh
 printf 'app 80{GET "/"=>{}GET "/"=>{}}' > "$work/input.gr"
