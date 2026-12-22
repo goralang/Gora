@@ -6,12 +6,12 @@ import idx "index.gr"
 import w "protocol.gr"
 import features "features.gr"
 
-pub initial() => w.object(["phase", "new", "docs", dict.new(), "published", [], "cache", dict.new()])
+pub initial() => w.object(["phase", "new", "docs", dict.new(), "published", dict.new(), "cache", dict.new()])
 
 initialize() => {
     let sync = w.object(["openClose", true, "change", 2, "save", true])
     let completion = w.object(["triggerCharacters", ["."]])
-    let caps = w.object(["positionEncoding", "utf-16", "textDocumentSync", sync, "completionProvider", completion, "definitionProvider", true, "hoverProvider", true, "documentSymbolProvider", true, "referencesProvider", true, "renameProvider", true, "documentFormattingProvider", true])
+    let caps = w.object(["positionEncoding", "utf-16", "textDocumentSync", sync, "completionProvider", completion, "definitionProvider", true, "hoverProvider", true, "documentSymbolProvider", true, "workspaceSymbolProvider", true, "referencesProvider", true, "renameProvider", true, "documentFormattingProvider", true])
     ret w.object(["capabilities", caps, "serverInfo", w.object(["name", "gorac"])])
 }
 
@@ -118,6 +118,8 @@ pub message(state, raw) => {
         let~ next = state
         next["phase"] = "shutdown"
         ret next
+    } else if method == "workspace/symbol" && id != none {
+        let sent = features.workspace(state["docs"], id, w.get(msg["params"], "query"))
     } else if method == "workspace/didChangeWatchedFiles" && id == none {
         let~ next = state
         next["changed"] = ""
@@ -154,12 +156,11 @@ needsCheck(state, path) => {
     if raw == none || changed == path || changed == "" {
         ret true
     }
-    if !starts_with(changed, idx.scope(path)) {
-        ret false
-    }
     if state["saved"] || !starts_with(raw, "+") {
-        ret true
+        ret starts_with(changed, idx.scope(path))
     }
+    // Success already records exact resolved paths, including other members.
+    // Avoid walking every project's manifest on each unrelated keystroke.
     let files = w.decode(raw[1..])
     if data.kind(files) != "array" {
         ret true
@@ -172,22 +173,49 @@ needsCheck(state, path) => {
     ret false
 }
 
-pub jobs(state) => {
-    let docs = state["docs"]
+reachable(docs, entries, libraries) => {
+    // A library is covered only when reachable from an open entry.
+    // An entry in another workspace must not suppress its diagnostics.
     let~ imported = dict.new()
-    let~ entries = false
-    loop path in dict.keys(docs) {
-        let d = docs[path]
-        if !d["library"] {
-            entries = true
-        }
-        loop alias in dict.keys(d["imports"]) {
-            imported[idx.resolve(path, d["imports"][alias])] = true
+    if libraries {
+        let~ pending = entries
+        loop round in dict.keys(docs) {
+            let~ next = []
+            loop path in pending {
+                let imports = docs[path]["imports"]
+                loop alias in dict.keys(imports) {
+                    let target = idx.resolve(path, imports[alias])
+                    if dict.has(docs, target) && !dict.has(imported, target) {
+                        imported[target] = true
+                        next[] = target
+                    }
+                }
+            }
+            pending = next
+            if len(pending) == 0 {
+                ret imported
+            }
         }
     }
+    ret imported
+}
+
+pub jobs(state) => {
+    let docs = state["docs"]
+    let~ entries = []
+    let~ libraries = false
+    loop path in dict.keys(docs) {
+        let d = docs[path]
+        if d["library"] {
+            libraries = true
+        } else {
+            entries[] = path
+        }
+    }
+    let imported = reachable(docs, entries, libraries)
     let~ work = dict.new()
     loop path in dict.keys(docs) {
-        if !(entries && docs[path]["library"] && dict.has(imported, path)) {
+        if !(docs[path]["library"] && dict.has(imported, path)) {
             work[path] = needsCheck(state, path)
         }
     }
@@ -235,6 +263,7 @@ pub publish(state, cache) => {
         versions[d["uri"]] = d["version"]
         items[d["uri"]] = []
     }
+    let~ seen = dict.new()
     loop path in dict.keys(cache) {
         if cache[path] != "" && !starts_with(cache[path], "+") {
             let problem = report(docs, path, cache[path])
@@ -245,12 +274,18 @@ pub publish(state, cache) => {
             // A library opened without its importer has no known root.
             // Defer parent-relative checks until an entry supplies one.
             if !docs[path]["library"] || problem[1]["code"] != "E077" || !contains(problem[1]["message"], "../") {
-                items[uri] = push(items[uri], problem[1])
+                // Multiple entry points can report the same imported error.
+                let key = w.encode(problem)
+                if key == "" || !dict.has(seen, key) {
+                    items[uri] = push(items[uri], problem[1])
+                    seen[key] = true
+                }
             }
         }
     }
-    let active = dict.keys(items)
-    loop uri in state["published"] {
+    let~ active = dict.new()
+    let previous = state["published"]
+    loop uri in dict.keys(previous) {
         if !dict.has(items, uri) {
             items[uri] = []
         }
@@ -260,7 +295,15 @@ pub publish(state, cache) => {
         if dict.has(versions, uri) {
             params["version"] = versions[uri]
         }
-        let sent = w.send(["method", "textDocument/publishDiagnostics", "params", params])
+        // Include version so a new edit always receives an acknowledgement.
+        // An explicit save or watched-file event also requests a fresh report.
+        let stamp = w.encode(params)
+        if dict.has(versions, uri) || len(items[uri]) > 0 {
+            active[uri] = stamp
+        }
+        if state["saved"] || stamp == "" || previous[uri] != stamp {
+            let sent = w.send(["method", "textDocument/publishDiagnostics", "params", params])
+        }
     }
     let~ next = state
     next["published"] = active
