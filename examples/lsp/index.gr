@@ -2,7 +2,8 @@ import dict "std/dict"
 import data "std/data"
 import text "std/text"
 import num "std/num"
-import fs "std/fs"
+import m "../project/manifest.gr"
+import store "../project/store.gr"
 import src "../compiler/source.gr"
 import scan "../frontend/scan.gr"
 import parser "../frontend/parser.gr"
@@ -16,9 +17,28 @@ pub parent(path) => {
     ret join(parts[..len(parts) - 1], "/") + "/"
 }
 
+pub scope(path) => {
+    let base = m.root(path)
+    if base != "" {
+        ret base
+    }
+    ret parent(path)
+}
+
 // Resolve relative paths lexically. Reading a closed file additionally
 // requires a trusted open root and a successful symlink-safe read_local.
 pub resolve(path, raw) => {
+    if starts_with(raw, "pkg/") && !ends_with(raw, ".gr") {
+        let base = m.root(path)
+        if base == "" {
+            ret ""
+        }
+        let rel = store.resolve(base, m.local(base, path), raw, store.context(base))
+        if rel == "" {
+            ret ""
+        }
+        ret base + rel
+    }
     if !ends_with(raw, ".gr") || starts_with(raw, "/") || contains(raw, "\\") || contains(raw, ":") {
         ret ""
     }
@@ -197,16 +217,30 @@ pub target(docs, doc, alias) => {
         ret name
     }
     let path = resolve(doc["path"], name)
-    if dict.has(docs, path) {
-        ret docs[path]
-    }
-    loop root in dict.keys(docs) {
-        let dir = parent(root)
-        if starts_with(doc["path"], dir) && starts_with(path, dir) {
-            fs.read_local(dir, path[len(dir)..]) ? {
-                ok(s) => ret document(path, wire.uri(path), none, s)
-                err(reason) => ret none
+    let~ dir = scope(doc["path"])
+    if !starts_with(path, dir) && m.root(doc["path"]) == "" {
+        loop open in dict.keys(docs) {
+            let base = parent(open)
+            if starts_with(doc["path"], base) && starts_with(path, base) {
+                dir = base
             }
+        }
+    }
+    if starts_with(path, dir) {
+        let rel = m.local(dir, path)
+        let context = store.context(dir)
+        if !starts_with(name, "pkg/") && store.prefix(rel) != store.prefix(m.local(dir, doc["path"])) {
+            ret none
+        }
+        let text = store.read(dir, rel, context)
+        if text == none && store.prefix(rel) != "" {
+            ret none
+        }
+        if dict.has(docs, path) {
+            ret docs[path]
+        }
+        if text != none {
+            ret document(path, wire.uri(path), none, text)
         }
     }
     ret none

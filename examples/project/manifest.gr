@@ -1,0 +1,163 @@
+import dict "std/dict"
+import data "std/data"
+import fs "std/fs"
+import ver "version.gr"
+
+pub name(s) => {
+    if s == "" || byte_len(s) > 80 || starts_with(s, "-") {
+        ret false
+    }
+    loop c in s {
+        if !contains("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-", c) {
+            ret false
+        }
+    }
+    ret true
+}
+
+pub source(spec) => split(spec, "@")[0]
+pub request(spec) => split(spec, "@")[1]
+
+pub valid(spec) => {
+    let pair = split(spec, "@")
+    if len(pair) != 2 || !ver.valid(pair[1]) {
+        ret false
+    }
+    let url = pair[0]
+    if url == "" || trim(url) != url || contains(url, "\\") || contains(url, "\"") {
+        ret false
+    }
+    if contains(quote(url), "\\") {
+        ret false
+    }
+    if starts_with(url, "https://") {
+        ret len(split(url, "/")) >= 4 && split(url, "/")[2] != "" && !contains(url, " ")
+    }
+    if starts_with(url, "file:///") {
+        ret true
+    }
+    if len(url) >= 3 && url[1..3] == ":/" && is_alpha(url[0]) {
+        ret true
+    }
+    ret !contains(url, ":") && !starts_with(url, "//") && (starts_with(url, "/") || starts_with(url, "./") || starts_with(url, "../"))
+}
+
+pub quote(value) => {
+    data.encode(value) ? {
+        ok(s) => ret s
+        err(reason) => ret ""
+    }
+}
+
+pub new(name) => {
+    let~ info = dict.new()
+    info["name"] = name
+    info["version"] = "0.1.0"
+    info["dependencies"] = dict.new()
+    ret info
+}
+
+// The supported TOML subset has two tables, bare keys and quoted strings.
+// Reject unknown fields rather than dropping them during a dependency edit.
+pub parse(raw) => {
+    let~ info = dict.new()
+    let~ deps = dict.new()
+    let~ seen = dict.new()
+    let~ section = ""
+    loop line in split(raw, "\n") {
+        let s = trim(line)
+        if s != "" && !starts_with(s, "#") {
+            if s == "[package]" || s == "[dependencies]" {
+                if dict.has(seen, s) {
+                    ret none
+                }
+                seen[s] = true
+                section = s
+            } else {
+                let parts = split(s, "=")
+                if len(parts) < 2 || section == "" {
+                    ret none
+                }
+                let key = trim(parts[0])
+                let value = trim(join(parts[1..], "="))
+                data.decode_string(value) ? {
+                    err(reason) => ret none
+                    ok(v) => {
+                        if section == "[package]" {
+                            if (key != "name" && key != "version") || dict.has(info, key) {
+                                ret none
+                            }
+                            info[key] = v
+                        } else {
+                            if !name(key) || !valid(v) || dict.has(deps, key) {
+                                ret none
+                            }
+                            deps[key] = v
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if !dict.has(info, "name") || !dict.has(info, "version") || !name(info["name"]) || len(ver.parse(info["version"])) != 3 || dict.has(deps, info["name"]) {
+        ret none
+    }
+    info["dependencies"] = deps
+    ret info
+}
+
+pub render(info) => {
+    let~ lines = ["[package]", "name = " + quote(info["name"]), "version = " + quote(info["version"]), "", "[dependencies]"]
+    loop key in dict.keys(info["dependencies"]) {
+        lines[] = key + " = " + quote(info["dependencies"][key])
+    }
+    ret join(lines, "\n") + "\n"
+}
+
+pub read(root, file) => {
+    fs.read_local(root, file) ? {
+        ok(s) => ret s
+        err(reason) => ret none
+    }
+}
+
+pub parent(path) => {
+    let parts = split(path, "/")
+    if len(parts) == 1 {
+        ret "./"
+    }
+    ret join(parts[..len(parts) - 1], "/") + "/"
+}
+
+pub local(root, file) => {
+    if root == "./" && !starts_with(file, "./") {
+        ret file
+    }
+    ret file[len(root)..]
+}
+
+// The root is bounded by the supplied entry path. Never run Git on lookup.
+pub root(path) => {
+    let~ dir = parent(path)
+    loop marker in ["/.gora/cache/", "/vendor/"] {
+        if contains(dir, marker) {
+            let parts = split(dir, marker)
+            if ver.hash(split(parts[1], "/")[0], 40) {
+                dir = parts[0] + "/"
+            }
+        }
+    }
+    // Do not let an unrelated parent manifest capture a standalone entry.
+    // Only the project's source and test trees inherit an ancestor.
+    let scoped = starts_with(dir, "src/") || starts_with(dir, "tests/") || contains(dir, "/src/") || contains(dir, "/tests/")
+    loop segment in split(path, "/") {
+        if read(dir, "gora.toml") != none {
+            ret dir
+        }
+        if !scoped || dir == "./" || dir == "/" || ends_with(dir, ":/") || ends_with(dir, "../") {
+            ret ""
+        }
+        dir = parent(dir[..len(dir) - 1])
+    }
+    ret ""
+}

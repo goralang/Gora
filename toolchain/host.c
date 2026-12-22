@@ -346,6 +346,64 @@ static int run_server(char **args) {
         pause_ms(10);
     }
 }
+// Only the driver creates project and cache directories. Never descend
+// through a pre-existing symlink or Windows reparse point.
+#ifdef _WIN32
+static int directory(const char *path,int fresh) {
+    wchar_t *w=wide(path);
+    if (!w) return 0;
+    int ok=CreateDirectoryW(w,NULL);
+    if (!ok && !fresh && GetLastError()==ERROR_ALREADY_EXISTS) {
+        DWORD a=GetFileAttributesW(w);
+        ok=a!=INVALID_FILE_ATTRIBUTES && (a&FILE_ATTRIBUTE_DIRECTORY) && !(a&FILE_ATTRIBUTE_REPARSE_POINT);
+    }
+    free(w);
+    return ok;
+}
+static void discard_repo(const char *path) {
+    wchar_t *w=wide(path);
+    if (!w) return;
+    DWORD a=GetFileAttributesW(w);
+    if (a==INVALID_FILE_ATTRIBUTES) { free(w); return; }
+    if (!(a&FILE_ATTRIBUTE_DIRECTORY)) {
+        if (!(a&FILE_ATTRIBUTE_REPARSE_POINT)) SetFileAttributesW(w,FILE_ATTRIBUTE_NORMAL);
+        DeleteFileW(w);
+    } else {
+        wchar_t *pattern=calloc(wcslen(w)+3,sizeof *w);
+        if (pattern && !(a&FILE_ATTRIBUTE_REPARSE_POINT)) {
+            wcscpy(pattern,w); wcscat(pattern,L"/*");
+            WIN32_FIND_DATAW item;
+            HANDLE h=FindFirstFileW(pattern,&item);
+            if (h!=INVALID_HANDLE_VALUE) {
+                char *child=malloc(CAP), *name=malloc(CAP);
+                do {
+                    if (child && name && utf8(name,item.cFileName) && strcmp(name,".") && strcmp(name,"..")
+                        && join(child,path,name)) discard_repo(child);
+                } while (FindNextFileW(h,&item));
+                free(child); free(name);
+                FindClose(h);
+            }
+        }
+        free(pattern);
+        RemoveDirectoryW(w);
+    }
+    free(w);
+}
+#else
+#include <ftw.h>
+static int directory(const char *path,int fresh) {
+    struct stat st;
+    return !mkdir(path,0755) || (!fresh && errno==EEXIST && !lstat(path,&st) && S_ISDIR(st.st_mode));
+}
+static int discard_item(const char *path,const struct stat *st,int type,struct FTW *info) {
+    (void)st; (void)type; (void)info;
+    return remove(path);
+}
+static void discard_repo(const char *path) {
+    nftw(path,discard_item,16,FTW_DEPTH|FTW_PHYS);
+}
+#endif
+
 static void cleanup(void) {
     stop(0); stop(1);
     if (!workspace[0]) return;
@@ -353,6 +411,7 @@ static void cleanup(void) {
                                   "0","1","0.exe","1.exe","0.lib","1.lib","0.exp","1.exp",NULL};
     for (int i = 0; files[i]; ++i)
         if (join(result, workspace, files[i])) erase(result, 0);
+    if (join(result,workspace,"repo")) discard_repo(result);
     erase(workspace, 1);
 }
 static int equal_files(const char *left, const char *right) {
@@ -396,6 +455,25 @@ const char *gorac_host(const char *op, char **v, int64_t n) {
     if (!started) { init(); atexit(cleanup); started = 1; }
 #define IS(name) (!strcmp(op,name))
     if (IS("self")) return self;
+    if (IS("mkdir") && n==1) return directory(v[0],0) ? "ok" : "";
+    if (IS("newdir") && n==1) return directory(v[0],1) ? "ok" : "";
+    if (IS("exists") && n==1) {
+        uint64_t id[2];
+        return identity(v[0],id) ? "yes" : "";
+    }
+    if (IS("git")) {
+#ifdef _WIN32
+        static wchar_t path[32768], git[32768];
+        DWORD len=GetEnvironmentVariableW(L"PATH",path,32768);
+        if (len && len<32768) {
+            DWORD size=SearchPathW(path,L"git.exe",NULL,32768,git,NULL);
+            if (size && size<32768 && utf8(result,git)) return result;
+        }
+        return "";
+#else
+        return "git";
+#endif
+    }
     if (IS("platform")) return PLATFORM;
     if (IS("arch")) return CPU;
     if (IS("version")) return "gorac " GORA_VERSION " (" GORA_REVISION ", LLVM, " PLATFORM "/" CPU ")";

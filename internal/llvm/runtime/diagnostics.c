@@ -97,3 +97,36 @@ API void zero_error(void) { fault("[R003] ","arithmetic error: division by zero"
 API void depth_error(void) { fault("[R004] ","resource limit exceeded: call depth"); }
 API void memory_error(void) { fault("[R004] ","resource limit exceeded: allocation failed"); }
 API void exit_error(void) { fault("[R005] ","invalid exit code"); }
+
+// Failures are local to the current test process. Reuse normal source sites.
+API V test_assert(V condition,V message) {
+    require_tag(condition,BOOL);
+    Node *s=text(message);
+    if (!condition.bits) {
+        Diagnostic d;
+        start_diagnostic(&d,"[T001] ");
+        note(&d,"assertion failed: ");
+        for (I i=0;i<s->len && d.n<4092;++i) {
+            Byte c=s->bytes[i];
+            d.bytes[d.n++]=c<32 || c==127 ? '?' : c;
+        }
+        report_failure(&d);
+    }
+    drop(message);
+    return condition;
+}
+API V test_equal(V actual,V expected) {
+    V match=equal(retain(actual),retain(expected),0);
+    if (!match.bits) {
+        V detail=name_of("expected ");
+        Node *out=node(detail);
+        out->bounded=1;
+        display(out,expected,1,0);
+        write_text(out,", got ");
+        display(out,actual,1,0);
+        return test_assert(match,detail);
+    }
+    drop(actual);
+    drop(expected);
+    return match;
+}

@@ -1,6 +1,12 @@
 // Independent compiler entry. Only the driver imports the host process ABI.
 import host "std/driver"
 import dict "std/dict"
+import data "std/data"
+import manifest "project/manifest.gr"
+import pm "project/manager.gr"
+import tests "project/tests.gr"
+import version "project/version.gr"
+import store "project/store.gr"
 import server "lsp/server.gr"
 import wire "lsp/protocol.gr"
 import io "std/io"
@@ -10,7 +16,7 @@ import format "gorafmt/format.gr"
 import model "gorafmt/model.gr"
 import tree "frontend/tree.gr"
 
-usage() => src.fail("usage: gorac [--lang=en|zh] version | bootstrap | lsp [--stdio] [--warn-types] | fmt [-w|--check] FILE... | check [--warn-types] FILE.gr | ir|emit|dev FILE.gr | build FILE.gr [-o PROGRAM] | run FILE.gr [-- ARGS...]", 2)
+usage() => src.fail("usage: gorac [--lang=en|zh] version | bootstrap | init | add | remove | install | update | vendor | test | lsp [--stdio] [--warn-types] | fmt [-w|--check] FILE... | check [--warn-types] FILE.gr | ir|emit|dev FILE.gr | build FILE.gr [-o PROGRAM] | run FILE.gr [-- ARGS...]", 2)
 
 log(message) => io.write_stderr("gorac: " + message + "\n")
 
@@ -57,6 +63,14 @@ compile(entry, target, dest) => {
     let~ prelude = ""
     if tree.one(target, "llvm llvm-dev") {
         prelude = runtime(base)
+    }
+    if tree.one(target, "llvm-check warn-types") && (ends_with(entry, "lib.gr") || ends_with(entry, "_test.gr")) {
+        let normalized = replace(entry, "\\", "/")
+        let project = manifest.root(normalized)
+        if project != "" && (manifest.local(project, normalized) == "src/lib.gr" || ends_with(entry, "_test.gr")) {
+            let checked = modules.load(entry, target, "", dict.new(), true)
+            ret 0
+        }
     }
     let program = modules.program(entry, target, prelude)
     if dest != "" {
@@ -376,9 +390,257 @@ serveEditor(mode) => {
     ret 1
 }
 
+mkdir(path) => {
+    if host.call("mkdir", [path]) != "ok" {
+        ret pm.fail("cannot create directory: " + path)
+    }
+    ret true
+}
+
+initialize(flags) => {
+    if len(flags) > 2 {
+        ret pm.help()
+    }
+    let~ base = ""
+    let~ name = "myapp"
+    if len(flags) == 2 && flags[1] != "." {
+        name = flags[1]
+        if !manifest.name(name) {
+            ret pm.fail("invalid project name")
+        }
+        if host.call("newdir", [name]) != "ok" {
+            ret pm.fail("project directory already exists or is not writable")
+        }
+        base = name + "/"
+    }
+    let files = pm.scaffold(name)
+    loop path in dict.keys(files) {
+        if host.call("exists", [base + path]) != "" {
+            ret pm.fail("refusing to overwrite " + path)
+        }
+    }
+    let source = mkdir(base + "src")
+    let tests = mkdir(base + "tests")
+    loop path in dict.keys(files) {
+        let saved = pm.save(base + path, files[path])
+    }
+    if host.call("exists", [base + ".gitignore"]) == "" {
+        let ignored = pm.save(base + ".gitignore", "/.gora/\n")
+    }
+    print("initialized", name)
+    ret 0
+}
+
+// Keep subprocesses behind the entry-only std/driver boundary. A private
+// bare repository receives objects without checking out or running hooks.
+git(dir, args) => {
+    let exe = host.call("git", [])
+    let out = dir + "a.ll"
+    let errors = dir + "emit.err"
+    let~ cmd = [out, errors, exe, "--git-dir=" + dir + "repo", "-c", "core.hooksPath=" + dir + "no-hooks", "-c", "core.quotePath=false", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always", "-c", "protocol.file.allow=always"]
+    loop arg in args {
+        cmd[] = arg
+    }
+    if exe == "" || host.call("emit", cmd) != "0" {
+        ret pm.fail("Git " + args[0] + " failed. Check Git, source and revision.")
+    }
+    ret read(out)
+}
+
+materialize(base, path, text) => {
+    let parts = split(base + path, "/")
+    let~ current = ""
+    loop part in parts[..len(parts) - 1] {
+        current = current + part
+        let made = mkdir(current)
+        current = current + "/"
+    }
+    if host.call("exists", [base + path]) != "" {
+        if manifest.read(".", base + path) != text {
+            ret pm.fail("refusing to overwrite modified file: " + base + path)
+        }
+    } else {
+        write_file(base + path, text) ? {
+            ok(done) => ret true
+            err(reason) => ret pm.fail(path + ": " + reason)
+        }
+    }
+    ret true
+}
+
+fetch(dir, spec, pin) => {
+    let url = manifest.source(spec)
+    let request = manifest.request(spec)
+    let~ tag = request
+    let~ ref = request
+    if pin != none {
+        tag = pin["version"]
+        ref = pin["commit"]
+    } else if !version.hash(request, 40) {
+        let tags = git(dir, ["ls-remote", "--tags", "--refs", "--", url])
+        tag = version.select(request, tags)
+        if tag == "" {
+            ret pm.fail("no matching stable Git tag: " + request)
+        }
+        ref = "refs/tags/" + tag
+    }
+    let fetched = git(dir, ["fetch", "--quiet", "--no-tags", "--no-recurse-submodules", "--depth=1", "--", url, ref])
+    let commit = trim(git(dir, ["rev-parse", "--verify", "FETCH_HEAD^{commit}"]))
+    if !version.hash(commit, 40) || (version.hash(ref, 40) && commit != ref) {
+        ret pm.fail("Git commit mismatch")
+    }
+    let blobs = pm.blobs(git(dir, ["ls-tree", "-rl", commit, "--", "gora.toml", "src", "lib.gr"]))
+    let~ files = dict.new()
+    let~ hashes = dict.new()
+    loop path in dict.keys(blobs) {
+        let text = git(dir, ["cat-file", "blob", blobs[path]])
+        hashes[path] = data.sha256(text)
+        files[path] = text
+    }
+    let item = store.package(tag, commit, hashes)
+    if pin != none && manifest.quote(pin) != manifest.quote(item) {
+        ret pm.fail("download differs from gora.lock")
+    }
+    if dict.has(files, "gora.toml") && manifest.parse(files["gora.toml"]) == none {
+        ret pm.fail("invalid dependency manifest")
+    }
+    loop path in dict.keys(files) {
+        let saved = materialize(store.cache(item), path, files[path])
+    }
+    ret item
+}
+
+restore(item, vendor) => {
+    let dir = store.directory(".", item)
+    let~ dest = store.cache(item)
+    if vendor {
+        dest = store.vendor(item)
+    }
+    loop path in dict.keys(item["files"]) {
+        let text = manifest.read(".", dir + path)
+        if text == none {
+            ret false
+        }
+        if data.sha256(text) != item["files"][path] {
+            ret pm.fail("checksum mismatch: " + dir + path)
+        }
+        if dir != dest {
+            let saved = materialize(dest, path, text)
+        }
+    }
+    ret true
+}
+
+packages(flags) => {
+    let plan = pm.plan(flags, host.call("exists", ["gora.lock"]) != "")
+    let~ queue = pm.enqueue(dict.new(), plan["dependencies"])
+    let~ resolved = dict.new()
+    let~ dir = ""
+    loop event in host.events() {
+        if len(dict.keys(resolved)) == len(dict.keys(queue)) {
+            ret pm.finish(plan, resolved)
+        }
+        loop spec in dict.keys(queue) {
+            if !dict.has(resolved, spec) {
+                let pin = plan["pins"][spec]
+                let refresh = plan["update"] == "*" || plan["update"] == spec
+                if pin != none && !refresh && restore(pin, plan["vendor"]) {
+                    resolved[spec] = pin
+                } else {
+                    if plan["offline"] || (plan["locked"] && pin == none) {
+                        ret pm.fail("missing locked dependency or offline cache: " + spec)
+                    }
+                    if !pm.trusted(spec, plan["dependencies"]) {
+                        ret pm.fail("declare local or cross-host dependencies explicitly in gora.toml")
+                    }
+                    if dir == "" {
+                        dir = temp("")
+                        let created = git(dir, ["init", "--quiet", "--bare", "--template="])
+                    }
+                    if refresh {
+                        resolved[spec] = fetch(dir, spec, none)
+                    } else {
+                        resolved[spec] = fetch(dir, spec, pin)
+                    }
+                }
+                let item = resolved[spec]
+                let info = store.metadata(".", item, store.directory(".", item))
+                if info == none {
+                    ret pm.fail("invalid cached dependency manifest")
+                }
+                queue = pm.enqueue(queue, info["dependencies"])
+                print(item["version"], item["commit"])
+            }
+        }
+    }
+    ret 1
+}
+
+// The child emits the selected case names on its private diagnostic pipe.
+// Reuse one linked program per file, but isolate each case's exit and heap.
+testProgram(path, filter) => {
+    let generated = tests.harness(path, read(path), filter)
+    if len(generated[1]) == 0 {
+        ret 0
+    }
+    let~ overlay = dict.new()
+    overlay[path] = generated[0]
+    let prelude = runtime(root() + "internal/llvm/")
+    let program = modules.load(path, "llvm", prelude, overlay, false)
+    let written = write(prelude)
+    let body = write(program.code)
+    let names = io.write_stderr(join(generated[1], "\n"))
+    ret 0
+}
+
+suite(flags, lang) => {
+    let options = tests.options(flags)
+    let dir = temp("")
+    let binary = dir + "0" + suffix()
+    let~ passed = 0
+    let~ failed = 0
+    loop path in options[0] {
+        let kind = generate(dir, "a", lang, path, options[1], "llvm-test")
+        if kind == "" {
+            failed = failed + 1
+        } else {
+            let cases = read(dir + "emit.err")
+            if cases != "" {
+                if !link(dir + "a.ll", binary, kind) {
+                    failed = failed + 1
+                } else {
+                    loop name in split(cases, "\n") {
+                        if host.call("exec", [binary, name]) == "0" {
+                            print("PASS", path, name)
+                            passed = passed + 1
+                        } else {
+                            print("FAIL", path, name)
+                            failed = failed + 1
+                        }
+                        if host.call("cancelled", []) != "" {
+                            ret 1
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if passed + failed == 0 {
+        ret pm.fail("no matching tests")
+    }
+    print("passed:", passed, "failed:", failed)
+    if failed > 0 {
+        ret 1
+    }
+    ret 0
+}
+
 execute(argv) => {
     if len(argv) == 5 {
         if argv[1] == "_emit" {
+            if argv[3] == "llvm-test" {
+                ret testProgram(argv[2], argv[4])
+            }
             if tree.one(argv[3], "llvm llvm-dev") {
                 ret compile(argv[2], argv[3], argv[4])
             }
@@ -410,6 +672,15 @@ execute(argv) => {
             ret usage()
         }
     }
+    if cmd == "test" {
+        ret suite(flags, lang)
+    }
+    if cmd == "init" {
+        ret initialize(flags)
+    }
+    if tree.one(cmd, "add remove install update vendor") {
+        ret packages(flags)
+    }
     if cmd == "bootstrap" && len(flags) == 1 {
         let base = root()
         ret build(base + "examples/gorac.gr", lang, base + "gorac" + suffix(), false, [], base + "bootstrap/seed.ll")
@@ -430,6 +701,21 @@ execute(argv) => {
     }
     if cmd == "fmt" {
         ret fmt(flags[1..])
+    }
+    if len(flags) == 1 || (cmd == "check" && len(flags) == 2 && flags[1] == "--warn-types") || (cmd == "build" && len(flags) == 3 && flags[1] == "-o") {
+        if tree.one(cmd, "check ir emit build run dev") && manifest.read(".", "gora.toml") != none {
+            let~ entry = "src/main.gr"
+            if cmd == "check" && manifest.read(".", entry) == none {
+                entry = "src/lib.gr"
+            }
+            if len(flags) == 1 {
+                flags = [cmd, entry]
+            } else if cmd == "check" {
+                flags = [cmd, "--warn-types", entry]
+            } else {
+                flags = [cmd, entry, "-o", flags[2]]
+            }
+        }
     }
     if len(flags) == 1 {
         if tree.one(cmd, "version -v --version") {

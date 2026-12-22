@@ -1,0 +1,80 @@
+// Test discovery is syntax-aware. Keep all original source offsets by
+// appending a private dispatcher after the last line of the test file.
+import fs "std/fs"
+import src "../compiler/source.gr"
+import pm "manager.gr"
+import m "manifest.gr"
+
+pub options(flags) => {
+    let~ filter = ""
+    let~ path = ""
+    let~ needFilter = false
+    loop arg in flags[1..] {
+        if needFilter && arg != "" {
+            filter = arg
+            needFilter = false
+        } else if arg == "--filter" && filter == "" && !needFilter {
+            needFilter = true
+        } else if path == "" && ends_with(arg, "_test.gr") && !starts_with(arg, "-") {
+            path = arg
+        } else {
+            ret pm.help()
+        }
+    }
+    if needFilter {
+        ret pm.help()
+    }
+    if path != "" {
+        ret [[path], filter]
+    }
+    let~ files = []
+    loop dir in ["tests", "src", "."] {
+        fs.read_dir(dir) ? {
+            ok(names) => {
+                loop name in names {
+                    if ends_with(name, "_test.gr") {
+                        let~ file = dir + "/" + name
+                        if dir == "." {
+                            file = name
+                        }
+                        if m.read(".", file) == none {
+                            ret pm.fail("cannot read test file: " + file)
+                        }
+                        files[] = file
+                    }
+                }
+            }
+            err(reason) => {
+                let missing = true
+            }
+        }
+    }
+    ret [files, filter]
+}
+
+pub harness(path, text, filter) => {
+    let file = src.File(path, text)
+    let nodes = src.parse(file, true, false)[0]
+    let~ names = []
+    let~ body = ["", "main() => {"]
+    loop n in src.children(nodes, nodes[0]) {
+        if n.kind == "Function" || n.kind == "Type" {
+            let name = src.get(n, "Name")
+            if src.get(n, "Public") || name == "args" {
+                ret src.reject(file, src.at(n), "E093", name)
+            }
+            if n.kind == "Function" && starts_with(name, "test_") {
+                if n.count != 1 || name == "test_" {
+                    ret src.reject(file, src.at(n), "E093", name)
+                }
+                if contains(name, filter) {
+                    names[] = name
+                    body[] = "if args()[0] == " + m.quote(name) + " { if " + name + "() { exit(0) } exit(1) }"
+                }
+            }
+        }
+    }
+    body[] = "exit(1)"
+    body[] = "}"
+    ret [text + join(body, "\n") + "\n", names]
+}

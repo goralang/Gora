@@ -49,7 +49,7 @@ builtin(name) => {
     let~ kind = "string"
     if tree.one(name, "len byte_len std/text.rune_count") {
         kind = "int"
-    } else if tree.one(name, "contains starts_with ends_with is_digit is_alpha std/dict.has") {
+    } else if tree.one(name, "std/test.assert std/test.equal contains starts_with ends_with is_digit is_alpha std/dict.has") {
         kind = "bool"
     } else if tree.one(name, "push split std/dict.keys") {
         kind = "array"
@@ -92,7 +92,10 @@ pub element(kind) => {
 }
 
 pub parameter(op, i) => {
-    if tree.one(op, "std/data.encode std/data.kind print ok err") {
+    if op == "std/test.assert" && i == 0 {
+        ret "bool"
+    }
+    if tree.one(op, "std/test.equal std/data.encode std/data.kind print ok err") {
         ret ""
     }
     if op == "len" {
@@ -156,7 +159,7 @@ resolve(file, n, env, locals, shape) => {
     }
     let op = standard(env, alias, name)
     if dict.has(env, "$http") {
-        if tree.one(op, "args exit std/data.kind std/data.encode std/io.read_exact std/data.decode std/fs.read_dir std/fs.from_uri std/fs.to_uri std/io.read_line std/data.decode_string std/data.render_html std/fs.read_tree std/fs.read_local std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines") {
+        if tree.one(op, "args exit std/test.assert std/test.equal std/data.sha256 std/data.kind std/data.encode std/io.read_exact std/data.decode std/fs.read_dir std/fs.from_uri std/fs.to_uri std/io.read_line std/data.decode_string std/data.render_html std/fs.read_tree std/fs.read_local std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines") {
             ret src.reject(file, at, "E044", op)
         }
     }

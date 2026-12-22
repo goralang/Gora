@@ -268,5 +268,14 @@ pub describe(code, language) => {
     if code == "E090" {
         ret ["%q propagation requires a result[T,E] function", "%q 传播错误需要函数标注 result[T,E] 返回类型"][language]
     }
+    if code == "E091" {
+        ret ["cannot resolve package %q. Check gora.toml and run gorac install", "无法解析包 %q。检查 gora.toml 并执行 gorac install"][language]
+    }
+    if code == "E092" {
+        ret ["missing or modified locked source %q. Restore from a trusted copy", "锁定的源码 %q 缺失或已被修改。请从可信副本恢复"][language]
+    }
+    if code == "E093" {
+        ret ["invalid test declaration %q. Use private test_name() returning bool", "无效测试声明 %q。请使用返回布尔值的私有无参 test_name()"][language]
+    }
     ret ["compiler error", "编译错误"][language]
 }

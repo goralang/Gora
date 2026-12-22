@@ -43,6 +43,8 @@ builtins(module) => {
         ret names
     }
     let~ args = dict.new()
+    args["std/test.assert"] = "(condition, message)"
+    args["std/test.equal"] = "(actual, expected)"
     args["exit"] = "(code)"
     args["err"] = "(reason)"
     args["push"] = "(array, value)"

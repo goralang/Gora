@@ -1,0 +1,254 @@
+import dict "std/dict"
+import num "std/num"
+import src "../compiler/source.gr"
+import m "manifest.gr"
+import ver "version.gr"
+import store "store.gr"
+
+pub fail(message) => src.fail("gorac: " + message, 1)
+
+pub save(file, contents) => {
+    if contents == "" {
+        ret fail("cannot serialize " + file)
+    }
+    write_file(file, contents) ? {
+        ok(done) => ret true
+        err(reason) => ret fail(file + ": " + reason)
+    }
+}
+
+pub scaffold(name) => {
+    let~ files = dict.new()
+    files["gora.toml"] = m.render(m.new(name))
+    files["gora.lock"] = m.quote(store.lock(dict.new(), dict.new())) + "\n"
+    files["src/main.gr"] = "import lib \"pkg/" + name + "\"\n\nmain() => {\n    print(lib.greeting())\n}\n"
+    files["src/lib.gr"] = "pub greeting() => \"Hello, " + name + "!\"\n"
+    files["tests/main_test.gr"] = "import lib \"pkg/" + name + "\"\nimport t \"std/test\"\n\ntest_greeting() => t.equal(lib.greeting(), \"Hello, " + name + "!\")\n"
+    ret files
+}
+
+pub help() => src.fail("usage: gorac init [NAME] | add SOURCE[@VERSION] [--as NAME] | remove NAME | install [--locked] [--offline] | update [NAME] | vendor | test [FILE_test.gr] [--filter TEXT]", 2)
+
+alias(url) => {
+    let parts = split(url, "/")
+    let name = parts[len(parts) - 1]
+    if ends_with(name, ".git") {
+        ret name[..len(name) - 4]
+    }
+    ret name
+}
+
+// Preserve comments and unrelated declarations on add/remove.
+edit(raw, key, value) => {
+    let~ lines = []
+    let~ deps = false
+    let~ section = false
+    let info = m.parse(raw)
+    let exists = dict.has(info["dependencies"], key)
+    loop line in split(raw, "\n") {
+        let s = trim(line)
+        if starts_with(s, "[") {
+            deps = s == "[dependencies]"
+        }
+        if deps && trim(split(s, "=")[0]) == key {
+            if value != "" {
+                lines[] = key + " = " + m.quote(value)
+            }
+        } else {
+            lines[] = line
+            if s == "[dependencies]" {
+                section = true
+                if value != "" && !exists {
+                    lines[] = key + " = " + m.quote(value)
+                }
+            }
+        }
+    }
+    if value != "" && !section {
+        lines[] = "[dependencies]"
+        lines[] = key + " = " + m.quote(value)
+    }
+    ret trim(join(lines, "\n")) + "\n"
+}
+
+pub plan(flags, hasLock) => {
+    let cmd = flags[0]
+    let raw = m.read(".", "gora.toml")
+    if raw == none {
+        ret fail("gora.toml missing. Run gorac init in a project directory.")
+    }
+    let info = m.parse(raw)
+    if info == none {
+        ret fail("invalid gora.toml")
+    }
+    let~ manifest = raw
+    let~ offline = cmd == "vendor" || cmd == "remove"
+    let~ locked = cmd == "vendor"
+    let~ update = ""
+    if cmd == "add" && (len(flags) == 2 || (len(flags) == 4 && flags[2] == "--as")) {
+        let~ spec = replace(flags[1], "\\", "/")
+        if starts_with(spec, "github.com/") {
+            spec = "https://" + spec
+        }
+        if !contains(spec, "@") {
+            spec = spec + "@latest"
+        }
+        if !m.valid(spec) {
+            ret fail("expected an HTTPS URL or local Git path and a stable version, range or commit")
+        }
+        let~ key = alias(m.source(spec))
+        if len(flags) == 4 {
+            key = flags[3]
+        }
+        if !m.name(key) || key == info["name"] {
+            ret fail("invalid or conflicting dependency name")
+        }
+        manifest = edit(raw, key, spec)
+    } else if cmd == "remove" && len(flags) == 2 {
+        if !dict.has(info["dependencies"], flags[1]) {
+            ret fail("unknown dependency")
+        }
+        manifest = edit(raw, flags[1], "")
+    } else if cmd == "update" && len(flags) <= 2 {
+        update = "*"
+        if len(flags) == 2 {
+            if !dict.has(info["dependencies"], flags[1]) {
+                ret fail("unknown dependency")
+            }
+            update = info["dependencies"][flags[1]]
+        }
+    } else if cmd == "install" {
+        loop option in flags[1..] {
+            if option == "--offline" && !offline {
+                offline = true
+            } else if option == "--locked" && !locked {
+                locked = true
+            } else {
+                ret help()
+            }
+        }
+    } else if cmd != "vendor" || len(flags) != 1 {
+        ret help()
+    }
+    let next = m.parse(manifest)
+    if next == none {
+        ret fail("invalid dependency declaration")
+    }
+    let deps = next["dependencies"]
+    let~ pins = dict.new()
+    if hasLock {
+        let old = store.parse(m.read(".", "gora.lock"))
+        if old == none {
+            ret fail("invalid gora.lock")
+        }
+        if locked && m.quote(deps) != m.quote(old["dependencies"]) {
+            ret fail("gora.lock is out of date")
+        }
+        pins = old["packages"]
+    } else if locked {
+        ret fail("missing gora.lock")
+    }
+    let~ work = dict.new()
+    work["dependencies"] = deps
+    work["pins"] = pins
+    work["offline"] = offline
+    work["locked"] = locked
+    work["vendor"] = cmd == "vendor"
+    work["update"] = update
+    work["manifest"] = manifest
+    work["original"] = raw
+    ret work
+}
+
+pub finish(plan, packages) => {
+    if plan["locked"] {
+        if m.quote(plan["pins"]) != m.quote(packages) {
+            ret fail("gora.lock is out of date")
+        }
+    } else {
+        let record = store.lock(plan["dependencies"], packages)
+        let lock = m.quote(record)
+        if lock == "" || store.parse(lock) == none {
+            ret fail("invalid package graph")
+        }
+        let changed = plan["manifest"] != plan["original"]
+        if changed {
+            let edited = save("gora.toml", plan["manifest"])
+        }
+        write_file("gora.lock", lock + "\n") ? {
+            ok(done) => {
+                let committed = true
+            }
+            err(reason) => {
+                if changed {
+                    let restored = save("gora.toml", plan["original"])
+                }
+                ret fail("gora.lock: " + reason)
+            }
+        }
+    }
+    print("packages:", len(dict.keys(packages)))
+    ret 0
+}
+
+// Only materialize text sources. Git modes identify symlinks and gitlinks
+// before any dependency-controlled name becomes a destination path.
+pub blobs(listing) => {
+    let~ files = dict.new()
+    let~ size = 0
+    let~ seen = dict.new()
+    loop line in split(listing, "\n") {
+        let pair = split(line, "\t")
+        if len(pair) == 2 && (ends_with(pair[1], ".gr") || pair[1] == "gora.toml") {
+            let path = pair[1]
+            let~ fields = []
+            loop word in split(pair[0], " ") {
+                if word != "" {
+                    fields[] = word
+                }
+            }
+            if !store.allowed(path) || dict.has(seen, lower(path)) || len(fields) != 4 || (fields[0] != "100644" && fields[0] != "100755") || fields[1] != "blob" || !ver.hash(fields[2], 40) {
+                ret fail("invalid Git source: " + path)
+            }
+            seen[lower(path)] = true
+            num.parse_int(fields[3]) ? {
+                ok(n) => {
+                    if n > 8388608 - size || len(dict.keys(files)) >= 128 {
+                        ret fail("package exceeds source limits")
+                    }
+                    size = size + n
+                }
+                err(reason) => ret fail("invalid Git object size")
+            }
+            files[path] = fields[2]
+        }
+    }
+    if !dict.has(files, "src/lib.gr") && !dict.has(files, "lib.gr") {
+        ret fail("expected src/lib.gr or lib.gr in dependency")
+    }
+    ret files
+}
+
+pub enqueue(pending, deps) => {
+    let~ next = pending
+    loop key in dict.keys(deps) {
+        next[deps[key]] = true
+    }
+    if len(dict.keys(next)) > 128 {
+        ret fail("too many dependencies")
+    }
+    ret next
+}
+
+pub trusted(spec, direct) => {
+    loop key in dict.keys(direct) {
+        let url = m.source(direct[key])
+        if starts_with(url, "https://") && starts_with(spec, "https://" + split(url, "/")[2] + "/") {
+            ret true
+        }
+        if direct[key] == spec {
+            ret true
+        }
+    }
+    ret false
+}

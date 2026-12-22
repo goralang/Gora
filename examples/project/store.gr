@@ -1,0 +1,216 @@
+// Read-only resolver shared by the compiler, tests and editor.
+// Both the source cache and vendor tree are verified against the same lock.
+import dict "std/dict"
+import data "std/data"
+import m "manifest.gr"
+import ver "version.gr"
+
+pub table(v) => data.kind(v) == "dict"
+pub string(v) => data.kind(v) == "string"
+
+pub allowed(path) => {
+    if path == "gora.toml" || path == "lib.gr" {
+        ret true
+    }
+    if !starts_with(path, "src/") || !ends_with(path, ".gr") || byte_len(path) > 512 {
+        ret false
+    }
+    let parts = split(path, "/")
+    if len(parts) > 32 {
+        ret false
+    }
+    loop part in parts {
+        if part == "" || starts_with(part, ".") || ends_with(part, ".") || ends_with(part, " ") || contains(part, ":") || contains(m.quote(part), "\\") {
+            ret false
+        }
+    }
+    ret true
+}
+
+pub package(tag, commit, files) => {
+    let~ item = dict.new()
+    item["version"] = tag
+    item["commit"] = commit
+    item["files"] = files
+    ret item
+}
+
+valid(spec, item) => {
+    if !m.valid(spec) || !table(item) || !string(item["version"]) || !string(item["commit"]) || !table(item["files"]) {
+        ret false
+    }
+    let request = m.request(spec)
+    if !ver.hash(item["commit"], 40) || !ver.matches(request, item["version"]) || (ver.hash(request, 40) && item["commit"] != request) {
+        ret false
+    }
+    let files = item["files"]
+    if !dict.has(files, "src/lib.gr") && !dict.has(files, "lib.gr") {
+        ret false
+    }
+    loop path in dict.keys(files) {
+        if !allowed(path) || !string(files[path]) || !ver.hash(files[path], 64) {
+            ret false
+        }
+    }
+    ret true
+}
+
+pub lock(deps, packages) => {
+    let~ record = dict.new()
+    record["format"] = 1
+    record["dependencies"] = deps
+    record["packages"] = packages
+    ret record
+}
+
+pub parse(raw) => {
+    if raw == none {
+        ret none
+    }
+    data.decode(raw) ? {
+        err(reason) => ret none
+        ok(record) => {
+            if !table(record) || data.kind(record["format"]) != "int" || record["format"] != 1 || !table(record["dependencies"]) || !table(record["packages"]) {
+                ret none
+            }
+            let packages = record["packages"]
+            if len(dict.keys(packages)) > 128 {
+                ret none
+            }
+            loop spec in dict.keys(packages) {
+                if !valid(spec, packages[spec]) {
+                    ret none
+                }
+            }
+            loop alias in dict.keys(record["dependencies"]) {
+                let spec = record["dependencies"][alias]
+                if !m.name(alias) || !string(spec) || !dict.has(packages, spec) {
+                    ret none
+                }
+            }
+            ret record
+        }
+    }
+}
+
+pub cache(item) => ".gora/cache/" + item["commit"] + "/"
+pub vendor(item) => "vendor/" + item["commit"] + "/"
+
+pub verified(root, item, prefix, path) => {
+    let raw = m.read(root, prefix + path)
+    if raw == none || !dict.has(item["files"], path) || data.sha256(raw) != item["files"][path] {
+        ret none
+    }
+    ret raw
+}
+
+pub entry(item) => {
+    if dict.has(item["files"], "src/lib.gr") {
+        ret "src/lib.gr"
+    }
+    ret "lib.gr"
+}
+
+pub directory(root, item) => {
+    if m.read(root, cache(item) + entry(item)) != none {
+        ret cache(item)
+    }
+    ret vendor(item)
+}
+
+pub prefix(path) => {
+    let parts = split(path, "/")
+    if starts_with(path, ".gora/cache/") && len(parts) > 3 {
+        ret join(parts[..3], "/") + "/"
+    }
+    if starts_with(path, "vendor/") && len(parts) > 2 && ver.hash(parts[1], 40) {
+        ret join(parts[..2], "/") + "/"
+    }
+    ret ""
+}
+
+pub context(root) => {
+    let raw = m.read(root, "gora.toml")
+    if raw == none {
+        ret none
+    }
+    let info = m.parse(raw)
+    if info == none {
+        ret none
+    }
+    let lockText = m.read(root, "gora.lock")
+    if lockText == none && len(dict.keys(info["dependencies"])) == 0 {
+        ret [info, dict.new()]
+    }
+    let record = parse(lockText)
+    if record == none || m.quote(info["dependencies"]) != m.quote(record["dependencies"]) {
+        ret none
+    }
+    ret [info, record["packages"]]
+}
+
+pub owner(packages, dir) => {
+    loop source in dict.keys(packages) {
+        let item = packages[source]
+        if dir == cache(item) || dir == vendor(item) {
+            ret item
+        }
+    }
+    ret none
+}
+
+pub metadata(root, item, dir) => {
+    if !dict.has(item["files"], "gora.toml") {
+        ret m.new("")
+    }
+    let raw = verified(root, item, dir, "gora.toml")
+    if raw == none {
+        ret none
+    }
+    ret m.parse(raw)
+}
+
+pub resolve(root, current, raw, context) => {
+    if context == none {
+        ret ""
+    }
+    let alias = raw[4..]
+    let packages = context[1]
+    let dir = prefix(current)
+    let~ info = context[0]
+    if dir != "" {
+        let item = owner(packages, dir)
+        if item == none {
+            ret ""
+        }
+        let manifest = metadata(root, item, dir)
+        if manifest == none {
+            ret ""
+        }
+        info = manifest
+    }
+    if alias == info["name"] && alias != "" {
+        ret dir + "src/lib.gr"
+    }
+    let spec = info["dependencies"][alias]
+    if spec == none || !dict.has(packages, spec) {
+        ret ""
+    }
+    let item = packages[spec]
+    ret directory(root, item) + entry(item)
+}
+
+pub read(root, path, context) => {
+    let dir = prefix(path)
+    if dir == "" {
+        ret m.read(root, path)
+    }
+    if context == none {
+        ret none
+    }
+    let item = owner(context[1], dir)
+    if item == none {
+        ret none
+    }
+    ret verified(root, item, dir, path[len(dir)..])
+}

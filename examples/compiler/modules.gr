@@ -1,4 +1,6 @@
 import dict "std/dict"
+import m "../project/manifest.gr"
+import store "../project/store.gr"
 import model "../gorafmt/model.gr"
 import fs "std/fs"
 import tree "../frontend/tree.gr"
@@ -12,7 +14,14 @@ import ir "ir.gr"
 import warnings "warnings.gr"
 import resources "resources.gr"
 
-path(file, current, raw, at) => {
+path(file, current, raw, at, root, context) => {
+    if starts_with(raw, "pkg/") && !ends_with(raw, ".gr") {
+        let rel = store.resolve(root, current, raw, context)
+        if rel == "" {
+            ret src.reject(file, at, "E091", raw)
+        }
+        ret rel
+    }
     if starts_with(raw, "std/") {
         if ends_with(raw, ".gr") {
             ret src.reject(file, at, "E077", raw)
@@ -20,7 +29,7 @@ path(file, current, raw, at) => {
         if contains(raw, " ") {
             ret src.reject(file, at, "E087", raw)
         }
-        if tree.one(raw, "std/num std/text std/dict std/io std/fs std/data std/driver") {
+        if tree.one(raw, "std/num std/text std/dict std/io std/fs std/data std/test std/driver") {
             ret raw
         }
         ret src.reject(file, at, "E087", raw)
@@ -55,7 +64,11 @@ path(file, current, raw, at) => {
             parts[] = part
         }
     }
-    ret join(parts, "/")
+    let rel = join(parts, "/")
+    if context != none && store.prefix(current) != store.prefix(rel) {
+        ret src.reject(file, at, "E077", raw)
+    }
+    ret rel
 }
 
 read(name, file, at) => {
@@ -65,8 +78,17 @@ read(name, file, at) => {
     }
 }
 
-readLocal(root, rel, file, at, overlay) => {
+readLocal(root, rel, file, at, overlay, context) => {
     let path = src.localPath(root, rel)
+    if context != none && store.prefix(rel) != "" {
+        let text = store.read(root, rel, context)
+        if text == none {
+            ret src.reject(file, at, "E092", rel)
+        }
+        if !dict.has(overlay, path) {
+            ret src.File(path, text)
+        }
+    }
     if dict.has(overlay, path) {
         ret src.File(path, overlay[path])
     }
@@ -83,7 +105,7 @@ readLocal(root, rel, file, at, overlay) => {
 
 // Load once by normalized path, assigning deterministic postorder module IDs.
 // Keep only exported signatures and emitted text after checking each file.
-visit(root, name, file, stack, loaded, http, target, prelude, overlay, library) => {
+visit(root, name, file, stack, loaded, http, target, prelude, overlay, library, context) => {
     let parsed = src.parse(file, library, tree.one(target, "llvm llvm-dev"))
     let nodes = parsed[0]
     let decls = src.children(nodes, nodes[0])
@@ -112,7 +134,7 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library) 
             if dict.has(imports, "@" + alias) {
                 ret src.reject(file, src.at(n), "E012", alias)
             }
-            let rel = path(file, name, src.decode(file, at, src.get(n, "Path")), at)
+            let rel = path(file, name, src.decode(file, at, src.get(n, "Path")), at, root, context)
             if dict.has(seen, rel) {
                 ret src.reject(file, at, "E080", rel)
             }
@@ -142,12 +164,12 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library) 
                     if files >= 128 {
                         ret src.reject(file, at, "E081", rel)
                     }
-                    let child = readLocal(root, rel, file, at, overlay)
+                    let child = readLocal(root, rel, file, at, overlay, context)
                     modules["$size"] = modules["$size"] + byte_len(child.source)
                     if modules["$size"] > 8388608 {
                         ret src.reject(file, at, "E081", rel)
                     }
-                    modules = visit(root, rel, child, next, modules, serviceMode, target, "", overlay, true)
+                    modules = visit(root, rel, child, next, modules, serviceMode, target, "", overlay, true, context)
                 }
                 let dep = modules[rel]
                 let levels = dep["$height"] + 1
@@ -189,7 +211,8 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library) 
             exports["$unit"] = fold.unit(file, nodes, env)
         }
     }
-    let~ unit = body.build(file, nodes, env, root, modules)
+    let assetsRoot = m.parent(replace(file.path, "\\", "/"))
+    let~ unit = body.build(file, nodes, env, assetsRoot, modules)
     if host {
         unit["host"] = true
     }
@@ -203,10 +226,10 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library) 
     let~ code = ""
     let checked = llvm.check(file, unit)
     if dict.has(unit, "port") {
-        assets = resources.check(file, root, unit)
+        assets = resources.check(file, assetsRoot, unit)
     }
     if target == "ir" {
-        code = emit.generate(file, root, unit)
+        code = emit.generate(file, assetsRoot, unit)
     } else if target == "warn-types" {
         // Defer warnings until the entire import graph has passed normal checks.
         if library {
@@ -217,7 +240,7 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library) 
             let checkedTypes = warnings.check(file, unit, modules)
         }
     } else if target != "llvm-check" {
-        code = llvm.generate(file, root, unit, prefix, name, modules, prelude, parsed[1])
+        code = llvm.generate(file, assetsRoot, unit, prefix, name, modules, prelude, parsed[1])
     }
     if library {
         exports["$code"] = code
@@ -229,6 +252,10 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library) 
     let~ chunks = []
     let~ inputs = assets
     inputs[] = file.path
+    if context != none {
+        inputs[] = root + "gora.toml"
+        inputs[] = root + "gora.lock"
+    }
     loop key in dict.keys(modules) {
         if key != "$size" {
             chunks[] = modules[key]["$code"]
@@ -237,7 +264,7 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library) 
     }
     if serviceMode {
         loop path in dict.keys(unit["pages"]["$private"]) {
-            inputs[] = src.localPath(root, path)
+            inputs[] = src.localPath(assetsRoot, path)
         }
     }
     ret Program(join(chunks, "") + code, serviceMode, inputs)
@@ -250,15 +277,20 @@ pub program(entry, target, prelude) => load(entry, target, prelude, dict.new(), 
 // Editor checks supply a map of absolute paths to unsaved text. Keep the original paths
 // for diagnostics, import resolution, static assets and templates.
 pub load(entry, target, prelude, overlay, library) => {
-    let parts = split(replace(entry, "\\", "/"), "/")
-    let name = parts[len(parts) - 1]
-    let~ root = "./"
-    if len(parts) > 1 {
-        root = join(parts[..len(parts) - 1], "/") + "/"
+    let normalized = replace(entry, "\\", "/")
+    let base = m.root(normalized)
+    let~ root = m.parent(normalized)
+    if base != "" {
+        root = base
     }
+    let context = store.context(root)
+    if base != "" && context == none {
+        ret src.reject(src.File(entry, ""), 0, "E091", "gora.toml / gora.lock")
+    }
+    let name = m.local(root, normalized)
     if dict.has(overlay, entry) {
-        ret visit(root, name, src.File(entry, overlay[entry]), [], dict.new(), false, target, prelude, overlay, library)
+        ret visit(root, name, src.File(entry, overlay[entry]), [], dict.new(), false, target, prelude, overlay, library, context)
     }
     let mainFile = read(entry, src.File(entry, ""), 0)
-    ret visit(root, name, mainFile, [], dict.new(), false, target, prelude, dict.new(), false)
+    ret visit(root, name, mainFile, [], dict.new(), false, target, prelude, dict.new(), library, context)
 }

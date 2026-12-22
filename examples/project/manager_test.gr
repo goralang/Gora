@@ -1,0 +1,29 @@
+import t "std/test"
+import data "std/data"
+import versions "version.gr"
+import manifest "manifest.gr"
+import store "store.gr"
+
+test_version_selection() => {
+    let ref = "0123456789012345678901234567890123456789\trefs/tags/"
+    let tags = ref + "v2.0.0\n" + ref + "v1.10.0\n" + ref + "v1.11.0-rc.1\n" + ref + "v1.9.1\n"
+    ret t.equal(versions.select("^1.0.0", tags), "v1.10.0") && t.equal(versions.select("~1.9.0", tags), "v1.9.1") && t.equal(versions.select("latest", tags), "v2.0.0")
+}
+
+test_zero_major() => {
+    ret versions.matches("^0.1.1", "v0.1.2") && !versions.matches("^0.1.1", "v0.2.0") && !versions.matches("^0.0.1", "v0.0.2") && !versions.valid("1.02.3")
+}
+
+test_manifest() => {
+    let text = manifest.render(manifest.new("demo"))
+    ret t.equal(manifest.parse(text)["name"], "demo") && manifest.parse(text + "a = \"../a@latest\"\na = \"../a@latest\"") == none
+}
+
+test_paths() => {
+    ret store.allowed("src/数学.gr") && !store.allowed("src/../escape.gr") && !store.allowed("src/.git/config.gr") && !manifest.valid("-bad@1.2.3")
+}
+
+test_digest() => {
+    let valid = t.equal(data.sha256("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+    ret t.assert(valid, "short digest") && t.equal(data.sha256("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"), "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1")
+}

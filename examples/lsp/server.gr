@@ -118,6 +118,11 @@ pub message(state, raw) => {
         let~ next = state
         next["phase"] = "shutdown"
         ret next
+    } else if method == "workspace/didChangeWatchedFiles" && id == none {
+        let~ next = state
+        next["changed"] = ""
+        next["saved"] = true
+        ret next
     } else {
         let params = msg["params"]
         let info = w.get(params, "textDocument")
@@ -146,10 +151,10 @@ pub message(state, raw) => {
 needsCheck(state, path) => {
     let changed = state["changed"]
     let raw = state["cache"][path]
-    if raw == none || changed == path {
+    if raw == none || changed == path || changed == "" {
         ret true
     }
-    if !starts_with(changed, idx.parent(path)) {
+    if !starts_with(changed, idx.scope(path)) {
         ret false
     }
     if state["saved"] || !starts_with(raw, "+") {
@@ -190,7 +195,7 @@ pub jobs(state) => {
 }
 
 pub snapshot(docs, path, mode) => {
-    let root = idx.parent(path)
+    let root = idx.scope(path)
     let~ overlay = dict.new()
     loop file in dict.keys(docs) {
         if starts_with(file, root) {
