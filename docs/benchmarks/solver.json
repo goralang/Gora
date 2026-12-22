@@ -1,0 +1,526 @@
+{
+  "candidate": [
+    {
+      "cold": {
+        "ms": 524.55,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2519,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189",
+        "backtracks": 0,
+        "cache_hits": 0,
+        "decisions": 6,
+        "project_scans": 48,
+        "replayed": 0,
+        "skipped": 0
+      },
+      "warm": {
+        "ms": 99.58,
+        "fetches": 0,
+        "catalogs": 6,
+        "pack_bytes": 0,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189",
+        "backtracks": 0,
+        "cache_hits": 6,
+        "decisions": 6,
+        "project_scans": 48,
+        "replayed": 6,
+        "skipped": 0
+      },
+      "edit": {
+        "ms": 172.19,
+        "fetches": 1,
+        "catalogs": 6,
+        "pack_bytes": 389,
+        "digest": "ae9afb56a52c198a8b69430cb903328c5838657a6f2408f2a45b22399850c7b4",
+        "backtracks": 0,
+        "cache_hits": 5,
+        "decisions": 6,
+        "project_scans": 48,
+        "replayed": 5,
+        "skipped": 0
+      },
+      "diamond": {
+        "ms": 553.75,
+        "fetches": 7,
+        "catalogs": 6,
+        "pack_bytes": 2917,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e",
+        "backtracks": 1,
+        "cache_hits": 0,
+        "decisions": 11,
+        "project_scans": 52,
+        "replayed": 0,
+        "skipped": 3
+      },
+      "repeat": {
+        "ms": 121.07,
+        "fetches": 1,
+        "catalogs": 6,
+        "pack_bytes": 443,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e",
+        "backtracks": 1,
+        "cache_hits": 6,
+        "decisions": 11,
+        "project_scans": 52,
+        "replayed": 8,
+        "skipped": 3
+      }
+    },
+    {
+      "cold": {
+        "ms": 525.15,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2519,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189",
+        "backtracks": 0,
+        "cache_hits": 0,
+        "decisions": 6,
+        "project_scans": 48,
+        "replayed": 0,
+        "skipped": 0
+      },
+      "warm": {
+        "ms": 99.75,
+        "fetches": 0,
+        "catalogs": 6,
+        "pack_bytes": 0,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189",
+        "backtracks": 0,
+        "cache_hits": 6,
+        "decisions": 6,
+        "project_scans": 48,
+        "replayed": 6,
+        "skipped": 0
+      },
+      "edit": {
+        "ms": 171.99,
+        "fetches": 1,
+        "catalogs": 6,
+        "pack_bytes": 389,
+        "digest": "ae9afb56a52c198a8b69430cb903328c5838657a6f2408f2a45b22399850c7b4",
+        "backtracks": 0,
+        "cache_hits": 5,
+        "decisions": 6,
+        "project_scans": 48,
+        "replayed": 5,
+        "skipped": 0
+      },
+      "diamond": {
+        "ms": 554.63,
+        "fetches": 7,
+        "catalogs": 6,
+        "pack_bytes": 2917,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e",
+        "backtracks": 1,
+        "cache_hits": 0,
+        "decisions": 11,
+        "project_scans": 52,
+        "replayed": 0,
+        "skipped": 3
+      },
+      "repeat": {
+        "ms": 117.56,
+        "fetches": 1,
+        "catalogs": 6,
+        "pack_bytes": 443,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e",
+        "backtracks": 1,
+        "cache_hits": 6,
+        "decisions": 11,
+        "project_scans": 52,
+        "replayed": 8,
+        "skipped": 3
+      }
+    },
+    {
+      "cold": {
+        "ms": 577.24,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2519,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189",
+        "backtracks": 0,
+        "cache_hits": 0,
+        "decisions": 6,
+        "project_scans": 48,
+        "replayed": 0,
+        "skipped": 0
+      },
+      "warm": {
+        "ms": 99.87,
+        "fetches": 0,
+        "catalogs": 6,
+        "pack_bytes": 0,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189",
+        "backtracks": 0,
+        "cache_hits": 6,
+        "decisions": 6,
+        "project_scans": 48,
+        "replayed": 6,
+        "skipped": 0
+      },
+      "edit": {
+        "ms": 172.35,
+        "fetches": 1,
+        "catalogs": 6,
+        "pack_bytes": 389,
+        "digest": "ae9afb56a52c198a8b69430cb903328c5838657a6f2408f2a45b22399850c7b4",
+        "backtracks": 0,
+        "cache_hits": 5,
+        "decisions": 6,
+        "project_scans": 48,
+        "replayed": 5,
+        "skipped": 0
+      },
+      "diamond": {
+        "ms": 553.4,
+        "fetches": 7,
+        "catalogs": 6,
+        "pack_bytes": 2917,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e",
+        "backtracks": 1,
+        "cache_hits": 0,
+        "decisions": 11,
+        "project_scans": 52,
+        "replayed": 0,
+        "skipped": 3
+      },
+      "repeat": {
+        "ms": 117.09,
+        "fetches": 1,
+        "catalogs": 6,
+        "pack_bytes": 443,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e",
+        "backtracks": 1,
+        "cache_hits": 6,
+        "decisions": 11,
+        "project_scans": 52,
+        "replayed": 8,
+        "skipped": 3
+      }
+    },
+    {
+      "cold": {
+        "ms": 525.16,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2519,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189",
+        "backtracks": 0,
+        "cache_hits": 0,
+        "decisions": 6,
+        "project_scans": 48,
+        "replayed": 0,
+        "skipped": 0
+      },
+      "warm": {
+        "ms": 100.05,
+        "fetches": 0,
+        "catalogs": 6,
+        "pack_bytes": 0,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189",
+        "backtracks": 0,
+        "cache_hits": 6,
+        "decisions": 6,
+        "project_scans": 48,
+        "replayed": 6,
+        "skipped": 0
+      },
+      "edit": {
+        "ms": 173.37,
+        "fetches": 1,
+        "catalogs": 6,
+        "pack_bytes": 389,
+        "digest": "ae9afb56a52c198a8b69430cb903328c5838657a6f2408f2a45b22399850c7b4",
+        "backtracks": 0,
+        "cache_hits": 5,
+        "decisions": 6,
+        "project_scans": 48,
+        "replayed": 5,
+        "skipped": 0
+      },
+      "diamond": {
+        "ms": 565.08,
+        "fetches": 7,
+        "catalogs": 6,
+        "pack_bytes": 2917,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e",
+        "backtracks": 1,
+        "cache_hits": 0,
+        "decisions": 11,
+        "project_scans": 52,
+        "replayed": 0,
+        "skipped": 3
+      },
+      "repeat": {
+        "ms": 117.3,
+        "fetches": 1,
+        "catalogs": 6,
+        "pack_bytes": 443,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e",
+        "backtracks": 1,
+        "cache_hits": 6,
+        "decisions": 11,
+        "project_scans": 52,
+        "replayed": 8,
+        "skipped": 3
+      }
+    },
+    {
+      "cold": {
+        "ms": 525.15,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2519,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189",
+        "backtracks": 0,
+        "cache_hits": 0,
+        "decisions": 6,
+        "project_scans": 48,
+        "replayed": 0,
+        "skipped": 0
+      },
+      "warm": {
+        "ms": 100.56,
+        "fetches": 0,
+        "catalogs": 6,
+        "pack_bytes": 0,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189",
+        "backtracks": 0,
+        "cache_hits": 6,
+        "decisions": 6,
+        "project_scans": 48,
+        "replayed": 6,
+        "skipped": 0
+      },
+      "edit": {
+        "ms": 172.7,
+        "fetches": 1,
+        "catalogs": 6,
+        "pack_bytes": 389,
+        "digest": "ae9afb56a52c198a8b69430cb903328c5838657a6f2408f2a45b22399850c7b4",
+        "backtracks": 0,
+        "cache_hits": 5,
+        "decisions": 6,
+        "project_scans": 48,
+        "replayed": 5,
+        "skipped": 0
+      },
+      "diamond": {
+        "ms": 564.38,
+        "fetches": 7,
+        "catalogs": 6,
+        "pack_bytes": 2917,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e",
+        "backtracks": 1,
+        "cache_hits": 0,
+        "decisions": 11,
+        "project_scans": 52,
+        "replayed": 0,
+        "skipped": 3
+      },
+      "repeat": {
+        "ms": 118.01,
+        "fetches": 1,
+        "catalogs": 6,
+        "pack_bytes": 443,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e",
+        "backtracks": 1,
+        "cache_hits": 6,
+        "decisions": 11,
+        "project_scans": 52,
+        "replayed": 8,
+        "skipped": 3
+      }
+    }
+  ],
+  "baseline": [
+    {
+      "cold": {
+        "ms": 722.61,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2519,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189"
+      },
+      "warm": {
+        "ms": 833.82,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2519,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189"
+      },
+      "edit": {
+        "ms": 737.03,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2488,
+        "digest": "ae9afb56a52c198a8b69430cb903328c5838657a6f2408f2a45b22399850c7b4"
+      },
+      "diamond": {
+        "ms": 1006.39,
+        "fetches": 13,
+        "catalogs": 6,
+        "pack_bytes": 5371,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e"
+      },
+      "repeat": {
+        "ms": 1044.11,
+        "fetches": 13,
+        "catalogs": 6,
+        "pack_bytes": 5371,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e"
+      }
+    },
+    {
+      "cold": {
+        "ms": 741.52,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2519,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189"
+      },
+      "warm": {
+        "ms": 788.94,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2519,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189"
+      },
+      "edit": {
+        "ms": 742.99,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2488,
+        "digest": "ae9afb56a52c198a8b69430cb903328c5838657a6f2408f2a45b22399850c7b4"
+      },
+      "diamond": {
+        "ms": 1055.34,
+        "fetches": 13,
+        "catalogs": 6,
+        "pack_bytes": 5371,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e"
+      },
+      "repeat": {
+        "ms": 992.46,
+        "fetches": 13,
+        "catalogs": 6,
+        "pack_bytes": 5371,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e"
+      }
+    },
+    {
+      "cold": {
+        "ms": 724.26,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2519,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189"
+      },
+      "warm": {
+        "ms": 735.64,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2519,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189"
+      },
+      "edit": {
+        "ms": 745.91,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2488,
+        "digest": "ae9afb56a52c198a8b69430cb903328c5838657a6f2408f2a45b22399850c7b4"
+      },
+      "diamond": {
+        "ms": 987.61,
+        "fetches": 13,
+        "catalogs": 6,
+        "pack_bytes": 5371,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e"
+      },
+      "repeat": {
+        "ms": 981.58,
+        "fetches": 13,
+        "catalogs": 6,
+        "pack_bytes": 5371,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e"
+      }
+    },
+    {
+      "cold": {
+        "ms": 774.77,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2519,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189"
+      },
+      "warm": {
+        "ms": 741.98,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2519,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189"
+      },
+      "edit": {
+        "ms": 739.02,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2488,
+        "digest": "ae9afb56a52c198a8b69430cb903328c5838657a6f2408f2a45b22399850c7b4"
+      },
+      "diamond": {
+        "ms": 997.8,
+        "fetches": 13,
+        "catalogs": 6,
+        "pack_bytes": 5371,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e"
+      },
+      "repeat": {
+        "ms": 1000.97,
+        "fetches": 13,
+        "catalogs": 6,
+        "pack_bytes": 5371,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e"
+      }
+    },
+    {
+      "cold": {
+        "ms": 732.88,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2519,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189"
+      },
+      "warm": {
+        "ms": 768.14,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2519,
+        "digest": "438c64323bcea6d667a82e692970e26a61987120975353aeeab1734ce5b8a189"
+      },
+      "edit": {
+        "ms": 739.87,
+        "fetches": 6,
+        "catalogs": 6,
+        "pack_bytes": 2488,
+        "digest": "ae9afb56a52c198a8b69430cb903328c5838657a6f2408f2a45b22399850c7b4"
+      },
+      "diamond": {
+        "ms": 999.42,
+        "fetches": 13,
+        "catalogs": 6,
+        "pack_bytes": 5371,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e"
+      },
+      "repeat": {
+        "ms": 981.6,
+        "fetches": 13,
+        "catalogs": 6,
+        "pack_bytes": 5371,
+        "digest": "da416db32ce56ce6d282f5c0f119cd1246bee821e643318b8feeec924b20cd3e"
+      }
+    }
+  ]
+}

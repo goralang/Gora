@@ -6,7 +6,7 @@
 
 主分支新增的项目命令和 `std/test` 需要整套开发包。已有单文件和相对导入可继续使用，含 `gora.toml` 的目录及其 `src/`、`tests/` 按项目规则处理。请保留原 SDK，使用另一目录安装开发包。编辑器的启动参数可以沿用，`GORA_PYTHON` 不再生效。新的标准库接口和 `bootstrap/seed.ll` 仅在新工具链中可用。旧包的恢复步骤见其包内说明。
 
-[依赖检查与测试选项](../guides/projects.md)沿用已有的 `gora.toml` 和格式 1 的 `gora.lock`。`gora.work` 和 `verify --strict` 均为可选机制。未声明 `links` 时成员保持独立。使用本地引用需要支持该字段的开发包。`resolve` 默认仍只查询本地锁，须显式传入 `--remote` 才会访问 Git。`--cover` 增加分支记录，行覆盖率分母仅在指定 `--cover-all` 时扩展到未导入库。未指定覆盖率选项时不插入计数代码，未指定 `--timeout` 时不限制单例时长。
+[依赖检查与测试选项](../guides/projects.md)沿用已有的 `gora.toml` 和格式 1 的 `gora.lock`。`gora.work` 和 `verify --strict` 均为可选机制。未声明 `links` 时成员保持独立。使用本地引用需要支持该字段的开发包。`resolve` 默认仍只查询本地锁，须显式传入 `--remote` 才会访问 Git。远端求解默认复用通过锁文件校验的源码，使用 `--refresh` 可强制重新获取候选。`--cover` 增加分支记录，行覆盖率分母仅在指定 `--cover-all` 时扩展到未导入库。未指定覆盖率选项时不插入计数代码，未指定 `--timeout` 时不限制单例时长。
 
 ## 从 2.1.0 升级
 

@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- `resolve --remote` 支持[增量求解与缓存复用](docs/guides/projects.md#增量求解与缓存复用)，保留标签刷新，减少无关回溯。新增 `--refresh` 强制重新获取和 `--stats` 统计求解工作量。见[性能对照](docs/benchmarks/solver.md)。
+
 - `gorac work link` 和 `unlink` 管理[本地成员引用](docs/guides/projects.md#引用本地成员)。编译器、语言服务和测试共享引用关系，工作区覆盖率合并同一库的命中。
 - `gorac resolve --remote` 可[从 Git 稳定标签求解](docs/guides/projects.md#从远端求解版本)，跨项目回溯传递依赖冲突。默认 `resolve` 保持离线。
 

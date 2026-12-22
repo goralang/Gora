@@ -19,7 +19,7 @@
 | `gorac work link FROM TO [--as NAME]`、`work unlink FROM NAME` | [引用本地成员](../guides/projects.md#引用本地成员)或解除引用，按包名选择成员 |
 | `gorac work [--package NAME] COMMAND ...` | 批量检查、构建、测试和管理依赖。运行应用与增删项目依赖时必须指定成员 |
 | `gorac resolve [--dry-run]` | [离线统一兼容版本](../guides/projects.md#处理依赖版本冲突)，`--dry-run` 只预览 |
-| `gorac resolve --remote [--dry-run] [--allow-source URL]` | [从远端求解版本](../guides/projects.md#从远端求解版本)，回溯传递冲突。与 `install` 一样可重复授权来源 |
+| `gorac resolve --remote [--dry-run] [--allow-source URL] [--refresh] [--stats]` | [从远端求解版本](../guides/projects.md#从远端求解版本)。可重复授权来源。`--refresh` 跳过本地复用，`--stats` 在标准错误输出[增量求解计数](../guides/projects.md#增量求解与缓存复用) |
 | `gorac verify [--vendor] [--strict]` | 离线核对依赖图和源码摘要，`--vendor` 仅检查随项目分发的副本，`--strict` 拒绝同来源多提交 |
 | `gorac outdated [NAME]` | 只读查询直接依赖的兼容版本、最新版本和标签变化 |
 | `gorac test [FILE_test.gr] [--filter TEXT] [--timeout MS] [--cover] [--cover-all] [--coverprofile FILE.info] [--cover-min N] [--branch-min N]` | [运行测试](../guides/projects.md#编写和定位测试)，按名称子串筛选。可指定[单例超时、行和分支门槛、未导入库统计及 LCOV 文件](../guides/projects.md#统计行覆盖率和限制耗时) |
