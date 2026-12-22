@@ -1,0 +1,414 @@
+{
+  "candidate": [
+    {
+      "check_cold": {
+        "ms": 21.26,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+        "hits": 0,
+        "jobs": 4,
+        "misses": 32
+      },
+      "check_warm": {
+        "ms": 12.03,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+        "hits": 32,
+        "jobs": 4,
+        "misses": 0
+      },
+      "check_edit": {
+        "ms": 13.0,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+        "hits": 31,
+        "jobs": 4,
+        "misses": 1
+      },
+      "build_cold": {
+        "ms": 1368.72,
+        "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+        "hits": 0,
+        "jobs": 4,
+        "misses": 32
+      },
+      "build_warm": {
+        "ms": 219.36,
+        "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+        "hits": 32,
+        "jobs": 4,
+        "misses": 0
+      },
+      "build_edit": {
+        "ms": 367.13,
+        "output": "13cedcf0a6e3d5c541c44a1aafe924c6a5597f0ed56c132230d8f8c2452919b0",
+        "hits": 31,
+        "jobs": 4,
+        "misses": 1
+      },
+      "test_cold": {
+        "ms": 1831.58,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+        "hits": 0,
+        "jobs": 4,
+        "misses": 32
+      },
+      "test_warm": {
+        "ms": 288.23,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+        "hits": 32,
+        "jobs": 4,
+        "misses": 0
+      },
+      "test_edit": {
+        "ms": 464.76,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+        "hits": 31,
+        "jobs": 4,
+        "misses": 1
+      },
+      "cover_cold": {
+        "ms": 1835.79,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+        "hits": 0,
+        "jobs": 4,
+        "misses": 32
+      },
+      "cover_warm": {
+        "ms": 302.34,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+        "hits": 32,
+        "jobs": 4,
+        "misses": 0
+      },
+      "cover_edit": {
+        "ms": 499.76,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+        "hits": 31,
+        "jobs": 4,
+        "misses": 1
+      }
+    },
+    {
+      "check_cold": {
+        "ms": 21.15,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+        "hits": 0,
+        "jobs": 4,
+        "misses": 32
+      },
+      "check_warm": {
+        "ms": 12.39,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+        "hits": 32,
+        "jobs": 4,
+        "misses": 0
+      },
+      "check_edit": {
+        "ms": 13.22,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+        "hits": 31,
+        "jobs": 4,
+        "misses": 1
+      },
+      "build_cold": {
+        "ms": 1386.95,
+        "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+        "hits": 0,
+        "jobs": 4,
+        "misses": 32
+      },
+      "build_warm": {
+        "ms": 202.83,
+        "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+        "hits": 32,
+        "jobs": 4,
+        "misses": 0
+      },
+      "build_edit": {
+        "ms": 368.15,
+        "output": "13cedcf0a6e3d5c541c44a1aafe924c6a5597f0ed56c132230d8f8c2452919b0",
+        "hits": 31,
+        "jobs": 4,
+        "misses": 1
+      },
+      "test_cold": {
+        "ms": 1797.31,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+        "hits": 0,
+        "jobs": 4,
+        "misses": 32
+      },
+      "test_warm": {
+        "ms": 295.11,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+        "hits": 32,
+        "jobs": 4,
+        "misses": 0
+      },
+      "test_edit": {
+        "ms": 484.19,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+        "hits": 31,
+        "jobs": 4,
+        "misses": 1
+      },
+      "cover_cold": {
+        "ms": 1873.36,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+        "hits": 0,
+        "jobs": 4,
+        "misses": 32
+      },
+      "cover_warm": {
+        "ms": 306.47,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+        "hits": 32,
+        "jobs": 4,
+        "misses": 0
+      },
+      "cover_edit": {
+        "ms": 503.39,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+        "hits": 31,
+        "jobs": 4,
+        "misses": 1
+      }
+    },
+    {
+      "check_cold": {
+        "ms": 21.02,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+        "hits": 0,
+        "jobs": 4,
+        "misses": 32
+      },
+      "check_warm": {
+        "ms": 12.63,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+        "hits": 32,
+        "jobs": 4,
+        "misses": 0
+      },
+      "check_edit": {
+        "ms": 13.38,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+        "hits": 31,
+        "jobs": 4,
+        "misses": 1
+      },
+      "build_cold": {
+        "ms": 1376.21,
+        "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+        "hits": 0,
+        "jobs": 4,
+        "misses": 32
+      },
+      "build_warm": {
+        "ms": 219.91,
+        "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+        "hits": 32,
+        "jobs": 4,
+        "misses": 0
+      },
+      "build_edit": {
+        "ms": 344.4,
+        "output": "13cedcf0a6e3d5c541c44a1aafe924c6a5597f0ed56c132230d8f8c2452919b0",
+        "hits": 31,
+        "jobs": 4,
+        "misses": 1
+      },
+      "test_cold": {
+        "ms": 1800.43,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+        "hits": 0,
+        "jobs": 4,
+        "misses": 32
+      },
+      "test_warm": {
+        "ms": 287.41,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+        "hits": 32,
+        "jobs": 4,
+        "misses": 0
+      },
+      "test_edit": {
+        "ms": 464.78,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+        "hits": 31,
+        "jobs": 4,
+        "misses": 1
+      },
+      "cover_cold": {
+        "ms": 1834.59,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+        "hits": 0,
+        "jobs": 4,
+        "misses": 32
+      },
+      "cover_warm": {
+        "ms": 301.88,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+        "hits": 32,
+        "jobs": 4,
+        "misses": 0
+      },
+      "cover_edit": {
+        "ms": 497.46,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+        "hits": 31,
+        "jobs": 4,
+        "misses": 1
+      }
+    }
+  ],
+  "baseline": [
+    {
+      "check_cold": {
+        "ms": 327.79,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540"
+      },
+      "check_warm": {
+        "ms": 327.37,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540"
+      },
+      "check_edit": {
+        "ms": 328.92,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540"
+      },
+      "build_cold": {
+        "ms": 5469.46,
+        "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1"
+      },
+      "build_warm": {
+        "ms": 5487.9,
+        "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1"
+      },
+      "build_edit": {
+        "ms": 5467.08,
+        "output": "13cedcf0a6e3d5c541c44a1aafe924c6a5597f0ed56c132230d8f8c2452919b0"
+      },
+      "test_cold": {
+        "ms": 9352.76,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b"
+      },
+      "test_warm": {
+        "ms": 9378.72,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b"
+      },
+      "test_edit": {
+        "ms": 9334.56,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b"
+      },
+      "cover_cold": {
+        "ms": 9387.09,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25"
+      },
+      "cover_warm": {
+        "ms": 9400.99,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25"
+      },
+      "cover_edit": {
+        "ms": 9375.25,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25"
+      }
+    },
+    {
+      "check_cold": {
+        "ms": 327.39,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540"
+      },
+      "check_warm": {
+        "ms": 328.19,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540"
+      },
+      "check_edit": {
+        "ms": 327.81,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540"
+      },
+      "build_cold": {
+        "ms": 5441.97,
+        "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1"
+      },
+      "build_warm": {
+        "ms": 5411.64,
+        "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1"
+      },
+      "build_edit": {
+        "ms": 5477.37,
+        "output": "13cedcf0a6e3d5c541c44a1aafe924c6a5597f0ed56c132230d8f8c2452919b0"
+      },
+      "test_cold": {
+        "ms": 9356.38,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b"
+      },
+      "test_warm": {
+        "ms": 9358.13,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b"
+      },
+      "test_edit": {
+        "ms": 9345.89,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b"
+      },
+      "cover_cold": {
+        "ms": 9371.82,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25"
+      },
+      "cover_warm": {
+        "ms": 9391.68,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25"
+      },
+      "cover_edit": {
+        "ms": 9373.39,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25"
+      }
+    },
+    {
+      "check_cold": {
+        "ms": 327.28,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540"
+      },
+      "check_warm": {
+        "ms": 327.9,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540"
+      },
+      "check_edit": {
+        "ms": 328.35,
+        "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540"
+      },
+      "build_cold": {
+        "ms": 5414.12,
+        "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1"
+      },
+      "build_warm": {
+        "ms": 5456.45,
+        "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1"
+      },
+      "build_edit": {
+        "ms": 5424.75,
+        "output": "13cedcf0a6e3d5c541c44a1aafe924c6a5597f0ed56c132230d8f8c2452919b0"
+      },
+      "test_cold": {
+        "ms": 9340.42,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b"
+      },
+      "test_warm": {
+        "ms": 9353.94,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b"
+      },
+      "test_edit": {
+        "ms": 9324.14,
+        "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b"
+      },
+      "cover_cold": {
+        "ms": 9394.25,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25"
+      },
+      "cover_warm": {
+        "ms": 9385.65,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25"
+      },
+      "cover_edit": {
+        "ms": 9381.23,
+        "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25"
+      }
+    }
+  ]
+}

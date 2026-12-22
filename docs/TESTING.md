@@ -10,6 +10,7 @@
 | --- | --- |
 | 文档、版本与发布规则 | `python3 scripts/check_repo.py` 和 `python3 scripts/test_release.py -v` |
 | 编译器或运行时 | `python3 scripts/build.py`，再运行 `python3 scripts/check_compat.py dist/sdk/gorac` |
+| 工作区增量编译 | `python3 scripts/check_batch.py dist/sdk/gorac`，另见[批量性能复测](benchmarks/workspace.md#复测) |
 | 编译、服务与交付 | `python3 scripts/standalone.py` |
 | Linux 服务负载 | 构建后执行 `python3 scripts/test_bench_http.py -v` 与 `python3 scripts/bench_http.py > dist/http.json`，见[方法与对照数据](benchmarks/http.md#复现) |
 | Linux 连接等待、任务调度与客户端开销 | 构建后执行 `python3 scripts/profile_http.py > dist/profile.json`，见[双版本复现方法](benchmarks/wakeup.md#复现方法) |
@@ -35,8 +36,9 @@ PR 运行文档、清单、版本规则及 DCO 检查。涉及实现、[语言�
 - **项目**　运行 [Gora 自测](../examples/project/manager_test.gr)和[端到端回归](../scripts/check_projects.py)。在本机临时 Git 仓库创建标签和提交，覆盖版本选择、标签改指、多版本与传递依赖、离线重建、缓存和 vendor 独立校验、锁文件漂移、测试超时以及 LSP 依赖定位。交叉导入两个本地库，核对 LCOV 逐行记录、合并后 4/5 和筛选后 2/4 的结果。可独立执行 `python3 scripts/check_projects.py dist/sdk/gorac`。
 - **工作区**　[跨项目回归](../scripts/check_workspace.py)随项目测试执行，核对成员隔离、同来源的不同相对路径、标签改指、兼容与冲突锁定、跨项目未导入模块及分支门槛。固定预期包含同一行的三个判断、循环和错误传播。
 - **依赖求解**　[成员与 Git 回归](../scripts/check_solver.py)使用临时仓库，将测试 HTTPS 地址映射到本机。验证成员间连续引用、未保存的库修改、覆盖率合并、跨项目统一提交、菱形传递依赖回溯、循环拒绝、标签改指和失败时的锁文件保护。
+- **并行与增量**　[四成员对照](../scripts/check_batch.py)比较串行禁用缓存、并行冷启动和重跑时的输出、用例数与 LCOV。检查同时间戳改动、本地库传播、外部测试输入、损坏缓存、静态资源新增、无效锁和多成员失败。六平台按工作量和正确性验收，不设置墙钟阈值。
 - **增量求解**　32 个成员共享临时 Git 库，核对下载次数、跨成员修复、离线恢复、篡改拒绝、远端标签更新及延迟回溯。CI 校验实际工作量，耗时另用[依赖求解基准](benchmarks/solver.md)在同一台机器交替测量。
-- **工具**　运行 24 个示例，核对 77 份源码的词法与语法树摘要、格式化及幂等性。`toolchain/fixtures.json` 固定参考输出，初始预期取自 1.8 的 LLVM 前端与服务，变更源码时逐项复核摘要，测试时不调用历史编译器。
+- **工具**　运行 24 个示例，核对 78 份源码的词法与语法树摘要、格式化及幂等性。`toolchain/fixtures.json` 固定参考输出，初始预期取自 1.8 的 LLVM 前端与服务，变更源码时逐项复核摘要，测试时不调用历史编译器。
 - **教程**　直接提取语言介绍与语法教程中的源码，核对命令行输出和退出码、跨模块调用、空名单错误、HTTP 状态码和 JSON 响应。
 - **语言**　核心程序、静态求值、98 组中英文首错、39 项资源边界、24 个运行时反例和额外的整数、容器、UTF-8 与文件失败输入。
 - **配置工具**　[对照用例](../scripts/check_config.py)将 33 个表达式分别放入静态路由和原生命令行程序，按独立预期核对两边的结果。另测 15 个双语诊断、运行时布尔检查、右侧副作用、命名错误跨模块传播和配置文件的退出码。

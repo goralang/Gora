@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- `gorac work check`、`build` 和 `test` 默认按成员[并行执行并复用增量产物](docs/guides/projects.md#并行执行与增量编译)，增加 `--jobs`、`--no-cache` 和 `--stats`。测试仍逐例执行，按文件合并覆盖率。见[性能对照](docs/benchmarks/workspace.md)。
+
 - `resolve --remote` 支持[增量求解与缓存复用](docs/guides/projects.md#增量求解与缓存复用)，保留标签刷新，减少无关回溯。新增 `--refresh` 强制重新获取和 `--stats` 统计求解工作量。见[性能对照](docs/benchmarks/solver.md)。
 
 - `gorac work link` 和 `unlink` 管理[本地成员引用](docs/guides/projects.md#引用本地成员)。编译器、语言服务和测试共享引用关系，工作区覆盖率合并同一库的命中。

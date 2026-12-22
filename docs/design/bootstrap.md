@@ -4,6 +4,10 @@
 
 [引导清单](../../toolchain/seed.json)固定编译器 LLVM 主体的大小、压缩前后摘要、生成命令与来源。2.0 初始主体来自已验收的 v1.9.0-rc.2 独立 LLVM 编译器对当时源码执行 `gorac emit examples/gorac.gr` 的结果，剥离三个运行时前缀后压缩。主分支更新生成器后，使用上一个种子引导新编译器，将复编一致的主体和生成它的提交一起登记在清单中。候选流程直接读取仓库中的材料，不访问历史 Release。
 
+### 工作区并行化后的引导
+
+本次驱动扩展触及旧编译器的循环次数上限。为保持上限不变，先在 [7d2c0e2](https://github.com/goralang/Gora/commit/7d2c0e21d3f630ea2682b5114618f9fd3b7f033a) 的源码中仅替换 `examples/gorafmt/lexer.gr`、`examples/frontend/scan.gr` 和 `examples/compiler/source.gr` 三处前端实现，采用 [bdbc07e](https://github.com/goralang/Gora/commit/bdbc07e5c8441d44cf84fc8782386103385c3760) 的版本。用原编译器生成这份过渡编译器，再由它编译完整的新驱动。过渡阶段使用新宿主对象。新驱动连续复编两代，比较二进制与输出的 IR，取最后一代输出去除运行时前缀后固定种子。日常构建从仓库的固定种子开始，无需过渡步骤。
+
 ## 独立构建验收
 
 1. `bootstrap/manifest.json` 记录归档输入、目标、版本和提交。先在包外核对可信 `SHA256SUMS`，再校验包内清单及种子。

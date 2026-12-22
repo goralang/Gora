@@ -1,0 +1,106 @@
+{
+  "candidate": [
+    {
+      "test": {
+        "ms": 440.83,
+        "output": "806bfe4eeb8b2b73a38792e6459aed7f09ff1f72050ab7f4afc182d065ea97f8"
+      },
+      "cover": {
+        "ms": 442.41,
+        "output": "ea40cc7793e6906577a075b23762f382f8a275b5cd3712ec9128608d63d0ff64"
+      }
+    },
+    {
+      "cover": {
+        "ms": 459.5,
+        "output": "ea40cc7793e6906577a075b23762f382f8a275b5cd3712ec9128608d63d0ff64"
+      },
+      "test": {
+        "ms": 431.82,
+        "output": "806bfe4eeb8b2b73a38792e6459aed7f09ff1f72050ab7f4afc182d065ea97f8"
+      }
+    },
+    {
+      "test": {
+        "ms": 441.23,
+        "output": "806bfe4eeb8b2b73a38792e6459aed7f09ff1f72050ab7f4afc182d065ea97f8"
+      },
+      "cover": {
+        "ms": 433.48,
+        "output": "ea40cc7793e6906577a075b23762f382f8a275b5cd3712ec9128608d63d0ff64"
+      }
+    },
+    {
+      "cover": {
+        "ms": 442.27,
+        "output": "ea40cc7793e6906577a075b23762f382f8a275b5cd3712ec9128608d63d0ff64"
+      },
+      "test": {
+        "ms": 442.29,
+        "output": "806bfe4eeb8b2b73a38792e6459aed7f09ff1f72050ab7f4afc182d065ea97f8"
+      }
+    },
+    {
+      "test": {
+        "ms": 443.36,
+        "output": "806bfe4eeb8b2b73a38792e6459aed7f09ff1f72050ab7f4afc182d065ea97f8"
+      },
+      "cover": {
+        "ms": 443.47,
+        "output": "ea40cc7793e6906577a075b23762f382f8a275b5cd3712ec9128608d63d0ff64"
+      }
+    }
+  ],
+  "baseline": [
+    {
+      "test": {
+        "ms": 1030.86,
+        "output": "806bfe4eeb8b2b73a38792e6459aed7f09ff1f72050ab7f4afc182d065ea97f8"
+      },
+      "cover": {
+        "ms": 1022.35,
+        "output": "ea40cc7793e6906577a075b23762f382f8a275b5cd3712ec9128608d63d0ff64"
+      }
+    },
+    {
+      "cover": {
+        "ms": 1015.19,
+        "output": "ea40cc7793e6906577a075b23762f382f8a275b5cd3712ec9128608d63d0ff64"
+      },
+      "test": {
+        "ms": 1029.0,
+        "output": "806bfe4eeb8b2b73a38792e6459aed7f09ff1f72050ab7f4afc182d065ea97f8"
+      }
+    },
+    {
+      "test": {
+        "ms": 1009.07,
+        "output": "806bfe4eeb8b2b73a38792e6459aed7f09ff1f72050ab7f4afc182d065ea97f8"
+      },
+      "cover": {
+        "ms": 1021.51,
+        "output": "ea40cc7793e6906577a075b23762f382f8a275b5cd3712ec9128608d63d0ff64"
+      }
+    },
+    {
+      "cover": {
+        "ms": 1013.75,
+        "output": "ea40cc7793e6906577a075b23762f382f8a275b5cd3712ec9128608d63d0ff64"
+      },
+      "test": {
+        "ms": 1018.17,
+        "output": "806bfe4eeb8b2b73a38792e6459aed7f09ff1f72050ab7f4afc182d065ea97f8"
+      }
+    },
+    {
+      "test": {
+        "ms": 1009.09,
+        "output": "806bfe4eeb8b2b73a38792e6459aed7f09ff1f72050ab7f4afc182d065ea97f8"
+      },
+      "cover": {
+        "ms": 1023.08,
+        "output": "ea40cc7793e6906577a075b23762f382f8a275b5cd3712ec9128608d63d0ff64"
+      }
+    }
+  ]
+}

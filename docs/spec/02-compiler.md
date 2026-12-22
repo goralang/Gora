@@ -18,6 +18,7 @@
 | `gorac work init PATH...`、`work add PATH...`、`work remove NAME`、`work list` | [管理多项目工作区](../guides/projects.md#多项目工作区)，成员使用各自的清单与锁文件 |
 | `gorac work link FROM TO [--as NAME]`、`work unlink FROM NAME` | [引用本地成员](../guides/projects.md#引用本地成员)或解除引用，按包名选择成员 |
 | `gorac work [--package NAME] COMMAND ...` | 批量检查、构建、测试和管理依赖。运行应用与增删项目依赖时必须指定成员 |
+| `work check`、`work build`、`work test` 的公共参数 | [并行执行与增量编译](../guides/projects.md#并行执行与增量编译)。`--jobs N` 指定并行成员数（1–32，默认最多 4），`--no-cache` 禁用本次增量复用，`--stats` 在标准错误输出 `jobs`、`hits`、`misses` |
 | `gorac resolve [--dry-run]` | [离线统一兼容版本](../guides/projects.md#处理依赖版本冲突)，`--dry-run` 只预览 |
 | `gorac resolve --remote [--dry-run] [--allow-source URL] [--refresh] [--stats]` | [从远端求解版本](../guides/projects.md#从远端求解版本)。可重复授权来源。`--refresh` 跳过本地复用，`--stats` 在标准错误输出[增量求解计数](../guides/projects.md#增量求解与缓存复用) |
 | `gorac verify [--vendor] [--strict]` | 离线核对依赖图和源码摘要，`--vendor` 仅检查随项目分发的副本，`--strict` 拒绝同来源多提交 |
