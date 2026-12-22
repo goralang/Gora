@@ -2,15 +2,16 @@
 
 编辑器改动可先运行 `python3 scripts/check_lsp.py dist/sdk/gorac`（Windows 使用 `gorac.exe`）。服务在空工具路径下通过真实标准输入输出接收请求，核对连续增量修改、过期版本、错误帧、UTF-16 位置、未保存的跨模块修改、补全、跳转、格式化、错误恢复和关闭流程。独立包回归也会运行这组测试，并编译首页和 [API 手册](spec/03-api.md)中的完整示例。
 
-在仓库根目录使用 Git、Python 3.10+、[本机链接环境](guides/llvm.md#选择平台)。完整回归会在本机使用临时 TCP 端口。Linux 需 `readelf`，macOS 需 `otool`，Windows 需 `dumpbin`。
+单独从源码构建不需要 Python。下列外部回归与打包脚本在仓库根目录使用 Git、Python 3.10+、[本机链接环境](guides/llvm.md#选择平台)。完整回归会在本机使用临时 TCP 端口。Linux 需 `readelf`，macOS 需 `otool`，Windows 需 `dumpbin`。
 
 ## 选择检查
 
 | 改动 | 命令 |
 | --- | --- |
 | 文档、版本与发布规则 | `python3 scripts/check_repo.py` 和 `python3 scripts/test_release.py -v` |
-| 编译器或运行时 | `python3 scripts/build.py`，再运行 `python3 scripts/check_compat.py dist/sdk/gorac` |
+| 编译器或运行时 | `sh toolchain/build.sh`（Windows 用 `.\toolchain\build.ps1`），再运行 `python3 scripts/check_compat.py dist/sdk/gorac` |
 | 工作区增量编译 | `python3 scripts/check_batch.py dist/sdk/gorac`，另见[批量性能复测](benchmarks/workspace.md#复测) |
+| 编辑器长会话 | `python3 scripts/check_lsp_session.py dist/sdk/gorac`，见[双工作区复测](benchmarks/editor.md) |
 | 编译、服务与交付 | `python3 scripts/standalone.py` |
 | Linux 服务负载 | 构建后执行 `python3 scripts/test_bench_http.py -v` 与 `python3 scripts/bench_http.py > dist/http.json`，见[方法与对照数据](benchmarks/http.md#复现) |
 | Linux 连接等待、任务调度与客户端开销 | 构建后执行 `python3 scripts/profile_http.py > dist/profile.json`，见[双版本复现方法](benchmarks/wakeup.md#复现方法) |

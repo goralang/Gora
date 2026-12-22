@@ -55,7 +55,7 @@ app 8080 {
 
 [Gora v2.1.1](https://github.com/goralang/Gora/releases/tag/v2.1.1) 修订文档与离线 SDK，新增可选的实验性 [`gorac lsp`](docs/guides/lsp.md)。此正式包的语言服务和离线自举需要 Python 3.10+，普通编译和运行不需要。
 
-**主分支尚未发布。** 用 `gorac init demo` 创建项目，进入目录执行 `gorac test --cover`。可用 `gorac work init api client` 管理[多个项目](docs/guides/projects.md#多项目工作区)，用 `gorac work link api client` 引用本地成员。`gorac work resolve --remote --dry-run` 预览兼容的 Git 版本组合，`gorac work test --cover-all` 汇总行和分支覆盖率。详见[项目、依赖与测试](docs/guides/projects.md)。Gora 已用自身实现语言服务，支持增量编辑。新 SDK 的语言服务和[离线重建](docs/guides/llvm.md#自举编译器)均无需 Python。源码仓库仍用 Python 组织构建、测试和打包。
+**v2.2.0 候选版尚未正式发布。** 用 `gorac init demo` 创建项目，进入目录执行 `gorac test --cover`。可用 `gorac work init api client` 管理[多个项目](docs/guides/projects.md#多项目工作区)，用 `gorac work link api client` 引用本地成员。`gorac work resolve --remote --dry-run` 预览兼容的 Git 版本组合，`gorac work test --cover-all` 汇总行和分支覆盖率。详见[项目、依赖与测试](docs/guides/projects.md)。Gora 已用自身实现语言服务，支持增量编辑。新 SDK 的语言服务和[离线重建](docs/guides/llvm.md#自举编译器)均无需 Python。从源码构建也无需 Python，维护者的回归、基准和打包脚本独立放在 `scripts/`。
 
 从 2.0 升级请先看[升级与回退清单](docs/spec/04-compatibility.md#从-20-升级)。
 
@@ -82,15 +82,17 @@ app 8080 {
 
 ## 从源码构建
 
-若要复现稳定版，请检出 [v2.1.1 源码](https://github.com/goralang/Gora/tree/v2.1.1)。准备 Git、Python 3.10+ 和上述链接环境，在仓库根目录执行以下命令。源码构建默认显示开发标识，正式包从发布页获取。
+用 Git 检出仓库，准备 Clang 和上述平台链接环境。以下命令使用仓库内的固定种子，不下载依赖，也不需要预装 Gora 或 Python。源码构建带提交标识。复现 [v2.1.1](https://github.com/goralang/Gora/tree/v2.1.1) 时请使用该标签附带的旧说明。
+
+Linux 和 macOS 还需 gzip 及系统校验工具。在仓库根目录执行
 
 ```sh
-python3 scripts/build.py
+sh toolchain/build.sh
 ./dist/sdk/gorac version
 ./dist/sdk/gorac run examples/modules.gr
 ```
 
-Windows 使用 `python scripts/build.py` 和 `.\dist\sdk\gorac.exe version`。
+Windows 在对应架构的 Developer PowerShell 执行 `.\toolchain\build.ps1` 和 `.\dist\sdk\gorac.exe version`。两种入口都调用 [Gora 重建驱动](toolchain/rebuild.gr)，成功后可在 `dist/build-evidence/` 核对各代 IR 与哈希。运行模块示例应输出 `42`。
 
 ## 项目维护
 

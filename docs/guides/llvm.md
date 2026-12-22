@@ -86,7 +86,7 @@ Linux 和 macOS 分别通过 `/usr/bin/gorac` 和 `/usr/local/bin/gorac` 调用�
 
 `examples/gorac.gr` 是当前编译器的源码入口。用 `./gorac build examples/gorac.gr -o local` 构建一份编译器，放在安装目录下供它找到运行时。Windows 用 `-o local.exe`。
 
-**主分支开发包。** 先用可信的 `SHA256SUMS` 核对归档，再在可写的空目录解压。使用包内 `bootstrap/host.c` 和 `bootstrap/seed.ll` 冷启动，只需上述平台开发工具。无需预装 gorac、Git 或 Python。请勿在系统安装目录直接操作。2.1.1 正式包请按该包自带的说明操作。
+**2.2 工具链。** 先用可信的 `SHA256SUMS` 核对归档，再在可写的空目录解压。使用包内 `bootstrap/host.c` 和 `bootstrap/seed.ll` 冷启动，只需上述平台开发工具。无需预装 gorac、Git 或 Python。请勿在系统安装目录直接操作。2.1.1 正式包请按该包自带的说明操作。
 
 Linux 或 macOS 在解压目录执行以下命令。
 

@@ -1,6 +1,6 @@
 # 运行示例
 
-以下指南以独立包解压目录为工作目录，使用 POSIX shell。先运行 `./gorac version` 核对平台。在源码仓库运行 `python3 scripts/build.py` 后，将 `./gorac` 换成 `./dist/sdk/gorac`。Windows 使用 Developer PowerShell 和 `.\gorac.exe`。
+以下指南以独立包解压目录为工作目录，使用 POSIX shell。先运行 `./gorac version` 核对平台。在源码仓库运行 `sh toolchain/build.sh`（Windows 用 `.\toolchain\build.ps1`） 后，将 `./gorac` 换成 `./dist/sdk/gorac`。Windows 使用 Developer PowerShell 和 `.\gorac.exe`。
 
 ## 选择执行方式
 

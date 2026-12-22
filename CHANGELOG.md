@@ -1,26 +1,25 @@
 # 变更记录
 
-## 未发布
+## v2.2.0 · 发布候选
 
-- `gorac work check`、`build` 和 `test` 默认按成员[并行执行并复用增量产物](docs/guides/projects.md#并行执行与增量编译)，增加 `--jobs`、`--no-cache` 和 `--stats`。测试仍逐例执行，按文件合并覆盖率。见[性能对照](docs/benchmarks/workspace.md)。
+这一版把创建项目、管理依赖、编辑、构建和测试串成一条完整路径。兼容 2.1 的单文件程序与相对导入。请阅读[升级与回退说明](docs/spec/04-compatibility.md#从-211-升级到-22)。
 
-- `resolve --remote` 支持[增量求解与缓存复用](docs/guides/projects.md#增量求解与缓存复用)，保留标签刷新，减少无关回溯。新增 `--refresh` 强制重新获取和 `--stats` 统计求解工作量。见[性能对照](docs/benchmarks/solver.md)。
+### 项目和依赖
 
-- `gorac work link` 和 `unlink` 管理[本地成员引用](docs/guides/projects.md#引用本地成员)。编译器、语言服务和测试共享引用关系，工作区覆盖率合并同一库的命中。
-- `gorac resolve --remote` 可[从 Git 稳定标签求解](docs/guides/projects.md#从远端求解版本)，跨项目回溯传递依赖冲突。默认 `resolve` 保持离线。
+- `gorac init` 创建项目。`add`、`remove`、`install` 和 `update` 管理 Git 依赖。`gora.lock` 固定提交和源码摘要，`vendor` 和本地缓存支持离线恢复。`deps`、`verify` 与 `outdated` 分别用于查看依赖图、校验源码和查询升级。
+- `gorac work` 管理多个项目，`work link` 和 `work unlink` 控制本地成员引用。`verify --strict` 和 `resolve --dry-run` 可离线发现和预览版本冲突。
+- `resolve --remote` 按稳定标签求解传递依赖并回溯冲突路径，复用经校验的锁定源码。支持 `--allow-source`、`--refresh` 和 `--stats`。见[依赖求解对照](docs/benchmarks/solver.md)。
 
-- 新增[多项目工作区](docs/guides/projects.md#多项目工作区)，支持按成员或批量运行检查和测试。`verify --strict` 检测同一来源的多提交，`resolve --dry-run` 预览离线版本对齐。
-- `gorac test` 增加分支覆盖率与 `--branch-min`，`--cover-all` 计入未导入的项目库。工作区测试按成员路径合并 LCOV。
+### 测试与增量构建
 
-- `gorac test` 增加[行覆盖率、LCOV 报告、最低覆盖率和用例超时](docs/guides/projects.md#统计行覆盖率和限制耗时)，默认运行方式不变。
-- 新增 [`deps`、`verify` 和 `outdated`](docs/guides/projects.md#查看依赖和升级风险)，支持查看传递依赖和多版本来源、独立校验离线副本、识别更新与标签变动。
+- `gorac test` 支持自动发现、`std/test` 断言、按名称筛选和逐例超时。行与分支覆盖率可设门槛，`--cover-all` 计入未导入的库，`--coverprofile` 导出 LCOV。
+- `work check`、`work build` 和 `work test` 默认并行，支持 `--jobs`、`--no-cache` 和 `--stats`。检查和编译产物可复用，测试用例始终重跑。共享资源的项目可用 `--jobs 1`。见[批量性能对照](docs/benchmarks/workspace.md)。
 
-- [Gora 项目工具](docs/guides/projects.md)支持创建项目、按稳定标签或提交引入 Git 库、更新、锁定与离线恢复。`pkg/` 导入由编译器和语言服务共享解析，日常检查和编译不访问网络。
-- `gorac test` 自动发现测试函数，按名称筛选，每例独立进程执行。新增 `std/test` 断言、`data.sha256` 和 E091 至 E093 诊断。
+### 自举、标准库和编辑器
 
-- 用 Gora 重写[语言服务](docs/guides/lsp.md)，支持 UTF-16 增量同步。未保存源码保留在内存中，检查和格式化直接复用编译器。
-- [标准库](docs/spec/03-api.md)增加按行和按字节读取标准输入、JSON 解码、目录读取与本地文件 URI 转换。
-- [离线重建](docs/guides/llvm.md#自举编译器)使用 Clang 和 `stage0 bootstrap`。SDK 不再随附 Python 脚本。旧版 `GORA_PYTHON` 设置可以移除，请完整替换 SDK。
+- [源码构建](README.md#从源码构建)、SDK [离线自举](docs/guides/llvm.md#自举编译器)和语言服务均无需 Python。Gora 驱动校验种子、复编三代并核对重放结果。维护脚本独立复核产物。
+- [标准库](docs/spec/03-api.md)新增标准输入读取、JSON 解码、目录与 URI 处理、`data.sha256` 和断言。项目依赖和测试增加 E091 至 E093 诊断。
+- [实验性语言服务](docs/guides/lsp.md)用 Gora 实现，支持 UTF-16 增量编辑、未保存的项目依赖和跨工作区的打开文档符号搜索。编辑时跳过未变的诊断，合并共享库重复错误。旧配置中的 `GORA_PYTHON` 可以移除。
 
 ## [v2.1.1](https://github.com/goralang/Gora/releases/tag/v2.1.1) · 2026-12-22
 

@@ -8,7 +8,7 @@ v2.0.0 只提供 Gora 编写的 `gorac` 和 LLVM 后端。Go 版驱动、Go 与 
 
 | 旧用法 | 2.0 用法 |
 | --- | --- |
-| `go build ./cmd/gorac`、另行构建 `gorac-gr` | 从源码运行 `python3 scripts/build.py`，或解压同平台归档 |
+| `go build ./cmd/gorac`、另行构建 `gorac-gr` | 从源码运行 `sh toolchain/build.sh`（Windows 用 `.\toolchain\build.ps1`），或解压同平台归档 |
 | `--backend=go`、`--backend=native`、`--backend=llvm` | 删除选择参数。旧参数返回 2 并提示迁移 |
 | `emit` 生成 Go 或 C++17，手动传运行时根目录和 `--target` | `gorac emit app.gr > app.ll`，宿主运行时随包提供 |
 | 依赖旧 `ir` 结构 | `gorac ir app.gr` 输出 `{"version":1,"modules":[...]}`，最后一项是入口。调试数据不作为稳定交换格式 |

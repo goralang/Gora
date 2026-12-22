@@ -56,15 +56,15 @@
 | `fs.read_local(root, path)` | R(string) | `fs.read_local(".", "lib/a.gr")` 拒绝上级路径、大小写不符与符号链接，最多 16 MiB |
 | `fs.read_tree(root, dir, excluded)` | R([条目]) | `fs.read_tree(".", "assets", [])` 返回 `[相对名, Base64, 字节数]` 的数组。排除路径相对 root，最多 4096 个文件、16 MiB |
 
-主分支新增的两种标准输入读取共享缓冲区。单次最多 16 MiB，非法字节返回 `invalid UTF-8`。文件操作失败返回错误字符串。两种写文件操作都先写同目录临时文件，再替换目标，覆盖原内容且不保留原权限。`std/io`、`std/fs`、`args` 和 `exit` 用于 CLI。HTTP 中 `read_file`、`write_file` 仅接受字面量路径。见[文件复制工具](../../examples/copy.gr)。
+2.2 新增的两种标准输入读取共享缓冲区。单次最多 16 MiB，非法字节返回 `invalid UTF-8`。文件操作失败返回错误字符串。两种写文件操作都先写同目录临时文件，再替换目标，覆盖原内容且不保留原权限。`std/io`、`std/fs`、`args` 和 `exit` 用于 CLI。HTTP 中 `read_file`、`write_file` 仅接受字面量路径。见[文件复制工具](../../examples/copy.gr)。
 
 ## 数据编码
 
-`std/data` 用于命令行工具。主分支的 `data.decode` 将有符号 64 位范围内的整数字面量解为 `int`。小数、指数写法和超范围整数的类型名为 `number`，`data.encode` 保留其原文，不能直接参与整数运算。`std/driver` 是编译器内部宿主接口，不适合作为应用依赖。
+`std/data` 用于命令行工具。2.2 的 `data.decode` 将有符号 64 位范围内的整数字面量解为 `int`。小数、指数写法和超范围整数的类型名为 `number`，`data.encode` 保留其原文，不能直接参与整数运算。`std/driver` 是编译器内部宿主接口，不适合作为应用依赖。
 
 | 调用 | 返回值 | 边界和示例 |
 | --- | --- | --- |
-| `data.sha256(s)` | string | 主分支新增。计算 UTF-8 字节的 SHA-256，返回 64 位小写十六进制文本 |
+| `data.sha256(s)` | string | 2.2 新增。计算 UTF-8 字节的 SHA-256，返回 64 位小写十六进制文本 |
 | `data.kind(x)` | string | `data.kind([])` 得 `"array"`。其余为 int、string、bool、none、dict、object、record、result 和 JSON 的 number |
 | `data.encode(x)` | R(string) | `data.encode([1, none])` 编码为 JSON。支持标量、数组、字典、对象和记录，最多 16 MiB |
 | `data.decode(raw)` | R(T) | `data.decode("[1,true,null]")` 得 `ok([1, true, none])`。对象为字典，重名键取最后值。最多 64 层容器，结构和内容共用 16 MiB 预算，语法错误返回 `invalid JSON` |
@@ -73,7 +73,7 @@
 
 ## 测试断言
 
-主分支的命令行程序可导入 `import t "std/test"`。断言成功返回 `true`，失败在调用位置报告 T001 并结束当前进程。详见[测试发现和隔离](../guides/projects.md#编写和定位测试)。
+2.2 的命令行程序可导入 `import t "std/test"`。断言成功返回 `true`，失败在调用位置报告 T001 并结束当前进程。详见[测试发现和隔离](../guides/projects.md#编写和定位测试)。
 
 | 调用 | 返回值 | 说明 |
 | --- | --- | --- |

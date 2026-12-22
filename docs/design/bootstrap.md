@@ -4,19 +4,25 @@
 
 [引导清单](../../toolchain/seed.json)固定编译器 LLVM 主体的大小、压缩前后摘要、生成命令与来源。2.0 初始主体来自已验收的 v1.9.0-rc.2 独立 LLVM 编译器对当时源码执行 `gorac emit examples/gorac.gr` 的结果，剥离三个运行时前缀后压缩。主分支更新生成器后，使用上一个种子引导新编译器，将复编一致的主体和生成它的提交一起登记在清单中。候选流程直接读取仓库中的材料，不访问历史 Release。
 
+## 从源码冷启动
+
+Linux 和 macOS 使用 [build.sh](../../toolchain/build.sh)，Windows 使用 [build.ps1](../../toolchain/build.ps1)。只在可信的 Git 检出中执行。启动器核对种子压缩包摘要，拼接宿主 IR，调用 Clang 编译宿主对象与 Stage 0。启动器把版本和 Git 提交写入宿主对象。Stage 0 运行 Gora 重建驱动，核对运行时前缀与解压主体摘要，编译三代并重放，核对版本和各代结果后才安装到 `dist/sdk`。开发构建允许前两代 IR 演进，L2 与 L3 二进制必须相同，L2、L3 和重放 IR 也必须相同。
+
+仓库将 Python 限定在 `scripts/`。它用于生成运行时、外部回归、性能测量、制作安装包和独立核验，不能成为源码构建、编译器命令或 SDK 的运行依赖。旧 `scripts/build.py` 只转发到原生入口。仓库检查会拒绝目录外的 Python 源文件，并扫描原生路径中的解释器引用。验收在不含 Python、Go 或预装 gorac 的工具路径下运行 SDK 自举和恢复，另用[独立检查](../../scripts/evidence.py)复核输入、二进制和每代 IR。离线包用户按[自举说明](../guides/llvm.md#自举编译器)操作，无需源码仓库或维护脚本。
+
 ### 工作区并行化后的引导
 
-本次驱动扩展触及旧编译器的循环次数上限。为保持上限不变，先在 [7d2c0e2](https://github.com/goralang/Gora/commit/7d2c0e21d3f630ea2682b5114618f9fd3b7f033a) 的源码中仅替换 `examples/gorafmt/lexer.gr`、`examples/frontend/scan.gr` 和 `examples/compiler/source.gr` 三处前端实现，采用 [bdbc07e](https://github.com/goralang/Gora/commit/bdbc07e5c8441d44cf84fc8782386103385c3760) 的版本。用原编译器生成这份过渡编译器，再由它编译完整的新驱动。过渡阶段使用新宿主对象。新驱动连续复编两代，比较二进制与输出的 IR，取最后一代输出去除运行时前缀后固定种子。日常构建从仓库的固定种子开始，无需过渡步骤。
+引入并行调度时，驱动扩展触及旧编译器的循环次数上限。为保持上限不变，先在 [7d2c0e2](https://github.com/goralang/Gora/commit/7d2c0e21d3f630ea2682b5114618f9fd3b7f033a) 的源码中仅替换 `examples/gorafmt/lexer.gr`、`examples/frontend/scan.gr` 和 `examples/compiler/source.gr` 三处前端实现，采用 [bdbc07e](https://github.com/goralang/Gora/commit/bdbc07e5c8441d44cf84fc8782386103385c3760) 的版本。用原编译器生成这份过渡编译器，再由它编译完整的新驱动。过渡阶段使用新宿主对象。新驱动连续复编两代，比较二进制与输出的 IR，取最后一代输出去除运行时前缀后固定种子。日常构建从仓库的固定种子开始，无需过渡步骤。
 
 ## 独立构建验收
 
 1. `bootstrap/manifest.json` 记录归档输入、目标、版本和提交。先在包外核对可信 `SHA256SUMS`，再校验包内清单及种子。
 2. [打包脚本](../../scripts/standalone.py)校验压缩包，拼接[宿主运行时](llvm.md)和 LLVM 主体，生成 `bootstrap/seed.ll`，将版本和提交写入 `bootstrap/host.c`。用户只需 Clang 与平台开发环境即可链接 Stage 0。
-3. [仓库验收脚本](../../toolchain/bootstrap.py)记录各代的 `emit` 与构建命令。固定种子使用 `stage0 bootstrap` 校验 IR 并生成第一代，后续由 `build` 接力，以同一份 `examples/gorac.gr` 生成下一代。L3 再次输出 IR。候选与正式包要求 L1、L2、L3、复编和固定输入逐字节相同。开发构建允许修改编译器源码，要求 L2、L3 与复编一致。
+3. [Gora 重建驱动](../../toolchain/rebuild.gr)记录各代的 `emit` 与构建命令。固定种子使用 `stage0 bootstrap` 校验 IR 并生成第一代，后续由 `build` 接力，以同一份 `examples/gorac.gr` 生成下一代。L3 再次输出 IR。候选与正式包要求 L1、L2、L3、复编和固定输入逐字节相同。开发构建允许修改编译器源码，要求 L2、L3 与复编一致。
 4. [验收脚本](../../scripts/standalone.py)在另一目录破坏种子，确认旧编译器未受损。重新解压可信副本，移走编译器和宿主对象，换用新临时目录和缓存，从头恢复。两轮六份同平台二进制必须相同。跨平台比较去除前缀后的主体。
 
 ## 维护引导材料
 
-保留上一份经验证的离线副本。修改前端或生成器后先执行 `python3 scripts/build.py`，复核 `dist/build-evidence` 中 L2、L3 和复编差异。更新主体前核对当前宿主三个前缀与复编文件完全匹配，只压缩余下主体，使用 gzip 的 `mtime=0`。更新来源、摘要、大小及必要的固定预期，提交审查后重新跑六平台验收。禁止在候选任务中自动接受差异。
+保留上一份经验证的离线副本。修改前端或生成器后先执行 `sh toolchain/build.sh`（Windows 用 `.\toolchain\build.ps1`），复核 `dist/build-evidence` 中 L2、L3 和复编差异。更新主体前核对当前宿主三个前缀与复编文件完全匹配，只压缩余下主体，使用 gzip 的 `mtime=0`。更新来源、摘要、大小及必要的固定预期，提交审查后重新跑六平台验收。禁止在候选任务中自动接受差异。
 
 日常恢复见[离线重建](../guides/llvm.md#自举编译器)。如果归档本身损坏，从另存的可信副本恢复。

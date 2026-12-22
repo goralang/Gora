@@ -7,7 +7,7 @@
 ## 准备改动
 
 1. 从最新 `main` 创建分支。较大的语法改动先对照[路线图](ROADMAP.md)与[兼容规则](docs/spec/04-compatibility.md)，提交最小程序和预期行为。
-2. 先用 `python3 scripts/build.py` 构建，再用 `./dist/sdk/gorac fmt -w 文件.gr` 整理源码。新增示例时同步更新[测试输入](toolchain/fixtures.json)与[验收脚本](scripts/check_standalone.py)。涉及编译器源码的改动请核对[引导材料](docs/design/bootstrap.md)。
+2. 先用 `sh toolchain/build.sh`（Windows 用 `.\toolchain\build.ps1`） 构建，再用 `./dist/sdk/gorac fmt -w 文件.gr` 整理源码。新增示例时同步更新[测试输入](toolchain/fixtures.json)与[验收脚本](scripts/check_standalone.py)。涉及编译器源码的改动请核对[引导材料](docs/design/bootstrap.md)。
 3. 按[测试指南](docs/TESTING.md)选择检查。提交 PR 时说明目的、验证结果和兼容性影响。第三方内容需注明来源、许可并保留必要声明。
 
 ## 每个提交都需作者签署

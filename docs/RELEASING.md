@@ -17,7 +17,7 @@
 
 本地运行 `python3 scripts/standalone.py` 验收开发包，或用 `python3 scripts/standalone.py --rc 1` 在干净提交上构建本机候选包。加 `--installers` 同时打包并验证[原生安装包](guides/llvm.md#系统安装包)。Linux 需要 dpkg-deb、rpmbuild、rpm2cpio 和 cpio，macOS 需要 pkgbuild、productbuild 和 pkgutil，Windows 使用 Inno Setup 6.7.3 的 ISCC.exe，可用 `ISCC` 指定路径。输出和用例见[归档验证](TESTING.md#归档验证)。
 
-六个原生任务分别自举、打包、解压、注入故障并恢复。安装包复用通过清单校验的 SDK，临时展开后逐文件比对，再通过安装入口核对版本并运行模块示例。汇总任务复核源码、归档、每代 IR、L3 二进制和提交，生成 `gorac-packages`。下载后在同一提交验证，`run` 替换为工作流编号。
+手动候选还会在配置维护用 Python 前分别运行两套平台的源码冷启动入口，并执行模块示例。六个原生任务分别自举、打包、解压、注入故障并恢复。安装包复用通过清单校验的 SDK，临时展开后逐文件比对，再通过安装入口核对版本并运行模块示例。汇总任务复核源码、归档、每代 IR、L3 二进制和提交，生成 `gorac-packages`。下载后在同一提交验证，`run` 替换为工作流编号。
 
 ```sh
 gh run download "$run" -n gorac-packages -D dist/packages

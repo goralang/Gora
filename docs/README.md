@@ -7,7 +7,7 @@
 1. [安装与排错](guides/llvm.md) · 选择平台，验证版本和链接环境。
 2. [认识 Gora](LANGUAGE.md) · 把名单统计工具改成 HTTP 服务。
 3. [示例索引](EXAMPLES.md) · 按使用场景选择可运行的项目。
-4. [项目、Git 依赖与测试](guides/projects.md) · 在开发包中建立项目，锁定版本并离线重建。
+4. [项目、Git 依赖与测试](guides/projects.md) · 在 2.2 工具链中建立项目，锁定版本并离线重建。
 5. [编辑器与 LSP](guides/lsp.md) · 检查未保存的代码，跳到定义。
 
 ## 2. 语言指南
@@ -25,6 +25,6 @@
 ## 4. 实战与编译器内部
 
 - **部署与运维**　[反向代理与 TLS](guides/http.md#部署到反向代理后) · [优雅关闭](guides/http.md#优雅关闭与重启) · [服务统计](guides/http.md#http-服务统计)
-- **性能验证**　[基线](benchmarks/http.md) · [并发优化](benchmarks/wakeup.md) · [过载保护](benchmarks/overload.md) · [统计开销](benchmarks/stats.md) · [持续运行](benchmarks/soak.md) · [工作区依赖求解](benchmarks/solver.md) · [批量编译与测试](benchmarks/workspace.md)
+- **性能验证**　[基线](benchmarks/http.md) · [并发优化](benchmarks/wakeup.md) · [过载保护](benchmarks/overload.md) · [统计开销](benchmarks/stats.md) · [持续运行](benchmarks/soak.md) · [工作区依赖求解](benchmarks/solver.md) · [批量编译与测试](benchmarks/workspace.md) · [编辑器长会话](benchmarks/editor.md)
 - **编译器**　[格式化和位置](guides/tools.md) · [词法与语法树](guides/frontend.md) · [设计](design/README.md) · [自举](design/bootstrap.md)
 - **项目维护**　[能力与限制](MATURITY.md) · [路线图](../ROADMAP.md) · [测试](TESTING.md) · [版本](VERSIONING.md) · [发布](RELEASING.md) · [变更记录](../CHANGELOG.md) · [支持范围](../SUPPORT.md) · [归档](archive/README.md)
