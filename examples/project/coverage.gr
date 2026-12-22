@@ -50,13 +50,23 @@ ratio(hit, total) => {
     ret fraction + " (" + num.format_int(tenths / 10) + "." + num.format_int(tenths % 10) + "%)"
 }
 
-pub report(files, output, minimum) => {
+pub report(files, output, minimum, branchMin) => {
+    let~ edges = 0
+    let~ taken = 0
     let~ total = 0
     let~ covered = 0
     let~ records = []
     loop path in dict.keys(files) {
         let counts = files[path]
-        let lines = dict.keys(counts)
+        let~ lines = []
+        let~ branches = []
+        loop key in dict.keys(counts) {
+            if contains(key, ",") {
+                branches[] = key
+            } else {
+                lines[] = key
+            }
+        }
         if len(lines) > 0 {
             let~ hits = 0
             let~ missing = []
@@ -74,6 +84,32 @@ pub report(files, output, minimum) => {
             }
             records[] = "LF:" + num.format_int(len(lines))
             records[] = "LH:" + num.format_int(hits)
+            if len(branches) > 0 {
+                let~ reached = 0
+                let~ missed = []
+                loop key in branches {
+                    let hit = counts[key]
+                    reached = reached + hit
+                    let parts = split(key, ",")
+                    let base = parts[0] + "," + parts[1] + ","
+                    let~ value = num.format_int(hit)
+                    if counts[base + "0"] + counts[base + "1"] == 0 {
+                        value = "-"
+                    }
+                    if hit == 0 {
+                        missed[] = key
+                    }
+                    records[] = "BRDA:" + key + "," + value
+                }
+                records[] = "BRF:" + num.format_int(len(branches))
+                records[] = "BRH:" + num.format_int(reached)
+                print("branches:", path, ratio(reached, len(branches)))
+                if len(missed) > 0 {
+                    print("uncovered branches:", path, join(missed, " "))
+                }
+                edges = edges + len(branches)
+                taken = taken + reached
+            }
             records[] = "end_of_record"
             print("coverage:", path, ratio(hits, len(lines)))
             if len(missing) > 0 {
@@ -84,6 +120,7 @@ pub report(files, output, minimum) => {
         }
     }
     print("coverage: total", ratio(covered, total))
+    print("branches: total", ratio(taken, edges))
     if output != "" {
         write_file(output, join(records, "\n") + "\n") ? {
             ok(done) => {
@@ -91,6 +128,9 @@ pub report(files, output, minimum) => {
             }
             err(reason) => ret output + ": " + reason
         }
+    }
+    if branchMin > 0 && (edges == 0 || taken * 100 < branchMin * edges) {
+        ret "branch coverage below minimum: " + num.format_int(branchMin)
     }
     if minimum > 0 && (total == 0 || covered * 100 < minimum * total) {
         ret "coverage below minimum: " + num.format_int(minimum)

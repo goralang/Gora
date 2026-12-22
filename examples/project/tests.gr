@@ -7,7 +7,7 @@ import src "../compiler/source.gr"
 import pm "manager.gr"
 import m "manifest.gr"
 
-pub type Options { files, filter: string, timeout: string, cover: bool, profile: string, minimum: int }
+pub type Options { files, filter: string, timeout: string, cover: bool, profile: string, minimum: int, branches: int, all: bool }
 
 number(raw, min, max) => {
     num.parse_int(raw) ? {
@@ -21,13 +21,15 @@ number(raw, min, max) => {
     }
 }
 
-pub options(flags) => {
+pub options(flags, discover) => {
     let~ filter = ""
     let~ path = ""
     let~ timeout = "0"
     let~ cover = false
     let~ profile = ""
     let~ minimum = 0
+    let~ branches = 0
+    let~ all = false
     let~ pending = ""
     let~ seen = dict.new()
     loop arg in flags[1..] {
@@ -42,6 +44,9 @@ pub options(flags) => {
                 filter = arg
             } else if pending == "--timeout" {
                 timeout = num.format_int(number(arg, 1, 86400000))
+            } else if pending == "--branch-min" {
+                cover = true
+                branches = number(arg, 0, 100)
             } else if pending == "--cover-min" {
                 cover = true
                 minimum = number(arg, 0, 100)
@@ -58,9 +63,12 @@ pub options(flags) => {
                 ret pm.help()
             }
             seen[arg] = true
-            if arg == "--cover" {
+            if arg == "--cover-all" {
+                all = true
                 cover = true
-            } else if arg == "--filter" || arg == "--timeout" || arg == "--coverprofile" || arg == "--cover-min" {
+            } else if arg == "--cover" {
+                cover = true
+            } else if arg == "--filter" || arg == "--timeout" || arg == "--coverprofile" || arg == "--cover-min" || arg == "--branch-min" {
                 pending = arg
             } else {
                 ret pm.help()
@@ -75,9 +83,12 @@ pub options(flags) => {
         ret pm.help()
     }
     if path != "" {
-        ret Options([path], filter, timeout, cover, profile, minimum)
+        ret Options([path], filter, timeout, cover, profile, minimum, branches, all)
     }
     let~ files = []
+    if !discover {
+        ret Options(files, filter, timeout, cover, profile, minimum, branches, all)
+    }
     loop dir in ["tests", "src", "."] {
         fs.read_dir(dir) ? {
             ok(names) => {
@@ -99,7 +110,7 @@ pub options(flags) => {
             }
         }
     }
-    ret Options(files, filter, timeout, cover, profile, minimum)
+    ret Options(files, filter, timeout, cover, profile, minimum, branches, all)
 }
 
 pub harness(path, text, filter) => {

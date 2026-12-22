@@ -94,7 +94,7 @@ def check_projects(exe, work, env):
                       contains=b"coverage: total 4/5 (80.0%)")
         if b"passed: 3 failed: 0" not in out or b"uncovered: src/lib.gr 8" not in out:
             raise SystemExit(f"incorrect merged coverage: {out!r}")
-        expected = {"src/lib.gr\nDA:3,1\nDA:4,1\nDA:6,1\nDA:8,0\nLF:4\nLH:3\nend_of_record\n",
+        expected = {"src/lib.gr\nDA:3,1\nDA:4,1\nDA:6,1\nDA:8,0\nLF:4\nLH:3\nBRDA:3,150,0,1\nBRDA:3,150,1,1\nBRF:2\nBRH:2\nend_of_record\n",
                     "src/extra.gr\nDA:1,1\nLF:1\nLH:1\nend_of_record\n"}
         if set(report.read_text().split("SF:")[1:]) != expected:
             raise SystemExit(f"incorrect LCOV: {report.read_bytes()!r}")
@@ -117,7 +117,7 @@ def check_projects(exe, work, env):
     suite = exe.parent / "examples/project/manager_test.gr"
     if not suite.is_file():
         suite = Path(__file__).resolve().parents[1] / "examples/project/manager_test.gr"
-    command("test", suite, "--cover", contains=b"passed: 7 failed: 0")
+    command("test", suite, "--cover", contains=b"passed: 8 failed: 0")
     command("check", "src/lib.gr", config=offline)
     command("run", contains=b"Hello, demo!")
     vcs("init", "--quiet")
@@ -150,6 +150,8 @@ def check_projects(exe, work, env):
     command("outdated", config=online, contains=b"calc v1.2.0 v1.2.0 v1.2.0 current")
     second = release("v1.10.0", 3)
     release("v2.0.0", 5)
+    from check_workspace import check_workspace
+    check_workspace(work, command, online, offline)
     command("outdated", "calc", config=online, contains=b"calc v1.2.0 v1.10.0 v2.0.0 update")
     command("outdated", "missing", code=1, contains=b"unknown dependency")
     command("verify", "--vendor", config=offline, code=1, contains=b"missing file")

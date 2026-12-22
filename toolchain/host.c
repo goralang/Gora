@@ -182,7 +182,7 @@ static HANDLE redirect(const char *name) {
     free(w);
     return h;
 }
-static Process launch(char **args, const char *out, const char *err) {
+static Process launch_in(char **args, const char *out, const char *err, const char *dir) {
     STARTUPINFOW si = {0};
     PROCESS_INFORMATION pi = {0};
     si.cb = sizeof si;
@@ -194,8 +194,12 @@ static Process launch(char **args, const char *out, const char *err) {
         si.hStdError = redirect(err);
         si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
     }
-    BOOL ok = (!out || (si.hStdOutput != INVALID_HANDLE_VALUE && si.hStdError != INVALID_HANDLE_VALUE))
-        && CreateProcessW(NULL, cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi);
+    static wchar_t cwd[32768];
+    wchar_t *w = dir ? wide(dir) : NULL;
+    DWORD len = w ? GetFullPathNameW(w, 32768, cwd, NULL) : 0;
+    free(w);
+    BOOL ok = (!dir || (len && len < 32768)) && (!out || (si.hStdOutput != INVALID_HANDLE_VALUE && si.hStdError != INVALID_HANDLE_VALUE))
+        && CreateProcessW(NULL, cmd, NULL, NULL, TRUE, 0, NULL, dir ? cwd : NULL, &si, &pi);
     if (out) { CloseHandle(si.hStdOutput); CloseHandle(si.hStdError); }
     if (!ok) return NULL;
     CloseHandle(pi.hThread);
@@ -254,10 +258,11 @@ static uint64_t milliseconds(void) {
     return (uint64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
 }
 static int input_closed(void) { return 0; }
-static Process launch(char **args, const char *out, const char *err) {
+static Process launch_in(char **args, const char *out, const char *err, const char *dir) {
     pid_t pid = fork();
     if (pid < 0) return 0;
     if (!pid) {
+        if (dir && chdir(dir)) _exit(126);
         if (out && (!freopen(out, "wb", stdout) || !freopen(err, "wb", stderr))) _exit(126);
         execvp(args[0], args);
         _exit(127);
@@ -273,6 +278,10 @@ static int poll_child(Process p) {
     return WIFEXITED(status) ? WEXITSTATUS(status) : 1;
 }
 #endif
+
+static Process launch(char **args, const char *out, const char *err) {
+    return launch_in(args, out, err, NULL);
+}
 
 static int wait_until(Process p, uint64_t deadline) {
     if (!p) return 127;
@@ -520,6 +529,10 @@ const char *gorac_host(const char *op, char **v, int64_t n) {
         }
         return new_dir(base) ? workspace : "";
     }
+    // A workspace child runs this exact compiler. Never change the
+    // parent's working directory or look up a binary inside the member.
+    if (IS("member") && n >= 3 && !strcmp(v[1], self))
+        return number(wait_child(launch_in(v+1, NULL, NULL, v[0])));
     if (IS("test") && n == 3) {
         // Keep timeout distinct from all case exit codes, including 124.
         char *end = NULL;

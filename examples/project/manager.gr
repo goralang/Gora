@@ -27,7 +27,7 @@ pub scaffold(name) => {
     ret files
 }
 
-pub help() => src.fail("usage: gorac init [NAME] | add SOURCE[@VERSION] [--as NAME] | remove NAME | install [--locked] [--offline] | update [NAME] | vendor | deps [--json] | verify [--vendor] | outdated [NAME] | test [FILE_test.gr] [--filter TEXT] [--timeout MS] [--cover] [--coverprofile FILE.info] [--cover-min N]", 2)
+pub help() => src.fail("usage: gorac init [NAME] | add SOURCE[@VERSION] [--as NAME] | remove NAME | install [--locked] [--offline] | update [NAME] | vendor | deps [--json] | verify [--vendor] [--strict] | resolve [--dry-run] | work ... | outdated [NAME] | test [FILE_test.gr] [--filter TEXT] [--timeout MS] [--cover] [--cover-all] [--coverprofile FILE.info] [--cover-min N] [--branch-min N]", 2)
 
 alias(url) => {
     let parts = split(url, "/")

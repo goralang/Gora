@@ -1,9 +1,12 @@
 // Independent compiler entry. Only the driver imports the host process ABI.
 import host "std/driver"
+import fs "std/fs"
 import dict "std/dict"
 import data "std/data"
 import manifest "project/manifest.gr"
 import graph "project/graph.gr"
+import ws "project/workspace.gr"
+import resolve "project/resolve.gr"
 import pm "project/manager.gr"
 import cov "project/coverage.gr"
 import tests "project/tests.gr"
@@ -18,7 +21,7 @@ import format "gorafmt/format.gr"
 import model "gorafmt/model.gr"
 import tree "frontend/tree.gr"
 
-usage() => src.fail("usage: gorac [--lang=en|zh] version | bootstrap | init | add | remove | install | update | vendor | deps | verify | outdated | test | lsp [--stdio] [--warn-types] | fmt [-w|--check] FILE... | check [--warn-types] FILE.gr | ir|emit|dev FILE.gr | build FILE.gr [-o PROGRAM] | run FILE.gr [-- ARGS...]", 2)
+usage() => src.fail("usage: gorac [--lang=en|zh] version | bootstrap | init | add | remove | install | update | vendor | work | resolve | deps | verify | outdated | test | lsp [--stdio] [--warn-types] | fmt [-w|--check] FILE... | check [--warn-types] FILE.gr | ir|emit|dev FILE.gr | build FILE.gr [-o PROGRAM] | run FILE.gr [-- ARGS...]", 2)
 
 log(message) => io.write_stderr("gorac: " + message + "\n")
 
@@ -648,8 +651,33 @@ testInfo(raw) => {
     }
 }
 
-suite(flags, lang) => {
-    let options = tests.options(flags)
+// Use the same semantic lowering and source offsets for unloaded libraries.
+// Never link or run the extra modules just to count their executable sites.
+unloaded(previous) => {
+    if manifest.read(".", "gora.toml") == none {
+        ret pm.fail("--cover-all requires a project with src/")
+    }
+    let~ files = previous
+    fs.read_tree(".", "src", []) ? {
+        err(reason) => ret pm.fail("cannot scan src/: " + reason)
+        ok(rows) => {
+            loop row in rows {
+                let path = "src/" + row[0]
+                if ends_with(path, ".gr") && path != "src/main.gr" && !ends_with(path, "_test.gr") && !dict.has(files, path) {
+                    let modulesMap = modules.load(path, "llvm-map", "", dict.new(), true)
+                    if !dict.has(modulesMap, path) {
+                        ret pm.fail("nested project: " + path)
+                    }
+                    files = cov.merge(files, [[path, modulesMap[path]["$lines"]]], "")
+                }
+            }
+        }
+    }
+    ret files
+}
+
+suite(flags, lang, summary) => {
+    let options = tests.options(flags, true)
     let dir = temp("")
     let binary = dir + "0" + suffix()
     let trace = dir + "trace"
@@ -707,12 +735,23 @@ suite(flags, lang) => {
             }
         }
     }
+    if options.all {
+        files = unloaded(files)
+    }
+    if summary != "" {
+        let saved = pm.save(summary, manifest.quote([passed, failed, files]))
+        ret 0
+    }
+    ret results(passed, failed, files, options)
+}
+
+results(passed, failed, files, options) => {
     if passed + failed == 0 {
         ret pm.fail("no matching tests")
     }
     print("passed:", passed, "failed:", failed)
     if options.cover {
-        let problem = cov.report(files, options.profile, options.minimum)
+        let problem = cov.report(files, options.profile, options.minimum, options.branches)
         if problem != "" {
             ret pm.fail(problem)
         }
@@ -723,7 +762,166 @@ suite(flags, lang) => {
     ret 0
 }
 
+// A member subprocess inherits the project's own working directory. Test
+// results cross a private file, never the test program's stdout.
+workspaceTests(roots, flags, lang) => {
+    let options = tests.options(flags, false)
+    let summary = temp("") + "trace"
+    let~ files = dict.new()
+    let~ passed = 0
+    let~ failed = 0
+    loop name in dict.keys(roots) {
+        let path = roots[name]
+        let~ cmd = [path, host.call("self", []), lang, "_suite", summary]
+        loop option in flags {
+            cmd[] = option
+        }
+        print("member:", name, path)
+        let reset = pm.save(summary, "-")
+        let code = host.call("member", cmd)
+        if host.call("cancelled", []) != "" {
+            ret 1
+        }
+        if code != "0" {
+            failed = failed + 1
+        } else {
+            let info = testInfo(read(summary))
+            passed = passed + info[0]
+            failed = failed + info[1]
+            loop key in dict.keys(info[2]) {
+                files[path + "/" + key] = info[2][key]
+            }
+        }
+    }
+    ret results(passed, failed, files, options)
+}
+
+alignment(roots, flags) => {
+    let strict = flags[0] == "verify"
+    let~ vendor = false
+    if strict {
+        if len(flags) == 3 && ((flags[1] == "--strict" && flags[2] == "--vendor") || (flags[1] == "--vendor" && flags[2] == "--strict")) {
+            vendor = true
+        } else if len(flags) != 2 || flags[1] != "--strict" {
+            ret pm.help()
+        }
+    } else if len(flags) > 2 || (len(flags) == 2 && flags[1] != "--dry-run") {
+        ret pm.help()
+    }
+    let result = resolve.plan(roots, strict, vendor)
+    if strict {
+        print("verified projects:", len(dict.keys(roots)))
+        ret 0
+    }
+    print("lock changes:", len(result[0]))
+    if len(flags) == 2 {
+        ret 0
+    }
+    // Prepare every new cache before writing any lock file.
+    loop change in result[0] {
+        let from = change[0]
+        let dest = change[1]
+        let item = change[2]
+        let~ base = store.cache(item)
+        if dest != "." {
+            base = dest + "/" + base
+        }
+        let dir = store.directory(from, item)
+        loop path in dict.keys(item["files"]) {
+            let text = store.verified(from, item, dir, path)
+            if text == none {
+                ret pm.fail("source changed during resolution: " + path)
+            }
+            let saved = materialize(base, path, text)
+        }
+    }
+    ret resolve.commit(result[1])
+}
+
+strict(flags) => flags[0] == "verify" && ((len(flags) > 1 && flags[1] == "--strict") || (len(flags) > 2 && flags[2] == "--strict"))
+
+workspace(args, lang, pass, tail) => {
+    if len(args) == 0 || (tail && args[0] != "--package") {
+        ret ws.usage()
+    }
+    if tree.one(args[0], "init add remove") {
+        ret ws.edit(args, host.call("exists", ["gora.work"]) != "")
+    }
+    let~ selected = ""
+    let~ flags = args
+    if args[0] == "--package" {
+        if len(args) < 3 || !manifest.name(args[1]) {
+            ret ws.usage()
+        }
+        selected = args[1]
+        flags = args[2..]
+    }
+    let cmd = flags[0]
+    if tail && cmd != "run" {
+        ret ws.usage()
+    }
+    let roots = ws.select(selected)
+    if tree.one(cmd, "add remove run") {
+        if selected == "" {
+            ret ws.usage()
+        }
+        let~ child = [roots[selected], host.call("self", []), lang]
+        loop arg in flags {
+            child[] = arg
+        }
+        if tail {
+            child[] = "--"
+            loop arg in pass {
+                child[] = arg
+            }
+        }
+        ret status(host.call("member", child))
+    }
+    if cmd == "test" {
+        ret workspaceTests(roots, flags, lang)
+    }
+    if cmd == "resolve" || strict(flags) {
+        ret alignment(roots, flags)
+    }
+    if cmd == "deps" && len(flags) == 2 && flags[1] == "--json" {
+        ret resolve.graphs(roots)
+    }
+    if !tree.one(cmd, "list check build install deps verify update outdated vendor") || (cmd == "list" && len(flags) != 1) || (cmd == "build" && len(flags) != 1) || (cmd == "deps" && len(flags) != 1) {
+        ret ws.usage()
+    }
+    let~ failed = 0
+    loop name in dict.keys(roots) {
+        let path = roots[name]
+        if cmd == "list" {
+            print(name, path)
+        } else {
+            print("member:", name, path)
+            let~ invoke = [path, host.call("self", []), lang]
+            loop flag in flags {
+                invoke[] = flag
+            }
+            let code = host.call("member", invoke)
+            if host.call("cancelled", []) != "" {
+                ret 1
+            }
+            if code == "2" {
+                ret 2
+            }
+            if code != "0" {
+                failed = failed + 1
+            }
+        }
+    }
+    if failed > 0 {
+        ret 1
+    }
+    ret 0
+}
+
 execute(argv) => {
+    if len(argv) >= 4 && argv[1] == "_suite" && argv[3] == "test" && ends_with(argv[2], "/trace") {
+        ret suite(argv[3..], argv[0], argv[2])
+    }
     if len(argv) == 6 && argv[1] == "_emit" && argv[3] == "llvm-cover" {
         ret testProgram(argv[2], argv[4], argv[5])
     }
@@ -759,12 +957,20 @@ execute(argv) => {
     }
     let cmd = flags[0]
     if tail {
-        if cmd != "run" {
+        if cmd != "run" && cmd != "work" {
             ret usage()
         }
     }
     if cmd == "test" {
-        ret suite(flags, lang)
+        ret suite(flags, lang, "")
+    }
+    if cmd == "work" {
+        ret workspace(flags[1..], lang, pass, tail)
+    }
+    if cmd == "resolve" || strict(flags) {
+        let~ roots = dict.new()
+        roots["."] = "."
+        ret alignment(roots, flags)
     }
     if cmd == "init" {
         ret initialize(flags)

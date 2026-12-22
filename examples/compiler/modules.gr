@@ -106,7 +106,7 @@ readLocal(root, rel, file, at, overlay, context) => {
 // Load once by normalized path, assigning deterministic postorder module IDs.
 // Keep only exported signatures and emitted text after checking each file.
 visit(root, name, file, stack, loaded, http, target, prelude, overlay, library, context) => {
-    let parsed = src.parse(file, library, tree.one(target, "llvm llvm-dev llvm-cover"))
+    let parsed = src.parse(file, library, tree.one(target, "llvm llvm-dev llvm-cover llvm-map"))
     let nodes = parsed[0]
     let decls = src.children(nodes, nodes[0])
     let~ modules = loaded
@@ -228,7 +228,7 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library, 
     if dict.has(unit, "port") {
         assets = resources.check(file, assetsRoot, unit)
     }
-    if target == "llvm-cover" {
+    if target == "llvm-cover" || target == "llvm-map" {
         if !library {
             unit["$profile"] = true
         } else if store.prefix(name) == "" && !ends_with(name, "_test.gr") {
@@ -254,7 +254,7 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library, 
         } else {
             let checkedTypes = warnings.check(file, unit, modules)
         }
-    } else if target != "llvm-check" {
+    } else if target != "llvm-check" && target != "llvm-map" {
         code = llvm.generate(file, assetsRoot, unit, prefix, name, modules, prelude, parsed[1])
     }
     if library {

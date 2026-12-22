@@ -1,0 +1,219 @@
+// Offline, opt-in convergence. Never invent a version from a range, query
+// a remote, or turn an immutable commit pin into a floating tag.
+import dict "std/dict"
+import graph "graph.gr"
+import store "store.gr"
+import m "manifest.gr"
+import pm "manager.gr"
+import ver "version.gr"
+
+// Two members can use different relative paths for one local Git source.
+// Do not conflate two independent ./lib repositories in distinct members.
+pub source(root, spec) => {
+    let url = m.source(spec)
+    if !starts_with(url, "./") && !starts_with(url, "../") {
+        ret url
+    }
+    let~ parts = []
+    loop part in split(root + "/" + url, "/") {
+        if part == ".." && len(parts) > 0 && parts[len(parts) - 1] != ".." {
+            parts = parts[..len(parts) - 1]
+        } else if part != "." && part != "" {
+            parts[] = part
+        }
+    }
+    ret "./" + join(parts, "/")
+}
+
+origin(nodes, spec) => {
+    let~ owners = []
+    loop alias in dict.keys(nodes["dependencies"]) {
+        if nodes["dependencies"][alias] == spec {
+            owners[] = alias
+        }
+    }
+    let packages = nodes["packages"]
+    loop parent in dict.keys(packages) {
+        let deps = packages[parent]["dependencies"]
+        loop alias in dict.keys(deps) {
+            if deps[alias] == spec {
+                owners[] = parent + " -> " + alias
+            }
+        }
+    }
+    ret join(owners, ", ")
+}
+
+accepts(rows, candidate) => {
+    loop row in rows {
+        let request = m.request(row[1])
+        if ver.hash(request, 40) {
+            if request != candidate["commit"] {
+                ret false
+            }
+        } else if row[2]["commit"] != candidate["commit"] && !ver.matches(request, candidate["version"]) {
+            ret false
+        }
+    }
+    ret true
+}
+
+choose(rows) => {
+    let~ tags = dict.new()
+    let~ best = []
+    loop row in rows {
+        let item = row[2]
+        let tag = item["version"]
+        if dict.has(tags, tag) && tags[tag] != item["commit"] {
+            ret pm.fail("same tag locked to different commits: " + tag)
+        }
+        tags[tag] = item["commit"]
+        if !ver.hash(tag, 40) && accepts(rows, item) {
+            if len(best) == 0 || ver.newer(ver.parse(tag), ver.parse(best[2]["version"])) {
+                best = row
+            }
+        }
+    }
+    if len(best) == 0 {
+        ret pm.fail("no common locked version. Review requirements and run gorac update")
+    }
+    ret best
+}
+
+inspect(root, vendor) => {
+    let raw = m.read(root, "gora.lock")
+    if raw == none {
+        ret pm.fail("missing gora.lock in " + root)
+    }
+    let record = store.parse(raw)
+    let text = m.read(root, "gora.toml")
+    if text == none || record == none {
+        ret pm.fail("invalid project in " + root)
+    }
+    let info = m.parse(text)
+    if info == none || m.quote(info["dependencies"]) != m.quote(record["dependencies"]) {
+        ret pm.fail("invalid project or stale lock in " + root)
+    }
+    let~ input = dict.new()
+    input["dependencies"] = record["dependencies"]
+    input["pins"] = record["packages"]
+    ret [raw, record, graph.load(root, input, vendor)]
+}
+
+pub graphs(roots) => {
+    let~ projects = dict.new()
+    loop name in dict.keys(roots) {
+        let root = roots[name]
+        let~ node = inspect(root, false)[2]
+        node["root"] = root
+        projects[name] = node
+    }
+    let encoded = m.quote(projects)
+    if encoded == "" {
+        ret pm.fail("workspace graph exceeds size limit")
+    }
+    print(encoded)
+    ret 0
+}
+
+pub plan(roots, strict, vendor) => {
+    let~ groups = dict.new()
+    let~ originals = dict.new()
+    let~ locks = dict.new()
+    let~ changes = []
+    let~ conflicts = 0
+    loop name in dict.keys(roots) {
+        let root = roots[name]
+        let project = inspect(root, vendor)
+        originals[root] = project[0]
+        let record = project[1]
+        locks[root] = record
+        let nodes = project[2]
+        loop spec in dict.keys(record["packages"]) {
+            let url = source(root, spec)
+            let~ rows = []
+            if dict.has(groups, url) {
+                rows = groups[url]
+            }
+            rows[] = [root, spec, record["packages"][spec], origin(nodes, spec)]
+            groups[url] = rows
+        }
+    }
+    loop url in dict.keys(groups) {
+        let rows = groups[url]
+        let~ commits = dict.new()
+        loop row in rows {
+            let item = row[2]
+            let id = item["commit"]
+            if dict.has(commits, id) && commits[id] != m.quote(item["files"]) {
+                ret pm.fail("inconsistent checksums for commit " + id)
+            }
+            commits[id] = m.quote(item["files"])
+        }
+        if len(dict.keys(commits)) > 1 {
+            conflicts = conflicts + 1
+            print("version conflict:", url)
+            loop row in rows {
+                print("  ", row[0], row[3], row[1], row[2]["version"], row[2]["commit"])
+            }
+            if !strict {
+                let best = choose(rows)
+                let item = best[2]
+                print("selected:", item["version"], item["commit"])
+                loop row in rows {
+                    if row[2]["commit"] != item["commit"] {
+                        let root = row[0]
+                        let before = store.metadata(root, row[2], store.directory(root, row[2]))
+                        let after = store.metadata(best[0], item, store.directory(best[0], item))
+                        if m.quote(before["dependencies"]) != m.quote(after["dependencies"]) {
+                            ret pm.fail("dependency edges changed. Update the dependency first: " + row[1])
+                        }
+                        let~ record = locks[root]
+                        let~ pins = record["packages"]
+                        pins[row[1]] = item
+                        record["packages"] = pins
+                        locks[root] = record
+                        changes[] = [best[0], root, item]
+                    }
+                }
+            }
+        }
+    }
+    if strict && conflicts > 0 {
+        ret pm.fail("multiple commits. Run gorac resolve --dry-run or gorac work resolve --dry-run")
+    }
+    let~ edits = dict.new()
+    loop change in changes {
+        let root = change[1]
+        let next = m.quote(locks[root])
+        if store.parse(next) == none {
+            ret pm.fail("invalid resolution for " + root)
+        }
+        edits[root] = [originals[root], next + "\n"]
+    }
+    ret [changes, edits]
+}
+
+// Roll back prior lock writes on ordinary I/O errors. No manifest is changed.
+pub commit(edits) => {
+    let~ done = []
+    loop root in dict.keys(edits) {
+        if m.read(root, "gora.lock") != edits[root][0] {
+            ret pm.fail("lock changed during resolution: " + root)
+        }
+    }
+    loop root in dict.keys(edits) {
+        write_file(root + "/gora.lock", edits[root][1]) ? {
+            ok(saved) => {
+                done[] = root
+            }
+            err(reason) => {
+                loop prior in done {
+                    let restored = pm.save(prior + "/gora.lock", edits[prior][0])
+                }
+                ret pm.fail("lock update failed: " + root + " " + reason)
+            }
+        }
+    }
+    ret 0
+}

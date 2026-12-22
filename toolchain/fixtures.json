@@ -29,16 +29,16 @@
       "64da9db40e2e0915c7034a358cbb64808fa2b7af2b10b6c37ccbb19131b4ec39"
     ],
     "examples/compiler/llvm.gr": [
-      "9e1fe0a3bbdbb13a0febace43c7c1fdacb03ffc339b018e1e38c1b476c5da7b2",
-      "0d4a81bb6310f7a6a54eb4ba65ae73d4ea6a4180f52ce3a032fd6a4fa9faa29f"
+      "b45312bdfc5340300f3fce253a37394b427c7f31ece06bce3c3b8c7024549538",
+      "3d55c7e1a62af2e7b293623b9a0b2dcb7bfcf7691ed6e11f92fdb997f84ad599"
     ],
     "examples/compiler/messages.gr": [
       "e576791a849e2d96d5a22f08af8bfa6dd50dbe01107e43b8058578420edb2624",
       "5de2fe3ee7af074d332997144c4a4701b52b3b2142bbfee5d876bd2298be6772"
     ],
     "examples/compiler/modules.gr": [
-      "599bece75cd3fe2196f9f5ff4fc97608a4745c74bb49ba7e63e189bbfe018d6d",
-      "5929cb0f100e63484c8dfc36865a7c2aca5686fafefbbc94016d778a7b0c7905"
+      "0eadc5ad7e6414a0bbf92e5438593b3a7565958ca6ccb293011f1e7d3c5765f8",
+      "c5515ae77aa6bef4581a108b330f59ee55ab7baa31e2f512332df3e7ff51eaed"
     ],
     "examples/compiler/resources.gr": [
       "a40f330ce66c422d8413cbf68bcf1937b8fbcb13126e13afd877da8b3ccb3830",
@@ -129,8 +129,8 @@
       "311dd8727e066c293bc17089860db77b1cbf62b8d5b47dee23c11a441ef3df52"
     ],
     "examples/gorac.gr": [
-      "51076ab7fc018017d790305b1c52407daed71eb5b8d7ff879f94e7e90f7d3ae9",
-      "3175caa9a54994b967a02c2ac92330aeefeb7c51a37d7980e03b6d4726a7f2cb"
+      "5b3d7dc47fa362f36b7e7e1f869755b9296377e1dde1eeffd42065b4069f05e8",
+      "d6e598729fa552aa619132e246d530afef7a5715a58b9fd3048a0eeff6143563"
     ],
     "examples/gorafmt/format.gr": [
       "fd8d95c56a8bc383d559771b9dcb59c935e28e7cf8c9b3bd8b0333e764fc8aa8",
@@ -221,36 +221,44 @@
       "cae063a9859b9437aadc830008588deaf372af051d97d8a66ce786ad4402b8ff"
     ],
     "examples/project/coverage.gr": [
-      "44dcd577b473bd3e2263a7ee82a7bc02febf4d99a689b53afaac653bccf3833b",
-      "175c244b8f6ba7e6aac5cbb2c416783a64fef7dae1415815d3463b98665d63ba"
+      "640e1aeb459357a1341889de14390c4424b1864ba481223a88cfbdfc86f606d1",
+      "43b486c2652e13e046e16a03fb5bf96a695df124b1d990d8c8d5b848fc7f79e3"
     ],
     "examples/project/graph.gr": [
-      "b2a804595ccf7619f73b57bd3f1e9e2be646347b010f352c8399e7355879bece",
-      "491974bcc36c50857dfab7368c59c03cae56b002f3d70edef4419d98f46e5a08"
+      "a5441fa992a4308b1dcef7a5d63aa582981d01c14742a762fa23e14117365729",
+      "95ddc804e23f62136125d28a4d3f0efbb17f28d3e1c8fad5b7b9a7cfbff07310"
     ],
     "examples/project/manager.gr": [
-      "5cb1294a426d334e34a6b5b39f6c7db2ff13dee831d884bb14aa7d6da4df7c0b",
-      "6c37489c36e64c1cbcc0c548ed8b1dc5073dfa6dabd6e1e3490926931abadecb"
+      "ae8fd49c76afee862988c4a7a70cf68741463cf03e52ce9fb2104fee43fad52e",
+      "c39e69d29ef7000afb704193d6cd8ddb6f11fa2ae8113e3f8fd0b1d33ee07d6f"
     ],
     "examples/project/manager_test.gr": [
-      "85311e66ff5ccc9aa91e35827ba2c21a8153a723d2ee3aa19878e78668e4fd61",
-      "bc0257ea7393b0eef9775b47240aa297017b955c17fd652a6f63acea75d82b13"
+      "090d72cf9362547f0cb72231acbd940c9406c3bb093dccc7f00388823691a61a",
+      "be91ba51ae31b862cf3285d38944a781e4e04689a212562976dac98fe6c55d98"
     ],
     "examples/project/manifest.gr": [
       "bb78c23c75e8fc24aef55eb2a21dafdfe9eafecc5e255ae7357826b1b5f66619",
       "698eb2d60ce41472cbf23605f65b39d7d46d32ed1f154cd2bf18be1519017740"
+    ],
+    "examples/project/resolve.gr": [
+      "563a09d163f50be38aa3e6486b7e9d343c46a6eba3710292545412057f5030f0",
+      "d16e2ff42c87e5f98949de5b98f07bad0ea752f8ebbc188052b2e57f6c07d357"
     ],
     "examples/project/store.gr": [
       "bbbff4ad3613aeca7066f0d3efecad08f53917f435f1182f0bf92cd25928838d",
       "3915a805d6dd3c4f91aa89194806123111fb5f80cb5a7214b48ad4a2f101f22b"
     ],
     "examples/project/tests.gr": [
-      "c132ae646cd32c97952e73861ef9cfcdcd6f5a0370e2c3a38c0c40bff28a9da8",
-      "44be29545f0383f6ce4dba7e03efd1593cc8369e9fcc65503dc60a1c17977e41"
+      "65fbf0284a4047f52072288d4dc4e6eb7238aec3a5606778ad07198268ec7ccc",
+      "9222a37233dc5efd9f10a9c936b6e5b0c6872fe5298287f22111b511a4e1afff"
     ],
     "examples/project/version.gr": [
-      "d9988947d80f830c12ef2b1b095839f1a3a28f01f84369ea3e68814e805cbf7f",
-      "7345f257af2bfa957db04562ecaa5f213f9c868af119606082960034697c6c3b"
+      "79fab64ae7b8014cd5128a96e07c410bf1534fea4eb207c76d058177f8ee67b5",
+      "bc6879bb2e98b82946a5616f037401cd1177e08449278f5e81581c21a1afe1fc"
+    ],
+    "examples/project/workspace.gr": [
+      "fe30d916a8dbb60fc85075c24a973054e5bacd23e01e634e31ad7a75a702be8a",
+      "aaa2d69a5150a3657fe479619ac3385c8613645212c5b335afc83e3006a9e859"
     ],
     "examples/requests.gr": [
       "61c0d422a8e2ea1363e32f48ef88a2f4266ab54c7f3d13f419331952a22ff2ca",

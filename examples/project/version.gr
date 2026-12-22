@@ -37,7 +37,7 @@ pub parse(raw) => {
     ret value
 }
 
-newer(a, b) => {
+pub newer(a, b) => {
     loop i in [0, 1, 2] {
         if a[i] != b[i] {
             ret a[i] > b[i]

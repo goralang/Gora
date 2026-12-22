@@ -5,14 +5,14 @@ import pm "manager.gr"
 import m "manifest.gr"
 import store "store.gr"
 
-check(item, dir) => {
+check(root, item, dir) => {
     let~ total = 0
     let files = item["files"]
     if len(dict.keys(files)) > 128 {
         ret pm.fail("package exceeds source limits")
     }
     loop path in dict.keys(files) {
-        let text = store.verified(".", item, dir, path)
+        let text = store.verified(root, item, dir, path)
         if text == none {
             ret pm.fail("missing file or checksum mismatch: " + dir + path)
         }
@@ -21,7 +21,7 @@ check(item, dir) => {
             ret pm.fail("package exceeds source limits")
         }
     }
-    let info = store.metadata(".", item, dir)
+    let info = store.metadata(root, item, dir)
     if info == none {
         ret pm.fail("invalid manifest: " + dir + "gora.toml")
     }
@@ -33,7 +33,7 @@ check(item, dir) => {
     ret node
 }
 
-pub load(plan, vendor) => {
+pub load(root, plan, vendor) => {
     let deps = plan["dependencies"]
     let pins = plan["pins"]
     let~ pending = pm.enqueue(dict.new(), deps)
@@ -54,11 +54,11 @@ pub load(plan, vendor) => {
             ret pm.fail("missing locked dependency: " + spec)
         }
         let item = pins[spec]
-        let~ dir = store.directory(".", item)
+        let~ dir = store.directory(root, item)
         if vendor {
             dir = store.vendor(item)
         }
-        let node = check(item, dir)
+        let node = check(root, item, dir)
         nodes[spec] = node
         pending = pm.enqueue(pending, node["dependencies"])
         let url = m.source(spec)
@@ -86,7 +86,7 @@ edges(deps) => {
 }
 
 pub show(plan, flags) => {
-    let result = load(plan, flags[0] == "verify" && len(flags) == 2)
+    let result = load(".", plan, flags[0] == "verify" && len(flags) == 2)
     let nodes = result["packages"]
     if flags[0] == "verify" {
         print("verified packages:", len(dict.keys(nodes)))
