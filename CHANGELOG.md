@@ -2,6 +2,9 @@
 
 ## 未发布
 
+- `gorac test` 增加[行覆盖率、LCOV 报告、最低覆盖率和用例超时](docs/guides/projects.md#统计行覆盖率和限制耗时)，默认运行方式不变。
+- 新增 [`deps`、`verify` 和 `outdated`](docs/guides/projects.md#查看依赖和升级风险)，支持查看传递依赖和多版本来源、独立校验离线副本、识别更新与标签变动。
+
 - [Gora 项目工具](docs/guides/projects.md)支持创建项目、按稳定标签或提交引入 Git 库、更新、锁定与离线恢复。`pkg/` 导入由编译器和语言服务共享解析，日常检查和编译不访问网络。
 - `gorac test` 自动发现测试函数，按名称筛选，每例独立进程执行。新增 `std/test` 断言、`data.sha256` 和 E091 至 E093 诊断。
 

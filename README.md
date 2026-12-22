@@ -55,7 +55,7 @@ app 8080 {
 
 [Gora v2.1.1](https://github.com/goralang/Gora/releases/tag/v2.1.1) 修订文档与离线 SDK，新增可选的实验性 [`gorac lsp`](docs/guides/lsp.md)。此正式包的语言服务和离线自举需要 Python 3.10+，普通编译和运行不需要。
 
-**主分支尚未发布。** 用 `gorac init demo` 创建项目，进入目录执行 `gorac test`。详见[项目、Git 依赖与离线构建](docs/guides/projects.md)。 Gora 已用自身实现语言服务，支持增量编辑。新 SDK 的语言服务和[离线重建](docs/guides/llvm.md#自举编译器)均无需 Python。源码仓库仍用 Python 组织构建、测试和打包。
+**主分支尚未发布。** 用 `gorac init demo` 创建项目，进入目录执行 `gorac test --cover`。用 `gorac deps` 查看依赖，`gorac verify` 离线校验锁定源码。详见[项目、依赖与测试](docs/guides/projects.md)。Gora 已用自身实现语言服务，支持增量编辑。新 SDK 的语言服务和[离线重建](docs/guides/llvm.md#自举编译器)均无需 Python。源码仓库仍用 Python 组织构建、测试和打包。
 
 从 2.0 升级请先看[升级与回退清单](docs/spec/04-compatibility.md#从-20-升级)。
 
