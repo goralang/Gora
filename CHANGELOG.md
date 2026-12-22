@@ -2,6 +2,9 @@
 
 ## 未发布
 
+- `gorac work link` 和 `unlink` 管理[本地成员引用](docs/guides/projects.md#引用本地成员)。编译器、语言服务和测试共享引用关系，工作区覆盖率合并同一库的命中。
+- `gorac resolve --remote` 可[从 Git 稳定标签求解](docs/guides/projects.md#从远端求解版本)，跨项目回溯传递依赖冲突。默认 `resolve` 保持离线。
+
 - 新增[多项目工作区](docs/guides/projects.md#多项目工作区)，支持按成员或批量运行检查和测试。`verify --strict` 检测同一来源的多提交，`resolve --dry-run` 预览离线版本对齐。
 - `gorac test` 增加分支覆盖率与 `--branch-min`，`--cover-all` 计入未导入的项目库。工作区测试按成员路径合并 LCOV。
 

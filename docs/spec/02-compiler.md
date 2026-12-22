@@ -11,13 +11,15 @@
 | `gorac init [NAME]` | [创建项目](../guides/projects.md)。省略名称或使用 `.` 表示当前目录 |
 | `gorac add SOURCE[@VERSION] [--as NAME]` | 获取 Git 源码，默认选择最高稳定标签，写入清单与锁文件 |
 | `gorac remove NAME` | 移除指定直接依赖，清理不可达的锁定记录 |
-| `gorac install [--locked] [--offline]` | 恢复依赖。`--locked` 禁止修改锁文件，`--offline` 禁止获取远端或本地 Git 仓库 |
+| `gorac install [--locked] [--offline] [--allow-source URL]` | 恢复依赖。`--locked` 禁止修改锁文件，`--offline` 禁止获取远端或本地 Git 仓库 |
 | `gorac update [NAME]` | 在约束内重新选择一个或全部依赖的版本 |
 | `gorac vendor` | 将已锁定的缓存源码复制到项目的 `vendor/` |
 | `gorac deps [--json]` | [查看本地依赖图](../guides/projects.md#查看依赖和升级风险)和同一来源的多个提交 |
 | `gorac work init PATH...`、`work add PATH...`、`work remove NAME`、`work list` | [管理多项目工作区](../guides/projects.md#多项目工作区)，成员使用各自的清单与锁文件 |
+| `gorac work link FROM TO [--as NAME]`、`work unlink FROM NAME` | [引用本地成员](../guides/projects.md#引用本地成员)或解除引用，按包名选择成员 |
 | `gorac work [--package NAME] COMMAND ...` | 批量检查、构建、测试和管理依赖。运行应用与增删项目依赖时必须指定成员 |
 | `gorac resolve [--dry-run]` | [离线统一兼容版本](../guides/projects.md#处理依赖版本冲突)，`--dry-run` 只预览 |
+| `gorac resolve --remote [--dry-run] [--allow-source URL]` | [从远端求解版本](../guides/projects.md#从远端求解版本)，回溯传递冲突。与 `install` 一样可重复授权来源 |
 | `gorac verify [--vendor] [--strict]` | 离线核对依赖图和源码摘要，`--vendor` 仅检查随项目分发的副本，`--strict` 拒绝同来源多提交 |
 | `gorac outdated [NAME]` | 只读查询直接依赖的兼容版本、最新版本和标签变化 |
 | `gorac test [FILE_test.gr] [--filter TEXT] [--timeout MS] [--cover] [--cover-all] [--coverprofile FILE.info] [--cover-min N] [--branch-min N]` | [运行测试](../guides/projects.md#编写和定位测试)，按名称子串筛选。可指定[单例超时、行和分支门槛、未导入库统计及 LCOV 文件](../guides/projects.md#统计行覆盖率和限制耗时) |

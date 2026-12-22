@@ -22,6 +22,8 @@
 
 打开[项目](projects.md)的 `src/main.gr`，在 `import math "pkg/calc"` 对应的 `math.twice` 上试用补全、悬停和跳转。服务与命令行共用 `gora.toml`、`gora.lock` 及校验逻辑，读取本地缓存或 `vendor`。未保存的库编辑优先于磁盘文本。服务不会获取 Git 依赖、改写清单或执行测试。
 
+使用[本地成员引用](projects.md#引用本地成员)时，可以从调用方跳到目标成员的 `src/lib.gr`。目标成员未保存的源码也参与诊断。修改 `gora.work` 后请发送文件变化通知或重新打开入口。
+
 新增依赖后请在项目根目录执行 `gorac install`。客户端发送 `workspace/didChangeWatchedFiles` 时会重新检查打开的文档。客户端未发送通知时，请保存或重新打开入口。
 
 ## 验证和限制
