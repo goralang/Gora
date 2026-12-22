@@ -274,15 +274,21 @@ static int poll_child(Process p) {
 }
 #endif
 
-static int wait_child(Process p) {
+static int wait_until(Process p, uint64_t deadline) {
     if (!p) return 127;
     for (;;) {
         int n = poll_child(p);
         if (n >= 0) return n;
+        if (deadline && milliseconds() >= deadline) {
+            terminate(p);
+            while (poll_child(p) < 0) pause_ms(1);
+            return -1;
+        }
         if (cancelled) terminate(p);
         pause_ms(10);
     }
 }
+static int wait_child(Process p) { return wait_until(p, 0); }
 // Only HTTP children get a graceful stop. Keep compiler and linker
 // cancellation independent of the service's drain budget.
 #ifdef _WIN32
@@ -407,7 +413,7 @@ static void discard_repo(const char *path) {
 static void cleanup(void) {
     stop(0); stop(1);
     if (!workspace[0]) return;
-    static const char *files[] = {"a.ll","b.ll","current.ll","last.err","emit.err","ready",
+    static const char *files[] = {"a.ll","b.ll","current.ll","last.err","emit.err","ready","trace",
                                   "0","1","0.exe","1.exe","0.lib","1.lib","0.exp","1.exp",NULL};
     for (int i = 0; files[i]; ++i)
         if (join(result, workspace, files[i])) erase(result, 0);
@@ -513,6 +519,15 @@ const char *gorac_host(const char *op, char **v, int64_t n) {
 #endif
         }
         return new_dir(base) ? workspace : "";
+    }
+    if (IS("test") && n == 3) {
+        // Keep timeout distinct from all case exit codes, including 124.
+        char *end = NULL;
+        long ms = strtol(v[0], &end, 10);
+        if (!*v[0] || *end || ms < 0 || ms > 86400000) return "invalid";
+        uint64_t deadline = ms ? milliseconds() + ms : 0;
+        int code = wait_until(launch(v + 1, NULL, NULL), deadline);
+        return code < 0 ? "timeout" : number(code);
     }
     if (IS("exec") && n) {
         // run executes the linked temporary program. Inspect only this

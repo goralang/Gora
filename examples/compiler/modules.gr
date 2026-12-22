@@ -106,7 +106,7 @@ readLocal(root, rel, file, at, overlay, context) => {
 // Load once by normalized path, assigning deterministic postorder module IDs.
 // Keep only exported signatures and emitted text after checking each file.
 visit(root, name, file, stack, loaded, http, target, prelude, overlay, library, context) => {
-    let parsed = src.parse(file, library, tree.one(target, "llvm llvm-dev"))
+    let parsed = src.parse(file, library, tree.one(target, "llvm llvm-dev llvm-cover"))
     let nodes = parsed[0]
     let decls = src.children(nodes, nodes[0])
     let~ modules = loaded
@@ -228,6 +228,21 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library, 
     if dict.has(unit, "port") {
         assets = resources.check(file, assetsRoot, unit)
     }
+    if target == "llvm-cover" {
+        if !library {
+            unit["$profile"] = true
+        } else if store.prefix(name) == "" && !ends_with(name, "_test.gr") {
+            let~ offset = 1
+            loop key in dict.keys(modules) {
+                if key != "$size" && dict.has(modules[key], "$lines") {
+                    offset = offset + len(modules[key]["$lines"])
+                }
+            }
+            let points = llvm.points(unit, parsed[1], offset)
+            unit["$points"] = points
+            exports["$lines"] = dict.keys(points)
+        }
+    }
     if target == "ir" {
         code = emit.generate(file, assetsRoot, unit)
     } else if target == "warn-types" {
@@ -250,6 +265,8 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library, 
     // The entry can include 16 MiB of binary assets in Base64. Keep it
     // outside the dictionaries used for dependency signatures.
     let~ chunks = []
+    let~ lines = []
+    let~ count = 1
     let~ inputs = assets
     inputs[] = file.path
     if context != none {
@@ -259,6 +276,11 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library, 
     loop key in dict.keys(modules) {
         if key != "$size" {
             chunks[] = modules[key]["$code"]
+            if dict.has(modules[key], "$lines") {
+                let points = modules[key]["$lines"]
+                lines[] = [src.localPath(root, key), points]
+                count = count + len(points)
+            }
             inputs[] = src.localPath(root, key)
         }
     }
@@ -267,10 +289,18 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library, 
             inputs[] = src.localPath(assetsRoot, path)
         }
     }
-    ret Program(join(chunks, "") + code, serviceMode, inputs)
+    let~ metadata = "[]"
+    if target == "llvm-cover" {
+        metadata = m.quote(lines)
+        if metadata == "" {
+            ret src.fail("coverage map exceeds size limit", 1)
+        }
+        chunks[] = llvm.profile(overlay["$trace"], count)
+    }
+    ret Program(join(chunks, "") + code, serviceMode, inputs, metadata)
 }
 
-pub type Program { code: string, http: bool, inputs }
+pub type Program { code: string, http: bool, inputs, lines: string }
 
 pub program(entry, target, prelude) => load(entry, target, prelude, dict.new(), false)
 

@@ -337,6 +337,41 @@ endLoop(id) => {
     ret next + "br label %test" + id + "\nend" + id + ":\n" + put("%hold" + id, "zeroinitializer", "0")
 }
 
+// Each executable source line owns one byte across the entire test binary.
+// Retain unused functions in the denominator even if LLVM removes them.
+pub points(unit, spans, offset) => {
+    let~ indices = dict.new()
+    let~ next = offset
+    loop fn in unit["functions"] {
+        loop action in fn[1] {
+            let step = action[0]
+            if !tree.one(step.op, "else end end_loop payload spawn end_spawn") {
+                let line = model.decimal(spans[model.decimal(step.at)].line)
+                if !dict.has(indices, line) {
+                    indices[line] = next
+                    next = next + 1
+                }
+            }
+        }
+    }
+    ret indices
+}
+
+// The test driver supplies a private path. Normal returns, exit and failed
+// assertions all run the callback. A killed process leaves no valid trace.
+pub profile(path, count) => {
+    let size = model.decimal(count)
+    let~ out = [constant("@trace.path", path)]
+    out[] = "@hits = internal global [" + size + " x i8] zeroinitializer\n"
+    out[] = "declare i32 @atexit(ptr)\n"
+    out[] = "define internal void @flush_hits() {\n"
+    out[] = "%rc = call i32 @os_replace(ptr @trace.path, ptr @hits, i32 " + size + ")\nret void\n}\n"
+    out[] = "define internal void @start_hits() {\n"
+    out[] = "call void @llvm.memset.p0.i64(ptr @hits, i8 48, i64 " + size + ", i1 false)\n"
+    out[] = "%rc = call i32 @atexit(ptr @flush_hits)\nret void\n}\n"
+    ret join(out, "")
+}
+
 function(symbol, names, actions, paths, pages, mode) => {
     let~ literals = []
     let~ params = []
@@ -406,6 +441,11 @@ function(symbol, names, actions, paths, pages, mode) => {
             slots[name] = "zeroinitializer"
             out[] = put(name, "%payload" + blocks[len(blocks) - 1], "0")
         } else {
+            if dict.has(paths, "$points") {
+                let line = model.decimal(paths["$spans"][model.decimal(s.at)].line)
+                let index = model.decimal(paths["$points"][line])
+                out[] = "store i8 49, ptr getelementptr (i8, ptr @hits, i64 " + index + ")\n"
+            }
             let part = expression(action[1][0], id, symbol, paths)
             literals[] = part.literals
             out[] = part.code
@@ -615,6 +655,12 @@ pub generate(file, root, unit, prefix, path, modules, prelude, spans) => {
     let~ out = [constant(paths["$file"], path)]
     let~ init = []
     let~ cleanup = []
+    if dict.has(unit, "$points") {
+        paths["$points"] = unit["$points"]
+    }
+    if dict.has(unit, "$profile") {
+        init[] = "call void @start_hits()\n"
+    }
     if dict.has(unit, "host") {
         out[] = "declare ptr @gorac_host(ptr, ptr, i64)\n"
         loop fn in unit["functions"] {

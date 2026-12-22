@@ -423,4 +423,5 @@ def regression(root, work, env):
         list(pool.map(failure, enumerate(FAILURES)))
     return dict(examples=len(entries), services=len(ports), responses=sum(map(len, SERVICES.values())),
                 sources=len(sources), diagnostics=len(cases), limits=limits, failures=len(FAILURES),
-                type_warnings=type_cases, flow=flow, streams=True, projects=True, lsp=True, dev=True, recovery=True)
+                type_warnings=type_cases, flow=flow, streams=True, projects=True, coverage=True,
+                dependencies=True, lsp=True, dev=True, recovery=True)

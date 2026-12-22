@@ -223,9 +223,10 @@ def collect(folder, evidence, version, revision, verify):
         report = json.loads((evidence / ("llvm-" + host.replace("/", "-")) / "result.json").read_bytes())
         hashes = unpack(path, host, version, revision, None)
         digest = sha(path.read_bytes())
-        if report["tests"] != dict(examples=24, services=8, responses=32, sources=71, diagnostics=98,
+        if report["tests"] != dict(examples=24, services=8, responses=32, sources=73, diagnostics=98,
                                     limits=39, failures=24, type_warnings=[19, 17],
-                                    flow=[33, 15], streams=True, projects=True, lsp=True, dev=True, recovery=True):
+                                    flow=[33, 15], streams=True, projects=True, coverage=True,
+                                    dependencies=True, lsp=True, dev=True, recovery=True):
             raise SystemExit(f"incomplete regression results for {host}")
         if (report["target"], report["version"], report["revision"], report["archive"], report["files"],
             report["body"]) != (host, version, revision, digest, hashes, expected):

@@ -95,3 +95,47 @@ pub select(request, listing) => {
     }
     ret best
 }
+
+// ls-remote lists both tag objects and peeled commits for annotated tags.
+// The tag object's own ID must never be compared with a locked commit.
+pub revision(tag, listing) => {
+    let~ raw = ""
+    loop line in split(listing, "\n") {
+        let parts = split(trim(line), "\trefs/tags/")
+        if len(parts) == 2 && hash(parts[0], 40) {
+            if parts[1] == tag + "^{}" {
+                ret parts[0]
+            }
+            if parts[1] == tag {
+                raw = parts[0]
+            }
+        }
+    }
+    ret raw
+}
+
+pub changes(request, tag, commit, listing) => {
+    if hash(request, 40) {
+        ret ["pinned", "-", "-"]
+    }
+    let current = revision(tag, listing)
+    let~ state = "current"
+    let compatible = select(request, listing)
+    let latest = select("latest", listing)
+    if current == "" {
+        state = "removed"
+    } else if current != commit {
+        state = "moved"
+    } else if compatible != tag {
+        state = "update"
+    } else if latest != tag {
+        state = "constrained"
+    }
+    if latest == "" {
+        ret [state, "-", "-"]
+    }
+    if compatible == "" {
+        ret [state, "-", latest]
+    }
+    ret [state, compatible, latest]
+}

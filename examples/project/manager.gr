@@ -27,7 +27,7 @@ pub scaffold(name) => {
     ret files
 }
 
-pub help() => src.fail("usage: gorac init [NAME] | add SOURCE[@VERSION] [--as NAME] | remove NAME | install [--locked] [--offline] | update [NAME] | vendor | test [FILE_test.gr] [--filter TEXT]", 2)
+pub help() => src.fail("usage: gorac init [NAME] | add SOURCE[@VERSION] [--as NAME] | remove NAME | install [--locked] [--offline] | update [NAME] | vendor | deps [--json] | verify [--vendor] | outdated [NAME] | test [FILE_test.gr] [--filter TEXT] [--timeout MS] [--cover] [--coverprofile FILE.info] [--cover-min N]", 2)
 
 alias(url) => {
     let parts = split(url, "/")
@@ -117,6 +117,19 @@ pub plan(flags, hasLock) => {
             }
             update = info["dependencies"][flags[1]]
         }
+    } else if cmd == "deps" || cmd == "verify" || cmd == "outdated" {
+        if len(flags) > 2 {
+            ret help()
+        }
+        if len(flags) == 2 {
+            if (cmd == "deps" && flags[1] != "--json") || (cmd == "verify" && flags[1] != "--vendor") {
+                ret help()
+            }
+            if cmd == "outdated" && !dict.has(info["dependencies"], flags[1]) {
+                ret fail("unknown dependency")
+            }
+        }
+        locked = true
     } else if cmd == "install" {
         loop option in flags[1..] {
             if option == "--offline" && !offline {

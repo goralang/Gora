@@ -1,0 +1,112 @@
+// Inspect exactly the sources a build would use. No materialization, Git
+// or lock updates here. Alias edges remain scoped to their owning package.
+import dict "std/dict"
+import pm "manager.gr"
+import m "manifest.gr"
+import store "store.gr"
+
+check(item, dir) => {
+    let~ total = 0
+    let files = item["files"]
+    if len(dict.keys(files)) > 128 {
+        ret pm.fail("package exceeds source limits")
+    }
+    loop path in dict.keys(files) {
+        let text = store.verified(".", item, dir, path)
+        if text == none {
+            ret pm.fail("missing file or checksum mismatch: " + dir + path)
+        }
+        total = total + byte_len(text)
+        if total > 8388608 {
+            ret pm.fail("package exceeds source limits")
+        }
+    }
+    let info = store.metadata(".", item, dir)
+    if info == none {
+        ret pm.fail("invalid manifest: " + dir + "gora.toml")
+    }
+    let~ node = dict.new()
+    node["version"] = item["version"]
+    node["commit"] = item["commit"]
+    node["path"] = dir
+    node["dependencies"] = info["dependencies"]
+    ret node
+}
+
+pub load(plan, vendor) => {
+    let deps = plan["dependencies"]
+    let pins = plan["pins"]
+    let~ pending = pm.enqueue(dict.new(), deps)
+    let~ nodes = dict.new()
+    let~ first = dict.new()
+    let~ duplicates = dict.new()
+    // The insertion-ordered set doubles as a queue. Consume one distinct
+    // spec per iteration, even when two packages depend on one another.
+    let~ pos = 0
+    loop round in dict.keys(pins) {
+        let queue = dict.keys(pending)
+        if pos >= len(queue) {
+            ret pm.fail("unreachable entries in gora.lock")
+        }
+        let spec = queue[pos]
+        pos = pos + 1
+        if !dict.has(pins, spec) {
+            ret pm.fail("missing locked dependency: " + spec)
+        }
+        let item = pins[spec]
+        let~ dir = store.directory(".", item)
+        if vendor {
+            dir = store.vendor(item)
+        }
+        let node = check(item, dir)
+        nodes[spec] = node
+        pending = pm.enqueue(pending, node["dependencies"])
+        let url = m.source(spec)
+        if !dict.has(first, url) {
+            first[url] = node["commit"]
+        } else if first[url] != node["commit"] {
+            duplicates[url] = true
+        }
+    }
+    if len(dict.keys(nodes)) != len(dict.keys(pending)) || len(dict.keys(nodes)) != len(dict.keys(pins)) {
+        ret pm.fail("incomplete or unreachable entries in gora.lock")
+    }
+    let~ result = dict.new()
+    result["dependencies"] = deps
+    result["packages"] = nodes
+    result["multiple"] = dict.keys(duplicates)
+    ret result
+}
+
+edges(deps) => {
+    loop key in dict.keys(deps) {
+        print("  ", key, "->", deps[key])
+    }
+    ret true
+}
+
+pub show(plan, flags) => {
+    let result = load(plan, flags[0] == "verify" && len(flags) == 2)
+    let nodes = result["packages"]
+    if flags[0] == "verify" {
+        print("verified packages:", len(dict.keys(nodes)))
+    } else if len(flags) == 2 {
+        let json = m.quote(result)
+        if json == "" {
+            ret pm.fail("cannot encode dependency graph")
+        }
+        print(json)
+    } else {
+        print("direct dependencies")
+        let root = edges(result["dependencies"])
+        loop spec in dict.keys(nodes) {
+            let node = nodes[spec]
+            print(spec, node["version"], node["commit"], node["path"])
+            let links = edges(node["dependencies"])
+        }
+        loop url in result["multiple"] {
+            print("multiple commits:", url)
+        }
+    }
+    ret 0
+}

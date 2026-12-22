@@ -1,31 +1,81 @@
 // Test discovery is syntax-aware. Keep all original source offsets by
 // appending a private dispatcher after the last line of the test file.
+import num "std/num"
+import dict "std/dict"
 import fs "std/fs"
 import src "../compiler/source.gr"
 import pm "manager.gr"
 import m "manifest.gr"
 
+pub type Options { files, filter: string, timeout: string, cover: bool, profile: string, minimum: int }
+
+number(raw, min, max) => {
+    num.parse_int(raw) ? {
+        ok(n) => {
+            if n < min || n > max || num.format_int(n) != raw {
+                ret pm.help()
+            }
+            ret n
+        }
+        err(reason) => ret pm.help()
+    }
+}
+
 pub options(flags) => {
     let~ filter = ""
     let~ path = ""
-    let~ needFilter = false
+    let~ timeout = "0"
+    let~ cover = false
+    let~ profile = ""
+    let~ minimum = 0
+    let~ pending = ""
+    let~ seen = dict.new()
     loop arg in flags[1..] {
-        if needFilter && arg != "" {
-            filter = arg
-            needFilter = false
-        } else if arg == "--filter" && filter == "" && !needFilter {
-            needFilter = true
-        } else if path == "" && ends_with(arg, "_test.gr") && !starts_with(arg, "-") {
+        if arg == "" {
+            ret pm.help()
+        }
+        if pending != "" {
+            if starts_with(arg, "--") {
+                ret pm.help()
+            }
+            if pending == "--filter" {
+                filter = arg
+            } else if pending == "--timeout" {
+                timeout = num.format_int(number(arg, 1, 86400000))
+            } else if pending == "--cover-min" {
+                cover = true
+                minimum = number(arg, 0, 100)
+            } else {
+                if !ends_with(arg, ".info") || starts_with(arg, "-") {
+                    ret pm.help()
+                }
+                cover = true
+                profile = arg
+            }
+            pending = ""
+        } else if starts_with(arg, "-") {
+            if dict.has(seen, arg) {
+                ret pm.help()
+            }
+            seen[arg] = true
+            if arg == "--cover" {
+                cover = true
+            } else if arg == "--filter" || arg == "--timeout" || arg == "--coverprofile" || arg == "--cover-min" {
+                pending = arg
+            } else {
+                ret pm.help()
+            }
+        } else if path == "" && ends_with(arg, "_test.gr") {
             path = arg
         } else {
             ret pm.help()
         }
     }
-    if needFilter {
+    if pending != "" {
         ret pm.help()
     }
     if path != "" {
-        ret [[path], filter]
+        ret Options([path], filter, timeout, cover, profile, minimum)
     }
     let~ files = []
     loop dir in ["tests", "src", "."] {
@@ -49,7 +99,7 @@ pub options(flags) => {
             }
         }
     }
-    ret [files, filter]
+    ret Options(files, filter, timeout, cover, profile, minimum)
 }
 
 pub harness(path, text, filter) => {

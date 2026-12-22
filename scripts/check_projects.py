@@ -78,13 +78,46 @@ def check_projects(exe, work, env):
         return subprocess.check_output([git, "-c", "user.name=Gora fixture", "-c", "user.email=fixture@example.invalid",
                                         "-c", "core.autocrlf=false", *args], cwd=repo, env=online, timeout=45).strip().decode()
 
+    def coverage(root):
+        # The two files link the same module at different offsets. A third
+        # party module, the generated dispatcher and test bodies never count.
+        (root / "src/lib.gr").write_bytes(
+            b'import math "pkg/calc"\npub times(x) => {\n    if x < 0 {\n        ret 0\n'
+            b'    }\n    ret math.twice(x)\n}\npub untouched() => 12\n')
+        (root / "src/extra.gr").write_bytes(b'pub yes() => true\n')
+        (root / "tests/main_test.gr").write_bytes(b'import m "pkg/demo"\ntest_positive()=>m.times(7)==21\n')
+        (root / "tests/other_test.gr").write_bytes(
+            b'import e "../src/extra.gr"\nimport m "../src/lib.gr"\n'
+            b'test_negative()=>e.yes() && m.times(-1)==0\ntest_repeat()=>m.times(-2)==0\n')
+        report = root / "lines.info"
+        out = command("test", "--coverprofile", report.name, "--cover-min", "80", cwd=root,
+                      contains=b"coverage: total 4/5 (80.0%)")
+        if b"passed: 3 failed: 0" not in out or b"uncovered: src/lib.gr 8" not in out:
+            raise SystemExit(f"incorrect merged coverage: {out!r}")
+        expected = {"src/lib.gr\nDA:3,1\nDA:4,1\nDA:6,1\nDA:8,0\nLF:4\nLH:3\nend_of_record\n",
+                    "src/extra.gr\nDA:1,1\nLF:1\nLH:1\nend_of_record\n"}
+        if set(report.read_text().split("SF:")[1:]) != expected:
+            raise SystemExit(f"incorrect LCOV: {report.read_bytes()!r}")
+        out = command("test", "--filter", "positive", "--cover-min", "51", cwd=root, code=1,
+                      contains=b"coverage below minimum")
+        if b"coverage: total 2/4 (50.0%)" not in out:
+            raise SystemExit("coverage threshold was ignored")
+        for bad in [("--timeout", "0"), ("--timeout", "86400001"), ("--cover-min", "101"),
+                    ("--cover", "--cover"), ("--coverprofile", "gora.lock")]:
+            command("test", *bad, cwd=root, code=2)
+
     command("init", "demo", cwd=work)
     command("init", code=1, contains=b"overwrite")
+    command("verify", config=offline, contains=b"verified packages: 0")
+    if json.loads(command("deps", "--json", config=offline)) != {"dependencies": {}, "packages": {}, "multiple": []}:
+        raise SystemExit("empty dependency graph mismatch")
+    command("verify", "--online", code=2)
+    command("deps", "--vendor", code=2)
     command("test", contains=b"passed: 1 failed: 0")
     suite = exe.parent / "examples/project/manager_test.gr"
     if not suite.is_file():
         suite = Path(__file__).resolve().parents[1] / "examples/project/manager_test.gr"
-    command("test", suite, contains=b"passed: 5 failed: 0")
+    command("test", suite, "--cover", contains=b"passed: 7 failed: 0")
     command("check", "src/lib.gr", config=offline)
     command("run", contains=b"Hello, demo!")
     vcs("init", "--quiet")
@@ -114,9 +147,16 @@ def check_projects(exe, work, env):
     command("build", "-o", "test-app.exe" if os.name == "nt" else "test-app")
     command("run", contains=b"42\n")
     check_editor(exe, project, cache / "src/lib.gr", offline)
+    command("outdated", config=online, contains=b"calc v1.2.0 v1.2.0 v1.2.0 current")
     second = release("v1.10.0", 3)
     release("v2.0.0", 5)
+    command("outdated", "calc", config=online, contains=b"calc v1.2.0 v1.10.0 v2.0.0 update")
+    command("outdated", "missing", code=1, contains=b"unknown dependency")
+    command("verify", "--vendor", config=offline, code=1, contains=b"missing file")
+    if lock.read_bytes() != raw or (project / "vendor").exists():
+        raise SystemExit("read-only dependency query modified the project")
     shutil.rmtree(cache)
+    command("deps", config=offline, code=1, contains=b"missing file")
     command("install", "--offline", code=1, config=offline)
     command("install", "--locked", config=online)
     if lock.read_bytes() != raw:
@@ -126,19 +166,47 @@ def check_projects(exe, work, env):
     if json.loads(lock.read_bytes())["packages"][spec]["commit"] != second:
         raise SystemExit("semver update failed")
     command("run", contains=b"63\n")
+    command("outdated", config=online, contains=b"calc v1.10.0 v1.10.0 v2.0.0 constrained")
+    vcs("tag", "-f", "v1.10.0", first)
+    command("outdated", config=online, contains=b" moved")
+    vcs("tag", "-d", "v1.10.0")
+    command("outdated", config=online, contains=b" removed")
+    vcs("tag", "v1.10.0", second)
+    command("add", "../计算 lib@v2.0.0", "--as", "other", config=online)
+    graph = json.loads(command("deps", "--json", config=offline))
+    if graph["multiple"] != ["../计算 lib"] or len(graph["packages"]) != 2:
+        raise SystemExit(f"multi-version graph mismatch: {graph}")
+    command("deps", config=offline, contains=b"multiple commits:")
+    command("remove", "other", config=offline)
     before = lock.read_bytes(), manifest.read_bytes()
+    stale = json.loads(before[0])
+    stale["packages"]["../unused@latest"] = stale["packages"][spec]
+    lock.write_text(json.dumps(stale), encoding="utf-8")
+    command("verify", config=offline, code=1, contains=b"unreachable")
+    lock.write_bytes(before[0])
     command("add", "../计算 lib@v9.0.0", "--as", "calc", config=online, code=1)
     command("add", "-invalid", config=online, code=1)
     if (lock.read_bytes(), manifest.read_bytes()) != before:
         raise SystemExit("failed add modified project metadata")
     command("vendor", config=offline)
+    command("verify", "--vendor", config=offline, contains=b"verified packages: 1")
+    vendored = project / "vendor" / second / "src/core.gr"
+    original = vendored.read_bytes()
+    vendored.write_bytes(b"changed")
+    command("verify", config=offline, contains=b"verified packages: 1")
+    command("verify", "--vendor", config=offline, code=1, contains=b"checksum mismatch")
+    vendored.write_bytes(original)
     # A clean copy must be able to run the same application without Git
     # or the project's source cache.
     clean = work / "fresh"
     shutil.copytree(project, clean, ignore=shutil.ignore_patterns(".gora", "test-app*"))
+    graph = json.loads(command("deps", "--json", cwd=clean, config=offline))
+    if graph["packages"][spec]["path"] != f"vendor/{second}/" or (clean / ".gora").exists():
+        raise SystemExit("offline graph query populated cache or selected wrong root")
     command("install", "--offline", "--locked", cwd=clean, config=offline)
     command("run", cwd=clean, contains=b"63\n")
     command("test", cwd=clean, contains=b"passed: 1 failed: 0")
+    coverage(clean)
     shutil.rmtree(project / ".gora")
     repo.rename(work / "unavailable")
     command("check", config=offline)
@@ -148,9 +216,11 @@ def check_projects(exe, work, env):
     command("install", "--offline", config=offline)
     dependency = project / ".gora/cache" / second / "src/core.gr"
     dependency.write_bytes(b"pub times(x) => 42")
+    command("verify", config=offline, code=1, contains=b"checksum mismatch")
     command("check", config=offline, code=1, contains=b"E092")
     command("install", "--offline", config=offline, code=1, contains=b"checksum mismatch")
     manifest.write_bytes(before[1].replace(b"^1.0.0", b"~1.2.0"))
+    command("verify", config=offline, code=1, contains=b"out of date")
     command("install", "--locked", config=offline, code=1, contains=b"out of date")
     command("check", config=offline, code=1, contains=b"E091")
     manifest.write_bytes(before[1])
@@ -173,8 +243,15 @@ def check_projects(exe, work, env):
     command("add", pinned, "--as", "base", config=online)
     command("add", "../outer@v1.0.0", "--as", "calc", config=online)
     command("run", contains=b"42\n")
-    command("remove", "calc", config=offline)
+    command("outdated", "base", config=offline, contains=b"pinned")
     command("remove", "base", config=offline)
+    graph = json.loads(command("deps", "--json", config=offline))
+    if (graph["dependencies"] != {"calc": "../outer@v1.0.0"} or
+            graph["packages"]["../outer@v1.0.0"]["dependencies"] != {"inner": pinned} or
+            graph["packages"][pinned]["commit"] != first):
+        raise SystemExit(f"transitive graph mismatch: {graph}")
+    command("verify", config=offline, contains=b"verified packages: 2")
+    command("remove", "calc", config=offline)
     test = project / "tests/failure_test.gr"
     test.write_bytes(b'import t "std/test"\ntest_bad()=>t.assert(false,"broken")\n'
                      b'test_crash()=>1/0==0\ntest_after()=>true\n')
@@ -183,9 +260,17 @@ def check_projects(exe, work, env):
         raise SystemExit("test isolation failed")
     command("test", "--filter", "after", contains=b"passed: 1 failed: 0")
     command("test", "--filter", "absent", code=1, contains=b"no matching tests")
+    test.write_bytes(b'import host "std/driver"\ntest_slow()=>{\n'
+                     b'loop i in [1,2,3,4,5,6,7,8] {let ignored=host.call("wait",[])}\nret true\n}\n'
+                     b'test_status()=>{exit(124)}\ntest_after()=>true\n')
+    out = command("test", "tests/failure_test.gr", "--timeout", "1000", "--cover", code=1,
+                  contains=b"TIMEOUT tests/failure_test.gr test_slow")
+    if (out.count(b"TIMEOUT") != 1 or b"FAIL tests/failure_test.gr test_status" not in out
+            or b"passed: 1 failed: 2" not in out or b"coverage: total 0/0 (n/a)" not in out):
+        raise SystemExit(f"timeout isolation failed: {out!r}")
     test.write_bytes(b"test_wrong(argument)=>true")
     command("test", "tests/failure_test.gr", code=1, contains=b"E093")
-    print("Verified Gora projects, Git locks, offline recovery, dependency-aware LSP and native tests", flush=True)
+    print("Verified Gora projects, Git locks, offline recovery, dependency graphs, LSP, coverage and case timeouts", flush=True)
 
 
 if __name__ == "__main__":

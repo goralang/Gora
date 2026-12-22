@@ -1,0 +1,99 @@
+// Trace bytes correspond to statement lines in the postorder import graph.
+// Index zero is a sentinel so an empty graph still produces a valid file.
+import dict "std/dict"
+import num "std/num"
+
+pub valid(lines, bytes) => {
+    if !starts_with(bytes, "0") || replace(replace(bytes, "0", ""), "1", "") != "" {
+        ret false
+    }
+    let~ n = 1
+    loop pair in lines {
+        n = n + len(pair[1])
+    }
+    ret n == byte_len(bytes)
+}
+
+// Module order and byte offsets can differ between test files. Merge by
+// the actual source path and line number, never by instrumentation index.
+pub merge(previous, lines, trace) => {
+    let~ files = previous
+    let~ pos = 1
+    loop pair in lines {
+        let path = pair[0]
+        let~ counts = dict.new()
+        if dict.has(files, path) {
+            counts = files[path]
+        }
+        loop line in pair[1] {
+            let~ hit = 0
+            if dict.has(counts, line) {
+                hit = counts[line]
+            }
+            if trace != "" && trace[pos] == "1" {
+                hit = 1
+            }
+            counts[line] = hit
+            pos = pos + 1
+        }
+        files[path] = counts
+    }
+    ret files
+}
+
+ratio(hit, total) => {
+    let fraction = num.format_int(hit) + "/" + num.format_int(total)
+    if total == 0 {
+        ret fraction + " (n/a)"
+    }
+    let tenths = hit * 1000 / total
+    ret fraction + " (" + num.format_int(tenths / 10) + "." + num.format_int(tenths % 10) + "%)"
+}
+
+pub report(files, output, minimum) => {
+    let~ total = 0
+    let~ covered = 0
+    let~ records = []
+    loop path in dict.keys(files) {
+        let counts = files[path]
+        let lines = dict.keys(counts)
+        if len(lines) > 0 {
+            let~ hits = 0
+            let~ missing = []
+            if contains(path, "\n") || contains(path, "\r") {
+                ret "invalid coverage path"
+            }
+            records[] = "SF:" + path
+            loop line in lines {
+                let hit = counts[line]
+                hits = hits + hit
+                if hit == 0 {
+                    missing[] = line
+                }
+                records[] = "DA:" + line + "," + num.format_int(hit)
+            }
+            records[] = "LF:" + num.format_int(len(lines))
+            records[] = "LH:" + num.format_int(hits)
+            records[] = "end_of_record"
+            print("coverage:", path, ratio(hits, len(lines)))
+            if len(missing) > 0 {
+                print("uncovered:", path, join(missing, ","))
+            }
+            total = total + len(lines)
+            covered = covered + hits
+        }
+    }
+    print("coverage: total", ratio(covered, total))
+    if output != "" {
+        write_file(output, join(records, "\n") + "\n") ? {
+            ok(done) => {
+                let saved = true
+            }
+            err(reason) => ret output + ": " + reason
+        }
+    }
+    if minimum > 0 && (total == 0 || covered * 100 < minimum * total) {
+        ret "coverage below minimum: " + num.format_int(minimum)
+    }
+    ret ""
+}

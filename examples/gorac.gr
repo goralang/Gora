@@ -3,7 +3,9 @@ import host "std/driver"
 import dict "std/dict"
 import data "std/data"
 import manifest "project/manifest.gr"
+import graph "project/graph.gr"
 import pm "project/manager.gr"
+import cov "project/coverage.gr"
 import tests "project/tests.gr"
 import version "project/version.gr"
 import store "project/store.gr"
@@ -16,7 +18,7 @@ import format "gorafmt/format.gr"
 import model "gorafmt/model.gr"
 import tree "frontend/tree.gr"
 
-usage() => src.fail("usage: gorac [--lang=en|zh] version | bootstrap | init | add | remove | install | update | vendor | test | lsp [--stdio] [--warn-types] | fmt [-w|--check] FILE... | check [--warn-types] FILE.gr | ir|emit|dev FILE.gr | build FILE.gr [-o PROGRAM] | run FILE.gr [-- ARGS...]", 2)
+usage() => src.fail("usage: gorac [--lang=en|zh] version | bootstrap | init | add | remove | install | update | vendor | deps | verify | outdated | test | lsp [--stdio] [--warn-types] | fmt [-w|--check] FILE... | check [--warn-types] FILE.gr | ir|emit|dev FILE.gr | build FILE.gr [-o PROGRAM] | run FILE.gr [-- ARGS...]", 2)
 
 log(message) => io.write_stderr("gorac: " + message + "\n")
 
@@ -183,7 +185,11 @@ status(s) => {
 generate(dir, name, lang, entry, dest, mode) => {
     let ir = dir + name + ".ll"
     let errors = dir + "emit.err"
-    let result = host.call("emit", [ir, errors, host.call("self", []), lang, "_emit", entry, mode, dest])
+    let~ cmd = [ir, errors, host.call("self", []), lang, "_emit", entry, mode, dest]
+    if mode == "llvm-cover" {
+        cmd[] = dir + "trace"
+    }
+    let result = host.call("emit", cmd)
     if result != "0" {
         if host.call("equal", [errors, dir + "last.err"]) == "" {
             let diagnostic = read(errors)
@@ -531,8 +537,45 @@ restore(item, vendor) => {
     ret true
 }
 
+// Query only direct, explicitly declared sources and reuse a tag listing
+// across constraints. Full commit pins do not require a repository lookup.
+outdated(plan, flags) => {
+    let deps = plan["dependencies"]
+    let~ dir = ""
+    let~ listings = dict.new()
+    print("name locked compatible latest status")
+    loop name in dict.keys(deps) {
+        if len(flags) == 1 || flags[1] == name {
+            let spec = deps[name]
+            let item = plan["pins"][spec]
+            let url = manifest.source(spec)
+            let request = manifest.request(spec)
+            let~ tags = ""
+            if !version.hash(request, 40) {
+                if dir == "" {
+                    dir = temp("")
+                    let created = git(dir, ["init", "--quiet", "--bare", "--template="])
+                }
+                if !dict.has(listings, url) {
+                    listings[url] = git(dir, ["ls-remote", "--tags", "--", url])
+                }
+                tags = listings[url]
+            }
+            let row = version.changes(request, item["version"], item["commit"], tags)
+            print(name, item["version"], row[1], row[2], row[0])
+        }
+    }
+    ret 0
+}
+
 packages(flags) => {
     let plan = pm.plan(flags, host.call("exists", ["gora.lock"]) != "")
+    if flags[0] == "deps" || flags[0] == "verify" {
+        ret graph.show(plan, flags)
+    }
+    if flags[0] == "outdated" {
+        ret outdated(plan, flags)
+    }
     let~ queue = pm.enqueue(dict.new(), plan["dependencies"])
     let~ resolved = dict.new()
     let~ dir = ""
@@ -576,9 +619,9 @@ packages(flags) => {
     ret 1
 }
 
-// The child emits the selected case names on its private diagnostic pipe.
+// Return case names and the line map on the private diagnostic pipe.
 // Reuse one linked program per file, but isolate each case's exit and heap.
-testProgram(path, filter) => {
+testProgram(path, filter, trace) => {
     let generated = tests.harness(path, read(path), filter)
     if len(generated[1]) == 0 {
         ret 0
@@ -586,39 +629,78 @@ testProgram(path, filter) => {
     let~ overlay = dict.new()
     overlay[path] = generated[0]
     let prelude = runtime(root() + "internal/llvm/")
-    let program = modules.load(path, "llvm", prelude, overlay, false)
+    let~ target = "llvm"
+    if trace != "" {
+        target = "llvm-cover"
+        overlay["$trace"] = trace
+    }
+    let program = modules.load(path, target, prelude, overlay, false)
     let written = write(prelude)
     let body = write(program.code)
-    let names = io.write_stderr(join(generated[1], "\n"))
+    let names = io.write_stderr("[" + manifest.quote(generated[1]) + "," + program.lines + "]")
     ret 0
+}
+
+testInfo(raw) => {
+    data.decode(raw) ? {
+        ok(info) => ret info
+        err(reason) => ret pm.fail("invalid test metadata")
+    }
 }
 
 suite(flags, lang) => {
     let options = tests.options(flags)
     let dir = temp("")
     let binary = dir + "0" + suffix()
+    let trace = dir + "trace"
     let~ passed = 0
     let~ failed = 0
-    loop path in options[0] {
-        let kind = generate(dir, "a", lang, path, options[1], "llvm-test")
+    let~ files = dict.new()
+    let~ mode = "llvm-test"
+    if options.cover {
+        mode = "llvm-cover"
+    }
+    loop path in options.files {
+        let kind = generate(dir, "a", lang, path, options.filter, mode)
         if kind == "" {
             failed = failed + 1
         } else {
             let cases = read(dir + "emit.err")
             if cases != "" {
+                let info = testInfo(cases)
+                let lines = info[1]
                 if !link(dir + "a.ll", binary, kind) {
                     failed = failed + 1
                 } else {
-                    loop name in split(cases, "\n") {
-                        if host.call("exec", [binary, name]) == "0" {
+                    loop name in info[0] {
+                        if options.cover {
+                            let reset = pm.save(trace, "-")
+                        }
+                        let result = host.call("test", [options.timeout, binary, name])
+                        if host.call("cancelled", []) != "" {
+                            ret 1
+                        }
+                        let~ valid = true
+                        if options.cover {
+                            let bytes = read(trace)
+                            valid = cov.valid(lines, bytes)
+                            if valid {
+                                files = cov.merge(files, lines, bytes)
+                            } else {
+                                files = cov.merge(files, lines, "")
+                                print("coverage unavailable:", path, name)
+                            }
+                        }
+                        if result == "0" && valid {
                             print("PASS", path, name)
                             passed = passed + 1
                         } else {
-                            print("FAIL", path, name)
+                            if result == "timeout" {
+                                print("TIMEOUT", path, name, options.timeout, "ms")
+                            } else {
+                                print("FAIL", path, name)
+                            }
                             failed = failed + 1
-                        }
-                        if host.call("cancelled", []) != "" {
-                            ret 1
                         }
                     }
                 }
@@ -629,6 +711,12 @@ suite(flags, lang) => {
         ret pm.fail("no matching tests")
     }
     print("passed:", passed, "failed:", failed)
+    if options.cover {
+        let problem = cov.report(files, options.profile, options.minimum)
+        if problem != "" {
+            ret pm.fail(problem)
+        }
+    }
     if failed > 0 {
         ret 1
     }
@@ -636,10 +724,13 @@ suite(flags, lang) => {
 }
 
 execute(argv) => {
+    if len(argv) == 6 && argv[1] == "_emit" && argv[3] == "llvm-cover" {
+        ret testProgram(argv[2], argv[4], argv[5])
+    }
     if len(argv) == 5 {
         if argv[1] == "_emit" {
             if argv[3] == "llvm-test" {
-                ret testProgram(argv[2], argv[4])
+                ret testProgram(argv[2], argv[4], "")
             }
             if tree.one(argv[3], "llvm llvm-dev") {
                 ret compile(argv[2], argv[3], argv[4])
@@ -678,7 +769,7 @@ execute(argv) => {
     if cmd == "init" {
         ret initialize(flags)
     }
-    if tree.one(cmd, "add remove install update vendor") {
+    if tree.one(cmd, "add remove install update vendor deps verify outdated") {
         ret packages(flags)
     }
     if cmd == "bootstrap" && len(flags) == 1 {
