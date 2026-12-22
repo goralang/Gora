@@ -226,7 +226,7 @@ def collect(folder, evidence, version, revision, verify):
         if report["tests"] != dict(examples=24, services=8, responses=32, sources=77, diagnostics=98,
                                     limits=39, failures=24, type_warnings=[19, 17],
                                     flow=[33, 15], streams=True, projects=True, coverage=True,
-                                    dependencies=True, workspace=True, branches=True, links=True, solver=True, lsp=True, dev=True, recovery=True):
+                                    dependencies=True, workspace=True, branches=True, links=True, solver=True, incremental=True, lsp=True, dev=True, recovery=True):
             raise SystemExit(f"incomplete regression results for {host}")
         if (report["target"], report["version"], report["revision"], report["archive"], report["files"],
             report["body"]) != (host, version, revision, digest, hashes, expected):

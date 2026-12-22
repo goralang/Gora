@@ -1,6 +1,6 @@
-// A decision is one immutable Git commit per source. Rebuild the reachable
-// requirements after every decision so reverting a parent also removes all
-// constraints and edges introduced only by that parent.
+// One immutable commit per normalized source. Search snapshots are
+// retained only while an alternative can still be selected.
+import store "store.gr"
 import dict "std/dict"
 import m "manifest.gr"
 import pm "manager.gr"
@@ -24,6 +24,7 @@ pub catalog(listing) => {
         }
     }
     let~ result = dict.new()
+    let~ newest = []
     loop tag in dict.keys(tags) {
         let~ commit = tags[tag]
         if dict.has(peeled, tag) {
@@ -35,8 +36,15 @@ pub catalog(listing) => {
         }
         names[] = tag
         result[commit] = names
+        let version = ver.parse(tag)
+        if len(newest) == 0 || ver.newer(version, newest[2]) {
+            newest = [commit, tag, version]
+        } else if !ver.newer(newest[2], version) && newest[0] != commit {
+            // Equal numeric labels on distinct commits need normal tie-breaking.
+            newest = ["", tag, version]
+        }
     }
-    ret result
+    ret [result, newest]
 }
 
 pub label(request, commit, tags) => {
@@ -57,45 +65,92 @@ pub label(request, commit, tags) => {
     ret best
 }
 
-accepts(rows, commit, tags) => {
+// Keep the first constraint's tag order for aliases of the same commit.
+// A stable merge preserves the listing order for equal numeric versions.
+rank(items) => {
+    if len(items) < 2 {
+        ret items
+    }
+    let mid = len(items) / 2
+    let left = rank(items[..mid])
+    let right = rank(items[mid..])
+    let~ result = []
+    let~ i = 0
+    let~ j = 0
+    loop item in items {
+        if j == len(right) || (i < len(left) && !ver.newer(right[j][2], left[i][2])) {
+            result[] = left[i]
+            i = i + 1
+        } else {
+            result[] = right[j]
+            j = j + 1
+        }
+    }
+    ret result
+}
+
+requests(rows) => {
+    let~ unique = dict.new()
     loop row in rows {
-        if label(m.request(row[1]), commit, tags) == "" {
+        unique[m.request(row[1])] = true
+    }
+    ret dict.keys(unique)
+}
+
+needsTags(rows) => {
+    loop row in rows {
+        if !ver.hash(m.request(row[1]), 40) {
+            ret true
+        }
+    }
+    ret false
+}
+
+accepts(requirements, commit, tags) => {
+    loop request in requirements {
+        if label(request, commit, tags) == "" {
             ret false
         }
     }
     ret true
 }
 
-fixed(rows) => {
-    loop row in rows {
-        let request = m.request(row[1])
-        if ver.hash(request, 40) {
-            ret request
+// A locked commit still at the head of the fresh catalog is provably
+// first if it meets all constraints. Keep older alternatives lazy: a
+// dependency introduced later can still invalidate this decision.
+pub replay(url, rows, head, tags, index) => {
+    if head == none || len(head) == 0 || head[0] == "" || !dict.has(index, key(url, head[0])) {
+        ret false
+    }
+    let requirements = requests(rows)
+    loop requirement in requirements {
+        if ver.hash(requirement, 40) {
+            ret false
         }
     }
-    ret ""
+    ret label(requirements[0], head[0], tags) == head[1] && accepts(requirements, head[0], tags)
 }
 
-// A frame retains its rejected commits. Scan all stable tags, including
-// older minor/patch releases, with no latest-N candidate cutoff.
-pub best(rows, tags, rejected) => {
-    let pin = fixed(rows)
-    if pin != "" {
-        if !dict.has(rejected, pin) && accepts(rows, pin, tags) {
-            ret [pin, pin]
-        }
-        ret []
-    }
-    let~ choice = []
-    loop commit in dict.keys(tags) {
-        if !dict.has(rejected, commit) && accepts(rows, commit, tags) {
-            let tag = label(m.request(rows[0][1]), commit, tags)
-            if len(choice) == 0 || ver.newer(ver.parse(tag), ver.parse(choice[1])) {
-                choice = [commit, tag]
+// Filter and rank once per decision, including when many projects share
+// the same range. Backtracking only advances an index in this list.
+pub candidates(rows, tags) => {
+    let requirements = requests(rows)
+    loop pin in requirements {
+        if ver.hash(pin, 40) {
+            if accepts(requirements, pin, tags) {
+                ret [[pin, pin, []]]
             }
+            ret []
         }
     }
-    ret choice
+    let~ choices = []
+    loop commit in dict.keys(tags) {
+        if accepts(requirements, commit, tags) {
+            let tag = label(requirements[0], commit, tags)
+            choices[] = [commit, tag, ver.parse(tag)]
+        }
+    }
+    ret rank(choices)
 }
 
 pub describe(url, rows) => {
@@ -130,119 +185,244 @@ cycle(edges) => {
 
 pub key(url, commit) => url + "\n" + commit
 
-pub step(roots, chosen, catalogs, manifests, allowed) => {
+merge(a, b) => {
+    let~ out = a
+    loop k in dict.keys(b) {
+        out[k] = true
+    }
+    ret out
+}
+
+pub parents(rows) => {
+    let~ causes = dict.new()
+    loop row in rows {
+        causes = merge(causes, row[3])
+    }
+    ret causes
+}
+
+include(set, url) => {
+    let~ out = set
+    out[url] = true
+    ret out
+}
+
+// A row carries its witness path and the decisions that introduced it.
+// One member's closure never grants another member access to a source.
+scan(root, direct, chosen, manifests, allowed) => {
+    let~ pending = dict.new()
+    loop alias in dict.keys(direct) {
+        pending[direct[alias]] = [alias, dict.new()]
+    }
+    let~ edges = dict.new()
+    let~ seen = dict.new()
     let~ groups = dict.new()
-    loop root in dict.keys(roots) {
-        let direct = roots[root]
-        let~ pending = dict.new()
-        loop alias in dict.keys(direct) {
-            pending[direct[alias]] = alias
+    let~ count = 0
+    let~ rounds = dict.keys(chosen)
+    rounds[] = ""
+    loop round in rounds {
+        if len(dict.keys(pending)) == 0 {
+            ret [groups, cycle(edges)]
         }
-        let~ expanded = dict.new()
-        let~ edges = dict.new()
-        let~ seen = dict.new()
-        // At most one pass per chosen source, then the final frontier.
-        let~ rounds = dict.keys(chosen)
-        rounds[] = ""
-        loop round in rounds {
-            let~ more = dict.new()
-            loop spec in dict.keys(pending) {
-                let url = resolve.source(root, spec)
-                let path = pending[spec]
+        let~ more = dict.new()
+        loop spec in dict.keys(pending) {
+            let url = resolve.source(root, spec)
+            let path = pending[spec][0]
+            let causes = pending[spec][1]
+            if !dict.has(seen, spec) {
                 if !pm.trusted(spec, direct) && !dict.has(allowed, url) {
-                    ret ["conflict", "undeclared local or cross-host source: " + url + " via " + path]
+                    ret [groups, "undeclared local or cross-host source: " + url + " via " + path]
+                }
+                seen[spec] = true
+                count = count + 1
+                if count > 128 {
+                    ret [groups, "too many dependencies in " + root]
                 }
                 let~ rows = []
                 if dict.has(groups, url) {
                     rows = groups[url]
                 }
-                if !dict.has(seen, spec) {
-                    seen[spec] = true
-                    if len(dict.keys(seen)) > 128 {
-                        ret ["conflict", "too many dependencies in " + root]
-                    }
-                    rows[] = [root, spec, path]
-                    groups[url] = rows
-                }
-                if dict.has(chosen, url) && !dict.has(expanded, url) {
-                    expanded[url] = true
-                    let choice = chosen[url]
-                    let id = key(url, choice[0])
-                    if !dict.has(manifests, id) {
-                        ret ["fetch", url, choice]
-                    }
-                    let deps = manifests[id]
-                    if deps == none {
-                        ret ["conflict", "invalid library: " + url + "@" + choice[1]]
-                    }
-                    let~ children = dict.new()
-                    loop alias in dict.keys(deps) {
-                        let child = deps[alias]
-                        children[resolve.source(root, child)] = true
-                        more[child] = path + " -> " + spec + " -> " + alias
-                    }
-                    edges[url] = children
-                }
+                rows[] = [root, spec, path, causes]
+                groups[url] = rows
             }
-            pending = more
+            if dict.has(chosen, url) && !dict.has(edges, url) {
+                let deps = manifests[key(url, chosen[url][0])]
+                let~ children = dict.new()
+                let ancestors = include(causes, url)
+                loop alias in dict.keys(deps) {
+                    let child = deps[alias]
+                    children[resolve.source(root, child)] = true
+                    more[child] = [path + " -> " + spec + " -> " + alias, ancestors]
+                }
+                edges[url] = children
+            }
         }
-        let problem = cycle(edges)
-        if problem != "" {
-            ret ["conflict", problem]
+        pending = more
+    }
+    ret [groups, cycle(edges)]
+}
+
+// A value snapshot belongs to the decision preceding it. Revisit only
+// members that reach a changed non-leaf. A leaf changes no requirements.
+pub extend(roots, state, chosen, manifests, allowed, url) => {
+    let~ local = state[0]
+    let~ scans = 0
+    if url != "" {
+        let deps = manifests[key(url, chosen[url][0])]
+        if deps == none {
+            ret [state, "invalid library: " + url + "@" + chosen[url][1], 0]
+        }
+        if len(dict.keys(deps)) == 0 {
+            ret [state, "", 0]
         }
     }
+    let~ groups = dict.new()
+    loop root in dict.keys(roots) {
+        if url == "" || dict.has(local[root], url) {
+            let graph = scan(root, roots[root], chosen, manifests, allowed)
+            scans = scans + 1
+            if graph[1] != "" {
+                ret [state, graph[1], scans]
+            }
+            local[root] = graph[0]
+        }
+        let member = local[root]
+        loop source in dict.keys(member) {
+            let~ rows = []
+            if dict.has(groups, source) {
+                rows = groups[source]
+            }
+            loop row in member[source] {
+                rows[] = row
+            }
+            groups[source] = rows
+        }
+    }
+    ret [[local, groups], "", scans]
+}
+
+pub step(groups, chosen, catalogs, validate) => {
     let~ next = ""
     loop url in dict.keys(groups) {
         let rows = groups[url]
-        if !dict.has(catalogs, url) {
-            let~ needsTags = false
-            loop row in rows {
-                if !ver.hash(m.request(row[1]), 40) {
-                    needsTags = true
-                }
-            }
-            if needsTags {
-                ret ["tags", url]
-            }
+        if (validate || !dict.has(chosen, url)) && !dict.has(catalogs, url) && needsTags(rows) {
+            ret ["tags", url]
         }
         if dict.has(chosen, url) {
-            let~ tags = dict.new()
-            if dict.has(catalogs, url) {
-                tags = catalogs[url]
-            }
-            if !accepts(rows, chosen[url][0], tags) {
-                ret ["conflict", describe(url, rows)]
+            if validate && !accepts(requests(rows), chosen[url][0], catalogs[url]) {
+                ret ["conflict", describe(url, rows), include(parents(rows), url)]
             }
         } else if next == "" {
+            if !validate {
+                ret ["choose", url, rows]
+            }
             next = url
         }
     }
     if next == "" {
-        ret ["done", groups]
+        ret ["done"]
     }
     ret ["choose", next, groups[next]]
 }
 
-// Iterative depth-first search keeps compiler call depth independent of
-// project size. Only choices under the same parent assignment are excluded.
-pub advance(stack, catalogs) => {
+// Each frame stores the graph before selecting its source and accumulates
+// reasons across all rejected alternatives. Dropping unrelated frames is
+// safe only when the conflict still follows from the remaining decisions.
+pub decision(url, choices, index, causes, snapshot, lazy) => {
+    let~ frame = dict.new()
+    frame["lazy"] = lazy
+    frame["url"] = url
+    frame["choices"] = choices
+    frame["index"] = index
+    frame["causes"] = causes
+    frame["snapshot"] = snapshot
+    ret frame
+}
+
+pub advance(stack, conflict, catalogs) => {
     let~ frames = stack
+    let~ causes = conflict
+    let~ skipped = 0
     loop attempt in stack {
-        let index = len(frames) - 1
-        let frame = frames[index]
-        let url = frame[0]
-        let~ tags = dict.new()
-        if dict.has(catalogs, url) {
-            tags = catalogs[url]
+        let last = len(frames) - 1
+        let frame = frames[last]
+        if dict.has(causes, frame["url"]) {
+            causes = merge(causes, frame["causes"])
+            let index = frame["index"] + 1
+            let~ choices = frame["choices"]
+            if frame["lazy"] {
+                let url = frame["url"]
+                choices = candidates(frame["snapshot"][1][url], catalogs[url])
+            }
+            if index < len(choices) {
+                frames[last] = decision(frame["url"], choices, index, causes, frame["snapshot"], false)
+                ret [frames, skipped]
+            }
+        } else {
+            skipped = skipped + 1
         }
-        let~ rejected = frame[2]
-        let choice = best(frame[1], tags, rejected)
-        if len(choice) > 0 {
-            rejected[choice[0]] = true
-            frames[index] = [url, frame[1], rejected, choice]
-            ret frames
+        frames = frames[..last]
+    }
+    ret [frames, skipped]
+}
+
+// Only a matching source and locked commit can supply a candidate. The
+// index points into existing caches; it never persists a second lock.
+pub index(locks) => {
+    let~ out = dict.new()
+    loop root in dict.keys(locks) {
+        let pins = locks[root]
+        let~ seen = dict.new()
+        loop spec in dict.keys(pins) {
+            let item = pins[spec]
+            let id = key(resolve.source(root, spec), item["commit"])
+            if !dict.has(seen, id) {
+                let~ entries = []
+                if dict.has(out, id) {
+                    entries = out[id]
+                }
+                entries[] = [root, item]
+                out[id] = entries
+                seen[id] = true
+            }
         }
-        frames = frames[..index]
+    }
+    ret out
+}
+
+verified(root, item, dir) => {
+    let files = item["files"]
+    if len(dict.keys(files)) > 128 {
+        ret none
+    }
+    let~ size = 0
+    let~ seen = dict.new()
+    loop path in dict.keys(files) {
+        let text = store.verified(root, item, dir, path)
+        if text == none || dict.has(seen, lower(path)) {
+            ret none
+        }
+        seen[lower(path)] = true
+        size = size + byte_len(text)
+        if size > 8388608 {
+            ret none
+        }
+    }
+    ret store.metadata(root, item, dir)
+}
+
+pub reuse(index, id) => {
+    if dict.has(index, id) {
+        loop entry in index[id] {
+            let root = entry[0]
+            let item = entry[1]
+            loop dir in [store.cache(item), store.vendor(item)] {
+                let info = verified(root, item, dir)
+                if info != none {
+                    ret [info["dependencies"], root, dir, item]
+                }
+            }
+        }
     }
     ret []
 }
@@ -250,6 +430,8 @@ pub advance(stack, catalogs) => {
 pub options(flags) => {
     let~ allow = dict.new()
     let~ preview = false
+    let~ stats = false
+    let~ refresh = false
     let~ remote = false
     let~ pending = false
     loop flag in flags[1..] {
@@ -263,6 +445,10 @@ pub options(flags) => {
             remote = true
         } else if flag == "--dry-run" && !preview {
             preview = true
+        } else if flag == "--stats" && !stats {
+            stats = true
+        } else if flag == "--refresh" && !refresh {
+            refresh = true
         } else if flag == "--allow-source" {
             pending = true
         } else {
@@ -272,15 +458,26 @@ pub options(flags) => {
     if pending || !remote {
         ret pm.help()
     }
-    ret [preview, allow]
+    ret [preview, allow, stats, refresh]
 }
 
 pub audit(root, old, pins) => {
+    let~ bySource = dict.new()
+    loop after in dict.keys(pins) {
+        let url = resolve.source(root, after)
+        let~ specs = []
+        if dict.has(bySource, url) {
+            specs = bySource[url]
+        }
+        specs[] = after
+        bySource[url] = specs
+    }
     loop before in dict.keys(old) {
         let item = old[before]
-        loop after in dict.keys(pins) {
-            let pin = pins[after]
-            if resolve.source(root, before) == resolve.source(root, after) {
+        let url = resolve.source(root, before)
+        if dict.has(bySource, url) {
+            loop after in bySource[url] {
+                let pin = pins[after]
                 if item["version"] == pin["version"] && item["commit"] != pin["commit"] {
                     ret pm.fail("moved Git tag: " + before + " " + item["version"])
                 }

@@ -16,10 +16,10 @@ def check_solver(root, command, git, online, offline, exe, check_editor):
              "-c", "core.autocrlf=false", *args], cwd=root / repo, env=online, timeout=45
         ).decode().strip()
 
-    def manifest(name, deps, version="0.1.0"):
+    def manifest(name, deps, version="0.1.0", directory=root):
         text = f'[package]\nname="{name}"\nversion="{version}"\n[dependencies]\n'
         text += "".join(f'{k}="{v}"\n' for k, v in deps.items())
-        (root / name / "gora.toml").write_bytes(text.encode())
+        (directory / name / "gora.toml").write_bytes(text.encode())
 
     def release(name, tag, deps, source=None, annotated=False):
         if not (root / name).exists():
@@ -144,3 +144,90 @@ def check_solver(root, command, git, online, offline, exe, check_editor):
     if previous != lock.read_bytes():
         raise SystemExit("moved tag or cycle changed the lock")
     print("Verified live workspace libraries, remote backtracking and transitive conflicts", flush=True)
+
+    def measured(where, *options, workspace=False, config=online, **expected):
+        prefix = ["work"] if workspace else []
+        proc = subprocess.run([exe, *prefix, "resolve", "--remote", "--stats", *options],
+                              cwd=where, env=config, capture_output=True, timeout=120)
+        if proc.returncode:
+            raise SystemExit(f"solver failed: {proc.stderr[:500]!r}")
+        stats = json.loads(proc.stderr)
+        if any(stats[k] != v for k, v in expected.items()):
+            raise SystemExit(f"solver work mismatch: {stats}, expected {expected}")
+        return proc.stdout
+
+    # Count operations, not milliseconds. A missing cache in one member
+    # should be repaired from a verified peer without trusting stale tags.
+    fast = release("fast", "v1.0.0", {})
+    other = release("extra", "v1.0.0", {})
+    batch = root / "batch"
+    names = [f"m{i}" for i in range(32)]
+    for name in names:
+        (batch / name).mkdir(parents=True)
+        manifest(name, {"f": "../../fast@latest", "e": "../../extra@latest"}, directory=batch)
+    run("work", "init", *names, cwd=batch)
+    measured(batch, workspace=True, fetches=2, catalogs=2, project_scans=32, cache_hits=0)
+    a = batch / names[0]
+    cache = a / ".gora/cache"
+    before = (a / "gora.lock").read_bytes()
+    shutil.rmtree(cache)
+    measured(batch, "--dry-run", workspace=True, fetches=0, cache_hits=2, replayed=2)
+    if cache.exists():
+        raise SystemExit("warm preview repaired cache")
+    measured(batch, workspace=True, fetches=0, cache_hits=2, replayed=2, catalogs=2)
+    run("work", "verify", "--strict", cwd=batch, config=offline)
+    if (a / "gora.lock").read_bytes() != before:
+        raise SystemExit("unchanged workspace lock drifted")
+    new = release("fast", "v1.1.0", {}, annotated=True)
+    measured(batch, workspace=True, fetches=1, cache_hits=1, replayed=1, catalogs=2)
+    if new.encode() not in (a / "gora.lock").read_bytes():
+        raise SystemExit("cached candidate hid a newer tag")
+    manifest(names[-1], {"f": "../../fast@v1.0.0", "e": "../../extra@latest"}, directory=batch)
+    measured(batch, workspace=True, fetches=1, cache_hits=1, catalogs=2)
+    measured(batch, "--refresh", workspace=True, fetches=2, cache_hits=0, replayed=0)
+    if fast.encode() not in (a / "gora.lock").read_bytes():
+        raise SystemExit("member edit did not propagate to shared lock")
+    run("resolve", "--stats", cwd=a, code=2)
+    run("resolve", "--remote", "--refresh", "--refresh", cwd=a, code=2)
+
+    # A pinned warm solve can use vendor with no Git. Corruption may not
+    # become a new digest or silently overwrite local changes.
+    manifest(names[0], {"e": "../../extra@" + other}, directory=batch)
+    measured(a, config=offline, fetches=0, cache_hits=1, catalogs=0)
+    run("vendor", cwd=a, config=offline)
+    shutil.rmtree(cache)
+    measured(a, config=offline, fetches=0, cache_hits=1)
+    frozen = (a / "gora.lock").read_bytes()
+    changed = cache / other / "src/lib.gr"
+    changed.write_bytes(b"edited")
+    run("resolve", "--remote", cwd=a, config=online, code=1, contains=b"refusing to overwrite")
+    if changed.read_bytes() != b"edited" or (a / "gora.lock").read_bytes() != frozen:
+        raise SystemExit("modified source was overwritten or relocked")
+    shutil.rmtree(a / "vendor")
+    run("resolve", "--remote", cwd=a, config=online, code=1, contains=b"refusing to overwrite")
+    changed.unlink()
+    measured(a, fetches=1, cache_hits=0)
+    run("verify", cwd=a, config=offline)
+
+    # Replaying a locked top choice must still allow a later constraint
+    # to invalidate it. Skip unrelated alternatives, not the real parent.
+    run("init", "hot")
+    hot = root / "hot"
+    release("child", "v1.0.0", {})
+    release("child", "v2.0.0", {})
+    release("pick", "v1.0.0", {"c": "../child@^1.0.0"})
+    release("pick", "v2.0.0", {"c": "../child@^2.0.0"})
+    release("limit", "v1.0.0", {"c": "../child@^1.0.0"})
+    manifest("hot", {"p": "../pick@latest", "f": "../fast@latest"})
+    allow_child = ("--allow-source", "../child")
+    measured(hot, *allow_child, fetches=3)
+    run("resolve", "--remote", cwd=hot, config=online, code=1, contains=b"undeclared local")
+    manifest("hot", {"p": "../pick@latest", "f": "../fast@latest", "l": "../limit@latest"})
+    measured(hot, *allow_child, backtracks=1, skipped=1, fetches=3, cache_hits=2)
+    locked = (hot / "gora.lock").read_bytes()
+    if json.loads(locked)["packages"]["../pick@latest"]["version"] != "v1.0.0":
+        raise SystemExit("replayed decision could not backtrack")
+    measured(hot, *allow_child, "--refresh", backtracks=1, skipped=1, fetches=5)
+    if locked != (hot / "gora.lock").read_bytes():
+        raise SystemExit("refresh changed the incremental solution")
+    print("Verified 32-member cache reuse, refresh, new tags and conflict-directed backtracking", flush=True)

@@ -843,67 +843,200 @@ candidateDeps(dir, url, choice) => {
     ret info["dependencies"]
 }
 
-remoteSearch(dir, projects, allowed) => {
+statistics(stats, enabled) => {
+    if enabled {
+        let sent = io.write_stderr(manifest.quote(stats) + "\n")
+    }
+    ret true
+}
+
+remoteSearch(dir, projects, settings, locks) => {
+    let allowed = settings[1]
+    let~ index = dict.new()
+    if !settings[3] {
+        index = solver.index(locks)
+    }
+    let~ cached = dict.new()
     let~ stack = []
     let~ catalogs = dict.new()
+    let~ heads = dict.new()
+    let~ validate = false
     let~ metadata = dict.new()
-    let~ tried = 0
+    let~ chosen = dict.new()
+    let initial = solver.extend(projects, [dict.new(), dict.new()], chosen, metadata, allowed, "")
+    if initial[1] != "" {
+        ret pm.fail(initial[1])
+    }
+    let~ state = initial[0]
+    let~ stats = dict.new()
+    stats["decisions"] = 0
+    stats["replayed"] = 0
+    stats["backtracks"] = 0
+    stats["skipped"] = 0
+    stats["catalogs"] = 0
+    stats["fetches"] = 0
+    stats["cache_hits"] = 0
+    stats["project_scans"] = initial[2]
+    let~ problem = ""
+    let~ causes = dict.new()
+    let~ ready = false
     loop event in host.events() {
-        let~ chosen = dict.new()
-        loop frame in stack {
-            chosen[frame[0]] = frame[3]
-        }
-        let task = solver.step(projects, chosen, catalogs, metadata, allowed)
-        let op = task[0]
-        if op == "done" {
-            ret [task[1], chosen, catalogs]
-        }
-        let url = task[1]
-        if op == "tags" {
-            catalogs[url] = solver.catalog(git(dir, ["ls-remote", "--tags", "--", url]))
-        } else if op == "fetch" {
-            let choice = task[2]
-            metadata[solver.key(url, choice[0])] = candidateDeps(dir, url, choice)
-        } else {
-            if op == "choose" {
-                stack[] = [url, task[2], dict.new(), []]
+        let~ apply = false
+        if problem == "" {
+            let task = solver.step(state[1], chosen, catalogs, validate)
+            let op = task[0]
+            if op == "done" {
+                ret [state[1], chosen, catalogs, cached, stats]
             }
-            stack = solver.advance(stack, catalogs)
-            if len(stack) == 0 {
-                if op == "choose" {
-                    ret pm.fail(solver.describe(url, task[2]))
+            let url = task[1]
+            if op == "tags" {
+                if !ready {
+                    let created = git(dir, ["init", "--quiet", "--bare", "--template="])
+                    ready = true
                 }
-                ret pm.fail(task[1])
+                let listing = solver.catalog(git(dir, ["ls-remote", "--tags", "--", url]))
+                catalogs[url] = listing[0]
+                heads[url] = listing[1]
+                stats["catalogs"] = stats["catalogs"] + 1
+            } else if op == "choose" {
+                let rows = task[2]
+                let lazy = solver.replay(url, rows, heads[url], catalogs[url], index)
+                let~ choices = []
+                if lazy {
+                    choices[] = heads[url]
+                    stats["replayed"] = stats["replayed"] + 1
+                } else {
+                    choices = solver.candidates(rows, catalogs[url])
+                }
+                causes = solver.parents(rows)
+                if len(choices) == 0 {
+                    problem = solver.describe(url, rows)
+                } else {
+                    apply = true
+                    stack[] = solver.decision(url, choices, 0, causes, state, lazy)
+                }
+            } else {
+                problem = task[1]
+                causes = task[2]
             }
-            tried = tried + 1
-            if tried > 65536 {
+        }
+        if problem != "" {
+            stats["backtracks"] = stats["backtracks"] + 1
+            let next = solver.advance(stack, causes, catalogs)
+            stack = next[0]
+            stats["skipped"] = stats["skipped"] + next[1]
+            if len(stack) == 0 {
+                let sent = statistics(stats, settings[2])
+                ret pm.fail(problem)
+            }
+            problem = ""
+            apply = true
+            chosen = dict.new()
+            loop frame in stack {
+                chosen[frame["url"]] = frame["choices"][frame["index"]]
+            }
+        }
+        if apply {
+            let frame = stack[len(stack) - 1]
+            let url = frame["url"]
+            let choice = frame["choices"][frame["index"]]
+            chosen[url] = choice
+            stats["decisions"] = stats["decisions"] + 1
+            if stats["decisions"] > 65536 {
                 ret pm.fail("remote resolution search limit exceeded")
+            }
+            let id = solver.key(url, choice[0])
+            if !dict.has(metadata, id) {
+                let hit = solver.reuse(index, id)
+                if len(hit) > 0 {
+                    cached[id] = hit
+                    metadata[id] = hit[0]
+                    stats["cache_hits"] = stats["cache_hits"] + 1
+                } else {
+                    if !ready {
+                        let created = git(dir, ["init", "--quiet", "--bare", "--template="])
+                        ready = true
+                    }
+                    metadata[id] = candidateDeps(dir, url, choice)
+                    stats["fetches"] = stats["fetches"] + 1
+                }
+            }
+            let updated = solver.extend(projects, frame["snapshot"], chosen, metadata, allowed, url)
+            stats["project_scans"] = stats["project_scans"] + updated[2]
+            validate = updated[2] > 0
+            state = updated[0]
+            problem = updated[1]
+            if problem != "" {
+                // Cycles and authorization failures can involve every
+                // ancestor. Keep chronological fallback for these cases.
+                causes = chosen
             }
         }
     }
     ret pm.fail("resolution interrupted")
 }
 
-candidateFiles(dir, commit, destinations, expected) => {
+// Bound retained blobs across the entire solve. For larger workspaces
+// keep just the Git object ID and digest and stream the blob again later.
+prepareCandidate(dir, commit, budget) => {
     let blobs = pm.blobs(git(dir, ["ls-tree", "-rl", commit, "--", "gora.toml", "src", "lib.gr"]))
     let~ hashes = dict.new()
+    let~ contents = dict.new()
+    let~ left = budget
     loop path in dict.keys(blobs) {
         let text = git(dir, ["cat-file", "blob", blobs[path]])
         hashes[path] = data.sha256(text)
-        if expected != none {
-            if hashes[path] != expected[path] {
-                ret pm.fail("candidate changed during resolution: " + path)
+        if byte_len(text) <= left {
+            contents[path] = text
+            left = left - byte_len(text)
+        }
+    }
+    ret [hashes, blobs, contents, left]
+}
+
+candidateText(dir, source, path) => {
+    if dict.has(source[2], path) {
+        ret source[2][path]
+    }
+    let text = git(dir, ["cat-file", "blob", source[1][path]])
+    if data.sha256(text) != source[0][path] {
+        ret pm.fail("candidate changed during resolution: " + path)
+    }
+    ret text
+}
+
+// Recheck the donor before copying. A missing file can be restored but
+// a locally edited file must never be overwritten.
+populate(dir, commit, destinations, source, hit) => {
+    let base = ".gora/cache/" + commit + "/"
+    let~ hashes = dict.new()
+    if hit != none {
+        hashes = hit[3]["files"]
+    } else {
+        hashes = source[0]
+    }
+    loop path in dict.keys(hashes) {
+        let~ text = ""
+        if hit != none {
+            let raw = store.verified(hit[1], hit[3], hit[2], path)
+            if raw == none {
+                ret pm.fail("cached source changed during resolution: " + path)
             }
-            loop dest in dict.keys(destinations) {
-                let~ base = ".gora/cache/" + commit + "/"
-                if dest != "." {
-                    base = dest + "/" + base
+            text = raw
+        } else {
+            text = candidateText(dir, source, path)
+        }
+        loop root in dict.keys(destinations) {
+            if hit == none || manifest.read(root, base + path) != text {
+                let~ dest = base
+                if root != "." {
+                    dest = root + "/" + base
                 }
-                let saved = materialize(base, path, text)
+                let saved = materialize(dest, path, text)
             }
         }
     }
-    ret hashes
+    ret true
 }
 
 // Roll back prior lock writes on ordinary I/O errors. No manifest is changed.
@@ -947,11 +1080,15 @@ remote(roots, flags) => {
     loop name in dict.keys(roots) {
         let root = roots[name]
         let text = manifest.read(root, "gora.toml")
-        if text == none || manifest.parse(text) == none {
+        if text == none {
+            ret pm.fail("missing or invalid gora.toml in " + root)
+        }
+        let parsed = manifest.parse(text)
+        if parsed == none {
             ret pm.fail("missing or invalid gora.toml in " + root)
         }
         originalManifests[root] = text
-        projects[root] = manifest.parse(text)["dependencies"]
+        projects[root] = parsed["dependencies"]
         original[root] = manifest.read(root, "gora.lock")
         if original[root] != none {
             let old = store.parse(original[root])
@@ -968,10 +1105,10 @@ remote(roots, flags) => {
         packages[root] = dict.new()
     }
     let dir = temp("")
-    let created = git(dir, ["init", "--quiet", "--bare", "--template="])
-    let solution = remoteSearch(dir, projects, settings[1])
+    let solution = remoteSearch(dir, projects, settings, locks)
     let groups = solution[0]
     let~ copies = []
+    let~ budget = 8388608
     loop url in dict.keys(groups) {
         let choice = solution[1][url]
         let commit = choice[0]
@@ -983,8 +1120,17 @@ remote(roots, flags) => {
         loop row in groups[url] {
             destinations[row[0]] = true
         }
-        let hashes = candidateFiles(dir, commit, destinations, none)
-        copies[] = [commit, destinations, hashes]
+        let id = solver.key(url, commit)
+        let~ hashes = dict.new()
+        if dict.has(solution[3], id) {
+            hashes = solution[3][id][3]["files"]
+            copies[] = [commit, destinations, [], id]
+        } else {
+            let source = prepareCandidate(dir, commit, budget)
+            hashes = source[0]
+            budget = source[3]
+            copies[] = [commit, destinations, source, id]
+        }
         loop row in groups[url] {
             let root = row[0]
             let spec = row[1]
@@ -1011,12 +1157,13 @@ remote(roots, flags) => {
             edits[root] = [original[root], text + "\n"]
         }
     }
+    let sent = statistics(solution[4], settings[2])
     print("lock files changed:", len(dict.keys(edits)))
     if preview {
         ret 0
     }
     loop copy in copies {
-        let cached = candidateFiles(dir, copy[0], copy[1], copy[2])
+        let saved = populate(dir, copy[0], copy[1], copy[2], solution[3][copy[3]])
     }
     loop root in dict.keys(projects) {
         if manifest.read(root, "gora.toml") != originalManifests[root] || manifest.read(root, "gora.lock") != original[root] {
