@@ -2,6 +2,9 @@
 
 ## 未发布
 
+- 新增[多项目工作区](docs/guides/projects.md#多项目工作区)，支持按成员或批量运行检查和测试。`verify --strict` 检测同一来源的多提交，`resolve --dry-run` 预览离线版本对齐。
+- `gorac test` 增加分支覆盖率与 `--branch-min`，`--cover-all` 计入未导入的项目库。工作区测试按成员路径合并 LCOV。
+
 - `gorac test` 增加[行覆盖率、LCOV 报告、最低覆盖率和用例超时](docs/guides/projects.md#统计行覆盖率和限制耗时)，默认运行方式不变。
 - 新增 [`deps`、`verify` 和 `outdated`](docs/guides/projects.md#查看依赖和升级风险)，支持查看传递依赖和多版本来源、独立校验离线副本、识别更新与标签变动。
 

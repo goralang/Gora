@@ -15,9 +15,12 @@
 | `gorac update [NAME]` | 在约束内重新选择一个或全部依赖的版本 |
 | `gorac vendor` | 将已锁定的缓存源码复制到项目的 `vendor/` |
 | `gorac deps [--json]` | [查看本地依赖图](../guides/projects.md#查看依赖和升级风险)和同一来源的多个提交 |
-| `gorac verify [--vendor]` | 离线核对依赖图和源码摘要，`--vendor` 仅检查随项目分发的副本 |
+| `gorac work init PATH...`、`work add PATH...`、`work remove NAME`、`work list` | [管理多项目工作区](../guides/projects.md#多项目工作区)，成员使用各自的清单与锁文件 |
+| `gorac work [--package NAME] COMMAND ...` | 批量检查、构建、测试和管理依赖。运行应用与增删项目依赖时必须指定成员 |
+| `gorac resolve [--dry-run]` | [离线统一兼容版本](../guides/projects.md#处理依赖版本冲突)，`--dry-run` 只预览 |
+| `gorac verify [--vendor] [--strict]` | 离线核对依赖图和源码摘要，`--vendor` 仅检查随项目分发的副本，`--strict` 拒绝同来源多提交 |
 | `gorac outdated [NAME]` | 只读查询直接依赖的兼容版本、最新版本和标签变化 |
-| `gorac test [FILE_test.gr] [--filter TEXT] [--timeout MS] [--cover] [--coverprofile FILE.info] [--cover-min N]` | [运行测试](../guides/projects.md#编写和定位测试)，按名称子串筛选。可指定[单例超时、行覆盖率、LCOV 文件与最低百分比](../guides/projects.md#统计行覆盖率和限制耗时) |
+| `gorac test [FILE_test.gr] [--filter TEXT] [--timeout MS] [--cover] [--cover-all] [--coverprofile FILE.info] [--cover-min N] [--branch-min N]` | [运行测试](../guides/projects.md#编写和定位测试)，按名称子串筛选。可指定[单例超时、行和分支门槛、未导入库统计及 LCOV 文件](../guides/projects.md#统计行覆盖率和限制耗时) |
 | `gorac fmt FILE.gr` | 将单个入口或库的格式化结果写入标准输出 |
 | `gorac fmt --check FILE...` | 列出格式不同的路径，存在差异时退出 1 |
 | `gorac fmt -w FILE...` | 对变化的文件逐个写入同目录临时文件再替换，语法错误时保留原文件 |
@@ -39,7 +42,7 @@
 | 命令 | 0 | 1 或其他状态 |
 | --- | --- | --- |
 | `version`、`check`、`ir`、`emit`、`build`、`bootstrap` | 成功，W001 也返回 0 | 1 表示处理失败。构建失败先读标准错误中的 Clang 输出 |
-| `init`、`add`、`remove`、`install`、`update`、`vendor`、`deps`、`verify`、`outdated` | 项目操作成功，发现更新或标签变化也返回 0 | 1 表示清单、锁定、Git 或文件操作失败 |
+| `init`、`add`、`remove`、`install`、`update`、`vendor`、`deps`、`verify`、`resolve`、`work`、`outdated` | 项目操作成功，发现更新或标签变化也返回 0 | 1 表示清单、锁定、Git 或文件操作失败 |
 | `test` | 所选用例全部通过 | 1 表示编译、链接、用例失败、超时、覆盖率检查失败或没有匹配的测试。断言失败报告 T001 |
 | `fmt` | 成功，检查模式下表示一致 | 1 表示有格式差异或处理失败。区分标准输出的文件名与标准错误的诊断 |
 | `run` | 程序正常结束 | 构建失败为 1，运行后转发程序状态，可能与驱动的 1 或 2 重叠 |
