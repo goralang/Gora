@@ -22,6 +22,22 @@ class TestSelection(unittest.TestCase):
         self.assertEqual(values, ["Text", "false", "HTML", "unspecified",
                                   "HTML", "unspecified", "C", "unspecified"])
 
+    def test_native_boundary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name, content in [("toolchain/bootstrap.py", ""), ("internal/llvm/server.PY", ""),
+                                  ("examples/editor.gr", 'main()=>print("GORA_PYTHON")'),
+                                  ("toolchain/build.sh", "exec python3 helper"),
+                                  ("internal/llvm/host.c", '#include "Python.h"')]:
+                path = root / name
+                path.parent.mkdir(exist_ok=True, parents=True)
+                path.write_text(content)
+                with self.subTest(name=name), self.assertRaises(SystemExit):
+                    check_repo.check_boundary(root, [name])
+            (root / "scripts").mkdir()
+            (root / "scripts/check.py").write_text("print(42)")
+            check_repo.check_boundary(root, ["scripts/check.py"])
+
     def test_paths(self):
         self.assertFalse(check_repo.checks(["README.md", "docs/guides/http.md", ".github/ISSUE_TEMPLATE/config.yml"]))
         for path in ("VERSION", "docs/SYNTAX.md", "docs/LANGUAGE.md",

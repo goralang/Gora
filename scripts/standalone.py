@@ -13,11 +13,11 @@ import tempfile
 import zipfile
 
 import installers
+from evidence import launcher, sha, target, SUFFIX, verify_inputs, verify_result
 from version import build_version, target_version
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from toolchain.bootstrap import sha, target, SUFFIX
+
 
 TARGETS = [f"{system}/{arch}" for system in ("linux", "darwin", "windows") for arch in ("amd64", "arm64")]
 
@@ -57,6 +57,8 @@ def inputs(host, version, revision):
         b'#include "../internal/llvm/runtime/digest.c"', (ROOT / "internal/llvm/runtime/digest.c").read_bytes())
     data["bootstrap/manifest.json"] = dump(dict(version=version, revision=revision, target=host,
                                                   files={k: sha(v) for k, v in data.items()}))
+    if any(name.lower().endswith((".py", ".pyc", ".pyw", ".pyo", ".pyz", ".pyd")) for name in data):
+        raise SystemExit("unexpected Python file in the SDK")
     return data
 
 
@@ -139,18 +141,24 @@ def build(base, out, host, version, revision, with_installers=False):
     receipt.mkdir(parents=True, exist_ok=True)
     root = base / "first"
     data = stage(root, host, version, revision)
-    if any(name.endswith((".py", ".pyc", ".pyw")) for name in data):
-        raise SystemExit("unexpected Python file in the SDK")
 
     def bootstrap(folder, env, log, corrupt=False):
-        command = [sys.executable, "-I", "-B", ROOT / "toolchain/bootstrap.py", "--root", folder, "--evidence", log]
+        try:
+            verify_inputs(folder, data)
+        except ValueError as error:
+            if corrupt and str(error) == "checksum mismatch: bootstrap/seed.ll":
+                return
+            raise
         if corrupt:
-            proc = subprocess.run(command, env=env, cwd=folder, capture_output=True, timeout=30)
-            if not proc.returncode or b"checksum mismatch: bootstrap/seed.ll" not in proc.stderr:
-                raise SystemExit(f"corruption check failed: {proc.stderr[:500]!r}")
-            return
+            raise SystemExit("corrupted seed accepted")
+        log.mkdir(parents=True, exist_ok=True)
+        command = launcher()
+        if os.name == "nt":
+            command += ["-Sdk", folder, "-Evidence", log]
+        else:
+            command += ["--sdk", folder, log]
         subprocess.run(command, env=env, cwd=folder, check=True, timeout=1200)
-        return json.loads((log / "manifest.json").read_bytes())
+        return verify_result(folder, log, data)
 
     env = isolated(base / "tools")
     first = bootstrap(root, env, receipt)
@@ -203,6 +211,7 @@ def build(base, out, host, version, revision, with_installers=False):
         raise SystemExit("offline rebuild IR mismatch")
     smoke(restored, base / "retest", other, version, revision)
     result = regression(restored, base / "tests", other)
+    result["native_bootstrap"] = True
     report = dict(target=host, version=version, revision=revision, body=first["body"], clang=first["clang"],
                   archive=sha(archive.read_bytes()), files=hashes, ir=first["ir"], binaries=first["bin"],
                   recovered=second["bin"], tests=result)
@@ -228,7 +237,7 @@ def collect(folder, evidence, version, revision, verify):
         if report["tests"] != dict(examples=24, services=8, responses=32, sources=78, diagnostics=98,
                                     limits=39, failures=24, type_warnings=[19, 17],
                                     flow=[33, 15], streams=True, projects=True, coverage=True,
-                                    dependencies=True, workspace=True, branches=True, links=True, solver=True, incremental=True, batch=True, lsp=True, dev=True, recovery=True):
+                                    dependencies=True, workspace=True, branches=True, links=True, solver=True, incremental=True, batch=True, lsp=True, edits=128, dev=True, recovery=True, native_bootstrap=True):
             raise SystemExit(f"incomplete regression results for {host}")
         if (report["target"], report["version"], report["revision"], report["archive"], report["files"],
             report["body"]) != (host, version, revision, digest, hashes, expected):

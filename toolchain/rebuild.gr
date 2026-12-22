@@ -1,0 +1,164 @@
+// Stage 0 runs this driver in a fresh build directory. Only the launchers
+// know how to unpack the seed or select the platform's native linker.
+import host "std/driver"
+import data "std/data"
+import dict "std/dict"
+import text "std/text"
+import io "std/io"
+
+fail(reason) => {
+    let sent = io.write_stderr("bootstrap: " + reason + "\n")
+    exit(1)
+}
+
+read(path) => {
+    read_file(path) ? {
+        ok(s) => ret s
+        err(reason) => ret fail(path + ": " + reason)
+    }
+}
+
+load(path) => {
+    data.decode(read(path)) ? {
+        ok(info) => ret info
+        err(reason) => ret fail("invalid metadata: " + path)
+    }
+}
+
+save(path, info) => {
+    data.encode(info) ? {
+        ok(raw) => {
+            write_file(path, raw + "\n") ? {
+                ok(done) => ret true
+                err(reason) => ret fail(reason)
+            }
+        }
+        err(reason) => ret fail(reason)
+    }
+}
+
+digest(path) => {
+    let hash = host.call("digest", [path])
+    if hash == "" {
+        ret fail("cannot hash " + path)
+    }
+    ret hash
+}
+
+verify(base, system, sdk) => {
+    let~ platform = system
+    if system == "linux" {
+        platform = "posix"
+    }
+    let lib = base + "internal/llvm/"
+    let pin = load(base + "bootstrap/seed.json")
+    let prefix = read(lib + "runtime.ll") + read(lib + "values.ll") + read(lib + platform + ".ll")
+    let seed = read(base + "bootstrap/seed.ll")
+    let size = byte_len(seed)
+    if !starts_with(seed, prefix) || size != byte_len(prefix) + pin["size"] || data.sha256(text.byte_slice(seed, byte_len(prefix), size)) != pin["body"] {
+        ret fail("wrong LLVM runtime or seed body")
+    }
+    let~ info = dict.new()
+    if sdk {
+        info = load(base + "bootstrap/manifest.json")
+        loop name in dict.keys(info["files"]) {
+            if digest(base + name) != info["files"][name] {
+                ret fail("checksum mismatch: " + name)
+            }
+        }
+    }
+    info["body"] = pin["body"]
+    ret info
+}
+
+capture(base, output, command) => {
+    let~ argsList = [output, base + "emit.err"]
+    loop item in command {
+        argsList[] = item
+    }
+    if host.call("emit", argsList) != "0" {
+        ret fail(join(command, " ") + "\n" + read(base + "emit.err"))
+    }
+    ret true
+}
+
+main() => {
+    let values = args()
+    if len(values) != 4 || (values[3] != "source" && values[3] != "sdk") {
+        ret fail("expected BUILD SOURCE EVIDENCE source|sdk")
+    }
+    let base = replace(values[0], "\\", "/") + "/"
+    let source = replace(values[1], "\\", "/")
+    let log = replace(values[2], "\\", "/") + "/"
+    let sdk = values[3] == "sdk"
+    let system = host.call("platform", [])
+    let target = system + "/" + host.call("arch", [])
+    let~ suffix = ""
+    if system == "windows" {
+        suffix = ".exe"
+    }
+    let~ info = verify(base, system, sdk)
+    let banner = host.call("version", [])
+    let version = split(banner, " ")[1]
+    let revision = split(split(banner, "(")[1], ",")[0]
+    if sdk && (info["target"] != target || info["version"] != version || info["revision"] != revision) {
+        ret fail("version metadata mismatch")
+    }
+    info["target"] = target
+    info["version"] = version
+    info["revision"] = revision
+    let dev = contains(version, "-dev+")
+    let~ commands = []
+    let~ ir = dict.new()
+    let~ binaries = dict.new()
+    let~ compiler = base + "stage0" + suffix
+    let seed = base + "bootstrap/seed.ll"
+    let~ expected = seed
+    let temp = base + "probe.txt"
+    let tool = capture(base, temp, [host.call("clang", []), "--version"])
+    info["clang"] = trim(split(read(temp), "\n")[0])
+    loop stage in ["L1", "L2", "L3", "replay"] {
+        let path = log + stage + ".ll"
+        let emit = [compiler, "emit", source]
+        commands[] = emit
+        let emitted = capture(base, path, emit)
+        ir[stage] = digest(path)
+        if dev && (stage == "L1" || stage == "L2") {
+            expected = path
+        } else if host.call("equal", [path, expected]) != "yes" {
+            ret fail(stage + " IR mismatch: " + ir[stage])
+        }
+        if stage != "replay" {
+            let binary = base + stage + suffix
+            let~ build = [compiler, "build", source, "-o", binary]
+            let cold = sdk && stage == "L1" && host.call("equal", [path, seed]) == "yes"
+            if cold {
+                build = [compiler, "bootstrap"]
+            }
+            commands[] = build
+            if host.call("exec", build) != "0" {
+                ret fail("failed to build " + stage)
+            }
+            if cold && host.call("move", [base + "gorac" + suffix, binary]) != "ok" {
+                ret fail("cannot stage first generation")
+            }
+            binaries[stage] = digest(binary)
+            compiler = binary
+        }
+    }
+    if binaries["L2"] != binaries["L3"] || (!dev && binaries["L1"] != binaries["L3"]) {
+        ret fail("compiler binary mismatch")
+    }
+    let result = capture(base, temp, [compiler, "version"])
+    if trim(read(temp)) != banner {
+        ret fail("compiled version mismatch")
+    }
+    info["commands"] = commands
+    info["bin"] = binaries
+    info["ir"] = ir
+    let saved = save(log + "manifest.json", info)
+    if host.call("move", [compiler, base + "gorac" + suffix]) != "ok" {
+        ret fail("cannot install verified compiler")
+    }
+    print(banner, "L2=L3=replay", ir["replay"])
+}

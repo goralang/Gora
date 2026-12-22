@@ -49,6 +49,24 @@ def check_links(root, pages):
         raise SystemExit("\n".join(errors))
 
 
+def check_boundary(root, files):
+    # Maintenance scripts may drive the black-box suite, never the shipped
+    # compiler, runtime, language server, or source bootstrap.
+    for name in files:
+        path = root / name
+        if not path.is_file() or name.startswith("scripts/"):
+            continue
+        if path.suffix.lower() in {".py", ".pyc", ".pyw", ".pyo", ".pyz", ".pyd", ".pyi"}:
+            raise SystemExit(f"Python belongs under scripts/: {name}")
+        if name.startswith(("examples/", "toolchain/", "internal/")) and path.suffix in {
+                ".gr", ".sh", ".ps1", ".c", ".h", ".ll"}:
+            source = path.read_bytes()
+            if path.suffix == ".ll":
+                source = re.sub(rb"(?m)^;.*$", b"", source)
+            if re.search(rb"(?i)\bpython(?:w|3(?:\.\d+)?)?\b|gora_python|\.py[cw]?\b|libpython", source):
+                raise SystemExit(f"unexpected Python dependency: {name}")
+
+
 def check_docs():
     for host in TARGETS:
         with tempfile.TemporaryDirectory() as tmp:
@@ -56,6 +74,7 @@ def check_docs():
             stage(root, host, target_version(), "0" * 40)
             check_links(root, sorted(root.rglob("*.md")))
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
+    check_boundary(ROOT, tracked)
     sources = [ROOT / file for file in tracked if file.endswith(".gr") and (ROOT / file).is_file()]
     print(f"Gora: {len(sources)} tracked .gr files, {sum(p.stat().st_size for p in sources)} bytes", file=sys.stderr)
     for file in tracked:

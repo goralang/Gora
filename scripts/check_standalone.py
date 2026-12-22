@@ -28,7 +28,7 @@ from check_type_warnings import check_type_warnings
 from check_symbols import check_symbols
 from cli_cases import cli_cases
 from diagnostics import EXTRA, FAILURES, EDGE_ERRORS, STRING, ZERO, marked, runtime_error
-from toolchain.bootstrap import sha, target, SUFFIX
+from evidence import sha, target, SUFFIX
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -319,11 +319,14 @@ def check_streams(program, work):
 
 def regression(root, work, env):
     from check_lsp import check_lsp
+    from check_lsp_session import check_session
     from check_projects import check_projects
     from runtime_cases import check_files, check_tools, tools_probe
     work.mkdir()
     tutorials(root, work / "tutorials", env)
     check_lsp(root / ("gorac" + SUFFIX), work / "editor", env)
+    session = check_session(root / ("gorac" + SUFFIX), work / "session", env)
+    print("Verified two workspaces and incremental editor traffic", session, flush=True)
     check_projects(root / ("gorac" + SUFFIX), work / "projects", env)
     exe = root / ("gorac" + SUFFIX)
     fixtures = json.loads((ROOT / "toolchain/fixtures.json").read_bytes())
@@ -424,4 +427,4 @@ def regression(root, work, env):
     return dict(examples=len(entries), services=len(ports), responses=sum(map(len, SERVICES.values())),
                 sources=len(sources), diagnostics=len(cases), limits=limits, failures=len(FAILURES),
                 type_warnings=type_cases, flow=flow, streams=True, projects=True, coverage=True,
-                dependencies=True, workspace=True, branches=True, links=True, solver=True, incremental=True, batch=True, lsp=True, dev=True, recovery=True)
+                dependencies=True, workspace=True, branches=True, links=True, solver=True, incremental=True, batch=True, lsp=True, edits=session["edits"], dev=True, recovery=True)
