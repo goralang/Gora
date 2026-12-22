@@ -7,7 +7,8 @@
 1. [安装与排错](guides/llvm.md) · 选择平台，验证版本和链接环境。
 2. [认识 Gora](LANGUAGE.md) · 把名单统计工具改成 HTTP 服务。
 3. [示例索引](EXAMPLES.md) · 按使用场景选择可运行的项目。
-4. [编辑器与 LSP](guides/lsp.md) · 检查未保存的代码，跳到定义。
+4. [项目、Git 依赖与测试](guides/projects.md) · 在开发包中建立项目，锁定版本并离线重建。
+5. [编辑器与 LSP](guides/lsp.md) · 检查未保存的代码，跳到定义。
 
 ## 2. 语言指南
 

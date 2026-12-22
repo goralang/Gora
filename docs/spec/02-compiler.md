@@ -8,6 +8,13 @@
 | --- | --- |
 | `gorac version` | 显示版本、完整提交、LLVM 和宿主平台。也接受 `--version`、`-v` |
 | `stage0 bootstrap` | 在完整开发包中[重建编译器](../guides/llvm.md#自举编译器)，复核 IR 后才替换同目录的 `gorac`。请使用独立的 Stage 0 执行 |
+| `gorac init [NAME]` | [创建项目](../guides/projects.md)。省略名称或使用 `.` 表示当前目录 |
+| `gorac add SOURCE[@VERSION] [--as NAME]` | 获取 Git 源码，默认选择最高稳定标签，写入清单与锁文件 |
+| `gorac remove NAME` | 移除指定直接依赖，清理不可达的锁定记录 |
+| `gorac install [--locked] [--offline]` | 恢复依赖。`--locked` 禁止修改锁文件，`--offline` 禁止获取远端或本地 Git 仓库 |
+| `gorac update [NAME]` | 在约束内重新选择一个或全部依赖的版本 |
+| `gorac vendor` | 将已锁定的缓存源码复制到项目的 `vendor/` |
+| `gorac test [FILE_test.gr] [--filter TEXT]` | [自动发现或指定测试](../guides/projects.md#编写和定位测试)，按函数名子串筛选 |
 | `gorac fmt FILE.gr` | 将单个入口或库的格式化结果写入标准输出 |
 | `gorac fmt --check FILE...` | 列出格式不同的路径，存在差异时退出 1 |
 | `gorac fmt -w FILE...` | 对变化的文件逐个写入同目录临时文件再替换，语法错误时保留原文件 |
@@ -20,7 +27,7 @@
 | `gorac lsp [--stdio] [--warn-types]` | 2.1.1 实验性[语言服务](../guides/lsp.md)，默认标准输入输出，按需打开 W001 |
 | `gorac dev FILE.gr` | 构建并监视 HTTP 服务，按 Ctrl+C 退出 |
 
-格式化之外的源码命令只接收一个入口。普通成功退出 0，源码、输入或构建错误退出 1，用法错误退出 2。`--backend` 已移除。`-o` 显式指定完整文件名，父目录须已存在。不要将 `emit` 或 `fmt` 的输出重定向回输入文件，shell 可能先截断它。
+项目根目录可省略 `check`、`build`、`run`、`dev`、`ir`、`emit` 的入口，使用 `src/main.gr`。没有该入口时 `check` 可单独检查 `src/lib.gr`。普通成功退出 0，源码、输入或构建错误退出 1，用法错误退出 2。`--backend` 已移除。`-o` 显式指定完整文件名，父目录须已存在。不要将 `emit` 或 `fmt` 的输出重定向回输入文件，shell 可能先截断它。
 
 ### 参数和退出码速查
 
@@ -29,6 +36,8 @@
 | 命令 | 0 | 1 或其他状态 |
 | --- | --- | --- |
 | `version`、`check`、`ir`、`emit`、`build`、`bootstrap` | 成功，W001 也返回 0 | 1 表示处理失败。构建失败先读标准错误中的 Clang 输出 |
+| `init`、`add`、`remove`、`install`、`update`、`vendor` | 项目操作成功 | 1 表示清单、锁定、Git 或文件操作失败 |
+| `test` | 所选用例全部通过 | 1 表示编译、链接、用例失败或没有匹配的测试。断言失败报告 T001 |
 | `fmt` | 成功，检查模式下表示一致 | 1 表示有格式差异或处理失败。区分标准输出的文件名与标准错误的诊断 |
 | `run` | 程序正常结束 | 构建失败为 1，运行后转发程序状态，可能与驱动的 1 或 2 重叠 |
 | `dev` | 正常结束监视 | 启动失败为 1。编辑出错时保留旧程序并继续监视 |
@@ -193,5 +202,8 @@ main() => {
 | E087 | 未知标准库模块 | 检查固定路径 `"std/num"`、`"std/text"`、`"std/dict"`、`"std/fs"`、`"std/data"` 或 `"std/io"`。标准库成员不存在时报 E083，参数个数或类型错误分别报 E022、E014 |
 | E089 | LLVM 无法降低该操作 | 请附最小源码、版本及复现步骤报告问题 |
 | E090 | 当前函数不能直接传播错误 | 为函数标注 `result[T,E]` 或改用显式匹配。路由在错误分支中返回相应 HTTP 状态 |
+| E091 | 项目或依赖无法解析 | 核对清单、锁文件和 `pkg/` 名称 |
+| E092 | 已锁定的源码缺失或摘要不符 | 复核来源后恢复缓存 |
+| E093 | 测试声明不符合约定 | 使用私有无参 `test_name()`，返回布尔值 |
 
 E088 已退役，保留编号。消息定义见[双语诊断](../../examples/compiler/messages.gr)。

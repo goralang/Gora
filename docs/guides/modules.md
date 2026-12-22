@@ -2,6 +2,8 @@
 
 [全部示例](../EXAMPLES.md) · [安装与构建](../../README.md)
 
+主分支还支持 [`pkg/` 导入、版本锁定和测试](projects.md)。
+
 ## 在两个文件之间调用函数
 
 [modules.gr](../../examples/modules.gr) 通过 `import helper "lib/helper.gr"` 加载[库文件](../../examples/lib/helper.gr)，调用 `helper.twice(21)` 并打印 `42`。

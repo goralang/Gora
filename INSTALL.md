@@ -15,6 +15,7 @@
 
 第三条输出 `42`。最后一条启动本地服务，访问 [首页](http://127.0.0.1:8080/)，按 Ctrl+C 结束。
 
+- [新建项目和运行测试](docs/guides/projects.md) · `gorac init demo` 后进入 `demo` 执行 `gorac test`。首次获取 Git 依赖需要 Git。
 - [内置与标准库速查](docs/spec/03-api.md) · [配置编辑器](docs/guides/lsp.md)。实验性 `gorac lsp` 内置于编译器，通过标准输入输出连接。
 - 保留 `internal/llvm`。普通应用构建后可单独部署。
 - 用 Clang 和包内的 `bootstrap/seed.ll` [离线重建](docs/guides/llvm.md#自举编译器)。本套 SDK 无需 Python。请另存一份可信归档和校验清单。

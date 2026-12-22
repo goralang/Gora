@@ -2,6 +2,9 @@
 
 ## 未发布
 
+- [Gora 项目工具](docs/guides/projects.md)支持创建项目、按稳定标签或提交引入 Git 库、更新、锁定与离线恢复。`pkg/` 导入由编译器和语言服务共享解析，日常检查和编译不访问网络。
+- `gorac test` 自动发现测试函数，按名称筛选，每例独立进程执行。新增 `std/test` 断言、`data.sha256` 和 E091 至 E093 诊断。
+
 - 用 Gora 重写[语言服务](docs/guides/lsp.md)，支持 UTF-16 增量同步。未保存源码保留在内存中，检查和格式化直接复用编译器。
 - [标准库](docs/spec/03-api.md)增加按行和按字节读取标准输入、JSON 解码、目录读取与本地文件 URI 转换。
 - [离线重建](docs/guides/llvm.md#自举编译器)使用 Clang 和 `stage0 bootstrap`。SDK 不再随附 Python 脚本。旧版 `GORA_PYTHON` 设置可以移除，请完整替换 SDK。

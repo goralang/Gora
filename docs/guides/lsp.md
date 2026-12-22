@@ -18,6 +18,12 @@
 
 `--stdio` 可省略。去掉 `--warn-types` 可关闭 W001。若想回到薄客户端的 CLI 模式，清空 `gora.serverPath` 后重载。不要把版本检查脚本的输出混入协议流。在终端直接执行 `gorac lsp` 会等待客户端消息。
 
+## 项目依赖
+
+打开[项目](projects.md)的 `src/main.gr`，在 `import math "pkg/calc"` 对应的 `math.twice` 上试用补全、悬停和跳转。服务与命令行共用 `gora.toml`、`gora.lock` 及校验逻辑，读取本地缓存或 `vendor`。未保存的库编辑优先于磁盘文本。服务不会获取 Git 依赖、改写清单或执行测试。
+
+新增依赖后请在项目根目录执行 `gorac install`。客户端发送 `workspace/didChangeWatchedFiles` 时会重新检查打开的文档。客户端未发送通知时，请保存或重新打开入口。
+
 ## 验证和限制
 
 打开 [modules.gr](../../examples/modules.gr)，把光标放在 `twice` 上查看签名并跳到库。把 `21` 换成 `bad`，未保存时应出现 E011。撤销并格式化，确认错误消失。
