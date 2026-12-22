@@ -6,6 +6,7 @@ import data "std/data"
 import manifest "project/manifest.gr"
 import graph "project/graph.gr"
 import ws "project/workspace.gr"
+import inc "project/incremental.gr"
 import solver "project/solver.gr"
 import resolve "project/resolve.gr"
 import pm "project/manager.gr"
@@ -192,9 +193,6 @@ generate(dir, name, lang, entry, dest, mode) => {
     let ir = dir + name + ".ll"
     let errors = dir + "emit.err"
     let~ cmd = [ir, errors, host.call("self", []), lang, "_emit", entry, mode, dest]
-    if mode == "llvm-cover" {
-        cmd[] = dir + "trace"
-    }
     let result = host.call("emit", cmd)
     if result != "0" {
         if host.call("equal", [errors, dir + "last.err"]) == "" {
@@ -638,7 +636,7 @@ packages(flags) => {
 
 // Return case names and the line map on the private diagnostic pipe.
 // Reuse one linked program per file, but isolate each case's exit and heap.
-testProgram(path, filter, trace) => {
+testProgram(path, filter, cover) => {
     let generated = tests.harness(path, read(path), filter)
     if len(generated[1]) == 0 {
         ret 0
@@ -647,9 +645,8 @@ testProgram(path, filter, trace) => {
     overlay[path] = generated[0]
     let prelude = runtime(root() + "internal/llvm/")
     let~ target = "llvm"
-    if trace != "" {
+    if cover {
         target = "llvm-cover"
-        overlay["$trace"] = trace
     }
     let program = modules.load(path, target, prelude, overlay, false, cwd())
     let written = write(prelude)
@@ -691,11 +688,17 @@ unloaded(previous) => {
     ret files
 }
 
-suite(flags, lang, summary) => {
+suite(flags, lang, summary, cache) => {
     let options = tests.options(flags, true)
-    let dir = temp("")
+    let~ target = ""
+    if cache != "" {
+        target = cache + "/test"
+    }
+    let dir = temp(target)
     let binary = dir + "0" + suffix()
     let trace = dir + "trace"
+    let~ hits = 0
+    let~ misses = 0
     let~ passed = 0
     let~ failed = 0
     let~ files = dict.new()
@@ -712,27 +715,39 @@ suite(flags, lang, summary) => {
             if cases != "" {
                 let info = testInfo(cases)
                 let lines = info[1]
-                if !link(dir + "a.ll", binary, kind) {
+                let slot = inc.slot(cache, cwd(), mode, path)
+                let key = linkKey(dir + "a.ll", kind, slot)
+                let artifact = slot + ".bin"
+                let reused = key != "" && starts_with(inc.read(slot), key) && host.call("restore-bin", [artifact]) == "ok" && published(slot, key, binary)
+                if reused {
+                    hits = hits + 1
+                } else {
+                    misses = misses + 1
+                }
+                if !reused && !link(dir + "a.ll", binary, kind) {
                     failed = failed + 1
                 } else {
-                    loop name in info[0] {
-                        if options.cover {
-                            let reset = pm.save(trace, "-")
+                    if options.cover {
+                        let~ count = 1
+                        loop pair in lines {
+                            count = count + len(pair[1])
                         }
-                        let result = host.call("test", [options.timeout, binary, name])
+                        if host.call("begin-hits", [model.decimal(count)]) == "" {
+                            ret pm.fail("coverage map too large")
+                        }
+                    }
+                    loop name in info[0] {
+                        let~ argv = [options.timeout, binary, name]
+                        if options.cover {
+                            argv[] = trace
+                        }
+                        let result = host.call("test", argv)
                         if host.call("cancelled", []) != "" {
                             ret 1
                         }
-                        let~ valid = true
-                        if options.cover {
-                            let bytes = read(trace)
-                            valid = cov.valid(lines, bytes)
-                            if valid {
-                                files = cov.merge(files, lines, bytes)
-                            } else {
-                                files = cov.merge(files, lines, "")
-                                print("coverage unavailable:", path, name)
-                            }
+                        let valid = !options.cover || host.call("take-hits", []) == "ok"
+                        if !valid {
+                            print("coverage unavailable:", path, name)
                         }
                         if result == "0" && valid {
                             print("PASS", path, name)
@@ -746,6 +761,16 @@ suite(flags, lang, summary) => {
                             failed = failed + 1
                         }
                     }
+                    if options.cover {
+                        let merged = host.call("hits", [])
+                        if !cov.valid(lines, merged) {
+                            ret pm.fail("invalid merged coverage trace")
+                        }
+                        files = cov.merge(files, lines, merged)
+                    }
+                    if !reused && key != "" {
+                        let saved = publishBinary(slot, key, binary, artifact)
+                    }
                 }
             }
         }
@@ -754,7 +779,7 @@ suite(flags, lang, summary) => {
         files = unloaded(files)
     }
     if summary != "" {
-        let saved = pm.save(summary, manifest.quote([passed, failed, files]))
+        let saved = pm.save(summary, manifest.quote([passed, failed, files, hits, misses]))
         ret 0
     }
     ret results(passed, failed, files, options)
@@ -777,43 +802,218 @@ results(passed, failed, files, options) => {
     ret 0
 }
 
-// A member subprocess inherits the project's own working directory. Test
-// results cross a private file, never the test program's stdout.
-workspaceTests(roots, flags, lang) => {
-    let options = tests.options(flags, false)
-    let summary = temp("") + "trace"
-    let workspaceRoot = cwd() + "/"
+// A worker gets its own cwd, scratch directory and summary. A single
+// collector prints diagnostics and merges coverage in declaration order.
+batch(roots, options, lang) => {
+    let flags = options[0]
+    let cmd = flags[0]
+    let members = dict.keys(roots)
+    let dir = temp("")
+    let~ cache = ""
+    if options[3] {
+        cache = host.call("cache", [])
+    }
+    let~ jobs = status(options[1])
+    if jobs > len(members) {
+        jobs = len(members)
+    }
+    let~ args = [model.decimal(jobs), model.decimal(len(members)), lang]
+    loop name in members {
+        args[] = roots[name]
+    }
+    let base = cwd() + "/"
+    args[] = cache
+    args[] = base
+    loop flag in flags {
+        args[] = flag
+    }
+    let codes = host.call("batch", args)
+    if len(codes) != len(members) {
+        ret pm.fail("workspace execution interrupted")
+    }
     let~ files = dict.new()
     let~ passed = 0
     let~ failed = 0
-    loop name in dict.keys(roots) {
+    let~ hits = 0
+    let~ misses = 0
+    let~ index = 0
+    let~ invalid = false
+    loop name in members {
         let path = roots[name]
-        let~ cmd = [path, host.call("self", []), lang, "_suite", summary]
-        loop option in flags {
-            cmd[] = option
-        }
+        let number = model.decimal(index)
         print("member:", name, path)
-        let reset = pm.save(summary, "-")
-        let code = host.call("member", cmd)
-        if host.call("cancelled", []) != "" {
-            ret 1
+        let replay = host.call("replay", [number])
+        if codes[index] == "2" {
+            invalid = true
         }
-        if code != "0" {
+        if codes[index] != "0" || replay != "ok" {
             failed = failed + 1
+            misses = misses + 1
         } else {
-            let info = testInfo(read(summary))
+            let info = testInfo(read(dir + number + ".summary"))
             passed = passed + info[0]
             failed = failed + info[1]
+            hits = hits + info[3]
+            misses = misses + info[4]
             loop key in dict.keys(info[2]) {
                 let~ relative = path + "/" + key
-                if starts_with(key, workspaceRoot) {
-                    relative = key[len(workspaceRoot)..]
+                if starts_with(key, base) {
+                    relative = key[len(base)..]
                 }
                 files = cov.union(files, relative, info[2][key])
             }
         }
+        index = index + 1
     }
-    ret results(passed, failed, files, options)
+    if options[2] {
+        let sent = io.write_stderr(inc.report(jobs, hits, misses) + "\n")
+    }
+    if invalid {
+        ret 2
+    }
+    if cmd == "test" {
+        ret results(passed, failed, files, tests.options(flags, false))
+    }
+    if failed > 0 {
+        ret 1
+    }
+    ret 0
+}
+
+reportWork(summary, reused) => {
+    let~ hits = 0
+    if reused {
+        hits = 1
+    }
+    let saved = pm.save(summary, manifest.quote([0, 0, dict.new(), hits, 1 - hits]))
+    ret 0
+}
+
+// A clean CLI check can be replayed from its exact input list. Warning
+// mode and services must still run for diagnostics and new static files.
+checkWork(base, cache, summary, lang) => {
+    let~ entry = "src/main.gr"
+    if manifest.read(".", entry) == none {
+        entry = "src/lib.gr"
+    }
+    let dir = cwd()
+    let slot = inc.slot(cache, dir, "check", entry)
+    if slot == "" || manifest.root(entry) != "./" {
+        let code = compile(entry, "llvm-check", "")
+        ret reportWork(summary, false)
+    }
+    let layout = store.project("./", dir)
+    let version = data.sha256(manifest.quote([host.call("version", []), lang, base, manifest.read(base, "gora.work"), layout[1]]))
+    if inc.checked(slot, base, version) {
+        ret reportWork(summary, true)
+    }
+    let sources = modules.load(entry, "work-check", "", dict.new(), entry == "src/lib.gr", dir)
+    let saved = inc.remember(slot, base, dir, version, layout, sources)
+    ret reportWork(summary, false)
+}
+
+// Include emitted bytes (runtime, compiler flags and embedded data),
+// selected toolchain, platform and the host object if it is linked.
+linkKey(ir, kind, slot) => {
+    if slot == "" {
+        ret ""
+    }
+    let tool = host.call("link-id", [host.call("clang", [])])
+    let digest = host.call("digest", [ir])
+    if tool == "" || digest == "" {
+        ret ""
+    }
+    let~ support = ""
+    if kind == "compiler" {
+        support = host.call("digest", [root() + "internal/llvm/host.o"])
+        if support == "" {
+            ret ""
+        }
+    }
+    ret data.sha256(manifest.quote([host.call("version", []), tool, digest, kind, support]))
+}
+
+published(file, key, binary) => {
+    if key == "" {
+        ret false
+    }
+    let receipt = inc.read(file)
+    if !starts_with(receipt, key) {
+        ret false
+    }
+    let digest = host.call("executable", [binary])
+    ret digest != "" && receipt == key + digest
+}
+
+publishBinary(file, key, binary, output) => {
+    let~ digest = ""
+    if key != "" {
+        digest = host.call("executable", [binary])
+    }
+    if host.call("move", [binary, output]) != "ok" {
+        ret false
+    }
+    if digest != "" {
+        let saved = inc.save(file, key + digest)
+    }
+    ret true
+}
+
+buildWork(cache, summary, lang) => {
+    let dir = temp(".")
+    let entry = "src/main.gr"
+    let kind = generate(dir, "a", lang, entry, "", "llvm")
+    if kind == "" {
+        ret 1
+    }
+    let~ output = "server" + suffix()
+    if tree.one(kind, "cli compiler") {
+        output = "program" + suffix()
+    }
+    let slot = inc.slot(cache, cwd(), "build", output)
+    let key = linkKey(dir + "a.ll", kind, slot)
+    let hit = published(slot, key, output)
+    let binary = dir + "0" + suffix()
+    if !hit && !link(dir + "a.ll", binary, kind) {
+        ret 1
+    }
+    // Repeat the normal output protection and input race checks on hits.
+    if generate(dir, "b", lang, entry, output, "llvm") == "" {
+        ret 1
+    }
+    if host.call("equal", [dir + "a.ll", dir + "b.ll"]) == "" {
+        ret pm.fail("inputs changed during build")
+    }
+    if !hit {
+        if !publishBinary(slot, key, binary, output) {
+            ret pm.fail("cannot publish executable: " + output)
+        }
+    }
+    ret reportWork(summary, hit)
+}
+
+worker(flags, cache, base, summary, lang) => {
+    if flags[0] == "test" {
+        ret suite(flags, lang, summary, cache)
+    }
+    if flags[0] == "build" && len(flags) == 1 {
+        ret buildWork(cache, summary, lang)
+    }
+    if flags[0] == "check" {
+        if len(flags) == 1 {
+            ret checkWork(base, cache, summary, lang)
+        }
+        let~ argv = [lang]
+        loop flag in flags {
+            argv[] = flag
+        }
+        let code = execute(argv)
+        if code != 0 {
+            ret code
+        }
+        ret reportWork(summary, false)
+    }
+    ret ws.usage()
 }
 
 // Git is only invoked by explicit --remote resolution. Keep rejected
@@ -1261,8 +1461,19 @@ workspace(args, lang, pass, tail) => {
         }
         ret status(host.call("member", child))
     }
-    if cmd == "test" {
-        ret workspaceTests(roots, flags, lang)
+    if tree.one(cmd, "test check build --jobs --stats --no-cache") {
+        let options = inc.options(flags, host.call("jobs", []))
+        let clean = options[0]
+        if clean[0] == "test" {
+            let checked = tests.options(clean, false)
+        } else if clean[0] == "check" {
+            if len(clean) > 3 || (len(clean) == 3 && clean[1] != "--warn-types") {
+                ret ws.usage()
+            }
+        } else if clean[0] != "build" || len(clean) != 1 {
+            ret ws.usage()
+        }
+        ret batch(roots, options, lang)
     }
     if cmd == "resolve" || strict(flags) {
         ret alignment(roots, flags)
@@ -1270,7 +1481,7 @@ workspace(args, lang, pass, tail) => {
     if cmd == "deps" && len(flags) == 2 && flags[1] == "--json" {
         ret resolve.graphs(roots, ws.config()["links"])
     }
-    if !tree.one(cmd, "list check build install deps verify update outdated vendor") || (cmd == "list" && len(flags) != 1) || (cmd == "build" && len(flags) != 1) || (cmd == "deps" && len(flags) != 1) {
+    if !tree.one(cmd, "list install deps verify update outdated vendor") || (cmd == "list" && len(flags) != 1) || (cmd == "deps" && len(flags) != 1) {
         ret ws.usage()
     }
     let~ failed = 0
@@ -1309,16 +1520,13 @@ workspace(args, lang, pass, tail) => {
 }
 
 execute(argv) => {
-    if len(argv) >= 4 && argv[1] == "_suite" && argv[3] == "test" && ends_with(argv[2], "/trace") {
-        ret suite(argv[3..], argv[0], argv[2])
-    }
-    if len(argv) == 6 && argv[1] == "_emit" && argv[3] == "llvm-cover" {
-        ret testProgram(argv[2], argv[4], argv[5])
+    if len(argv) >= 6 && argv[1] == "_work" && ends_with(argv[2], ".summary") {
+        ret worker(argv[5..], argv[3], argv[4], argv[2], argv[0])
     }
     if len(argv) == 5 {
         if argv[1] == "_emit" {
-            if argv[3] == "llvm-test" {
-                ret testProgram(argv[2], argv[4], "")
+            if tree.one(argv[3], "llvm-test llvm-cover") {
+                ret testProgram(argv[2], argv[4], argv[3] == "llvm-cover")
             }
             if tree.one(argv[3], "llvm llvm-dev") {
                 ret compile(argv[2], argv[3], argv[4])
@@ -1352,7 +1560,7 @@ execute(argv) => {
         }
     }
     if cmd == "test" {
-        ret suite(flags, lang, "")
+        ret suite(flags, lang, "", "")
     }
     if cmd == "work" {
         ret workspace(flags[1..], lang, pass, tail)

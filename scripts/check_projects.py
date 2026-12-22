@@ -154,6 +154,8 @@ def check_projects(exe, work, env):
     check_workspace(work, command, online, offline)
     from check_solver import check_solver
     check_solver(work / "solver", command, git, online, offline, exe, check_editor)
+    from check_batch import check_batch
+    check_batch(work / "batch", exe, env)
     command("outdated", "calc", config=online, contains=b"calc v1.2.0 v1.10.0 v2.0.0 update")
     command("outdated", "missing", code=1, contains=b"unknown dependency")
     command("verify", "--vendor", config=offline, code=1, contains=b"missing file")

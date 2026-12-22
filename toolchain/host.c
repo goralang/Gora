@@ -1,8 +1,14 @@
 // Host ABI for the Gora driver. Only gorac links this object. Paths and
 // arguments cross the boundary as UTF-8, never as shell command fragments.
+#ifdef __linux__
+#define _GNU_SOURCE
+#endif
 #define _DARWIN_C_SOURCE
 #define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
+#ifdef __linux__
+#include <sys/statvfs.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -285,6 +291,7 @@ static Process launch(char **args, const char *out, const char *err) {
 
 static int wait_until(Process p, uint64_t deadline) {
     if (!p) return 127;
+    int delay=1;
     for (;;) {
         int n = poll_child(p);
         if (n >= 0) return n;
@@ -294,7 +301,8 @@ static int wait_until(Process p, uint64_t deadline) {
             return -1;
         }
         if (cancelled) terminate(p);
-        pause_ms(10);
+        pause_ms(delay);
+        if (delay<10) delay++;
     }
 }
 static int wait_child(Process p) { return wait_until(p, 0); }
@@ -419,7 +427,298 @@ static void discard_repo(const char *path) {
 }
 #endif
 
+// All workers use the current compiler, separate working directories and
+// separate files. Drain in declaration order, independent of finish order.
+enum { MAX_MEMBERS = 64, MAX_JOBS = 32 };
+static int batch_size;
+static int job_file(char *path, int index, const char *type) {
+    char name[32];
+    snprintf(name,sizeof name,"%d.%s", index, type);
+    return join(path,workspace,name);
+}
+
+static void batch_cleanup(void) {
+    for (int i=0;i<batch_size;i++) {
+        if (job_file(result,i,"out")) erase(result,0);
+        if (job_file(result,i,"err")) erase(result,0);
+        if (job_file(result,i,"summary")) erase(result,0);
+    }
+}
+
+static int replay(int index,const char *type,FILE *stream) {
+    if (index<0 || index>=batch_size || !job_file(result,index,type)) return 0;
+    FILE *in=input(result);
+    if (!in) return 0;
+    char buf[16384];
+    size_t n;
+    int ok=1;
+    while ((n=fread(buf,1,sizeof buf,in))!=0)
+        if (fwrite(buf,1,n,stream)!=n) { ok=0; break; }
+    if (ferror(in) || fflush(stream)) ok=0;
+    fclose(in);
+    return ok;
+}
+
+static const char *batch(char **v,int64_t n) {
+    if (!workspace[0] || batch_size || n<7) return "";
+    int limit=atoi(v[0]), count=atoi(v[1]);
+    if (limit<1 || limit>MAX_JOBS || count<1 || count>MAX_MEMBERS || n<6+count) return "";
+    batch_size=count;
+    Process active[MAX_MEMBERS]={0};
+    char code[MAX_MEMBERS+1]={0};
+    static char out[CAP],err[CAP],summary[CAP];
+    char **args=calloc(n+3,sizeof *args);
+    if (!args) return "";
+    args[0]=self; args[1]=v[2]; args[2]="_work"; args[3]=summary;
+    // Remaining arguments contain cache settings followed by the member command.
+    for (int i=3+count;i<n;i++) args[4+i-3-count]=v[i];
+    int next=0, running=0;
+    while ((!cancelled && next<count) || running) {
+        while (!cancelled && next<count && running<limit) {
+            int i=next++;
+            if (job_file(out,i,"out") && job_file(err,i,"err") && job_file(summary,i,"summary"))
+                active[i]=launch_in(args,out,err,v[3+i]);
+            if (active[i]) running++;
+            else code[i]='1';
+        }
+        for (int i=0;i<next;i++) if (active[i]) {
+            if (cancelled) {
+#ifdef _WIN32
+                terminate(active[i]);
+#else
+                kill(active[i],SIGTERM);
+#endif
+            }
+            int rc=poll_child(active[i]);
+            if (rc>=0) {
+                code[i]=rc==0?'0':rc==2?'2':'1';
+                active[i]=0;
+                running--;
+            }
+        }
+        if (running && (next==count || running==limit || cancelled)) pause_ms(1);
+    }
+    free(args);
+    if (cancelled) return "";
+    memcpy(result,code,count+1);
+    return result;
+}
+
+static int jobs(void) {
+#ifdef _WIN32
+    SYSTEM_INFO info;
+    GetSystemInfo(&info);
+    long cores=(long)info.dwNumberOfProcessors;
+#else
+    long cores=sysconf(_SC_NPROCESSORS_ONLN);
+#endif
+    return cores<1 ? 1 : cores>4 ? 4 : (int)cores;
+}
+
+// Executable artifacts live outside the checkout, in a user-private
+// directory. A missing or unsuitable cache is a normal uncached build.
+static const char *cache_root(void) {
+    static char parent[CAP];
+#ifdef _WIN32
+    const wchar_t *w=_wgetenv(L"GORA_CACHE_DIR");
+    if (w && *w) {
+        if (!utf8(result,w)) return "";
+    } else {
+        w=_wgetenv(L"LOCALAPPDATA");
+        if (!w || !*w) w=_wgetenv(L"HOME");
+        if (!w || !utf8(parent,w) || !join(result,parent,"gorac-work-v1")) return "";
+    }
+    if (strlen(result)<3 || result[1]!=':' || (result[2]!='/' && result[2]!='\\')) return "";
+    for (char *p=result;*p;p++) if (*p=='\\') *p='/';
+    if (!directory(result,0)) return "";
+#else
+    const char *env=getenv("GORA_CACHE_DIR");
+    if (env && *env) {
+        if (*env!='/' || strlen(env)>=CAP) return "";
+        strcpy(result,env);
+    } else {
+        const char *home=getenv("HOME");
+        if (!home || *home!='/' || !join(parent,home,".cache") ||
+            !directory(parent,0) || !join(result,parent,"gorac-work-v1")) return "";
+    }
+    struct stat st;
+    if ((mkdir(result,0700) && errno!=EEXIST) || lstat(result,&st) ||
+        !S_ISDIR(st.st_mode) || st.st_uid!=geteuid() || (st.st_mode&0077) || access(result,W_OK|X_OK)) return "";
+#ifdef ST_NOEXEC
+    struct statvfs mount;
+    if (statvfs(result,&mount) || (mount.f_flag&ST_NOEXEC)) return "";
+#endif
+#endif
+    return result;
+}
+
+// Share the runtime's SHA-256 compression routine. Binary files need
+// streaming reads because driver strings are UTF-8 and bounded.
+typedef unsigned char Byte;
+#define GORA_BLOCK_ONLY
+#include "../internal/llvm/runtime/digest.c"
+#undef GORA_BLOCK_ONLY
+static const char *file_digest(const char *path,int executable) {
+    uint64_t id[2];
+    if (identity(path,id)!=1) return "";
+#ifndef _WIN32
+    if (executable && access(path,X_OK)) return "";
+#else
+    (void)executable;
+#endif
+    FILE *f=input(path);
+    if (!f) return "";
+    Word32 state[]={0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
+    Byte buf[16384];
+    uint64_t length=0;
+    size_t n;
+    do {
+        n=fread(buf,1,sizeof buf,f);
+        length+=n;
+        for (size_t i=0;i+64<=n;i+=64) sha256_block(state,buf+i);
+    } while (n==sizeof buf);
+    int ok=feof(f) && !ferror(f);
+    fclose(f);
+    if (!ok) return "";
+    Byte tail[128]={0};
+    memcpy(tail,buf+n-n%64,n%64);
+    tail[n%64]=128;
+    int size=n%64<56?64:128;
+    for (int i=0;i<8;i++) tail[size-1-i]=(Byte)((length*8)>>(i*8));
+    sha256_block(state,tail);
+    if (size==128) sha256_block(state,tail+64);
+    for (int i=0;i<8;i++) snprintf(result+8*i,9,"%08x",state[i]);
+    return result;
+}
+
+// Include the linker search environment and resolved compiler identity.
+// An unavailable compiler never counts as a hit.
+static const char *link_identity(const char *clang) {
+    static char path[CAP];
+    if (!*clang) return "";
+#ifdef _WIN32
+    wchar_t *w=wide(clang);
+    static wchar_t full[32768];
+    DWORD size=w?SearchPathW(NULL,w,L".exe",32768,full,NULL):0;
+    free(w);
+    if (!size || size>=32768 || !utf8(path,full)) return "";
+    WIN32_FILE_ATTRIBUTE_DATA st;
+    if (!GetFileAttributesExW(full,GetFileExInfoStandard,&st)) return "";
+    int pos=snprintf(result,CAP,"%s:%lu:%lu:%lu",path,st.ftLastWriteTime.dwHighDateTime,
+                     st.ftLastWriteTime.dwLowDateTime,st.nFileSizeLow);
+#else
+    const char *env=getenv("PATH");
+    if (strchr(clang,'/')) {
+        if (!realpath(clang,path)) return "";
+    } else {
+        if (!env || !*env || *env==':' || env[strlen(env)-1]==':' || strstr(env,"::")) return "";
+        char *paths=strdup(env), *save=NULL;
+        if (!paths) return "";
+        int found=0;
+        for (char *dir=strtok_r(paths,":",&save);dir;dir=strtok_r(NULL,":",&save))
+            if (join(result,dir,clang) && !access(result,X_OK) && realpath(result,path)) { found=1; break; }
+        free(paths);
+        if (!found) return "";
+    }
+    struct stat st;
+    if (stat(path,&st) || !S_ISREG(st.st_mode) || access(path,X_OK)) return "";
+#ifdef __APPLE__
+    struct timespec changed=st.st_ctimespec;
+#else
+    struct timespec changed=st.st_ctim;
+#endif
+    int pos=snprintf(result,CAP,"%s:%llu:%llu:%lld:%ld",path,(unsigned long long)st.st_ino,
+                     (unsigned long long)st.st_size,(long long)changed.tv_sec,changed.tv_nsec);
+#endif
+    static const char *keys[]={"PATH","LIB","LIBPATH","INCLUDE","SDKROOT","MACOSX_DEPLOYMENT_TARGET",
+                                "LIBRARY_PATH","COMPILER_PATH","LDFLAGS","CLANG","DEVELOPER_DIR",NULL};
+    for (int i=0;keys[i];i++) {
+        if (pos<0 || pos>=CAP) return "";
+#ifdef _WIN32
+        wchar_t *key=wide(keys[i]);
+        const wchar_t *value=key?_wgetenv(key):NULL;
+        free(key);
+        if (value && !utf8(path,value)) return "";
+        const char *val=value?path:NULL;
+#else
+        const char *val=getenv(keys[i]);
+#endif
+        pos+=snprintf(result+pos,CAP-pos,"\n%zu:%s",val?strlen(val):0,val?val:"");
+    }
+    return pos>=0 && pos<CAP ? result : "";
+}
+
+// Case processes remain isolated. Fold only complete validated traces,
+// so a timeout or an interrupted write cannot grant partial coverage.
+static char *hits;
+static size_t hit_count;
+static const char *begin_hits(const char *size) {
+    char *end;
+    long n=strtol(size,&end,10);
+    if (*end || n<1 || n>(16<<20)) return "";
+    free(hits);
+    hits=malloc((size_t)n+1);
+    if (!hits) return "";
+    hit_count=(size_t)n;
+    memset(hits,'0',hit_count);
+    hits[hit_count]=0;
+    return "ok";
+}
+static const char *take_hits(void) {
+    if (!hits || !workspace[0] || !join(result,workspace,"trace")) return "";
+    uint64_t id[2];
+    if (identity(result,id)!=1) return "";
+    FILE *f=input(result);
+    if (!f) return "";
+    char *bytes=malloc(hit_count);
+    int ok=bytes && fread(bytes,1,hit_count,f)==hit_count && fgetc(f)==EOF && !ferror(f) && bytes[0]=='0';
+    fclose(f);
+    for (size_t i=0;ok && i<hit_count;i++) ok=bytes[i]=='0' || bytes[i]=='1';
+    if (ok) for (size_t i=1;i<hit_count;i++) hits[i]|=bytes[i];
+    free(bytes);
+    return ok?"ok":"";
+}
+
+// Copy the cached binary into this process's private scratch directory.
+// Hash that exact copy before execution, even if a concurrent run publishes.
+static int restore_binary(const char *from) {
+#ifdef _WIN32
+    if (!join(result,workspace,"0.exe")) return 0;
+    wchar_t *a=wide(from), *b=wide(result);
+    int ok=a && b && CopyFileW(a,b,FALSE);
+    free(a); free(b);
+    return ok;
+#else
+    if (!join(result,workspace,"0")) return 0;
+    FILE *in=input(from);
+    if (!in) return 0;
+    erase(result,0);
+    int fd=open(result,O_CREAT|O_EXCL|O_WRONLY,0700);
+    if (fd<0) { fclose(in); return 0; }
+    char bytes[16384];
+    size_t n;
+    int ok=1;
+    while ((n=fread(bytes,1,sizeof bytes,in))!=0) {
+        size_t pos=0;
+        while (pos<n) {
+            ssize_t len=write(fd,bytes+pos,n-pos);
+            if (len<0 && errno==EINTR) continue;
+            if (len<=0) { ok=0; break; }
+            pos+=len;
+        }
+        if (!ok) break;
+    }
+    if (ferror(in) || !feof(in)) ok=0;
+    fclose(in);
+    if (close(fd)) ok=0;
+    if (!ok) erase(result,0);
+    return ok;
+#endif
+}
+
 static void cleanup(void) {
+    free(hits);
+    batch_cleanup();
     stop(0); stop(1);
     if (!workspace[0]) return;
     static const char *files[] = {"a.ll","b.ll","current.ll","last.err","emit.err","ready","trace",
@@ -545,13 +844,37 @@ const char *gorac_host(const char *op, char **v, int64_t n) {
     }
     // A workspace child runs this exact compiler. Never change the
     // parent's working directory or look up a binary inside the member.
+    if (IS("restore-bin") && n==1 && workspace[0]) {
+        uint64_t id[2];
+        return identity(v[0],id)==1 && restore_binary(v[0])?"ok":"";
+    }
+    if (IS("jobs")) return number(jobs());
+    if (IS("batch")) return batch(v,n);
+    if (IS("replay") && n==1) {
+        int index=atoi(v[0]);
+        fflush(stdout); fflush(stderr);
+        return replay(index,"out",stdout) && replay(index,"err",stderr)?"ok":"";
+    }
+    if (IS("cache")) return cache_root();
+    if (IS("digest") && n==1) return file_digest(v[0],0);
+    if (IS("executable") && n==1) return file_digest(v[0],1);
+    if (IS("link-id") && n==1) return link_identity(v[0]);
+    if (IS("begin-hits") && n==1) return begin_hits(v[0]);
+    if (IS("take-hits")) return take_hits();
+    if (IS("hits")) return hits?hits:"";
     if (IS("member") && n >= 3 && !strcmp(v[1], self))
         return number(wait_child(launch_in(v+1, NULL, NULL, v[0])));
-    if (IS("test") && n == 3) {
+    if (IS("test") && (n == 3 || n == 4)) {
         // Keep timeout distinct from all case exit codes, including 124.
         char *end = NULL;
         long ms = strtol(v[0], &end, 10);
         if (!*v[0] || *end || ms < 0 || ms > 86400000) return "invalid";
+        if (n==4) {
+            uint64_t id[2];
+            if (!workspace[0] || !join(result,workspace,"trace") || strcmp(v[3],result)) return "invalid";
+            erase(result,0);
+            if (identity(result,id)) return "invalid";
+        }
         uint64_t deadline = ms ? milliseconds() + ms : 0;
         int code = wait_until(launch(v + 1, NULL, NULL), deadline);
         return code < 0 ? "timeout" : number(code);

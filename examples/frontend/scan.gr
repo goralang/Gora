@@ -1,21 +1,3 @@
 import lexer "../gorafmt/lexer.gr"
 
-// Keep the original tokens (including their spans and the final EOF) for
-// the parser. Only the formatter needs the intervening whitespace and comments.
-pub scan(source) => {
-    let scanned = lexer.scan(source)
-    scanned ? {
-        err(d) => ret scanned
-        ok(all) => {
-            let~ tokens = []
-            loop t in all {
-                if t.kind != "space" {
-                    if t.kind != "comment" {
-                        tokens[] = t
-                    }
-                }
-            }
-            ret ok(tokens)
-        }
-    }
-}
+pub scan(source) => lexer.syntax(source)

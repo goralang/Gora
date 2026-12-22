@@ -52,7 +52,9 @@ def inputs(host, version, revision):
                        ("runtime", "values", "posix" if system == "linux" else system))
     data["bootstrap/seed.ll"] = prelude + gzip.decompress(archive)
     metadata = f'#define GORA_VERSION "{version}"\n#define GORA_REVISION "{revision}"\n'
-    data["bootstrap/host.c"] = metadata.encode() + (ROOT / "toolchain/host.c").read_bytes()
+    host_source = (ROOT / "toolchain/host.c").read_bytes()
+    data["bootstrap/host.c"] = metadata.encode() + host_source.replace(
+        b'#include "../internal/llvm/runtime/digest.c"', (ROOT / "internal/llvm/runtime/digest.c").read_bytes())
     data["bootstrap/manifest.json"] = dump(dict(version=version, revision=revision, target=host,
                                                   files={k: sha(v) for k, v in data.items()}))
     return data
@@ -223,10 +225,10 @@ def collect(folder, evidence, version, revision, verify):
         report = json.loads((evidence / ("llvm-" + host.replace("/", "-")) / "result.json").read_bytes())
         hashes = unpack(path, host, version, revision, None)
         digest = sha(path.read_bytes())
-        if report["tests"] != dict(examples=24, services=8, responses=32, sources=77, diagnostics=98,
+        if report["tests"] != dict(examples=24, services=8, responses=32, sources=78, diagnostics=98,
                                     limits=39, failures=24, type_warnings=[19, 17],
                                     flow=[33, 15], streams=True, projects=True, coverage=True,
-                                    dependencies=True, workspace=True, branches=True, links=True, solver=True, incremental=True, lsp=True, dev=True, recovery=True):
+                                    dependencies=True, workspace=True, branches=True, links=True, solver=True, incremental=True, batch=True, lsp=True, dev=True, recovery=True):
             raise SystemExit(f"incomplete regression results for {host}")
         if (report["target"], report["version"], report["revision"], report["archive"], report["files"],
             report["body"]) != (host, version, revision, digest, hashes, expected):

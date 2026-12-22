@@ -1,0 +1,156 @@
+// Successful checks depend on actual imports and workspace control files.
+// The linker uses the emitted LLVM bytes, so no source-tree guess can
+// hide a change to a template, a static asset or a test harness.
+import dict "std/dict"
+import data "std/data"
+import num "std/num"
+import store "store.gr"
+import m "manifest.gr"
+import ws "workspace.gr"
+
+pub options(args, defaults) => {
+    let~ jobs = defaults
+    let~ stats = false
+    let~ cache = true
+    let~ pending = false
+    let~ set = false
+    let~ flags = []
+    loop arg in args {
+        if pending {
+            num.parse_int(arg) ? {
+                ok(n) => {
+                    if n < 1 || n > 32 || num.format_int(n) != arg {
+                        ret ws.usage()
+                    }
+                    jobs = arg
+                }
+                err(reason) => ret ws.usage()
+            }
+            pending = false
+        } else if arg == "--jobs" && !set {
+            pending = true
+            set = true
+        } else if arg == "--stats" && !stats {
+            stats = true
+        } else if arg == "--no-cache" && cache {
+            cache = false
+        } else if arg == "--jobs" || arg == "--stats" || arg == "--no-cache" {
+            ret ws.usage()
+        } else {
+            flags[] = arg
+        }
+    }
+    if pending || len(flags) == 0 {
+        ret ws.usage()
+    }
+    ret [flags, jobs, stats, cache]
+}
+
+pub slot(cache, dir, mode, path) => {
+    if cache == "" || dir == "" {
+        ret ""
+    }
+    let identity = m.quote([dir, mode, path])
+    if identity == "" {
+        ret ""
+    }
+    ret cache + "/" + data.sha256(identity)
+}
+
+pub save(file, content) => {
+    if file != "" && content != "" {
+        write_file(file, content) ? {
+            ok(done) => ret true
+            err(reason) => ret false
+        }
+    }
+    ret false
+}
+
+pub read(file) => {
+    if file != "" {
+        read_file(file) ? {
+            ok(text) => ret text
+            err(reason) => ret ""
+        }
+    }
+    ret ""
+}
+
+// Only names relative to the workspace are kept in a receipt. Do not
+// replay checks for dynamic asset trees or Git cache/vendor selection.
+pub remember(file, base, dir, version, layout, sources) => {
+    if file == "" || !starts_with(dir, base) || len(dict.keys(sources)) == 0 {
+        ret false
+    }
+    let~ prefix = dir[len(base)..] + "/"
+    if layout[1] != "" {
+        if layout[0] != base {
+            ret false
+        }
+        prefix = ""
+    }
+    let~ paths = []
+    let~ chunks = [version]
+    let~ controls = dict.new()
+    loop path in dict.keys(sources) {
+        let rel = prefix + path
+        if contains(rel, "/.gora/") || contains(rel, "/vendor/") {
+            ret false
+        }
+        paths[] = rel
+        chunks[] = sources[path]
+        let member = prefix + store.member(layout[2], path)
+        controls[member + "gora.toml"] = true
+        controls[member + "gora.lock"] = true
+    }
+    loop path in dict.keys(controls) {
+        let text = m.read(base, path)
+        if text == none {
+            ret false
+        }
+        paths[] = path
+        chunks[] = data.sha256(text)
+    }
+    let hash = data.sha256(m.quote(paths) + join(chunks, ""))
+    ret save(file, m.quote([hash, paths]))
+}
+
+fingerprint(base, version, paths) => {
+    if len(paths) == 0 {
+        ret ""
+    }
+    let~ chunks = [version]
+    loop path in paths {
+        if data.kind(path) != "string" {
+            ret ""
+        }
+        let text = m.read(base, path)
+        if text == none {
+            ret ""
+        }
+        chunks[] = data.sha256(text)
+    }
+    ret data.sha256(m.quote(paths) + join(chunks, ""))
+}
+
+pub checked(file, base, version) => {
+    data.decode(read(file)) ? {
+        ok(record) => {
+            if data.kind(record) == "array" && len(record) == 2 && data.kind(record[0]) == "string" && record[0] != "" && data.kind(record[1]) == "array" {
+                let paths = record[1]
+                ret fingerprint(base, version, paths) == record[0]
+            }
+            ret false
+        }
+        err(reason) => ret false
+    }
+}
+
+pub report(workers, hits, misses) => {
+    let~ stats = dict.new()
+    stats["jobs"] = workers
+    stats["hits"] = hits
+    stats["misses"] = misses
+    ret m.quote(stats)
+}

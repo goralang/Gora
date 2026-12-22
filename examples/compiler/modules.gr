@@ -1,3 +1,4 @@
+import data "std/data"
 import dict "std/dict"
 import m "../project/manifest.gr"
 import store "../project/store.gr"
@@ -254,6 +255,22 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library, 
         } else {
             let checkedTypes = warnings.check(file, unit, modules)
         }
+    } else if target == "work-check" {
+        // Bind the receipt to the bytes that passed analysis. Reopening
+        // sources after analysis could accidentally certify a later edit.
+        exports["$digest"] = data.sha256(file.source)
+        if len(stack) == 0 {
+            let~ sources = dict.new()
+            if !serviceMode {
+                sources[name] = exports["$digest"]
+                loop key in dict.keys(modules) {
+                    if key != "$size" {
+                        sources[key] = modules[key]["$digest"]
+                    }
+                }
+            }
+            ret sources
+        }
     } else if target != "llvm-check" && target != "llvm-map" {
         code = llvm.generate(file, assetsRoot, unit, prefix, name, modules, prelude, parsed[1])
     }
@@ -308,7 +325,7 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library, 
         if metadata == "" {
             ret src.fail("coverage map exceeds size limit", 1)
         }
-        chunks[] = llvm.profile(overlay["$trace"], count)
+        chunks[] = llvm.profile(count)
     }
     ret Program(join(chunks, "") + code, serviceMode, inputs, metadata)
 }

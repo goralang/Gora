@@ -6,7 +6,7 @@ import m "manifest.gr"
 import pm "manager.gr"
 import src "../compiler/source.gr"
 
-pub usage() => src.fail("usage: gorac work init PATH... | add PATH... | remove NAME | link FROM TO [--as NAME] | unlink FROM NAME | list | --package NAME run|add|remove ... | [--package NAME] check|build|test|deps|verify|install|update|vendor|outdated|resolve [OPTIONS]", 2)
+pub usage() => src.fail("usage: gorac work init PATH... | add PATH... | remove NAME | link FROM TO [--as NAME] | unlink FROM NAME | list | --package NAME run|add|remove ... | [--package NAME] [--jobs N] check|build|test [--stats] [--no-cache] | deps|verify|install|update|vendor|outdated|resolve [OPTIONS]", 2)
 
 pub config() => {
     let raw = m.read(".", "gora.work")

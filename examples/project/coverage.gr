@@ -2,6 +2,7 @@
 // Index zero is a sentinel so an empty graph still produces a valid file.
 import dict "std/dict"
 import num "std/num"
+import text "std/text"
 
 pub valid(lines, bytes) => {
     if !starts_with(bytes, "0") || replace(replace(bytes, "0", ""), "1", "") != "" {
@@ -30,7 +31,7 @@ pub merge(previous, lines, trace) => {
             if dict.has(counts, line) {
                 hit = counts[line]
             }
-            if trace != "" && trace[pos] == "1" {
+            if trace != "" && text.byte_slice(trace, pos, pos + 1) == "1" {
                 hit = 1
             }
             counts[line] = hit

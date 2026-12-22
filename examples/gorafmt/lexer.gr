@@ -168,7 +168,10 @@ finish(source, state, start, end, row, col, count, expected, index) => {
 }
 
 // Keep words intact. Only the parser can tell a keyword from an object key.
-pub scan(source) => walk(source, none)
+pub scan(source) => walk(source, none, false)
+
+// Preserve token limits and positions, without a second filtering pass.
+pub syntax(source) => walk(source, none, true)
 
 // expected must be the complete output of scan, including the EOF token.
 pub verify(source, expected) => {
@@ -178,10 +181,10 @@ pub verify(source, expected) => {
     if expected[len(expected) - 1].kind != "eof" {
         ret ok(false)
     }
-    ret walk(source, expected)
+    ret walk(source, expected, false)
 }
 
-walk(source, expected) => {
+walk(source, expected, compact) => {
     let checking = expected != none
     let~ count = 0
     let~ index = 0
@@ -242,7 +245,7 @@ walk(source, expected) => {
                                 ret ok(false)
                             }
                             index = item
-                        } else {
+                        } else if !compact || (item.kind != "space" && item.kind != "comment") {
                             tokens[] = item
                         }
                         count = count + 1
@@ -274,7 +277,7 @@ walk(source, expected) => {
                         ret ok(false)
                     }
                     index = item
-                } else {
+                } else if !compact || (item.kind != "space" && item.kind != "comment") {
                     tokens[] = item
                 }
             }

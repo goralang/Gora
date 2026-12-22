@@ -34,6 +34,7 @@ static void sha256_block(Word32 state[8],const Byte *bytes) {
     state[0]+=a; state[1]+=b; state[2]+=c; state[3]+=d;
     state[4]+=e; state[5]+=f; state[6]+=g; state[7]+=h;
 }
+#ifndef GORA_BLOCK_ONLY
 API V data_sha256(V v) {
     Node *p=text(v);
     Word32 state[]={0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
@@ -52,3 +53,4 @@ API V data_sha256(V v) {
     for (int i=0;i<64;i++) byte(node(result),"0123456789abcdef"[(state[i/8]>>(28-4*(i%8)))&15]);
     return result;
 }
+#endif

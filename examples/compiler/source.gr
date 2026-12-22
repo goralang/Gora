@@ -139,13 +139,31 @@ pub parse(file, library, locations) => {
 // The frontend stores siblings consecutively. Properties are alternating keys and values.
 pub children(nodes, n) => nodes[n.first..n.first + n.count]
 
+// Most nodes have at most four pairs. Avoid allocating a slice and
+// advancing the loop for every field lookup during semantic lowering.
 pub get(n, key) => {
-    let~ i = 0
-    loop item in n.properties[..len(n.properties) / 2] {
-        if n.properties[i] == key {
-            ret n.properties[i + 1]
+    let fields = n.properties
+    let size = len(fields)
+    if size >= 2 && fields[0] == key {
+        ret fields[1]
+    }
+    if size >= 4 && fields[2] == key {
+        ret fields[3]
+    }
+    if size >= 6 && fields[4] == key {
+        ret fields[5]
+    }
+    if size >= 8 && fields[6] == key {
+        ret fields[7]
+    }
+    if size > 8 {
+        let~ i = 8
+        loop item in fields[4..size / 2] {
+            if fields[i] == key {
+                ret fields[i + 1]
+            }
+            i = i + 2
         }
-        i = i + 2
     }
     ret none
 }

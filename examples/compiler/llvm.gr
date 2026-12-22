@@ -403,14 +403,16 @@ edge(paths, op, at, bit) => {
 
 // The test driver supplies a private path. Normal returns, exit and failed
 // assertions all run the callback. A killed process leaves no valid trace.
-pub profile(path, count) => {
+pub profile(count) => {
     let size = model.decimal(count)
-    let~ out = [constant("@trace.path", path)]
+    let~ out = ["@trace.path = internal global ptr null\n"]
     out[] = "@hits = internal global [" + size + " x i8] zeroinitializer\n"
     out[] = "declare i32 @atexit(ptr)\n"
     out[] = "define internal void @flush_hits() {\n"
-    out[] = "%rc = call i32 @os_replace(ptr @trace.path, ptr @hits, i32 " + size + ")\nret void\n}\n"
+    out[] = "%path = load ptr, ptr @trace.path\n%skip = icmp eq ptr %path, null\nbr i1 %skip, label %done, label %flush\nflush:\n%rc = call i32 @os_replace(ptr %path, ptr @hits, i32 " + size + ")\nbr label %done\ndone:\nret void\n}\n"
     out[] = "define internal void @start_hits() {\n"
+    // Capture and hide the private trace argument before user code runs.
+    out[] = "%path = call ptr @os_arg(i32 2)\nstore ptr %path, ptr @trace.path\n%argc = load i32, ptr @count\n%found = icmp ne ptr %path, null\n%visible = select i1 %found, i32 2, i32 %argc\nstore i32 %visible, ptr @count\n"
     out[] = "call void @llvm.memset.p0.i64(ptr @hits, i8 48, i64 " + size + ", i1 false)\n"
     out[] = "%rc = call i32 @atexit(ptr @flush_hits)\nret void\n}\n"
     ret join(out, "")
