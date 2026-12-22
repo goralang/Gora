@@ -40,10 +40,12 @@ extern D GetLastError(void);
 extern D GetCurrentProcessId(void);
 extern int _setmode(int,int);
 extern int _write(int,const void *,D);
+extern int _read(int,void *,D);
+int os_stdin(Byte *p,int size) { return _read(0,p,size); }
 static W **arguments;
 int wmain(int argc,W **argv) {
     count=argc; arguments=argv;
-    _setmode(1,32768); _setmode(2,32768);
+    _setmode(0,32768); _setmode(1,32768); _setmode(2,32768);
     return gora_main();
 }
 static W *wide(const char *s) {
@@ -169,6 +171,8 @@ extern int close(int);
 extern int rename(const char *,const char *);
 extern int unlink(const char *);
 extern I write(int,const void *,U);
+extern I read(int,void *,U);
+int os_stdin(Byte *p,int size) { return (int)read(0,p,size); }
 extern void *fopen(const char *,const char *);
 extern int fileno(void *);
 extern int fclose(void *);

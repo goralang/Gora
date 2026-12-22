@@ -233,6 +233,6 @@ static V read_body(void) {
     Decoder d={raw->bytes,raw->bytes+raw->len};
     r->body=json_value(&d,0);
     spaces(&d);
-    expect(r->body.tag==INPUT && d.p==d.end);
+    expect(!d.bad && r->body.tag==INPUT && d.p==d.end);
     return retain(r->body);
 }

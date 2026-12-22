@@ -1,7 +1,6 @@
-"""Offline Stage 0 -> L1 -> L2 -> L3. Only Python, Clang and the host SDK are required."""
+"""Maintainer harness for offline rebuilds. Never included in the SDK."""
 
 import argparse
-import gzip
 import hashlib
 import json
 import os
@@ -37,17 +36,19 @@ def verify():
         if not path.resolve().is_relative_to(ROOT) or sha(path.read_bytes()) != digest:
             raise SystemExit(f"checksum mismatch: {name}")
     pin = json.loads((BOOT / "seed.json").read_bytes())
-    archive = (BOOT / "seed.ll.gz").read_bytes()
-    if sha(archive) != pin["archive"]:
-        raise SystemExit("wrong LLVM seed archive")
-    body = gzip.decompress(archive)
+    seed = (BOOT / "seed.ll").read_bytes()
+    platform_ir = {"linux": "posix"}.get(platform.system().lower(), platform.system().lower())
+    prefix = b"".join((LIB / (name + ".ll")).read_bytes() for name in ("runtime", "values", platform_ir))
+    if not seed.startswith(prefix):
+        raise SystemExit("wrong LLVM runtime")
+    body = seed[len(prefix):]
     if len(body) != pin["size"] or sha(body) != pin["body"]:
         raise SystemExit("wrong LLVM seed body")
-    return info, body
+    return info, seed, body
 
 
 def rebuild(work, evidence):
-    info, body = verify()
+    info, expected, body = verify()
     system, cpu = target().split("/")
     clang = shutil.which(os.getenv("CLANG") or "clang")
     if not clang:
@@ -75,15 +76,10 @@ def rebuild(work, evidence):
         shutil.copyfile(ROOT / name, path)
     lib = work / "internal/llvm"
     host = lib / "host.o"
-    run(clang, *flags, "-std=c11", "-O1", f'-DGORA_VERSION="{info["version"]}"',
-        f'-DGORA_REVISION="{info["revision"]}"', "-c", work / "bootstrap/host.c", "-o", host)
-    prelude = b"".join((lib / (name + ".ll")).read_bytes()
-                       for name in ("runtime", "values", "posix" if system == "linux" else system))
+    run(clang, *flags, "-std=c11", "-O1", "-c", work / "bootstrap/host.c", "-o", host)
     source = work / "examples/gorac.gr"
-    expected = prelude + body
-    (work / "seed.ll").write_bytes(expected)
     compiler = work / ("stage0" + SUFFIX)
-    run(clang, *flags, "-Wno-override-module", "-O1", *link, work / "seed.ll", host, "-o", compiler)
+    run(clang, *flags, "-Wno-override-module", "-O1", *link, work / "bootstrap/seed.ll", host, "-o", compiler)
     for stage in ("L1", "L2", "L3", "replay"):
         ir = evidence / (stage + ".ll")
         with ir.open("wb") as out:
@@ -99,7 +95,11 @@ def rebuild(work, evidence):
         if stage == "replay":
             break
         binary = work / (stage + SUFFIX)
-        run(compiler, "build", source, "-o", binary)
+        if stage == "L1" and data == (work / "bootstrap/seed.ll").read_bytes():
+            run(compiler, "bootstrap")
+            os.replace(work / ("gorac" + SUFFIX), binary)
+        else:
+            run(compiler, "build", source, "-o", binary)
         code = binary.read_bytes()
         if b"\xff Go buildinf:" in code or b"runtime.goexit" in code:
             raise SystemExit("unexpected Go runtime")
@@ -116,8 +116,11 @@ def rebuild(work, evidence):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", required=True, type=Path)
     parser.add_argument("--evidence", type=Path)
     args = parser.parse_args()
+    ROOT = args.root.resolve()
+    BOOT, LIB = ROOT / "bootstrap", ROOT / "internal/llvm"
     with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
         evidence = args.evidence.resolve() if args.evidence else Path(tmp)
         evidence.mkdir(exist_ok=True, parents=True)

@@ -43,7 +43,7 @@ builtin(name) => {
     if tree.one(name, "exit print") {
         ret ""
     }
-    if tree.one(name, "read_file write_file std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines std/fs.read_tree std/fs.read_local std/data.encode std/data.decode_string std/data.render_html") {
+    if tree.one(name, "read_file write_file std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines std/fs.read_tree std/fs.read_local std/data.encode std/io.read_exact std/data.decode std/fs.read_dir std/fs.from_uri std/fs.to_uri std/io.read_line std/data.decode_string std/data.render_html") {
         ret "result"
     }
     let~ kind = "string"
@@ -98,7 +98,7 @@ pub parameter(op, i) => {
     if op == "len" {
         ret "array string"
     }
-    if tree.one(op, "exit std/num.format_int") {
+    if tree.one(op, "exit std/num.format_int std/io.read_exact") {
         ret "int"
     }
     if i == 0 {
@@ -156,8 +156,14 @@ resolve(file, n, env, locals, shape) => {
     }
     let op = standard(env, alias, name)
     if dict.has(env, "$http") {
-        if tree.one(op, "args exit std/data.kind std/data.encode std/data.decode_string std/data.render_html std/fs.read_tree std/fs.read_local std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines") {
+        if tree.one(op, "args exit std/data.kind std/data.encode std/io.read_exact std/data.decode std/fs.read_dir std/fs.from_uri std/fs.to_uri std/io.read_line std/data.decode_string std/data.render_html std/fs.read_tree std/fs.read_local std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines") {
             ret src.reject(file, at, "E044", op)
+        }
+    }
+    if op == "std/driver.probe" {
+        let callback = symbols.lookup(file, env, "", "probe", at, at, false)
+        if callback.record || len(callback.names) != 1 {
+            ret src.reject(file, at, "E022", "probe")
         }
     }
     let~ count = symbols.arity(op)

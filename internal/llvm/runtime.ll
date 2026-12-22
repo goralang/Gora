@@ -52,6 +52,7 @@ define internal void @quit(%V %v) noreturn {
   call void @require(i1 %ok, ptr @exit_error)
   call void @request_abort()
   %code = trunc i64 %n to i32
+  call void @driver_escape()
   call void @cleanup()
   call void @exit(i32 %code)
   unreachable

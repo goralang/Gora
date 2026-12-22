@@ -1,0 +1,68 @@
+import data "std/data"
+import fs "std/fs"
+import io "std/io"
+
+show(r) => {
+    r ? {
+        ok(x) => {
+            print(x)
+        }
+        err(reason) => {
+            print("error", reason)
+        }
+    }
+    ret 0
+}
+
+main() => {
+    let header = show(io.read_line())
+    let zero = show(io.read_exact(0))
+    let negative = show(io.read_exact(-1))
+    let large = show(io.read_exact(16777217))
+    let unicode = show(io.read_exact(7))
+    let malformed = show(io.read_exact(1))
+    let line = show(io.read_line())
+    io.read_line() ? {
+        ok(raw) => {
+            data.decode(raw) ? {
+                ok(x) => {
+                    let a = x["a"]
+                    print(data.kind(x), data.kind(a), data.kind(a[0]), data.kind(a[1]), data.kind(a[2]), data.kind(a[3]))
+                    let encoded = show(data.encode(x))
+                }
+                err(reason) => {
+                    print(reason)
+                }
+            }
+        }
+        err(reason) => {
+            print(reason)
+        }
+    }
+    loop example in ["null", "true", "  -0  ", "\"\\ud83d\\ude00\"", "01", "1.", "1e", "1x", "[1,]", "{\"k\":}", "\"\\q\"", ""] {
+        let value = show(data.decode(example))
+    }
+    let~ deep = "0"
+    loop c in "................................................................" {
+        deep = "[" + deep + "]"
+    }
+    let limit = show(data.decode("[" + deep + "]"))
+    let names = show(fs.read_dir("names"))
+    let uri = show(fs.to_uri("/tmp/中 #%?.gr"))
+    let path = show(fs.from_uri("file://localhost/tmp/%E4%B8%AD%20%23%25%3F.gr"))
+    let windows = show(fs.from_uri("file:///c%3A/project/main.gr"))
+    let drive = show(fs.to_uri("c:\\project\\a b.gr"))
+    loop invalid in ["file://host/a.gr", "file:///tmp/%2e%2e/a", "file:///%00", "file:///a%2fb", "file:///%ff", "file:///bad%", "file:///a#b"] {
+        fs.from_uri(invalid) ? {
+            ok(unexpected) => {
+                print(unexpected)
+            }
+            err(reason) => {
+                let expected = true
+            }
+        }
+    }
+    let last = show(io.read_line())
+    let eof = show(io.read_line())
+    let short = show(io.read_exact(1))
+}

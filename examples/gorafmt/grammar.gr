@@ -12,7 +12,7 @@ one(s, choices) => {
     ret contains(" " + choices + " ", " " + s + " ")
 }
 
-name(t) => {
+pub name(t) => {
     if t.kind != "word" {
         ret false
     }

@@ -32,6 +32,41 @@ pub position(file, offset) => {
     ret file.path + ":" + model.decimal(len(lines)) + ":" + model.decimal(col)
 }
 
+// Preserve structured locations for tools instead of parsing CLI text.
+pub diagnostic(file, at, code, message) => {
+    loop arg in args() {
+        if arg == "lsp" {
+            let lines = split(text.byte_slice(file.source, 0, at), "\n")
+            let~ col = 0
+            loop ch in lines[len(lines) - 1] {
+                col = col + 1
+                if byte_len(ch) == 4 {
+                    col = col + 1
+                }
+            }
+            let~ width = 0
+            if at < byte_len(file.source) {
+                let ch = text.byte_slice(file.source, at, byte_len(file.source))[0]
+                if ch != "\n" && ch != "\r" {
+                    width = 1
+                    if byte_len(ch) == 4 {
+                        width = 2
+                    }
+                }
+            }
+            data.encode([file.path, code, message, len(lines) - 1, col, width]) ? {
+                ok(value) => ret value
+                err(reason) => ret reason
+            }
+        }
+        if !starts_with(arg, "--lang=") {
+            let where = position(file, at) + " [" + model.decimal(at) + "] "
+            ret "[" + code + "] " + where + message
+        }
+    }
+    ret message
+}
+
 pub type Location { path: string, source: string, offset: int, declaration: int }
 
 pub reject(file, offset, code, detail) => {
@@ -55,8 +90,7 @@ report(origin, at, code, detail, lang, note) => {
         }
     }
     let message = replace(messages.describe(code, lang), "%q", quoted)
-    let where = position(origin, at) + " [" + model.decimal(at) + "] "
-    ret fail("[" + code + "] " + where + message + note, 1)
+    ret fail(diagnostic(origin, at, code, message + note), 1)
 }
 
 pub localPath(root, name) => {
@@ -119,21 +153,3 @@ pub get(n, key) => {
 pub at(n) => get(n, "Offset")
 
 pub quote(s) => "\"" + replace(replace(s, "\\", "\\\\"), "\"", "\\\"") + "\""
-
-// Preserve tokens while typing incomplete expressions. Never emit code.
-pub index(file) => {
-    scan.scan(file.source) ? {
-        err(d) => ret reject(file, d.span.start, d.code, d.text)
-        ok(ts) => {
-            parser.parse(ts, false) ? {
-                ok(nodes) => ret json(file, 0, [ts, nodes, false])
-                err(entryError) => {
-                    parser.parse(ts, true) ? {
-                        ok(nodes) => ret json(file, 0, [ts, nodes, true])
-                        err(libraryError) => ret json(file, 0, [ts, [], entryError.code == "E076"])
-                    }
-                }
-            }
-        }
-    }
-}

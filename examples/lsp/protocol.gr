@@ -1,0 +1,193 @@
+// JSON-RPC framing counts bytes, editor positions count UTF-16 code units.
+import data "std/data"
+import dict "std/dict"
+import num "std/num"
+import io "std/io"
+import fs "std/fs"
+
+pub object(pairs) => {
+    let~ out = dict.new()
+    let~ i = 0
+    loop key in pairs {
+        if i % 2 == 0 {
+            out[key] = pairs[i + 1]
+        }
+        i = i + 1
+    }
+    ret out
+}
+
+pub get(obj, key) => {
+    if data.kind(obj) == "dict" {
+        ret obj[key]
+    }
+    ret none
+}
+
+pub string(v) => {
+    if data.kind(v) == "string" {
+        ret v
+    }
+    ret ""
+}
+
+pub encode(v) => {
+    data.encode(v) ? {
+        ok(s) => ret s
+        err(reason) => ret ""
+    }
+}
+
+pub decode(raw) => {
+    data.decode(raw) ? {
+        ok(v) => ret v
+        err(reason) => ret none
+    }
+}
+
+pub integer(s) => {
+    num.parse_int(s) ? {
+        ok(n) => ret n
+        err(reason) => ret -1
+    }
+}
+
+pub read() => {
+    let~ size = -1
+    loop limit in "................................" {
+        io.read_line() ? {
+            err(reason) => ret none
+            ok(header) => {
+                if header == "" {
+                    if size < 0 || size > 16777216 {
+                        ret none
+                    }
+                    io.read_exact(size) ? {
+                        err(reason) => ret none
+                        ok(body) => ret body
+                    }
+                }
+                if byte_len(header) > 8192 || !contains(header, ":") {
+                    ret none
+                }
+                let fields = split(header, ":")
+                if lower(trim(fields[0])) == "content-length" {
+                    if size >= 0 || len(fields) != 2 {
+                        ret none
+                    }
+                    let digits = trim(fields[1])
+                    size = integer(digits)
+                    if size < 0 || starts_with(digits, "+") || starts_with(digits, "-") {
+                        ret none
+                    }
+                }
+            }
+        }
+    }
+    ret none
+}
+
+pub send(fields) => {
+    let~ msg = object(fields)
+    msg["jsonrpc"] = "2.0"
+    let body = encode(msg)
+    if body == "" {
+        exit(1)
+    }
+    let header = "Content-Length: " + num.format_int(byte_len(body)) + "\r\n\r\n"
+    ret write(header) && write(body)
+}
+
+write(s) => {
+    io.write_stdout(s) ? {
+        err(reason) => {
+            exit(1)
+        }
+        ok(done) => ret true
+    }
+}
+
+pub error(id, code, message) => send(["id", id, "error", object(["code", code, "message", message])])
+pub reply(id, value) => send(["id", id, "result", value])
+
+pub uri(path) => {
+    fs.to_uri(path) ? {
+        ok(value) => ret value
+        err(reason) => ret ""
+    }
+}
+
+pub path(uri) => {
+    fs.from_uri(uri) ? {
+        ok(value) => {
+            if ends_with(value, ".gr") {
+                ret value
+            }
+            ret ""
+        }
+        err(reason) => ret ""
+    }
+}
+
+pub units(s) => {
+    let~ count = 0
+    loop ch in s {
+        count = count + 1
+        if byte_len(ch) == 4 {
+            count = count + 1
+        }
+    }
+    ret count
+}
+
+pub pos(row, col) => object(["line", row, "character", col])
+pub range(a, b) => object(["start", a, "end", b])
+
+pub at(lines, row, col) => {
+    if row < 0 || row >= len(lines) {
+        ret pos(0, 0)
+    }
+    let s = lines[row]
+    if col < 0 || col > len(s) {
+        ret pos(row, units(s))
+    }
+    ret pos(row, units(s[..col]))
+}
+
+pub end(lines) => pos(len(lines) - 1, units(lines[len(lines) - 1]))
+
+// Invalid positions, including the middle of a surrogate pair, never
+// become slice bounds.
+pub offset(lines, point) => {
+    let row = get(point, "line")
+    let col = get(point, "character")
+    if data.kind(row) != "int" || data.kind(col) != "int" {
+        ret -1
+    }
+    if row < 0 || col < 0 || row >= len(lines) {
+        ret -1
+    }
+    let~ total = 0
+    loop line in lines[..row] {
+        total = total + byte_len(line) + 1
+    }
+    let~ i = 0
+    loop ch in lines[row] {
+        if i == col {
+            ret total
+        }
+        i = i + 1
+        let n = byte_len(ch)
+        if n == 4 {
+            i = i + 1
+        }
+        if i > col {
+            ret -1
+        }
+        total = total + n
+    }
+    if i == col {
+        ret total
+    }
+    ret -1
+}

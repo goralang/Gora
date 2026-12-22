@@ -7,13 +7,16 @@ import model "../gorafmt/model.gr"
 import src "source.gr"
 import tree "../frontend/tree.gr"
 
-checkBlock(file, block) => {
+checkBlock(file, block, globals) => {
     loop action in block {
         let s = action[0]
         loop steps in action[1] {
             loop step in steps {
                 if step.op == "intrinsic" {
-                    if tree.one(step.text, "len byte_len push join split trim lower upper replace is_alpha is_digit starts_with ends_with contains std/num.parse_int std/num.format_int std/text.rune_count std/text.byte_slice std/dict.new std/dict.has std/dict.keys std/data.kind args read_file write_file std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines std/fs.read_local std/fs.read_tree std/data.decode_string std/data.encode std/data.render_html std/driver.call std/driver.events") == false {
+                    if step.text == "std/driver.probe" && globals {
+                        ret src.reject(file, step.at, "E089", step.text)
+                    }
+                    if tree.one(step.text, "len byte_len push join split trim lower upper replace is_alpha is_digit starts_with ends_with contains std/num.parse_int std/num.format_int std/text.rune_count std/text.byte_slice std/dict.new std/dict.has std/dict.keys std/data.kind args read_file write_file std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines std/fs.read_local std/fs.read_tree std/data.decode_string std/data.encode std/data.render_html std/io.read_exact std/data.decode std/fs.read_dir std/fs.from_uri std/fs.to_uri std/io.read_line std/driver.probe std/driver.call std/driver.events") == false {
                         ret src.reject(file, step.at, "E089", step.text)
                     }
                 } else if tree.one(step.op, "none int bool string load binary guard logic not try array index slice call print exit record object field ok err typed_err chan receive") == false {
@@ -31,12 +34,12 @@ checkBlock(file, block) => {
 pub check(file, unit) => {
     if dict.has(unit, "port") {
         loop route in unit["routes"] {
-            let checked = checkBlock(file, route[1])
+            let checked = checkBlock(file, route[1], len(unit["globals"]) > 0)
         }
     }
-    let globals = checkBlock(file, unit["globals"])
+    let globals = checkBlock(file, unit["globals"], len(unit["globals"]) > 0)
     loop fn in unit["functions"] {
-        let checked = checkBlock(file, fn[1])
+        let checked = checkBlock(file, fn[1], len(unit["globals"]) > 0)
     }
     ret true
 }
@@ -191,6 +194,9 @@ operation(s, args, reg, label) => {
         ret Part(call + "literal(ptr " + label + ", i64 " + model.decimal(byte_len(s.text)) + ")\n", reg)
     }
     if op == "intrinsic" {
+        if s.text == "std/driver.probe" {
+            ret Part(call + "driver_probe(ptr @gorac_guard, ptr @invoke_probe, ptr @depth, " + params(args) + ")\n", reg)
+        }
         if s.text == "std/driver.call" {
             ret Part(call + "driver_call(ptr @gorac_host, " + params(args) + ")\n", reg)
         }
@@ -611,6 +617,12 @@ pub generate(file, root, unit, prefix, path, modules, prelude, spans) => {
     let~ cleanup = []
     if dict.has(unit, "host") {
         out[] = "declare ptr @gorac_host(ptr, ptr, i64)\n"
+        loop fn in unit["functions"] {
+            if fn[0].id == "m0_probe" && len(fn[0].names) == 1 {
+                out[] = "declare void @gorac_guard(ptr, ptr, ptr)\n"
+                out[] = "define internal void @invoke_probe(ptr %raw) {\n%input = load %V, ptr %raw\n%out = call %V @fnm0_probe(%V %input)\ncall void @drop(%V %out)\nret void\n}\n"
+            }
+        }
     }
     loop action in unit["globals"] {
         let s = action[0]

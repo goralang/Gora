@@ -61,11 +61,29 @@ def check_lsp(exe, work, env):
     notify("didChange", uri, 3, "stale")
     notify("didSave", uri)
     notify("didClose", uri)
+    # Use two ranges in one notification. The second is relative to the
+    # preceding edit, and the emoji before both edits occupies two units.
+    def edit(start, end, text):
+        return dict(range=dict(start=dict(line=0, character=start),
+                               end=dict(line=0, character=end)), text=text)
+
+    def change(version, *edits):
+        add("textDocument/didChange", dict(textDocument=dict(uri=uri, version=version),
+                                          contentChanges=edits))
+
+    notify("didOpen", uri, 5, 'main()=>{print("😀") print(bad)}')
+    change(6, edit(17, 18, "x"))  # split surrogate pair, ignore the whole notification
+    change(6, edit(18, 18, "中"), edit(28, 31, "42"))
+    change(7, edit(28, 30, "bad"))
+    notify("didChange", uri, 8, 'import j "std/data"\nmain()=>{let x=j.decode("null")}')
+    ask("hover_json", 1, 18)
+    ask("completion_json", 1, 17)
+    notify("didClose", uri)
     add("shutdown", key="stop")
     add("exit")
     wire = b"".join(f"Content-Length: {len(m)}\r\n\r\n".encode() + m for m in messages)
     child = subprocess.run([exe, "--lang=zh", "lsp", "--stdio", "--warn-types"], cwd=work,
-                           input=wire, capture_output=True, timeout=90, env=dict(env, GORA_PYTHON=sys.executable))
+                           input=wire, capture_output=True, timeout=90, env=dict(env, PATH=str(work), GORA_PYTHON="unavailable"))
     if child.returncode or child.stderr:
         raise SystemExit(f"LSP exit {child.returncode}: {child.stderr!r}")
     out = child.stdout
@@ -87,7 +105,7 @@ def check_lsp(exe, work, env):
     codes = [replies[requests[k]]["error"]["code"] for k in ("early", "unknown", "rename_bad")]
     if codes != [-32002, -32601, -32602] or replies[None]["error"]["code"] != -32700:
         raise SystemExit("LSP error recovery")
-    if answer("init")["capabilities"]["textDocumentSync"]["change"] != 1 or answer("stop") is not None:
+    if answer("init")["capabilities"]["textDocumentSync"]["change"] != 2 or answer("stop") is not None:
         raise SystemExit("LSP lifecycle")
     definition = answer("definition")
     if (definition["uri"] != lib or definition["range"]["start"]["character"] != 4
@@ -97,14 +115,28 @@ def check_lsp(exe, work, env):
             or "f(x) => x + 1" not in answer("formatting")[0]["newText"]
             or [i["label"] for i in answer("completion")] != ["twice"]):
         raise SystemExit(f"LSP language features: {replies}")
+    if (answer("hover_json")["contents"]["value"] != "std/data.decode(raw)"
+            or "decode" not in [item["label"] for item in answer("completion_json")]):
+        raise SystemExit("LSP standard library")
+    updates = [d for d in diagnostics if d.get("version", 0) >= 5]
+    if ([d["version"] for d in updates] != [5, 6, 7, 8]
+            or updates[1]["diagnostics"] or updates[3]["diagnostics"]
+            or updates[2]["diagnostics"][0]["range"]["start"]["character"] != 28):
+        raise SystemExit(f"LSP UTF-16 edits: {updates}")
     first = diagnostics[0]["diagnostics"][0]
     if (first["code"] != "E011" or first["range"]["start"]["character"] != 28
             or diagnostics[1]["diagnostics"] or diagnostics[-1]["diagnostics"]
             or not any(d["uri"] == lib and d.get("version") == 1 and d["diagnostics"] for d in diagnostics)
             or not any(d["uri"] == lib and d.get("version") == 2 and not d["diagnostics"] for d in diagnostics)
-            or diagnostics[-2]["diagnostics"][0]["code"] != "W001"
+            or [d["diagnostics"][0]["code"] for d in diagnostics if d.get("version") == 4] != ["W001", "W001"]
             or entry.exists() or dep.read_bytes() != b"pub twice(n)=>n+n"):
         raise SystemExit(f"LSP diagnostics: {diagnostics}")
+    for invalid in (b"Content-Length: 16777217\r\n\r\n", b"Content-Length: 5\r\n\r\n{}",
+                    b"Content-Length: 0\r\nContent-Length: 0\r\n\r\n"):
+        result = subprocess.run([exe, "lsp"], input=invalid, cwd=work, capture_output=True, timeout=10,
+                                env=dict(env, PATH=str(work)))
+        if result.returncode != 1 or result.stdout or result.stderr:
+            raise SystemExit(f"invalid LSP framing: {result}")
     print("Verified gorac lsp over stdio", flush=True)
 
 

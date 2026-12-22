@@ -1,0 +1,272 @@
+import data "std/data"
+import dict "std/dict"
+import format "../gorafmt/format.gr"
+import tree "../frontend/tree.gr"
+import symbols "../compiler/symbols.gr"
+import idx "index.gr"
+import w "protocol.gr"
+
+keywords() => "import pub type let if else loop in ret true false none app GET POST view static go cors html layout component null"
+
+parameters(args, op, n) => {
+    if n == 0 {
+        ret "()"
+    }
+    if tree.one(op, "std/fs.read_dir std/fs.read_lines std/fs.to_uri read_file") {
+        ret "(path)"
+    }
+    if tree.one(op, "std/data.decode std/data.decode_string") {
+        ret "(raw)"
+    }
+    if tree.one(op, "ok len std/data.kind std/data.encode") {
+        ret "(value)"
+    }
+    if op == "split" {
+        ret "(s, sep)"
+    }
+    if op == "join" {
+        ret "(array, sep)"
+    }
+    if dict.has(args, op) {
+        ret args[op]
+    }
+    ret "(s)"
+}
+
+builtins(module) => {
+    let~ names = dict.new()
+    if module == "" {
+        names["print"] = idx.Symbol(-1, 12, "print(values...)", true, 0)
+        names["close"] = idx.Symbol(-1, 12, "close(channel)", true, 0)
+    }
+    if module == "std/driver" {
+        ret names
+    }
+    let~ args = dict.new()
+    args["exit"] = "(code)"
+    args["err"] = "(reason)"
+    args["push"] = "(array, value)"
+    args["contains"] = "(s, part)"
+    args["starts_with"] = "(s, prefix)"
+    args["ends_with"] = "(s, suffix)"
+    args["replace"] = "(s, old, new)"
+    args["write_file"] = "(path, s)"
+    args["std/io.read_exact"] = "(bytes)"
+    args["std/fs.from_uri"] = "(uri)"
+    args["std/fs.read_local"] = "(root, path)"
+    args["std/fs.read_tree"] = "(root, dir, excluded)"
+    args["std/fs.write_lines"] = "(path, lines)"
+    args["std/num.format_int"] = "(n)"
+    args["std/data.render_html"] = "(template, data)"
+    args["std/text.byte_slice"] = "(s, start, end)"
+    args["std/dict.has"] = "(dict, key)"
+    args["std/dict.keys"] = "(dict)"
+    loop n in [0, 1, 2, 3] {
+        loop op in split(symbols.intrinsics(n), " ") {
+            let parts = split(op, ".")
+            if len(parts) == 1 && module == "" {
+                names[op] = idx.Symbol(-1, 12, op + parameters(args, op, n), true, 0)
+            } else if len(parts) == 2 && module == parts[0] {
+                names[parts[1]] = idx.Symbol(-1, 12, op + parameters(args, op, n), true, 0)
+            } else if module == "std/text" && tree.one(op, "split byte_len") {
+                names[op] = idx.Symbol(-1, 12, module + "." + op + parameters(args, op, n), true, 0)
+            }
+        }
+    }
+    ret names
+}
+
+complete(docs, doc, i, offset) => {
+    let ts = doc["ts"]
+    let~ j = i
+    if j >= 0 && (ts[j].span.start == offset || (ts[j].kind == "word" && ts[j].span.end >= offset)) {
+        j = j - 1
+    }
+    let~ items = []
+    let~ entries = dict.new()
+    if j >= 1 && ts[j].text == "." {
+        let target = idx.target(docs, doc, ts[j - 1].text)
+        if data.kind(target) == "string" {
+            entries = builtins(target)
+        } else if target != none {
+            let names = target["names"]
+            loop name in dict.keys(names) {
+                if names[name].public {
+                    entries[name] = names[name]
+                }
+            }
+        }
+    } else {
+        loop name in split(keywords(), " ") {
+            items[] = w.object(["label", name, "kind", 14])
+        }
+        entries = builtins("")
+        loop scope in [doc["names"], idx.visible(doc, offset)] {
+            loop name in dict.keys(scope) {
+                entries[name] = scope[name]
+            }
+        }
+    }
+    loop name in dict.keys(entries) {
+        let symbol = entries[name]
+        let~ kind = 3
+        if symbol.kind == 23 {
+            kind = 22
+        } else if symbol.kind == 2 {
+            kind = 9
+        } else if symbol.kind == 13 {
+            kind = 6
+        }
+        if symbol.kind != 6 {
+            items[] = w.object(["label", name, "kind", kind, "detail", symbol.detail])
+        }
+    }
+    ret items
+}
+
+resolve(docs, doc, i) => {
+    let ts = doc["ts"]
+    let name = ts[i].text
+    if i >= 2 && ts[i - 1].text == "." {
+        let target = idx.target(docs, doc, ts[i - 2].text)
+        if data.kind(target) == "string" {
+            ret [none, builtins(target)[name]]
+        }
+        if target != none {
+            let symbol = target["names"][name]
+            if symbol != none && symbol.public {
+                ret [target, symbol]
+            }
+        }
+        ret [none, none]
+    }
+    if i + 1 >= len(ts) || ts[i + 1].text != "(" {
+        let local = idx.visible(doc, ts[i].span.start)[name]
+        if local != none {
+            ret [doc, local]
+        }
+    }
+    let own = doc["names"][name]
+    if own != none {
+        ret [doc, own]
+    }
+    ret [none, builtins("")[name]]
+}
+
+calls(doc, owner, name) => {
+    let~ items = []
+    let ts = doc["ts"]
+    loop i in doc["calls"] {
+        if ts[i].text == name {
+            if i >= 2 && ts[i - 1].text == "." {
+                let raw = doc["imports"][ts[i - 2].text]
+                if raw != none && idx.resolve(doc["path"], raw) == owner["path"] {
+                    items[] = i
+                }
+            } else if doc["path"] == owner["path"] {
+                items[] = i
+            }
+        }
+    }
+    ret items
+}
+
+references(docs, owner, symbol, name, context) => {
+    let~ refs = []
+    let include = w.get(context, "includeDeclaration")
+    if data.kind(include) == "bool" && include {
+        refs[] = idx.location(owner, symbol.index)
+    }
+    let~ paths = dict.keys(docs)
+    if !dict.has(docs, owner["path"]) {
+        paths[] = owner["path"]
+    }
+    loop path in paths {
+        let~ doc = owner
+        if path != owner["path"] {
+            doc = docs[path]
+        }
+        loop i in calls(doc, owner, name) {
+            refs[] = idx.location(doc, i)
+        }
+    }
+    ret refs
+}
+
+rename(id, owner, symbol, name, newName) => {
+    if symbol.public || name == "main" || !owner["valid"] || !idx.word(newName) || newName == "main" || tree.one(newName, keywords()) || dict.has(builtins(""), newName) {
+        ret w.error(id, -32602, "Expected a private function and a fresh identifier")
+    }
+    loop t in owner["ts"] {
+        if t.text == newName {
+            ret w.error(id, -32602, "Identifier already in use")
+        }
+    }
+    let~ edits = []
+    loop i in push(calls(owner, owner, name), symbol.index) {
+        edits[] = w.object(["range", idx.where(owner, i), "newText", newName])
+    }
+    ret w.reply(id, w.object(["changes", w.object([owner["uri"], edits])]))
+}
+
+formatting(doc) => {
+    format.source(doc["source"]) ? {
+        err(reason) => ret []
+        ok(s) => {
+            if s == doc["source"] {
+                ret []
+            }
+            ret [w.object(["range", w.range(w.pos(0, 0), w.end(doc["lines"])), "newText", s])]
+        }
+    }
+}
+
+pub request(docs, doc, id, method, params) => {
+    if method == "formatting" {
+        ret w.reply(id, formatting(doc))
+    }
+    if method == "documentSymbol" {
+        let~ out = []
+        let names = doc["names"]
+        loop name in dict.keys(names) {
+            let symbol = names[name]
+            out[] = w.object(["name", name, "kind", symbol.kind, "location", idx.location(doc, symbol.index)])
+        }
+        ret w.reply(id, out)
+    }
+    let offset = w.offset(doc["lines"], params["position"])
+    if offset < 0 {
+        ret w.error(id, -32602, "Invalid position")
+    }
+    let i = idx.cursor(doc, offset)
+    if method == "completion" {
+        ret w.reply(id, complete(docs, doc, i, offset))
+    }
+    let ts = doc["ts"]
+    if i < 0 || ts[i].kind != "word" || ts[i].span.end < offset {
+        ret w.reply(id, none)
+    }
+    let found = resolve(docs, doc, i)
+    let owner = found[0]
+    let symbol = found[1]
+    if symbol == none {
+        ret w.reply(id, none)
+    }
+    if method == "hover" {
+        let contents = w.object(["kind", "plaintext", "value", symbol.detail])
+        ret w.reply(id, w.object(["contents", contents, "range", idx.where(doc, i)]))
+    }
+    if owner == none {
+        ret w.reply(id, none)
+    }
+    if method == "definition" {
+        ret w.reply(id, idx.location(owner, symbol.index))
+    }
+    if symbol.kind != 12 {
+        ret w.reply(id, none)
+    }
+    if method == "references" {
+        ret w.reply(id, references(docs, owner, symbol, ts[i].text, params["context"]))
+    }
+    ret rename(id, owner, symbol, ts[i].text, w.string(params["newName"]))
+}

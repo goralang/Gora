@@ -187,7 +187,7 @@ static I charge(I left, I n) { limit(n <= left); return left - n; }
 static I remaining(V v, I depth, I left, int strict) {
     if (left < 0 || v.tag < STRING) return left;
     Node *p = node(v);
-    if (v.tag == STRING) return left - p->len;
+    if (v.tag == STRING || v.tag == JSON_NUMBER) return left - p->len;
     if (v.tag > RECORD) {
         type_check(!strict);
         return -1;
@@ -505,7 +505,12 @@ API V index_value(V v, V key) {
 // call, independent of the finite iteration budget of each compilation.
 API V driver_events(void) { return fresh(EVENTS); }
 API I more(V v,I pos,I end) {
-    if (v.tag==EVENTS) return 1;
+    if (v.tag==EVENTS) {
+        // A request gets a fresh CLI iteration budget without resetting the
+        // enclosing event loop or disturbing other heaps.
+        local_heap.steps=local_heap.chars=0;
+        return 1;
+    }
     if (shared) {
         if (++shared->iterations>1000000) fault("[R004] ","resource limit exceeded: iterations");
         tick();

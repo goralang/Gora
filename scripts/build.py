@@ -16,7 +16,7 @@ def main():
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         root = Path(tmp)
         stage(root, target(), version, revision)
-        subprocess.run([sys.executable, "-I", root / "bootstrap/bootstrap.py",
+        subprocess.run([sys.executable, "-I", ROOT / "toolchain/bootstrap.py", "--root", root,
                         "--evidence", dest.parent / "build-evidence"], cwd=root, check=True)
         for file in (root / "internal/llvm").iterdir():
             path = dest / file.relative_to(root)
@@ -24,6 +24,7 @@ def main():
             os.replace(file, path)
         exe = "gorac" + SUFFIX
         os.replace(root / exe, dest / exe)
+        (dest / "internal/llvm/lsp.py").unlink(missing_ok=True)
         print(dest / exe)
 
 

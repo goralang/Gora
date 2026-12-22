@@ -1,0 +1,265 @@
+import tree "../frontend/tree.gr"
+import data "std/data"
+import dict "std/dict"
+import text "std/text"
+import idx "index.gr"
+import w "protocol.gr"
+import features "features.gr"
+
+pub initial() => w.object(["phase", "new", "docs", dict.new(), "published", [], "cache", dict.new()])
+
+initialize() => {
+    let sync = w.object(["openClose", true, "change", 2, "save", true])
+    let completion = w.object(["triggerCharacters", ["."]])
+    let caps = w.object(["positionEncoding", "utf-16", "textDocumentSync", sync, "completionProvider", completion, "definitionProvider", true, "hoverProvider", true, "documentSymbolProvider", true, "referencesProvider", true, "renameProvider", true, "documentFormattingProvider", true])
+    ret w.object(["capabilities", caps, "serverInfo", w.object(["name", "gorac"])])
+}
+
+// Apply edits in order against the preceding edit, never the disk file.
+edit(doc, changes) => {
+    if data.kind(changes) != "array" || len(changes) == 0 {
+        ret none
+    }
+    let~ source = doc["source"]
+    loop change in changes {
+        let value = w.get(change, "text")
+        if data.kind(value) != "string" {
+            ret none
+        }
+        let range = change["range"]
+        if range == none {
+            source = value
+        } else {
+            let lines = split(source, "\n")
+            let a = w.offset(lines, w.get(range, "start"))
+            let b = w.offset(lines, w.get(range, "end"))
+            let n = byte_len(source)
+            if a < 0 || b < a || n - (b - a) + byte_len(value) > 16777216 {
+                ret none
+            }
+            source = text.byte_slice(source, 0, a) + value + text.byte_slice(source, b, n)
+        }
+    }
+    ret source
+}
+
+without(docs, path) => {
+    let~ out = dict.new()
+    loop name in dict.keys(docs) {
+        if name != path {
+            out[name] = docs[name]
+        }
+    }
+    ret out
+}
+
+notify(state, method, path, info, params) => {
+    let~ docs = state["docs"]
+    let doc = docs[path]
+    if method != "didOpen" && doc == none {
+        ret state
+    }
+    if method == "didClose" {
+        docs = without(docs, path)
+    } else if method != "didSave" {
+        let version = info["version"]
+        if data.kind(version) != "int" || (doc != none && version <= doc["version"]) {
+            ret state
+        }
+        let~ source = ""
+        if method == "didChange" {
+            let edited = edit(doc, params["contentChanges"])
+            if edited == none {
+                ret state
+            }
+            source = edited
+        } else if data.kind(info["text"]) == "string" {
+            source = info["text"]
+        } else {
+            ret state
+        }
+        docs[path] = idx.document(path, info["uri"], version, source)
+    }
+    let~ next = state
+    next["docs"] = docs
+    next["changed"] = path
+    next["saved"] = method == "didSave"
+    ret next
+}
+
+pub message(state, raw) => {
+    let msg = w.decode(raw)
+    let method = w.get(msg, "method")
+    let id = w.get(msg, "id")
+    if msg == none && trim(raw) != "null" {
+        let sent = w.error(none, -32700, "Parse error")
+    } else if (id != none && data.kind(id) != "int" && data.kind(id) != "string") || data.kind(method) != "string" || w.string(msg["jsonrpc"]) != "2.0" {
+        let sent = w.error(none, -32600, "Invalid request")
+    } else if method == "exit" {
+        if state["phase"] == "shutdown" {
+            exit(0)
+        }
+        exit(1)
+    } else if method == "initialize" && state["phase"] == "new" && id != none {
+        let sent = w.reply(id, initialize())
+        let~ next = state
+        next["phase"] = "ready"
+        ret next
+    } else if state["phase"] == "new" {
+        if id != none {
+            let sent = w.error(id, -32002, "Server not initialized")
+        }
+    } else if state["phase"] == "shutdown" || method == "initialize" {
+        if id != none {
+            let sent = w.error(id, -32600, "Invalid lifecycle")
+        }
+    } else if method == "shutdown" && id != none {
+        let sent = w.reply(id, none)
+        let~ next = state
+        next["phase"] = "shutdown"
+        ret next
+    } else {
+        let params = msg["params"]
+        let info = w.get(params, "textDocument")
+        let path = w.path(w.string(w.get(info, "uri")))
+        let op = replace(method, "textDocument/", "")
+        if method == "textDocument/" + op && !contains(op, " ") && tree.one(op, "didOpen didChange didSave didClose") && id == none {
+            if path != "" {
+                ret notify(state, op, path, info, params)
+            }
+        } else if id != none {
+            let doc = state["docs"][path]
+            if method != "textDocument/" + op || contains(op, " ") || !tree.one(op, "formatting hover definition references rename completion documentSymbol") {
+                let sent = w.error(id, -32601, "Method not found")
+            } else if doc == none {
+                let sent = w.error(id, -32602, "Unknown document")
+            } else {
+                let sent = features.request(state["docs"], doc, id, op, params)
+            }
+        }
+    }
+    ret state
+}
+
+// Successful entries retain the frontend's complete input list. Failed
+// entries may be missing a dependency, so invalidate them conservatively.
+needsCheck(state, path) => {
+    let changed = state["changed"]
+    let raw = state["cache"][path]
+    if raw == none || changed == path {
+        ret true
+    }
+    if !starts_with(changed, idx.parent(path)) {
+        ret false
+    }
+    if state["saved"] || !starts_with(raw, "+") {
+        ret true
+    }
+    let files = w.decode(raw[1..])
+    if data.kind(files) != "array" {
+        ret true
+    }
+    loop file in files {
+        if changed == file {
+            ret true
+        }
+    }
+    ret false
+}
+
+pub jobs(state) => {
+    let docs = state["docs"]
+    let~ imported = dict.new()
+    let~ entries = false
+    loop path in dict.keys(docs) {
+        let d = docs[path]
+        if !d["library"] {
+            entries = true
+        }
+        loop alias in dict.keys(d["imports"]) {
+            imported[idx.resolve(path, d["imports"][alias])] = true
+        }
+    }
+    let~ work = dict.new()
+    loop path in dict.keys(docs) {
+        if !(entries && docs[path]["library"] && dict.has(imported, path)) {
+            work[path] = needsCheck(state, path)
+        }
+    }
+    ret work
+}
+
+pub snapshot(docs, path, mode) => {
+    let root = idx.parent(path)
+    let~ overlay = dict.new()
+    loop file in dict.keys(docs) {
+        if starts_with(file, root) {
+            overlay[file] = docs[file]["source"]
+        }
+    }
+    ret w.encode([path, mode, overlay, docs[path]["library"]])
+}
+
+report(docs, path, raw) => {
+    let record = w.decode(split(raw, "\n")[0])
+    let~ issue = [path, "gorac", trim(raw), 0, 0, 0]
+    if data.kind(record) == "array" && len(record) == 6 {
+        issue = record
+    }
+    let~ uri = w.uri(issue[0])
+    if dict.has(docs, issue[0]) {
+        uri = docs[issue[0]]["uri"]
+    }
+    if uri == "" {
+        uri = docs[path]["uri"]
+    }
+    let r = w.range(w.pos(issue[3], issue[4]), w.pos(issue[3], issue[4] + issue[5]))
+    let~ severity = 1
+    if starts_with(issue[1], "W") {
+        severity = 2
+    }
+    ret [uri, w.object(["code", issue[1], "message", issue[2], "source", "gorac", "range", r, "severity", severity])]
+}
+
+pub publish(state, cache) => {
+    let docs = state["docs"]
+    let~ items = dict.new()
+    let~ versions = dict.new()
+    loop path in dict.keys(docs) {
+        let d = docs[path]
+        versions[d["uri"]] = d["version"]
+        items[d["uri"]] = []
+    }
+    loop path in dict.keys(cache) {
+        if cache[path] != "" && !starts_with(cache[path], "+") {
+            let problem = report(docs, path, cache[path])
+            let uri = problem[0]
+            if !dict.has(items, uri) {
+                items[uri] = []
+            }
+            // A library opened without its importer has no known root.
+            // Defer parent-relative checks until an entry supplies one.
+            if !docs[path]["library"] || problem[1]["code"] != "E077" || !contains(problem[1]["message"], "../") {
+                items[uri] = push(items[uri], problem[1])
+            }
+        }
+    }
+    let active = dict.keys(items)
+    loop uri in state["published"] {
+        if !dict.has(items, uri) {
+            items[uri] = []
+        }
+    }
+    loop uri in dict.keys(items) {
+        let~ params = w.object(["uri", uri, "diagnostics", items[uri]])
+        if dict.has(versions, uri) {
+            params["version"] = versions[uri]
+        }
+        let sent = w.send(["method", "textDocument/publishDiagnostics", "params", params])
+    }
+    let~ next = state
+    next["published"] = active
+    next["cache"] = cache
+    next["changed"] = none
+    ret next
+}

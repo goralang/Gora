@@ -1,5 +1,8 @@
 // Independent compiler entry. Only the driver imports the host process ABI.
 import host "std/driver"
+import dict "std/dict"
+import server "lsp/server.gr"
+import wire "lsp/protocol.gr"
 import io "std/io"
 import modules "compiler/modules.gr"
 import src "compiler/source.gr"
@@ -7,7 +10,7 @@ import format "gorafmt/format.gr"
 import model "gorafmt/model.gr"
 import tree "frontend/tree.gr"
 
-usage() => src.fail("usage: gorac [--lang=en|zh] version | lsp [--stdio] [--warn-types] | fmt [-w|--check] FILE... | check [--warn-types] FILE.gr | ir|emit|dev FILE.gr | build FILE.gr [-o PROGRAM] | run FILE.gr [-- ARGS...]", 2)
+usage() => src.fail("usage: gorac [--lang=en|zh] version | bootstrap | lsp [--stdio] [--warn-types] | fmt [-w|--check] FILE... | check [--warn-types] FILE.gr | ir|emit|dev FILE.gr | build FILE.gr [-o PROGRAM] | run FILE.gr [-- ARGS...]", 2)
 
 log(message) => io.write_stderr("gorac: " + message + "\n")
 
@@ -57,7 +60,7 @@ compile(entry, target, dest) => {
     }
     let program = modules.program(entry, target, prelude)
     if dest != "" {
-        let~ files = [dest, host.call("self", []), base + "host.o", base + "lsp.py"]
+        let~ files = [dest, host.call("self", []), base + "host.o"]
         loop name in ["runtime", "values", "posix", "darwin", "windows"] {
             files[] = base + name + ".ll"
         }
@@ -202,7 +205,7 @@ link(input, output, kind) => {
     ret true
 }
 
-build(entry, lang, dest, running, pass) => {
+build(entry, lang, dest, running, pass, seed) => {
     let~ directory = dest
     if running == false {
         if directory == "" {
@@ -213,6 +216,10 @@ build(entry, lang, dest, running, pass) => {
     let kind = generate(dir, "a", lang, entry, dest, "llvm")
     if kind == "" {
         ret 1
+    }
+    // Stage 0 may install a compiler only after reproducing its own IR.
+    if seed != "" && (kind != "compiler" || host.call("equal", [dir + "a.ll", seed]) == "") {
+        ret src.fail("bootstrap IR mismatch", 1)
     }
     let binary = dir + "0" + suffix()
     if link(dir + "a.ll", binary, kind) == false {
@@ -326,6 +333,49 @@ dev(entry, lang) => {
     ret 0
 }
 
+// The driver invokes this callback with its own heap and diagnostic sink.
+// An ordinary rejected edit unwinds only this invocation.
+probe(raw) => {
+    let job = wire.decode(raw)
+    let checked = modules.load(job[0], job[1], "", job[2], job[3])
+    if !job[3] {
+        let sent = io.write_stderr("+" + wire.encode(checked.inputs))
+    }
+    ret 0
+}
+
+serveEditor(mode) => {
+    let~ state = server.initial()
+    loop event in host.events() {
+        let raw = wire.read()
+        if raw == none {
+            if state["phase"] == "shutdown" {
+                ret 0
+            }
+            ret 1
+        }
+        state = server.message(state, raw)
+        if state["changed"] != none {
+            let jobs = server.jobs(state)
+            let~ cache = dict.new()
+            loop path in dict.keys(jobs) {
+                if !jobs[path] {
+                    cache[path] = state["cache"][path]
+                } else {
+                    let input = server.snapshot(state["docs"], path, mode)
+                    if input == "" {
+                        cache[path] = "editor snapshot too large"
+                    } else {
+                        cache[path] = host.probe(input)
+                    }
+                }
+            }
+            state = server.publish(state, cache)
+        }
+    }
+    ret 1
+}
+
 execute(argv) => {
     if len(argv) == 5 {
         if argv[1] == "_emit" {
@@ -360,6 +410,10 @@ execute(argv) => {
             ret usage()
         }
     }
+    if cmd == "bootstrap" && len(flags) == 1 {
+        let base = root()
+        ret build(base + "examples/gorac.gr", lang, base + "gorac" + suffix(), false, [], base + "bootstrap/seed.ll")
+    }
     if cmd == "lsp" {
         let~ mode = "llvm-check"
         let~ stdio = false
@@ -372,22 +426,7 @@ execute(argv) => {
                 ret usage()
             }
         }
-        let script = root() + "internal/llvm/lsp.py"
-        let code = status(host.call("exec", [host.call("python", []), "-I", "-S", "-X", "utf8", script, host.call("self", []), lang, mode]))
-        if code != 0 {
-            let sent = log("LSP stopped. Check Python 3.10+ (GORA_PYTHON) and internal/llvm/lsp.py")
-        }
-        ret code
-    }
-    if cmd == "_index" && len(flags) == 2 {
-        ret write(src.index(src.File(flags[1], read(flags[1]))))
-    }
-    if cmd == "_check" && len(flags) == 5 {
-        if tree.one(flags[3], "llvm-check warn-types") && flags[2] != "" {
-            let checked = modules.load(flags[1], flags[3], "", flags[2], flags[4] == "library")
-            ret 0
-        }
-        ret usage()
+        ret serveEditor(mode)
     }
     if cmd == "fmt" {
         ret fmt(flags[1..])
@@ -429,14 +468,14 @@ execute(argv) => {
             ret dev(entry, lang)
         }
         if tree.one(cmd, "build run") {
-            ret build(entry, lang, "", cmd == "run", pass)
+            ret build(entry, lang, "", cmd == "run", pass, "")
         }
     }
     if len(flags) == 4 {
         if cmd == "build" {
             if flags[2] == "-o" {
                 if flags[3] != "" {
-                    ret build(entry, lang, flags[3], false, [])
+                    ret build(entry, lang, flags[3], false, [], "")
                 }
             }
         }

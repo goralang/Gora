@@ -56,6 +56,7 @@ static void timeout_error(void) {
 static void report_failure(Diagnostic *d) __attribute__((noreturn));
 static void report_failure(Diagnostic *d) {
     write_diagnostic(d);
+    driver_escape();
     request_abort();
     cleanup();
     exit(1);

@@ -295,6 +295,28 @@ def check_runtime_locations(exe, work, build):
     print("Verified UTF-8 locations across modules, nested calls and loop iterations", flush=True)
 
 
+def check_streams(program, work):
+    folder = work / "names"
+    folder.mkdir()
+    for name in ["新", "b", "a"]:
+        (folder / name).touch()
+    numbers = b'[-9223372036854775808,1.50e+2,9223372036854775808,null]'
+    # The CR and LF straddle the native buffer. Invalid UTF-8 consumes only its frame.
+    header = b"a" * 8191
+    raw = (header + "\r\n中😀".encode() + b'\xffend\n{"a":0,"a":' + numbers + b'}\nlast')
+    expected = (header + b"\n\nerror invalid byte count\nerror invalid byte count\n"
+                + "中😀\nerror invalid UTF-8\nend\ndict array int number number none\n".encode()
+                + b'{"a":' + numbers + b'}\n' + "none\ntrue\n0\n😀\n".encode()
+                + b"error invalid JSON\n" * 9
+                + ("[a b 新]\nfile:///tmp/%E4%B8%AD%20%23%25%3F.gr\n/tmp/中 #%?.gr\n"
+                   "C:/project/main.gr\nfile:///C:/project/a%20b.gr\nlast\n"
+                   "error end of input\nerror end of input\n").encode())
+    proc = subprocess.run([program], input=raw, capture_output=True, cwd=work, env=EMPTY, timeout=30)
+    if proc.returncode or proc.stderr or proc.stdout != expected:
+        raise SystemExit(f"native streams: {proc.returncode}, {proc.stderr[:500]!r}, {proc.stdout[-400:]!r}")
+    print("Verified native streams, JSON, directories and file URIs", flush=True)
+
+
 def regression(root, work, env):
     from check_lsp import check_lsp
     from runtime_cases import check_files, check_tools, tools_probe
@@ -323,6 +345,7 @@ def regression(root, work, env):
         verify_arch(binary)
         return binary
 
+    check_streams(build(("streams", ROOT / "scripts/testdata/llvm/streams.gr")), work)
     flow = check_flow(exe, work / "flow", env)
     type_cases = check_type_warnings(exe, work / "warnings", env)
     check_runtime_locations(exe, work, build)
@@ -398,4 +421,4 @@ def regression(root, work, env):
         list(pool.map(failure, enumerate(FAILURES)))
     return dict(examples=len(entries), services=len(ports), responses=sum(map(len, SERVICES.values())),
                 sources=len(sources), diagnostics=len(cases), limits=limits, failures=len(FAILURES),
-                type_warnings=type_cases, flow=flow, lsp=True, dev=True, recovery=True)
+                type_warnings=type_cases, flow=flow, streams=True, lsp=True, dev=True, recovery=True)

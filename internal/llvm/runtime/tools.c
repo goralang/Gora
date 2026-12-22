@@ -65,7 +65,36 @@ API V args(void) {
     }
     return out;
 }
+// Only the private compiler driver can install this recovery boundary.
+// Copy the input into a fresh heap. On an error the entire inner heap
+// can be discarded without touching the editor's documents or references.
+static _Thread_local void (*escape_analysis)(void);
+static _Thread_local Node *capture;
+API void driver_escape(void) {
+    if (escape_analysis) escape_analysis();
+}
+API V driver_probe(void *guard,void *invoke,int *depth,V source) {
+    check(!shared && !escape_analysis);
+    Node *s=text(source);
+    V diagnostics=fresh(STRING);
+    capture=node(diagnostics);
+    capture->bounded=1;
+    Heap outer=local_heap;
+    int saved=*depth;
+    local_heap=(Heap){0};
+    *depth=0;
+    V input=part(s,0,s->len);
+    void (*run)(void (*)(void *),void *,void (**)(void))=guard;
+    run(invoke,&input,&escape_analysis);
+    cleanup();
+    *depth=saved;
+    local_heap=outer;
+    capture=0;
+    drop(source);
+    return diagnostics;
+}
 static int stream(int fd,const Byte *p,int n) {
+    if (capture && fd==2) { add(capture,p,n); return 1; }
     while (n>0) {
         int sent=os_write(fd,p,n);
         if (sent<=0) return 0;

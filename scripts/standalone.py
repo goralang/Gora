@@ -29,9 +29,7 @@ def dump(obj):
 def inputs(host, version, revision):
     system = host.split("/")[0]
     files = {name: ROOT / name for name in ("LICENSE", "NOTICE")}
-    for name in ("bootstrap.py", "seed.json", "seed.ll.gz", "host.c"):
-        files["bootstrap/" + name] = ROOT / "toolchain" / name
-    files["internal/llvm/lsp.py"] = ROOT / "toolchain/lsp.py"
+    files["bootstrap/seed.json"] = ROOT / "toolchain/seed.json"
     files["README.md"] = ROOT / "INSTALL.md"
     for lib in ("values", "runtime", "posix" if system == "linux" else system):
         name = f"internal/llvm/{lib}.ll"
@@ -45,6 +43,16 @@ def inputs(host, version, revision):
                  "guides/site.md", "guides/tools.md", "guides/frontend.md", "guides/llvm.md"):
         files["docs/" + name] = ROOT / "docs" / name
     data = {name: path.read_bytes() for name, path in files.items()}
+    pin = json.loads(data["bootstrap/seed.json"])
+    archive = (ROOT / "toolchain/seed.ll.gz").read_bytes()
+    if sha(archive) != pin["archive"]:
+        raise SystemExit("wrong LLVM seed archive")
+    # The user's cold start needs only Clang, the linker and the host SDK.
+    prelude = b"".join(data[f"internal/llvm/{lib}.ll"] for lib in
+                       ("runtime", "values", "posix" if system == "linux" else system))
+    data["bootstrap/seed.ll"] = prelude + gzip.decompress(archive)
+    metadata = f'#define GORA_VERSION "{version}"\n#define GORA_REVISION "{revision}"\n'
+    data["bootstrap/host.c"] = metadata.encode() + (ROOT / "toolchain/host.c").read_bytes()
     data["bootstrap/manifest.json"] = dump(dict(version=version, revision=revision, target=host,
                                                   files={k: sha(v) for k, v in data.items()}))
     return data
@@ -94,7 +102,9 @@ def isolated(work):
     env.update(CLANG=clang, HOME=str(work), TMP=str(work), TEMP=str(work), TMPDIR=str(work),
                CLANG_MODULE_CACHE_PATH=str(work / "cache"), PYTHONUTF8="1")
     if os.name == "nt":
-        env["PATH"] = os.pathsep.join(p for p in os.get_exec_path() if p and not shutil.which("go.exe", path=p))
+        excluded = ("go.exe", "python.exe", "python3.exe", "py.exe")
+        env["PATH"] = os.pathsep.join(p for p in os.get_exec_path()
+                                      if p and not any(shutil.which(name, path=p) for name in excluded))
     else:
         for name in ("ld", "as", "ld.lld", "xcrun", "dsymutil", "codesign"):
             path = shutil.which(name)
@@ -103,8 +113,8 @@ def isolated(work):
         env["PATH"] = str(work)
         if sys.platform == "darwin":
             env["SDKROOT"] = subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()
-    if shutil.which("go", path=env["PATH"]) or shutil.which("gorac", path=env["PATH"]):
-        raise SystemExit("unexpected bootstrap compiler on PATH")
+    if any(shutil.which(n, path=env["PATH"]) for n in ("go", "gorac", "python", "python3", "py")):
+        raise SystemExit("unexpected compiler or interpreter on PATH")
     return env
 
 
@@ -127,12 +137,14 @@ def build(base, out, host, version, revision, with_installers=False):
     receipt.mkdir(parents=True, exist_ok=True)
     root = base / "first"
     data = stage(root, host, version, revision)
+    if any(name.endswith((".py", ".pyc", ".pyw")) for name in data):
+        raise SystemExit("unexpected Python file in the SDK")
 
     def bootstrap(folder, env, log, corrupt=False):
-        command = [sys.executable, "-I", "-B", folder / "bootstrap/bootstrap.py", "--evidence", log]
+        command = [sys.executable, "-I", "-B", ROOT / "toolchain/bootstrap.py", "--root", folder, "--evidence", log]
         if corrupt:
             proc = subprocess.run(command, env=env, cwd=folder, capture_output=True, timeout=30)
-            if not proc.returncode or b"checksum mismatch: bootstrap/seed.ll.gz" not in proc.stderr:
+            if not proc.returncode or b"checksum mismatch: bootstrap/seed.ll" not in proc.stderr:
                 raise SystemExit(f"corruption check failed: {proc.stderr[:500]!r}")
             return
         subprocess.run(command, env=env, cwd=folder, check=True, timeout=1200)
@@ -145,7 +157,7 @@ def build(base, out, host, version, revision, with_installers=False):
              "windows": ["dumpbin", "/dependents"]}[host.split("/")[0]]
     dependencies = subprocess.check_output([*probe, root / ("gorac" + SUFFIX)], timeout=60)
     (receipt / "dependencies.txt").write_bytes(dependencies)
-    if any(name in dependencies.lower() for name in (b"libgo.", b"libstdc++", b"libc++.", b"msvcp140")):
+    if any(name in dependencies.lower() for name in (b"libgo.", b"libstdc++", b"libc++.", b"msvcp140", b"python")):
         raise SystemExit("unexpected old runtime dependency")
     archive = base / filename(version, host)
     names = sorted([*data, "gorac" + SUFFIX, "internal/llvm/host.o"])
@@ -166,7 +178,13 @@ def build(base, out, host, version, revision, with_installers=False):
     smoke(install, base / "client", env, version, revision)
     dev(compiler, base / "editing", env)
     before = sha(compiler.read_bytes())
-    (install / "bootstrap/seed.ll.gz").write_bytes(b"fault")
+    (install / "bootstrap/seed.ll").write_bytes(b"fault")
+    if first["ir"]["L1"] == sha(data["bootstrap/seed.ll"]):
+        stage0 = install / ("stage0" + SUFFIX)
+        shutil.copy2(compiler, stage0)
+        proc = subprocess.run([stage0, "bootstrap"], cwd=install, env=env, capture_output=True, timeout=90)
+        if proc.returncode != 1 or b"bootstrap IR mismatch" not in proc.stderr:
+            raise SystemExit(f"native bootstrap accepted a damaged seed: {proc.stderr[:500]!r}")
     bootstrap(install, env, receipt, corrupt=True)
     if sha(compiler.read_bytes()) != before:
         raise SystemExit("rejected recovery changed installed gorac")
@@ -205,9 +223,9 @@ def collect(folder, evidence, version, revision, verify):
         report = json.loads((evidence / ("llvm-" + host.replace("/", "-")) / "result.json").read_bytes())
         hashes = unpack(path, host, version, revision, None)
         digest = sha(path.read_bytes())
-        if report["tests"] != dict(examples=24, services=8, responses=32, sources=61, diagnostics=98,
+        if report["tests"] != dict(examples=24, services=8, responses=32, sources=65, diagnostics=98,
                                     limits=39, failures=24, type_warnings=[19, 17],
-                                    flow=[33, 15], lsp=True, dev=True, recovery=True):
+                                    flow=[33, 15], streams=True, lsp=True, dev=True, recovery=True):
             raise SystemExit(f"incomplete regression results for {host}")
         if (report["target"], report["version"], report["revision"], report["archive"], report["files"],
             report["body"]) != (host, version, revision, digest, hashes, expected):
@@ -216,7 +234,7 @@ def collect(folder, evidence, version, revision, verify):
         system = host.split("/")[0]
         prefix = b"".join(source["internal/llvm/" + name + ".ll"] for name in (
             "runtime", "values", "posix" if system == "linux" else system))
-        body = gzip.decompress(source["bootstrap/seed.ll.gz"])
+        body = source["bootstrap/seed.ll"][len(prefix):]
         if sha(body) != expected or sha(prefix + body) != report["ir"]["L3"]:
             raise SystemExit(f"IR differs from checked-in bootstrap material: {host}")
         info = evidence / ("llvm-" + host.replace("/", "-"))

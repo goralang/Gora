@@ -66,15 +66,9 @@ read(name, file, at) => {
 }
 
 readLocal(root, rel, file, at, overlay) => {
-    if overlay != "" {
-        fs.read_local(overlay, rel) ? {
-            ok(source) => ret src.File(src.localPath(root, rel), source)
-            err(reason) => {
-                if reason == "file too large" {
-                    ret src.reject(file, at, "E081", rel)
-                }
-            }
-        }
+    let path = src.localPath(root, rel)
+    if dict.has(overlay, path) {
+        ret src.File(path, overlay[path])
     }
     fs.read_local(root, rel) ? {
         ok(source) => ret src.File(src.localPath(root, rel), source)
@@ -251,9 +245,9 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library) 
 
 pub type Program { code: string, http: bool, inputs }
 
-pub program(entry, target, prelude) => load(entry, target, prelude, "", false)
+pub program(entry, target, prelude) => load(entry, target, prelude, dict.new(), false)
 
-// Only editor checks supply a private snapshot. Keep the original paths
+// Editor checks supply a map of absolute paths to unsaved text. Keep the original paths
 // for diagnostics, import resolution, static assets and templates.
 pub load(entry, target, prelude, overlay, library) => {
     let parts = split(replace(entry, "\\", "/"), "/")
@@ -262,10 +256,9 @@ pub load(entry, target, prelude, overlay, library) => {
     if len(parts) > 1 {
         root = join(parts[..len(parts) - 1], "/") + "/"
     }
-    if overlay != "" {
-        let snapshot = read(overlay + name, src.File(entry, ""), 0)
-        ret visit(root, name, src.File(entry, snapshot.source), [], dict.new(), false, target, prelude, overlay, library)
+    if dict.has(overlay, entry) {
+        ret visit(root, name, src.File(entry, overlay[entry]), [], dict.new(), false, target, prelude, overlay, library)
     }
     let mainFile = read(entry, src.File(entry, ""), 0)
-    ret visit(root, name, mainFile, [], dict.new(), false, target, prelude, "", false)
+    ret visit(root, name, mainFile, [], dict.new(), false, target, prelude, dict.new(), false)
 }

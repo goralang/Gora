@@ -24,6 +24,22 @@
 @.platform.str.12 = private unnamed_addr constant [14 x i8] c"lstat$INODE64\00", align 1
 @.platform.str.13 = private unnamed_addr constant [6 x i8] c"lstat\00", align 1
 
+define internal i32 @os_stdin(ptr noundef %p, i32 noundef %size) {
+entry:
+  %p.addr = alloca ptr, align 8
+  %size.addr = alloca i32, align 4
+  store ptr %p, ptr %p.addr, align 8
+  store i32 %size, ptr %size.addr, align 4
+  %0 = load ptr, ptr %p.addr, align 8
+  %1 = load i32, ptr %size.addr, align 4
+  %conv = sext i32 %1 to i64
+  %call = call i64 @read(i32 noundef 0, ptr noundef %0, i64 noundef %conv)
+  %conv1 = trunc i64 %call to i32
+  ret i32 %conv1
+}
+
+declare i64 @read(i32 noundef, ptr noundef, i64 noundef)
+
 define i32 @main(i32 noundef %argc, ptr noundef %argv) {
 entry:
   %argc.addr = alloca i32, align 4

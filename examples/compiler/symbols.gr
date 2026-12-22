@@ -7,17 +7,34 @@ import tree "../frontend/tree.gr"
 pub type Symbol { id: string, public: bool, record: bool, names, kinds, success: string, failure: string }
 pub type Binding { depth: int, mutable: bool, kind: string }
 
+// Completion and call validation share the supported intrinsic names.
+pub intrinsics(n) => {
+    if n == 0 {
+        ret "args std/dict.new chan std/driver.events std/io.read_line"
+    }
+    if n == 1 {
+        ret "std/io.read_exact std/data.decode std/fs.read_dir std/fs.from_uri std/fs.to_uri std/driver.probe std/data.kind std/data.encode std/data.decode_string len byte_len trim lower upper is_alpha is_digit read_file exit ok err std/num.parse_int std/num.format_int std/text.rune_count std/io.write_stdout std/io.write_stderr std/fs.read_lines std/dict.keys"
+    }
+    if n == 2 {
+        ret "std/driver.call std/fs.read_local std/data.render_html push join split contains starts_with ends_with write_file std/fs.write_lines std/dict.has"
+    }
+    if n == 3 {
+        ret "std/fs.read_tree replace std/text.byte_slice"
+    }
+    ret ""
+}
+
 pub arity(name) => {
-    if tree.one(name, "args std/dict.new chan std/driver.events") {
+    if tree.one(name, intrinsics(0)) {
         ret 0
     }
-    if tree.one(name, "std/data.kind std/data.encode std/data.decode_string len byte_len trim lower upper is_alpha is_digit read_file exit ok err std/num.parse_int std/num.format_int std/text.rune_count std/io.write_stdout std/io.write_stderr std/fs.read_lines std/dict.keys") {
+    if tree.one(name, intrinsics(1)) {
         ret 1
     }
-    if tree.one(name, "std/driver.call std/fs.read_local std/data.render_html push join split contains starts_with ends_with write_file std/fs.write_lines std/dict.has") {
+    if tree.one(name, intrinsics(2)) {
         ret 2
     }
-    if tree.one(name, "std/fs.read_tree replace std/text.byte_slice") {
+    if tree.one(name, intrinsics(3)) {
         ret 3
     }
     if name == "print" {

@@ -39,12 +39,12 @@ report(files, module, at, operation, issue) => {
         subject = subject + [" return value", " 的返回值"][lang]
     }
     let message = subject + [" expects ", " 需要 "][lang] + want + [", got ", "，实际为 "][lang] + got
-    let call = location(files[fact.caller], fact.site)
     let note = ["type required by ", "类型约束来自 "][lang] + operation + [" at ", "，位置 "][lang]
     let origin = location(files[module], at)
     // Normal validation has already completed. Like the error path, report
     // only the first finding, but keep the successful check status.
-    ret io.write_stderr("[W001] " + call + message + "\n  " + note + trim(origin) + "\n")
+    let output = src.diagnostic(files[fact.caller], fact.site, "W001", message + "\n  " + note + trim(origin))
+    ret io.write_stderr(output + "\n")
 }
 
 require(value, want) => {
