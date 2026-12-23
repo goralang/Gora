@@ -2,7 +2,7 @@
 
 Gora 是一门用于命令行工具和 HTTP 服务的编译型语言。用 `.gr` 文件编写程序，显式处理错误，通过路由、通道和模板构建服务。编译器由 [Gora 自身](examples/gorac.gr)编写，通过 LLVM 和系统链接器生成本机程序。
 
-[下载稳定版](#下载稳定版) · [设置环境变量](docs/guides/llvm.md#设置环境变量) · [语言介绍](docs/LANGUAGE.md) · [语法教程](docs/SYNTAX.md) · [示例](docs/EXAMPLES.md) · [文档](docs/README.md) · [变更记录](CHANGELOG.md)
+[下载稳定版](#下载稳定版) · [VS Code 插件](docs/guides/lsp.md#连接-vs-code) · [设置环境变量](docs/guides/llvm.md#设置环境变量) · [语言介绍](docs/LANGUAGE.md) · [语法教程](docs/SYNTAX.md) · [示例](docs/EXAMPLES.md) · [文档](docs/README.md) · [变更记录](CHANGELOG.md)
 
 第一次使用可以跟着[名单统计示例](docs/LANGUAGE.md#提取名单规则)写一个命令行工具，再把同一个模块接入 HTTP 服务。准备在项目中采用 Gora 时，可先查阅[能力评估与使用边界](docs/MATURITY.md)。
 
@@ -64,6 +64,12 @@ Linux 预编译包需要 glibc 2.38 或更高版本，macOS 最低部署目标�
 | Windows | [zip](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_windows_amd64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_windows_amd64.exe) | [zip](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_windows_arm64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_windows_arm64.exe) |
 
 按系统和架构选择一个文件，核对 [SHA256SUMS](https://github.com/goralang/Gora/releases/download/v2.2.0/SHA256SUMS)。便携包请完整解压到空目录并保留 `internal/llvm`。系统安装包未做系统代码签名或 macOS 公证。编译应用需要 Clang、系统链接器和开发文件，详见[安装与离线恢复](docs/guides/llvm.md)。
+
+### VS Code 插件
+
+[下载 Gora for VS Code v0.2.0（VSIX）](https://github.com/goralang/gora-vscode/releases/download/v0.2.0/gora-vscode-0.2.0.vsix) · [插件校验文件](https://github.com/goralang/gora-vscode/releases/download/v0.2.0/SHA256SUMS) · [安装与使用](docs/guides/lsp.md#连接-vs-code)
+
+安装 SDK 后，在 VS Code 扩展视图选择“从 VSIX 安装”。打开可信文件夹中的 `.gr` 文件即可使用原生诊断、跳转、格式化、运行和项目测试。插件独立发布，未上架插件市场。
 
 ## 快速开始
 

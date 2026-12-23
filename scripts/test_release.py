@@ -67,6 +67,20 @@ class TestInstallers(unittest.TestCase):
             for os_name, ext in [("linux", "deb"), ("linux", "rpm"), ("windows", "exe"), ("darwin", "pkg")]:
                 self.assertIn(f"gorac_v2.0.1_{os_name}_{arch}.{ext}", names)
 
+    def test_macos_paths_and_uninstaller(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sdk = Path(tmp) / "sdk"
+            sdk.mkdir()
+            (sdk / "gorac").touch()
+            (sdk / "a user's file.gr").touch()
+            root = Path(tmp) / "package"
+            entry, script = installers.macos_tree(root, sdk)
+            self.assertEqual(entry.read_bytes(), b"/usr/local/bin\n")
+            self.assertEqual((root / "usr/local/bin/gorac").resolve(), root / "usr/local/lib/gora/gorac")
+            subprocess.run(["sh", "-n", script], check=True)
+            self.assertNotIn("rm -r", script.read_text())
+            self.assertIn("rm -f ./gorac", script.read_text())
+
     def test_versions(self):
         self.assertEqual(installers.package_version("v2.0.1-dev+gabcdef.dirty"), "2.0.1~dev.gabcdef.dirty")
         self.assertEqual(installers.package_version("v2.0.1-rc.12"), "2.0.1~rc.12")

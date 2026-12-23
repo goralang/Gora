@@ -27,7 +27,9 @@ PR 运行文档、清单、版本规则及 DCO 检查。涉及实现、[语言�
 
 输出在 `dist/standalone/packages` 和 `dist/standalone/evidence`。工作区中已有的历史包不作为输入。归档按清单读取，拒绝额外文件、重复成员、非法路径、摘要差异和错误架构。工作流汇总时复核每份 IR、宿主二进制与归档的对应关系。每个平台保留 `manifest.json`、`recovery/`、`dependencies.txt` 和 `result.json`。
 
-启用安装包时，Linux 构建 DEB 和 RPM，macOS 构建 PKG，Windows 构建 EXE。测试使用临时目录，Windows 运行安装器的验证模式，其他系统解包后检查链接。逐文件比对 SDK，验证版本与模块输出。系统级升级、卸载和桌面交互需在独立环境中另测。
+启用安装包时，Linux 构建 DEB 和 RPM，macOS 构建 PKG，Windows 构建 EXE。测试使用临时目录，Windows 运行安装器的验证模式，其他系统解包后检查链接。逐文件比对 SDK，验证版本与模块输出。
+
+Release 工作流还在一次性托管主机运行 `scripts/check_install.py`。Linux 在独立包数据库和根目录验证 DEB、RPM 命令链接的安装与移除。macOS 实装 PKG，经 `path_helper` 找到命令后执行卸载。Windows 验证静默安装、重装、卸载、预设和后加条目、空值、变量展开与注册表类型。交互式桌面提示不在自动检查范围内。
 
 ## v2 验收
 

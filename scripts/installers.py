@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import plistlib
 import re
+import shlex
 import shutil
 import subprocess
 
@@ -109,9 +110,40 @@ cp -a "%{{_sourcedir}}/tree/usr" "%{{buildroot}}/"
     return dest / "usr"
 
 
+def macos_tree(root, sdk):
+    unix_tree(root, sdk, "usr/local")
+    entry = root / "private/etc/paths.d/gora"
+    entry.parent.mkdir(parents=True)
+    entry.write_bytes(b"/usr/local/bin\n")
+    # Derive exact paths from the verified SDK. Do not use recursive deletion
+    # or treat filenames in a writable installation as shell instructions.
+    uninstall = root / "usr/local/libexec/gora-uninstall"
+    uninstall.parent.mkdir()
+    paths = sorted(sdk.rglob("*"))
+    dirs = [shlex.quote(str(p.relative_to(sdk))) for p in paths if p.is_dir()]
+    files = [shlex.quote(str(p.relative_to(sdk))) for p in paths if p.is_file()]
+    lines = [
+        "#!/bin/sh", "set -eu", "PATH=/usr/bin:/bin:/usr/sbin:/sbin", "export PATH",
+        "cd /usr/local/lib/gora", '[ "$(pwd -P)" = /usr/local/lib/gora ] || exit 1',
+        *[f"[ ! -L ./{d} ] || exit 1" for d in dirs],
+        *[f"rm -f ./{f}" for f in files],
+        *[f"rmdir ./{d} 2>/dev/null || :" for d in reversed(dirs)],
+        "cd /", "rmdir /usr/local/lib/gora 2>/dev/null || :",
+        'if [ "$(readlink /usr/local/bin/gorac || :)" = ../lib/gora/gorac ]; then',
+        "  rm -f /usr/local/bin/gorac", "fi",
+        "if printf '/usr/local/bin\\n' | cmp -s - /private/etc/paths.d/gora; then",
+        "  rm -f /private/etc/paths.d/gora", "fi",
+        "pkgutil --forget org.goralang.gorac",
+        "rm -f /usr/local/libexec/gora-uninstall",
+    ]
+    uninstall.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    uninstall.chmod(0o755)
+    return entry, uninstall
+
+
 def macos(work, sdk, version, cpu, output, dest):
     root = work / "mac"
-    unix_tree(root, sdk, "usr/local")
+    extras = macos_tree(root, sdk)
     component = work / "Gora.pkg"
     run("pkgbuild", "--root", root, "--identifier", "org.goralang.gorac",
         "--version", version[1:], "--install-location", "/", "--ownership", "recommended", component)
@@ -122,6 +154,10 @@ def macos(work, sdk, version, cpu, output, dest):
     run("productbuild", "--distribution", distribution, "--package-path", work, output)
     run("pkgutil", "--expand-full", output, dest)
     payload, = dest.glob("*/Payload")
+    for src in extras:
+        installed = payload / src.relative_to(root)
+        if installed.read_bytes() != src.read_bytes():
+            raise SystemExit(f"changed macOS installation file: {src.name}")
     return payload / "usr/local"
 
 

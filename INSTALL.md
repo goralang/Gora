@@ -8,6 +8,8 @@
 
 从 2.1.1 升级请完整替换 SDK。项目工具和原生语言服务见[兼容与回退](docs/spec/04-compatibility.md#从-211-升级到-22)。
 
+使用 VS Code 时，请另行[下载 Gora 插件 v0.2.0（VSIX）](https://github.com/goralang/gora-vscode/releases/download/v0.2.0/gora-vscode-0.2.0.vsix)，按[安装指南](docs/guides/lsp.md#连接-vs-code)核对插件摘要并安装。扩展自动接入 SDK 的语言服务，支持项目测试和工作区命令。
+
 ## 快速开始
 
 ```sh

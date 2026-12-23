@@ -76,6 +76,10 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then channel="--tag=$GITHUB_REF_NAME"; elif [[ "$RC" == dev ]]; then channel=""; fi
           echo "id=${TARGET/\//-}" >> "$GITHUB_ENV"
           python -u scripts/standalone.py ${channel:+"$channel"} --target "$TARGET" --installers
+      - name: Check user PATH and installer ownership on disposable hosts
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: python scripts/check_install.py
       - uses: actions/upload-artifact@v7
         with:
           name: archive-${{ env.id }}

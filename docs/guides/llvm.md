@@ -26,27 +26,29 @@
 | macOS | 15、Apple Clang 17 | 15、Apple Clang 17 |
 | Windows | Server 2025、Clang 20 | Windows 11、Clang 22 |
 
-从[正式发布页](https://github.com/goralang/Gora/releases/latest)下载并校验后，在下载目录执行相应的一行。以下以 2.2.0 和常见架构为例，文件名按实际下载替换。macOS 缺少开发工具时先运行 `xcode-select --install`，Windows 需单独准备 LLVM 和带目标架构工具的 MSVC 开发环境。
+从[正式发布页](https://github.com/goralang/Gora/releases/latest)下载并校验后，在下载目录执行相应的一行。以下以 2.2.1 和常见架构为例，文件名按实际下载替换。macOS 缺少开发工具时先运行 `xcode-select --install`，Windows 需单独准备 LLVM 和带目标架构工具的 MSVC 开发环境。
 
 | 系统 | 命令 |
 | --- | --- |
-| Debian / Ubuntu | `sudo apt install clang binutils libc6-dev ./gorac_v2.2.0_linux_amd64.deb` |
-| Fedora | `sudo dnf install clang binutils glibc-devel ./gorac_v2.2.0_linux_amd64.rpm` |
-| macOS | `sudo installer -pkg ./gorac_v2.2.0_darwin_arm64.pkg -target /` |
-| Windows PowerShell | `Start-Process -Wait -FilePath .\gorac_v2.2.0_windows_amd64.exe` |
+| Debian / Ubuntu | `sudo apt install clang binutils libc6-dev ./gorac_v2.2.1_linux_amd64.deb` |
+| Fedora | `sudo dnf install clang binutils glibc-devel ./gorac_v2.2.1_linux_amd64.rpm` |
+| macOS | `sudo installer -pkg ./gorac_v2.2.1_darwin_arm64.pkg -target /` |
+| Windows PowerShell | `Start-Process -Wait -FilePath .\gorac_v2.2.1_windows_amd64.exe` |
 
 ## 系统安装包
 
-v2.0.0 仅提供便携归档。从 2.1 起，可选择下列系统安装包。按系统和 CPU 选择同一版本的一个文件，先核对同批 `SHA256SUMS`。安装包不含 Clang 或平台 SDK，未做系统代码签名或 macOS 公证。开发包和候选包建议在隔离环境中试用。
+从 2.2.1 起，系统安装包会配置命令入口。安装或卸载后请重新打开终端和 VS Code。便携归档不修改 PATH。按系统和 CPU 选择同一版本的一个文件，先核对同批 `SHA256SUMS`。安装包不含 Clang 或平台 SDK，未做系统代码签名或 macOS 公证。开发包和候选包建议在隔离环境中试用。
 
 | 平台 | 安装 | SDK 目录与卸载 |
 | --- | --- | --- |
 | Debian、Ubuntu | `sudo apt install ./文件名.deb` | `/usr/lib/gora`，用 `sudo apt remove gorac` 卸载 |
 | Fedora 等 RPM 系统 | `sudo dnf install ./文件名.rpm` | `/usr/lib/gora`，用 `sudo dnf remove gorac` 卸载 |
-| macOS | 打开 `.pkg`，按系统安装器提示操作 | `/usr/local/lib/gora`。卸载前用 `pkgutil --files org.goralang.gorac` 核对清单，只移除该包安装的文件和链接，再用 `sudo pkgutil --forget org.goralang.gorac` 注销收据 |
+| macOS | 打开 `.pkg`，按系统安装器提示操作 | `/usr/local/lib/gora`，2.2.1 起用 `sudo /usr/local/libexec/gora-uninstall` 卸载。更早版本按其包内说明处理 |
 | Windows | 打开安装程序 `.exe`，按当前用户安装 | 默认在 `%LOCALAPPDATA%\Programs\Gora`，可在“已安装的应用”中卸载 |
 
-Linux 和 macOS 分别通过 `/usr/bin/gorac` 和 `/usr/local/bin/gorac` 调用。Windows 在开始菜单打开 Gora SDK 目录，在该目录的 Developer PowerShell 中执行 `.\gorac.exe version`。安装程序不修改 Windows PATH。
+- **Linux**　DEB 和 RPM 在 `/usr/bin` 创建 `gorac` 链接，卸载时包管理器同时删除链接。无需修改个人 shell 配置。
+- **macOS**　PKG 创建 `/usr/local/bin/gorac` 和 `/etc/paths.d/gora`。使用 `path_helper` 的新登录终端可找到命令。卸载工具按安装清单清理 SDK、原始链接和未改动的路径文件，保留额外文件。不要只执行 `pkgutil --forget`，它只注销安装收据。
+- **Windows**　EXE 将实际安装目录追加到当前用户的 `Path`。已存在的等价条目不重复添加，卸载时仅移除安装器写入的条目。先前手动添加的路径需要自行维护。含 `;` 或 `%` 的路径无法安全追加，请改用其他目录。若旧程序排在前面，用 `Get-Command gorac -All` 检查顺序。
 
 若要跟随下文修改示例或重建编译器，先把整个 SDK 复制到可写的新目录，保留 `internal/llvm`，避免覆盖包管理器维护的文件。
 
@@ -68,7 +70,7 @@ gorac version
 
 ### Windows PowerShell
 
-以下命令使用安装程序的默认目录。便携包或自定义安装请把 `$sdk` 改成实际目录。编译程序时请在与目标架构匹配的 Developer PowerShell 中运行。
+使用 2.2.1 系统安装包通常可跳过此步。以下命令以安装程序的默认目录为例。便携包或自定义安装请把 `$sdk` 改成实际目录。编译程序时请在与目标架构匹配的 Developer PowerShell 中运行。
 
 ```powershell
 $sdk = Join-Path $env:LOCALAPPDATA 'Programs\Gora'
@@ -111,7 +113,7 @@ cd demo
 gorac run
 ```
 
-看到 `Hello, demo!` 后，在 `demo` 目录运行 `gorac test --cover` 即可[验证测试与覆盖率](projects.md#统计行覆盖率和限制耗时)。若终端能运行而 VS Code 找不到命令，重启编辑器或在[扩展设置](lsp.md#连接-vs-code)中指定 `gorac` 的绝对路径。
+看到 `Hello, demo!` 后，在 `demo` 目录运行 `gorac test --cover` 即可[验证测试与覆盖率](projects.md#统计行覆盖率和限制耗时)。使用 VS Code 时请另行[下载和安装插件](lsp.md#连接-vs-code)。若终端能运行而编辑器找不到命令，重启编辑器或设置 `gora.compilerPath`。
 
 ## 编译和链接排错
 

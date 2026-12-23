@@ -4,25 +4,52 @@
 
 ## 连接 VS Code
 
-1. 完整安装 [SDK](llvm.md)，[设置 PATH](llvm.md#设置环境变量) 后用 `gorac version` 确认当前版本。使用 2.1.1 旧包时可设置 `GORA_PYTHON` 指定解释器路径。新服务忽略该变量。
-2. 已安装 Gora 薄客户端时，在用户设置 JSON 中配置如下。两处路径都换成实际的绝对路径。Windows 可用 `C:/Users/用户名/AppData/Local/Programs/Gora/gorac.exe`。
-3. 重新加载窗口，打开可信工作区中的 `.gr` 文件。其他编辑器也可直接启动相同命令，使用标准输入输出传输。
+推荐 VS Code 1.99 或更高版本，搭配 Gora 2.2 和 [Gora for VS Code v0.2.0](https://github.com/goralang/gora-vscode/releases/tag/v0.2.0)。扩展单独在 GitHub 发布，未上架插件市场，也不包含编译器。
+
+1. 安装 [Gora SDK](llvm.md#系统安装包)，重启终端和 VS Code，运行 `gorac version`。命令找不到时检查 [PATH](llvm.md#设置环境变量)。使用 WSL、SSH 或开发容器时，在工作区所在的环境安装 SDK 和扩展。
+2. 下载 [gora-vscode-0.2.0.vsix](https://github.com/goralang/gora-vscode/releases/download/v0.2.0/gora-vscode-0.2.0.vsix) 与插件专用的 [SHA256SUMS](https://github.com/goralang/gora-vscode/releases/download/v0.2.0/SHA256SUMS)。在下载目录用 Linux 的 `sha256sum -c SHA256SUMS` 或 macOS 的 `shasum -a 256 -c SHA256SUMS` 校验。Windows 用 `Get-FileHash .\gora-vscode-0.2.0.vsix -Algorithm SHA256` 比对摘要。SDK 的校验清单与插件同名，请分开存放。
+3. 在扩展视图的“…”菜单选择“从 VSIX 安装”，选中刚校验的文件。也可以在下载目录执行以下命令。
+
+```sh
+code --install-extension ./gora-vscode-0.2.0.vsix
+```
+
+打开可信文件夹中的 `.gr` 文件。语言状态显示 `Gora: Native LSP` 时，扩展已自动启动 `gorac lsp --stdio`。无需配置 `gora.serverPath`。用下文的[模块示例](#验证和限制)检查诊断和跳转。
+
+### 配置与切换
+
+终端能找到 `gorac`，但扩展找不到时，在 VS Code **用户设置**中填写可执行文件的绝对路径。Linux 通常是 `/usr/bin/gorac`，macOS 是 `/usr/local/bin/gorac`。以下 Windows 示例需替换用户名。类型警告和保存时格式化均可选。
 
 ```json
 {
-  "gora.compilerPath": "/usr/bin/gorac",
-  "gora.serverPath": "/usr/bin/gorac",
-  "gora.serverArgs": ["--lang=zh", "lsp", "--stdio", "--warn-types"]
+  "gora.compilerPath": "C:/Users/用户名/AppData/Local/Programs/Gora/gorac.exe",
+  "gora.warnTypes": true,
+  "[gora]": {
+    "editor.defaultFormatter": "goralang.gora-vscode",
+    "editor.formatOnSave": true
+  }
 }
 ```
 
-`--stdio` 可省略。去掉 `--warn-types` 可关闭 W001。若想回到薄客户端的 CLI 模式，清空 `gora.serverPath` 后重载。不要把版本检查脚本的输出混入协议流。在终端直接执行 `gorac lsp` 会等待客户端消息。
+- **自动模式**　`gora.languageServer` 默认为 `auto`，优先使用显式指定的 `gora.serverPath`。从旧配置迁移时，移除 `gora.serverPath` 和 `gora.serverArgs` 即可自动选择原生服务。原地升级 SDK 后，在命令面板执行“Gora: 重启语言服务器”。
+- **命令行模式**　设置 `"gora.languageServer": "cli"` 可停用服务。SDK 版本较旧、无法识别或服务启动失败时也会回退到 CLI。用“Gora: 检查”检查已保存的当前文件，或设置 `"gora.entry": "src/main.gr"`，在保存时检查指定入口。CLI 模式不提供未保存诊断和跳转。
+- **其他客户端**　通过标准输入输出启动 `gorac --lang=zh lsp --stdio --warn-types`。`--lang=zh` 和 `--warn-types` 可省略。终端直接执行时等待协议消息属于正常行为。只有 2.1.1 的旧服务需要 Python，可用 `GORA_PYTHON` 指定解释器。
+
+### 运行与测试
+
+先保存改动，再在命令面板搜索 `Gora`。项目命令从当前文件向上查找清单，范围限于当前 VS Code 文件夹。要同时操作多个成员，请打开包含 `gora.work` 的目录。
+
+| 命令 | 行为 |
+| --- | --- |
+| 运行、启动开发服务器 | 执行 `gorac run` 或 `gorac dev`。优先使用 `gora.entry`，否则使用最近项目的默认入口，没有项目时使用当前文件。可用编辑器右上角的运行按钮 |
+| 测试项目、测试项目并统计覆盖率 | 在最近的 `gora.toml` 所在目录执行 `gorac test` 或 `gorac test --cover`，在任务终端查看结果 |
+| 检查工作区、测试工作区 | 在最近的 `gora.work` 所在目录执行 `gorac work check` 或 `gorac work test` |
 
 ## 项目依赖
 
 打开[项目](projects.md)的 `src/main.gr`，在 `import math "pkg/calc"` 对应的 `math.twice` 上试用补全、悬停和跳转。服务与命令行共用 `gora.toml`、`gora.lock` 及校验逻辑，读取本地缓存或 `vendor`。未保存的库编辑优先于磁盘文本。服务不会获取 Git 依赖、改写清单或执行测试。
 
-使用[本地成员引用](projects.md#引用本地成员)时，可以从调用方跳到目标成员的 `src/lib.gr`。目标成员未保存的源码也参与诊断。修改 `gora.work` 后请发送文件变化通知或重新打开入口。
+使用[本地成员引用](projects.md#引用本地成员)时，可以从调用方跳到目标成员的 `src/lib.gr`。目标成员未保存的源码也参与诊断。原生模式会监听工作区中的 `.gr`、`gora.toml`、`gora.lock` 和 `gora.work` 变化。
 
 新增依赖后请在项目根目录执行 `gorac install`。客户端发送 `workspace/didChangeWatchedFiles` 时会重新检查打开的文档。客户端未发送通知时，请保存或重新打开入口。
 
