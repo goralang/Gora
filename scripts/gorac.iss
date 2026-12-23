@@ -39,7 +39,7 @@ const
   { Query the original type without expanding any existing %VARIABLE% values. }
   StringTypesNoExpand = $10000006;
 
-function PathValueType(Key: HKEY; SubKey, Name: String; Flags: DWORD;
+function PathValueType(Key: Integer; SubKey, Name: String; Flags: DWORD;
   var Kind: DWORD; Data, Size: UINT_PTR): Integer;
   external 'RegGetValueW@advapi32.dll stdcall';
 
