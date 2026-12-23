@@ -73,6 +73,10 @@ pub lookup(file, env, qualifier, name, offset, qualifierOffset, record) => {
 }
 
 resolve(file, env, kind, offset, public, error) => {
+    // A pre-existing local record named float keeps its identity.
+    if kind == "float" && (!dict.has(env, kind) || !env[kind].record) {
+        ret kind
+    }
     if tree.one(kind, "int bool string") {
         ret kind
     }
@@ -121,7 +125,7 @@ signature(file, nodes, n, env, sym) => {
             success = resolve(file, env, src.get(child, "OK"), src.get(child, "OKOffset"), sym.public, "E073")
             let at = src.get(child, "ErrOffset")
             failure = resolve(file, env, src.get(child, "Err"), at, sym.public, "E073")
-            if tree.one(failure, "bool int") {
+            if tree.one(failure, "bool int float") {
                 ret src.reject(file, at, "E073", failure)
             }
         } else if child.kind == "ReturnType" {

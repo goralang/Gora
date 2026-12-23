@@ -286,6 +286,9 @@ pub describe(code, language) => {
     if code == "E096" {
         ret ["argument type mismatch %q", "实参类型不匹配 %q"][language]
     }
+    if code == "E098" {
+        ret ["floating-point range error %q", "浮点数超出范围 %q"][language]
+    }
     if code == "E097" {
         ret ["return type mismatch %q", "返回值类型不匹配 %q"][language]
     }

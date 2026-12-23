@@ -106,7 +106,7 @@ pub binary(file, at, op, a, b) => {
     if left != right {
         ret src.reject(file, at, "E014", op)
     }
-    if tree.one(left, "bool int string") == false {
+    if tree.one(left, "bool int float string") == false {
         ret src.reject(file, at, "E014", op)
     }
     if tree.one(op, "&& ||") {
@@ -126,7 +126,7 @@ pub binary(file, at, op, a, b) => {
             ret a + b
         }
     }
-    if left != "int" {
+    if left != "int" && left != "float" {
         ret src.reject(file, at, "E014", op)
     }
     if op == "<" {
@@ -140,6 +140,20 @@ pub binary(file, at, op, a, b) => {
     }
     if op == ">=" {
         ret a >= b
+    }
+    if left == "float" {
+        if op == "%" {
+            ret src.reject(file, at, "E014", op)
+        }
+        num.checked_float(op, a, b) ? {
+            ok(value) => ret value
+            err(reason) => {
+                if reason == "division by zero" {
+                    ret src.reject(file, at, "E015", op)
+                }
+                ret src.reject(file, at, "E098", reason)
+            }
+        }
     }
     let low = -9223372036854775808
     let high = 9223372036854775807
@@ -254,6 +268,13 @@ pub update(file, at, base, key, append, v) => {
     ret items
 }
 
+numericResult(resultValue) => {
+    resultValue ? {
+        ok(n) => ret wrap("ok", n)
+        err(reason) => ret wrap("err", reason)
+    }
+}
+
 pub apply(file, at, op, args, arena) => {
     if tree.one(op, "ok err") {
         ret wrap(op, args[0])
@@ -273,10 +294,25 @@ pub apply(file, at, op, args, arena) => {
     }
     let a = unpack(args[0], arena)
     if op == "std/num.parse_int" {
-        num.parse_int(a) ? {
-            ok(n) => ret wrap("ok", n)
-            err(reason) => ret wrap("err", reason)
-        }
+        ret numericResult(num.parse_int(a))
+    }
+    if op == "std/num.parse_float" {
+        ret numericResult(num.parse_float(a))
+    }
+    if op == "std/num.to_int" {
+        ret numericResult(num.to_int(a))
+    }
+    if op == "std/num.to_float" {
+        ret numericResult(num.to_float(a))
+    }
+    if op == "std/num.checked_float" {
+        ret numericResult(num.checked_float(a, args[1], args[2]))
+    }
+    if op == "std/num.format_float" {
+        ret num.format_float(a)
+    }
+    if op == "std/num.float_bits" {
+        ret num.float_bits(a)
     }
     if op == "std/num.format_int" {
         ret num.format_int(a)

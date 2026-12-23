@@ -329,7 +329,7 @@ API V dict_keys(V d) {
 }
 
 static int matches(V v, const char *kind) {
-    if (same(kind, "float")) return v.tag == FLOAT;
+    if (same(kind, "$float")) return v.tag == FLOAT;
     if (same(kind, "int")) return v.tag == INT;
     if (same(kind, "string")) return v.tag == STRING;
     if (same(kind, "bool")) return v.tag == BOOL;

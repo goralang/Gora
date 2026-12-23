@@ -1,4 +1,5 @@
 import ir "ir.gr"
+import num "std/num"
 import dict "std/dict"
 import tree "../frontend/tree.gr"
 import src "source.gr"
@@ -103,7 +104,7 @@ pub element(kind) => {
     if starts_with(kind, "m") {
         ret true
     }
-    ret tree.one(kind, "bool int string none array dict")
+    ret tree.one(kind, "bool int float string none array dict")
 }
 
 pub parameter(op, i) => {
@@ -315,6 +316,10 @@ leaf(file, name, at, locals) => {
         ret ir.step("string", at, 0, src.decode(file, at, name), "string")
     }
     if is_digit(name[0]) {
+        if literals.floating(name) {
+            let bits = num.float_bits(literals.real(file, at, name))
+            ret ir.step("float", at, 0, num.format_int(bits), "float")
+        }
         if len(name) >= 19 {
             if literals.number(name) < 0 {
                 ret src.reject(file, at, "E016", name)
@@ -438,9 +443,6 @@ pub build(file, nodes, root, env, locals, expected) => {
                             }
                             values[] = ir.step("int", src.at(n), 0, "-9223372036854775808", "int")
                         } else {
-                            if n.properties[1] == "-" {
-                                steps[] = ir.step("int", src.at(n), 0, "0", "int")
-                            }
                             todo[] = [child, depth + 1, arrays, false, []]
                         }
                     } else {
@@ -512,7 +514,7 @@ combine(file, nodes, n, env, locals, edge, expected, callee, inputs) => {
                 kind = "string"
             }
         }
-        if tree.one(left.kind, "int bool none string array dict bytes") {
+        if tree.one(left.kind, "int float bool none string array dict bytes") {
             ret src.reject(file, at, "E014", ".")
         }
         if dict.has(env, "#" + left.kind) {
@@ -555,6 +557,11 @@ combine(file, nodes, n, env, locals, edge, expected, callee, inputs) => {
         if last.properties[1] == "9223372036854775808" {
             ret inputs[0]
         }
+        let operand = inputs[0].kind
+        if operand != "" && !tree.one(operand, "int float") {
+            ret src.reject(file, at, "E014", name)
+        }
+        ret ir.step("negate", at, 1, name, operand)
     }
     let right = inputs[n.count - 1]
     let~ kind = "bool"
@@ -563,23 +570,23 @@ combine(file, nodes, n, env, locals, edge, expected, callee, inputs) => {
             if right.kind != "none" {
                 let valid = require(file, at, left.kind, right.kind, "E014")
                 if left.kind != "" {
-                    if tree.one(left.kind, "string int bool bytes") == false {
+                    if tree.one(left.kind, "string int float bool bytes") == false {
                         ret src.reject(file, at, "E014", name)
                     }
                 }
             }
         }
     } else {
-        let~ want = "int"
-        if name == "+" {
-            if left.kind == "string" {
-                want = "string"
-            } else if right.kind == "string" {
-                want = "string"
-            } else if left.kind == "" {
-                if right.kind == "" {
-                    want = ""
-                }
+        let~ want = left.kind
+        if want == "" {
+            want = right.kind
+        }
+        if name == "%" {
+            want = "int"
+        }
+        if want != "" && !tree.one(want, "int float") {
+            if name != "+" || want != "string" {
+                ret src.reject(file, at, "E014", name)
             }
         }
         let lhs = require(file, at, want, left.kind, "E014")

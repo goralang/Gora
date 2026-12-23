@@ -13,6 +13,7 @@ MODULES = {
     "lib/pass.gr": 'import m "./计算 模块.gr" pub forward(value)=>m.inc(value)',
 }
 WARNINGS = [
+    ('mul(x)=>x ^* 0.5 main()=>{print(|mul(2))}', "mul(x)", "float", "int", "*"),
     ('increment(x) => x ^+ 1\n\nmain() => {\n    print(|increment("3"))\n}', "increment(x)", "int", "string", "+"),
     ('import m "lib/计算 模块.gr" main()=>{print(m.|inc(false))}', "inc(x)", "int", "bool", "+"),
     ('import p "lib/pass.gr" inc_inner(x)=>x main()=>{\r\n\tlet s="😺" print(p.|forward(s))}',
@@ -38,6 +39,7 @@ WARNINGS = [
 ]
 
 QUIET = [
+    'sub(x,y)=>x-y main()=>{print(sub(2,1),sub(2.0,1.0))}',
     'increment(x)=>x+1 main()=>{print(increment(3))}',
     'import m "lib/计算 模块.gr" main()=>{print(m.inc(3))}',
     'import p "lib/pass.gr" main()=>{print(p.forward(3))}',

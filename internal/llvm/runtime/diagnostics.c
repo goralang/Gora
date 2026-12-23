@@ -78,8 +78,12 @@ static void require_tag(V value,I tag) {
     if (value.tag!=tag) wrong_type(kind_name(tag),kind_name(value.tag));
 }
 static void require_kind(V value,const char *kind) {
-    if (!matches(value,kind))
-        wrong_type(kind,value.tag==RECORD ? node(value)->type : kind_name(value.tag));
+    if (!matches(value,kind)) {
+        const char *actual=value.tag==RECORD ? node(value)->type : kind_name(value.tag);
+        if (value.tag==RECORD && same(actual,"float")) actual="record float";
+        if (same(kind,"float")) kind="record float";
+        wrong_type(same(kind,"$float") ? "float" : kind,actual);
+    }
 }
 static void require_index(I i,I count) {
     if (i>=0 && i<count) return;

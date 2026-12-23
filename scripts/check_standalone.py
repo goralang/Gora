@@ -13,6 +13,7 @@ import time
 
 from check_compat import CORE, ERRORS, prepare_error, check_program
 from check_bytes import check_bytes
+from check_float import check_float
 from check_config import check_flow
 from check_language import check_language
 from check_frontend import frontend_cases
@@ -371,6 +372,7 @@ def regression(root, work, env):
     flow = check_flow(exe, work / "flow", env)
     check_language(exe, work / "language", env, build)
     check_bytes(exe, work / "bytes", build)
+    check_float(exe, work / "float", env, build)
     type_cases = check_type_warnings(exe, work / "warnings", env)
     check_runtime_locations(exe, work, build)
     check_shutdown(exe, work, env, build)

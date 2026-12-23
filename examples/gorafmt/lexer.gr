@@ -1,5 +1,6 @@
 import model "model.gr"
 import text "std/text"
+import bytes "std/bytes"
 
 letter(ch) => contains("_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ", ch)
 digit(ch) => contains("0123456789", ch)
@@ -40,9 +41,16 @@ extend(state, ch) => {
         if digit(ch) {
             ret state
         }
-    } else if state == "number" {
+    } else if state == "number" || state == "fraction" || state == "float" {
         if digit(ch) {
             ret state
+        }
+    } else if state == "exponent" || state == "sign" {
+        if digit(ch) {
+            ret "float"
+        }
+        if state == "exponent" && contains("+-", ch) {
+            ret "sign"
         }
     } else if state == "space" {
         if space(ch) {
@@ -146,7 +154,7 @@ finish(source, state, start, end, row, col, count, expected, index) => {
     if state == "open" {
         ret problem("E002", raw, start, end, row, col)
     }
-    if state == "invalid" {
+    if state == "invalid" || state == "exponent" || state == "sign" {
         ret problem("E004", raw, start, end, row, col)
     }
     // Bound the retained records on dense input. Escaped listings may double
@@ -158,6 +166,9 @@ finish(source, state, start, end, row, col, count, expected, index) => {
         ret problem("E018", raw, start, end, row, col)
     }
     let~ kind = state
+    if state == "fraction" {
+        kind = "float"
+    }
     if len(state) == 1 {
         kind = "symbol"
     }
@@ -185,6 +196,7 @@ pub verify(source, expected) => {
 }
 
 walk(source, expected, compact) => {
+    let raw = bytes.from_text(source)
     let checking = expected != none
     let~ count = 0
     let~ index = 0
@@ -234,6 +246,20 @@ walk(source, expected, compact) => {
             }
         } else {
             next = extend(state, ch)
+            // Leave ranges, fields and adjacent words (e.g. 1else) intact.
+            if state == "number" || state == "fraction" {
+                if contains(".eE", ch) && offset + 1 < len(raw) {
+                    let after = raw[offset + 1]
+                    let decimal = after >= 48 && after <= 57
+                    if ch == "." {
+                        if state == "number" && decimal {
+                            next = "fraction"
+                        }
+                    } else if decimal || after == 43 || after == 45 {
+                        next = "exponent"
+                    }
+                }
+            }
         }
         if next == "" {
             if state != "" {

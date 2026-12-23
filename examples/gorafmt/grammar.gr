@@ -49,6 +49,12 @@ expression(ts, i) => {
     if x == "{" {
         ret ["operand", "fields", "tail"]
     }
+    if t.kind == "float" {
+        if starts_with(x, "0") && is_digit(x[1]) {
+            ret ["E004"]
+        }
+        ret ["operand", "tail"]
+    }
     if t.kind == "number" {
         if x != "0" {
             if starts_with(x, "0") {

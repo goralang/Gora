@@ -98,6 +98,9 @@ atom(file, n, stack, globals) => {
         ret src.decode(file, at, name)
     }
     if is_digit(name[0]) {
+        if literals.floating(name) {
+            ret literals.real(file, at, name)
+        }
         ret literals.number(name)
     }
     let i = find(stack, name)
@@ -187,6 +190,9 @@ operation(unit, n, args, edge, arena) => {
     if edge == "Right" {
         if name == "!" {
             ret values.checked(file, at, "bool", args[0], "E014") == false
+        }
+        if values.kind(args[0]) == "float" {
+            ret -args[0]
         }
         ret values.binary(file, at, name, 0, args[0])
     }

@@ -1,3 +1,15 @@
+import num "std/num"
+import src "source.gr"
+
+pub floating(raw) => contains(raw, ".") || contains(raw, "e") || contains(raw, "E")
+
+pub real(file, at, raw) => {
+    num.parse_float(raw) ? {
+        ok(value) => ret value
+        err(reason) => ret src.reject(file, at, "E098", reason)
+    }
+}
+
 // Parse decimal literals without overflowing the host compiler.
 digit(ch) => {
     let~ i = 0

@@ -71,7 +71,7 @@ returned(file, nodes, resultNode, env, locals, expected) => {
                         let valid = expr.require(file, src.at(arg), "array", ir.kind(val), "E014")
                     } else if r.boolean {
                         let valid = expr.require(file, src.at(arg), "bool", ir.kind(val), "E014")
-                    } else if tree.one(ir.kind(val), "int string bool none") == false {
+                    } else if tree.one(ir.kind(val), "int float string bool none") == false {
                         ret src.reject(file, src.at(arg), "E014", name)
                     }
                 }

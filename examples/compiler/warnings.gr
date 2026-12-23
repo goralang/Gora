@@ -61,7 +61,10 @@ require(value, want) => {
 }
 
 binary(op, a, b) => {
-    let~ allowed = "int"
+    let~ allowed = "int float"
+    if op == "%" {
+        allowed = "int"
+    }
     if tree.one(op, "== !=") {
         // none is comparable to any value. A dynamic side could be none.
         if a.kind == "" {
@@ -76,9 +79,9 @@ binary(op, a, b) => {
         if b.kind == "none" {
             ret []
         }
-        allowed = "int string bool bytes"
+        allowed = "int float string bool bytes"
     } else if op == "+" {
-        allowed = "int string"
+        allowed = "int float string"
     }
     // A known local operand fixes the overload. Otherwise the first
     // operand constrains the second at this call only.
@@ -103,6 +106,9 @@ conflict(s, args, expected) => {
     if tree.one(s.op, "guard not") {
         ret require(args[0], "bool")
     }
+    if s.op == "negate" {
+        ret require(args[0], "int float")
+    }
     if s.op == "binary" {
         ret binary(s.text, args[0], args[1])
     }
@@ -119,7 +125,7 @@ conflict(s, args, expected) => {
         }
     }
     if s.op == "field" {
-        if tree.one(args[0].kind, "int bool none string array dict bytes") {
+        if tree.one(args[0].kind, "int float bool none string array dict bytes") {
             ret require(args[0], "record object request")
         }
     }
@@ -239,9 +245,12 @@ expression(files, functions, module, steps, scope, active, budget, expected) => 
                 let warned = report(files, module, s.at, displayOp(s), issue)
                 ret [local(""), 0]
             }
+            if s.op == "negate" && value.kind == "" {
+                value = local(args[0].kind)
+            }
             if s.op == "binary" {
                 if value.kind == "" {
-                    // Successful dynamic addition preserves the operand type.
+                    // Successful dynamic arithmetic preserves the operand type.
                     value = local(args[0].kind)
                     if value.kind == "" {
                         value = local(args[1].kind)
