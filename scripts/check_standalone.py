@@ -201,8 +201,10 @@ def tutorials(root, work, env):
     work.mkdir()
     exe = root / ("gorac" + SUFFIX)
 
-    def blocks(name):
+    def blocks(name, section=None):
         text = (root / "docs" / name).read_text(encoding="utf-8")
+        if section:
+            text = text.split(f"\n## {section}\n", 1)[1].split("\n## ", 1)[0]
         return re.findall(r"^```gora\n(.*?)^```$", text, re.M | re.S)
 
     def service(filename, code, cases):
@@ -238,7 +240,14 @@ def tutorials(root, work, env):
     expect(work, counter, "abc", env=env, code=1, output=b"invalid integer\n")
     expect(work, counter, env=env, code=2, output=b"usage: count NUMBER\n")
     service("web.gr", web, [("/hello/Ada", 200, "<h1>Hello, Ada!</h1>")])
-    double, = blocks("spec/03-api.md")
+    copy, = blocks("spec/03-api.md", "字节缓冲区")
+    (work / "binary.gr").write_bytes(copy.encode())
+    sample = bytes(range(256))
+    (work / "input.bin").write_bytes(sample)
+    expect(work, exe, "run", "binary.gr", env=env, output=b"256\ncopied\n")
+    if (work / "copy.bin").read_bytes() != sample:
+        raise AssertionError("binary copy example changed file contents")
+    double, = blocks("spec/03-api.md", "路由与响应")
     service("double.gr", double, [("POST /double/a", 200, {"id": "a", "value": 42})])
 
     names, roster, report, server = blocks("LANGUAGE.md")
