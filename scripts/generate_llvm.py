@@ -88,6 +88,10 @@ def clean(ir):
             continue
         line = line.replace("define dso_local ", "define internal ")
         line = re.sub(r" #\d+|, ![\w.]+ !\d+", "", line)
+        # Clang 23 prints binary64 constants with f0x. Older LLVM readers
+        # accept the same 64-bit payload with the original 0x spelling.
+        if "fcmp " in line:
+            line = re.sub(r", f0x([0-9A-F]{16})$", r", 0x\1", line)
         line = line.replace("getelementptr inbounds nuw ", "getelementptr inbounds ")
         line = line.replace("captures(none)", "nocapture").replace("declare dso_local ", "declare ")
         line = line.replace("dead_on_unwind ", "").replace("writable ", "")

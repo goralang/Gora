@@ -8297,7 +8297,7 @@ entry:
   %conv = sitofp i64 %6 to double
   store double %conv, ptr %x, align 8
   %7 = load double, ptr %x, align 8
-  %cmp = fcmp oge double %7, f0x43E0000000000000
+  %cmp = fcmp oge double %7, 0x43E0000000000000
   br i1 %cmp, label %if.then, label %lor.lhs.false
 
 lor.lhs.false:                                    ; preds = %entry
@@ -8386,12 +8386,12 @@ entry:
   %call = call double @real(i64 %3, i64 %5)
   store double %call, ptr %x, align 8
   %6 = load double, ptr %x, align 8
-  %cmp = fcmp oge double %6, f0x43E0000000000000
+  %cmp = fcmp oge double %6, 0x43E0000000000000
   br i1 %cmp, label %if.then, label %lor.lhs.false
 
 lor.lhs.false:                                    ; preds = %entry
   %7 = load double, ptr %x, align 8
-  %cmp1 = fcmp olt double %7, f0xC3E0000000000000
+  %cmp1 = fcmp olt double %7, 0xC3E0000000000000
   br i1 %cmp1, label %if.then, label %if.end
 
 if.then:                                          ; preds = %lor.lhs.false, %entry
