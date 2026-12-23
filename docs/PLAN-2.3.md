@@ -4,7 +4,7 @@
 
 ## 开发进度
 
-前两批已有实现，见[编译器基线](benchmarks/compiler.md)、[循环控制与函数签名](spec/01-language.md#可选函数类型标注)和[专项回归](../scripts/check_language.py)。第三批已实现[命令行字节缓冲区](spec/03-api.md#字节缓冲区)与二进制文件往返。已支持[有限浮点运算和精确转换](design/numbers.md)，保留整数和 JSON 行为。第四批已完成[配置工具](guides/cli.md#读取-json-配置)所需的环境变量、路径、文件与严格 JSON 处理，见[专项验收](../scripts/check_settings.py)。下一步用服务示例验证时间、日志、数学和随机数接口。
+前两批已有实现，见[编译器基线](benchmarks/compiler.md)、[循环控制与函数签名](spec/01-language.md#可选函数类型标注)和[专项回归](../scripts/check_language.py)。第三批已实现[命令行字节缓冲区](spec/03-api.md#字节缓冲区)与二进制文件往返。已支持[有限浮点运算和精确转换](design/numbers.md)，保留整数和 JSON 行为。第四批已完成[配置工具](guides/cli.md#读取-json-配置)所需的环境变量、路径、文件与严格 JSON 处理，见[专项验收](../scripts/check_settings.py)。[采样服务](guides/http.md#采样服务与日志脱敏)已接入时间、日志、数学和随机数接口，[回归](../scripts/check_service_stdlib.py)覆盖访问边界、日志脱敏与资源额度。下一步进入第五批，验证语言服务按需查找、取消与深层依赖增量构建。
 
 ## 推进顺序
 

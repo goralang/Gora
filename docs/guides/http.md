@@ -34,7 +34,7 @@ server {
 
 ## 从一条路由到并发请求
 
-下表中的七个示例及[站点示例](site.md)都监听 8080 端口。每次用 `./gorac run examples/main.gr` 的形式启动一个文件，在另一个终端运行 `curl -i http://127.0.0.1:8080/ping`，按表替换文件名和路径。切换前按 Ctrl+C 停止服务。
+下表中的八个示例及[站点示例](site.md)都监听 8080 端口。每次用 `./gorac run examples/main.gr` 的形式启动一个文件，在另一个终端运行 `curl -i http://127.0.0.1:8080/ping`，按表替换文件名和路径。切换前按 Ctrl+C 停止服务。
 
 | 文件 | 练习内容 | GET 路径 | 预期结果 |
 | --- | --- | --- | --- |
@@ -44,6 +44,7 @@ server {
 | [results.gr](../../examples/results.gr) | 匹配 `ok` 和 `err` | `/user/1`、`/user/2` | 200 返回用户，404 返回访客名 `guest` |
 | [requests.gr](../../examples/requests.gr) | 读取路径参数 | `/user/1`、`/user/2` | 同一条动态路由分别返回 200 和 404 |
 | [channels.gr](../../examples/channels.gr) | 遍历数组和通道 | `/numbers`、`/stream` | 两次求和分别为 10 和 6 |
+| [sampling.gr](../../examples/sampling.gr) | 2.3 开发版，[采样与日志](#采样服务与日志脱敏) | `/` | 200，`{"ready":true}` |
 | [text.gr](../../examples/text.gr) | Unicode 切片与拼接 | `/sample` | `prefix` 为 `你好`，`joined` 为 `two/three/four` |
 
 ## 验证 POST 和错误分支
@@ -70,6 +71,21 @@ curl -i -H 'Content-Type: application/json' -d '{"numbers":[2,3,5]}' http://127.
 ```sh
 curl -i -H 'Content-Type: application/json' -d '{"text":" "}' http://127.0.0.1:8080/token
 ```
+
+## 采样服务与日志脱敏
+
+使用 2.3 开发版运行 `./gorac dev examples/sampling.gr`。在另一个终端执行以下命令。示例只用路径中的整数决定采样率，正文用于观察日志脱敏。
+
+```sh
+curl -i -H 'Content-Type: application/json' --data '{"token":"demo"}' http://127.0.0.1:8080/sample/100
+curl -i -H 'Content-Type: application/json' --data '{}' http://127.0.0.1:8080/sample/invalid
+```
+
+第一条返回 200，包含 UTC 时间 `at`、随机标识 `id`、`percent: 100` 和 `sampled: true`。试试 `/sample/-1`，比例会限制到 0，结果为 false。第二条返回 400。如果时钟或随机源不可用，服务返回 503，内部错误留在脱敏边界内。
+
+查看服务端标准错误。`log.info("sample.received", req.json)` 只留下 `"detail":"[redacted]"`，不会输出 token。成功分支用 `log.access("sample.complete", 200)` 记录状态码和调用时的耗时。非法路径只留下固定的 `sample.invalid` 事件和脱敏标记。事件名始终可见，禁止拼入请求数据。
+
+[示例](../../examples/sampling.gr)选择在无法写日志时继续响应。需要处理队列满等错误时，匹配[日志调用的返回值](../spec/03-api.md#结构化日志)，避免在错误分支反复记录同一失败。日志脱敏不覆盖代理、其他进程或 HTTP 响应。
 
 ## 连接上限和过载响应
 

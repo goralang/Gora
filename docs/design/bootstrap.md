@@ -20,6 +20,10 @@ Linux 和 macOS 使用 [build.sh](../../toolchain/build.sh)，Windows 使用 [bu
 
 再对[完整实现](https://github.com/goralang/Gora/commit/48afde60d37a45e6bd8379e0d859357b74424040)使用这份临时主体与清单作为构建脚本的种子输入，沿用该提交的运行时前缀。验证 L2、L3 与重放一致后，按同样方式固定最终主体。常规构建直接使用仓库里的最终种子。
 
+### 引入服务标准库时的引导
+
+旧种子无法解析用于静态求值的 `std/time` 和 `std/math`。沿用浮点数的两步流程，在[过渡提交](https://github.com/goralang/Gora/commit/20a78ac53af615b376b299c17ef8aefc7f0feb6b)构建并复核输出，临时主体 SHA-256 为 `0ad00e08637e1e575ccdfbccbea2c07366f00806da2eedd05a35f86a31dea51a`。用这份主体和校验清单引导[完整实现](https://github.com/goralang/Gora/commit/e1efc19d77c2cf5b00c2a6b4acab9fceec44ab4c)，使用该提交的运行时前缀，验证 L2、L3 与重放后固定新种子。
+
 ## 独立构建验收
 
 1. `bootstrap/manifest.json` 记录归档输入、目标、版本和提交。先在包外核对可信 `SHA256SUMS`，再校验包内清单及种子。

@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 新增 [`std/time`、`std/math`、`std/random`](docs/spec/03-api.md#时间数学与随机数) 和 [`std/log`](docs/spec/03-api.md#结构化日志)。[采样服务](docs/guides/http.md#采样服务与日志脱敏)展示 UTC 时间、采样率限制和脱敏访问日志。
 - 增加命令行 [`std/env`、`std/path` 与限量文件读写](docs/spec/03-api.md#环境变量与路径)，新增 [`std/json` 严格解码与字段读取](docs/spec/03-api.md#严格-json)。[配置工具](docs/guides/cli.md#读取-json-配置)支持 `--json`，原有文本配置和 `std/data` 行为保留。
 - 新增有限 `float` 的四则运算、比较、类型标注和 [`std/num` 显式转换](docs/spec/03-api.md#浮点转换)。保留整数除法、大整数精度与 JSON 数字原文。
 - 命令行工具可用 [`std/bytes` 和 `std/fs`](docs/spec/03-api.md#字节缓冲区)读写二进制数据，支持零字节与非法 UTF-8。文本接口继续校验编码。

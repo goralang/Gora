@@ -1,6 +1,6 @@
 # 内置函数、标准库与服务接口
 
-按名称查 [文本与集合](#文本与集合)、[错误与整数](#错误与整数)、[浮点转换](#浮点转换)、[命令行与文件](#命令行与文件)、[环境变量与路径](#环境变量与路径)、[严格 JSON](#严格-json)、[字节缓冲区](#字节缓冲区)、[数据编码](#数据编码)、[路由](#路由与响应)、[通道](#请求内并发)、[HTML](#html-模板)。完整语法见[语言规范](01-language.md)。
+按名称查 [文本与集合](#文本与集合)、[错误与整数](#错误与整数)、[浮点转换](#浮点转换)、[命令行与文件](#命令行与文件)、[环境变量与路径](#环境变量与路径)、[严格 JSON](#严格-json)、[时间、数学与随机数](#时间数学与随机数)、[结构化日志](#结构化日志)、[字节缓冲区](#字节缓冲区)、[数据编码](#数据编码)、[路由](#路由与响应)、[通道](#请求内并发)、[HTML](#html-模板)。完整语法见[语言规范](01-language.md)。
 
 不带前缀的调用可直接使用。`num.parse_int` 需要在文件开头写 `import num "std/num"`，其余模块同理。表中的 `T` 表示值类型，`[T]` 表示数组，`R(T)` 表示成功得到 T、失败得到字符串的结果值。这些简记只用于说明接口。`语句` 表示不能拿返回值继续计算。
 
@@ -169,6 +169,42 @@ main() => {
 | `json.as_float(v)` | R(float) | int 走精确转换，小数和指数按 binary64 规则舍入，已有 float 直接返回。两种数值读取遇到超出 int64 的纯整数均报 `integer overflow` |
 
 语法错误返回 `invalid JSON`，重复键返回 `duplicate JSON key`，第 65 层容器返回 `JSON too deep`。解码预算为 16 MiB，包括字符串和键的 UTF-8 字节、保留的数字原文、每个数组元素 16 字节、每个对象成员 48 字节。编码结果也受 16 MiB 限制。超限返回 `data too large`。读取不可信文件时可先用 `fs.read_limit` 限制原始输入。已有 `data.decode` 仍允许重复键，HTTP 请求处理沿用[原有规则](#路由与响应)。
+
+## 时间、数学与随机数
+
+**2.3 开发版**。导入 `std/time`、`std/math`、`std/random`。UTC 转换和数学函数可以静态求值。读时钟、休眠和获取随机数在运行时执行，不能用来初始化 HTTP 文件级绑定。服务直接或经导入的模块调用 `time.sleep_ms` 或 `random.bytes` 均报 E044。
+
+| 调用 | 返回值与边界 | 示例 |
+| --- | --- | --- |
+| `time.unix_ms()` | R(int)，自 1970-01-01 UTC 起的毫秒数，系统校时可使它回退 | `let now = time.unix_ms()?` |
+| `time.monotonic_ms()` | R(int)，单调时钟毫秒数，只用于同一进程内计算时间差 | `let start = time.monotonic_ms()?` |
+| `time.format_utc(ms)` | R(string)，整数毫秒，公历 0001 至 9999 年。超出报 `timestamp out of range` | `time.format_utc(-1)` 得到 `ok("1969-12-31T23:59:59.999Z")` |
+| `time.parse_utc(text)` | R(int)，仅接受 `YYYY-MM-DDTHH:mm:ss.sssZ`，非法日期、闰秒、时区偏移或缺失毫秒报 `invalid UTC timestamp` | `time.parse_utc("1970-01-01T00:00:00.000Z")` 得到 `ok(0)` |
+| `time.sleep_ms(ms)` | R(none)，仅 CLI，0 至 60,000 整数毫秒。越界报 `invalid sleep duration` | `time.sleep_ms(25)` |
+| `math.abs(x)` | R(T)，T 为 int 或 float。最小整数取绝对值报 `integer overflow` | `math.abs(-5)` |
+| `math.min(a,b)`、`math.max(a,b)` | R(T)，同类型数字。正负零相遇时分别取负零、正零 | `math.min(1.5,2.0)` |
+| `math.clamp(x,low,high)` | R(T)，同类型数字，将 x 限制在闭区间内。下限大于上限报 `invalid clamp range` | `math.clamp(120,0,100)` 得到 `ok(100)` |
+| `math.sqrt(x)` | R(float)，负数报 `negative square root` | `math.sqrt(4.0)` |
+| `math.floor(x)`、`math.ceil(x)`、`math.round(x)` | R(float)，依次向下、向上、取最近整数。round 在中点朝远离零的方向取整 | `math.round(-1.5)` 得到 `ok(-2.0)` |
+| `math.powi(x,n)` | R(float)，float 底数、int 指数。零次幂为 1.0，负指数先取倒数，再按二进制逐次平方 | `math.powi(2.0,-3)` 得到 `ok(0.125)` |
+| `random.below(n)` | R(int)，均匀取 `0 ≤ x < n`，非正整数上界报 `invalid random bound` | `random.below(100)` |
+| `random.unit()` | R(float)，用 53 个随机位生成 `0.0 ≤ x < 1.0` | `let x = random.unit()?` |
+| `random.hex(n)`、`random.bytes(n)` | R(string) 或 R(字节缓冲区)。请求 1 至 4,096 字节，前者返回 2n 个小写十六进制字符，后者仅 CLI 可用 | `random.hex(8)` 得到 16 个字符 |
+
+示例中的 `?` 用于返回字符串错误的结果函数。时钟读取或休眠失败返回 `clock unavailable` 或 `sleep failed`。数学函数不自动转换整数与浮点数，混合类型比较返回 `different numeric types`。开方、取整只接受 float。乘幂每一步遵循[浮点运算边界](01-language.md)，除零、溢出和非零下溢可通过结果分支处理。
+
+随机源来自操作系统，失败返回 `random source unavailable`。长度越界报 `invalid random length`。每个请求与其任务共享 4,096 个随机字节，超出报 `random budget exceeded`。`unit` 消耗 8 字节，`below` 每次抽取 8 字节，通过拒绝采样消除取模偏差，连续 64 次未命中报 `random retry limit`。被拒绝的抽取也计入预算。
+
+## 结构化日志
+
+**2.3 开发版**。`import log "std/log"`。每条记录是写入标准错误的一行 JSON，含 `event`、`level` 和 `unix_ms`。事件名必须是 1 至 64 位 ASCII 字母、数字、点、下划线或短横线组成的字符串字面量，否则报 E099。事件名公开可见，不要在源码里写入凭据。
+
+| 调用 | 结果与字段 |
+| --- | --- |
+| `log.info(event,detail)`、`log.warn(event,detail)`、`log.error(event,detail)` | R(none)。传 `none` 时省略 detail。其他值整体替换成 `"[redacted]"`，不展开对象或错误消息 |
+| `log.access(event,status)` | R(none)。仅在请求中可用，附加调用方提供的整数状态码和请求开始至调用时的 `elapsed_ms`。无请求报 `expected HTTP request`，状态码超出 100 至 599 报 `invalid log status` |
+
+CLI 同步写入。服务每个请求含所有任务最多尝试记录 16 条，超出返回 `log budget exceeded`。进程共享 128 条的异步队列。成功表示已入队，写入失败或停机仍可能丢失记录。队列满、线程不可用或已检测到输出失败分别返回 `log queue full`、`log worker unavailable`、`cannot write log`。请求清理完毕后最多再等 100 毫秒排空日志。见[采样服务与日志脱敏](../guides/http.md#采样服务与日志脱敏)。
 
 ## 测试断言
 
