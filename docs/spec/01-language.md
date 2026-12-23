@@ -551,6 +551,8 @@ main() => {
 
 ### 工具程序的文件和数据接口
 
+2.3 开发版新增 [`std/env`、`std/path` 与 `std/fs` 限量读取](03-api.md#环境变量与路径)和 [`std/json`](03-api.md#严格-json)，仅用于命令行程序。环境变量缺失与空字符串、对象字段缺失与 `null` 分别处理。读取失败时可用 `?` 传播错误，见[配置工具](../guides/cli.md#读取-json-配置)。
+
 `import fs "std/fs"` 和 `import data "std/data"` 提供以下命令行接口。HTTP 服务直接或间接调用时报告 E044。除 `kind` 外均返回结果，失败时为 `err(message)`。
 
 | 调用 | 成功结果和约束 |

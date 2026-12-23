@@ -13,9 +13,40 @@ printf 'port = 08080\n' > settings.txt
 
 成功输出 `port=8080`。改成 `port=0`，工具会输出 `settings.txt: port must be in 1..65535` 并退出 1。文件缺失、编码错误、格式错误、整数溢出也会保留各自原因。参数个数不对时退出 2。
 
-- `load` 用 `let raw = read_file(path)?` 读取文件，失败时直接返回，避免对错误值继续解析。
+- `load` 用 `let raw = read_file(file)?` 读取文件，失败时直接返回，避免对错误值继续解析。
 - `parse` 先检查拆分后的字段数，只有两个字段时才检查键和值。`num.parse_int` 区分格式错误与溢出，随后单独校验端口范围。
 - `main` 用显式匹配决定输出和退出码。这里需要给错误补上文件名，所以把错误交给入口处理。
+
+## 读取 JSON 配置
+
+2.3 开发版为同一工具增加了 `--json`。在 SDK 根目录运行，以下命令在当前终端设置 `GORA_CONFIG_DIR`。示例会在新建目录中写入 `settings.json`。
+
+Linux 和 macOS 使用 Bash 或 Zsh。
+
+```sh
+export GORA_CONFIG_DIR="$(mktemp -d)"
+printf '%s\n' '{"port":8080}' > "$GORA_CONFIG_DIR/settings.json"
+./gorac run examples/config.gr -- --json
+```
+
+Windows 使用 PowerShell，写入不带 BOM 的 UTF-8 文本。
+
+```powershell
+$env:GORA_CONFIG_DIR = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))).FullName
+[IO.File]::WriteAllText((Join-Path $env:GORA_CONFIG_DIR 'settings.json'), '{"port":8080}', [Text.UTF8Encoding]::new($false))
+.\gorac.exe run examples/config.gr -- --json
+```
+
+成功输出 `port=8080`。`configured()` 读取环境变量，拼接固定文件名，用 `fs.read_limit` 限制在 65,536 字节内，再依次调用 `json.decode`、`json.get`、`json.as_int`。端口必须在 1 至 65535 之间。参见[环境与文件接口](../spec/03-api.md#环境变量与路径)和[严格 JSON](../spec/03-api.md#严格-json)。
+
+| 输入 | 错误原因 |
+| --- | --- |
+| 未设置目录或设置为空 | `environment variable not found` 或 `empty path` |
+| 缺文件、无权限、超限 | `file not found`、`permission denied` 或 `file too large` |
+| `{}` 或 `{"port":null}` | `missing JSON field` 或 `expected JSON integer` |
+| `{"port":80,"port":81}` | `duplicate JSON key` |
+
+失败退出 1，JSON 模式仅打印 `--json` 和原因。错误中不会回显环境变量内容、目录名或原始配置。结束后可在 Bash 或 Zsh 执行 `unset GORA_CONFIG_DIR`，在 PowerShell 执行 `Remove-Item Env:GORA_CONFIG_DIR`。
 
 ## 试用字段标注
 

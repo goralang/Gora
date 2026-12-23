@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 增加命令行 [`std/env`、`std/path` 与限量文件读写](docs/spec/03-api.md#环境变量与路径)，新增 [`std/json` 严格解码与字段读取](docs/spec/03-api.md#严格-json)。[配置工具](docs/guides/cli.md#读取-json-配置)支持 `--json`，原有文本配置和 `std/data` 行为保留。
 - 新增有限 `float` 的四则运算、比较、类型标注和 [`std/num` 显式转换](docs/spec/03-api.md#浮点转换)。保留整数除法、大整数精度与 JSON 数字原文。
 - 命令行工具可用 [`std/bytes` 和 `std/fs`](docs/spec/03-api.md#字节缓冲区)读写二进制数据，支持零字节与非法 UTF-8。文本接口继续校验编码。
 - 新增[可选参数与返回类型](docs/spec/01-language.md#可选函数类型标注)。支持跨模块检查和动态校验。原生测试函数可标注 `: bool`，语言服务能定位带标注的参数。

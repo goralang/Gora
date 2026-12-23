@@ -1,6 +1,6 @@
 # 内置函数、标准库与服务接口
 
-按名称查 [文本与集合](#文本与集合)、[错误与整数](#错误与整数)、[浮点转换](#浮点转换)、[命令行与文件](#命令行与文件)、[字节缓冲区](#字节缓冲区)、[数据编码](#数据编码)、[路由](#路由与响应)、[通道](#请求内并发)、[HTML](#html-模板)。完整语法见[语言规范](01-language.md)。
+按名称查 [文本与集合](#文本与集合)、[错误与整数](#错误与整数)、[浮点转换](#浮点转换)、[命令行与文件](#命令行与文件)、[环境变量与路径](#环境变量与路径)、[严格 JSON](#严格-json)、[字节缓冲区](#字节缓冲区)、[数据编码](#数据编码)、[路由](#路由与响应)、[通道](#请求内并发)、[HTML](#html-模板)。完整语法见[语言规范](01-language.md)。
 
 不带前缀的调用可直接使用。`num.parse_int` 需要在文件开头写 `import num "std/num"`，其余模块同理。表中的 `T` 表示值类型，`[T]` 表示数组，`R(T)` 表示成功得到 T、失败得到字符串的结果值。这些简记只用于说明接口。`语句` 表示不能拿返回值继续计算。
 
@@ -71,7 +71,41 @@
 | `fs.read_local(root, path)` | R(string) | `fs.read_local(".", "lib/a.gr")` 拒绝上级路径、大小写不符与符号链接，最多 16 MiB |
 | `fs.read_tree(root, dir, excluded)` | R([条目]) | `fs.read_tree(".", "assets", [])` 返回 `[相对名, Base64, 字节数]` 的数组。排除路径相对 root，最多 4096 个文件、16 MiB |
 
-2.2 新增的两种标准输入读取共享缓冲区。单次最多 16 MiB，非法字节返回 `invalid UTF-8`。文件操作失败返回错误字符串。两种写文件操作都先写同目录临时文件，再替换目标，覆盖原内容且不保留原权限。`std/io`、`std/fs`、`args` 和 `exit` 用于 CLI。HTTP 中 `read_file`、`write_file` 仅接受字面量路径。见[文件复制工具](../../examples/copy.gr)。
+2.2 新增的两种标准输入读取共享缓冲区。单次最多 16 MiB，非法字节返回 `invalid UTF-8`。文件操作失败返回错误字符串。两种写文件操作都先写同目录临时文件，再替换目标，覆盖原内容。不要依赖替换操作保留原文件的全部权限和元数据。`std/io`、`std/fs`、`args` 和 `exit` 用于 CLI。HTTP 中 `read_file`、`write_file` 仅接受字面量路径。见[文件复制工具](../../examples/copy.gr)。
+
+## 环境变量与路径
+
+**2.3 开发版，限命令行**。使用 `import env "std/env"`、`import path "std/path"` 和 `import fs "std/fs"`。HTTP 服务在入口或导入的模块中调用这些接口均报 E044。检查、生成 IR 和构建不会执行应用的环境或文件操作。
+
+| 调用 | 返回值 | 行为 |
+| --- | --- | --- |
+| `env.get(name)` | R(string) | 读取进程继承的环境。缺失返回 `environment variable not found`，已设置的空值返回 `ok("")`。不修剪空白 |
+| `env.has(name)` | R(bool) | 缺失得 `ok(false)`，存在且为空也得 `ok(true)`。与 `get` 共用名称、编码和长度校验 |
+| `path.cwd()` | R(string) | 当前工作目录，使用系统绝对路径 |
+| `path.abs(p)`、`path.is_abs(p)` | R(string)、R(bool) | 相对路径按进程工作目录转为绝对路径，或仅判断是否为绝对路径 |
+| `path.clean(p)` | R(string) | 合并重复分隔符，消去 `.` 和可折叠的 `..`。相对路径保留前导 `..`，绝对路径停在根目录 |
+| `path.join(base, rel)` | R(string) | 拼接后清理。`path.join("a/b", "../c")` 得 `ok("a/c")`。第二项为绝对路径时返回 `expected a relative path` |
+| `path.dir(p)`、`path.base(p)` | R(string) | 先清理，再取父目录或末段。单个文件的父目录为 `.`，根目录的末段为空 |
+| `path.ext(p)` | R(string) | `a.tar.gz` 得 `".gz"`，`.env` 和无扩展名的路径得空字符串 |
+
+环境变量只读。名称不能为空，不能含 `=` 或零字节，上限 1,024 个 UTF-8 字节。值最多 16,384 个 UTF-8 字节。非法名称、过长名称、超长值和编码错误分别返回 `invalid environment name`、`environment name too long`、`environment value too large`、`invalid UTF-8`。名称是否区分大小写遵循操作系统。
+
+路径输入和清理结果各限 32,768 个 UTF-8 字节。空路径、零字节和超限分别报 `empty path`、`invalid path`、`path too long`。Windows 识别盘符根和 UNC 共享根，可用 `/` 或 `\`，输出统一用 `/`。拒绝 `C:dir`、缺盘符的 `\dir` 和设备路径。Unix 以 `/` 开头表示绝对路径，反斜杠是普通字符。实际文件系统可能有更低的长度限制。
+
+路径清理只处理文本，不查文件、不解析符号链接。`join` 允许 `..` 离开基目录。处理不可信的相对文件名时应使用 [`fs.read_local`](#命令行与文件)，保持可信根目录及其内容稳定。
+
+### 文件状态与限量读写
+
+| 调用 | 返回值 | 行为 |
+| --- | --- | --- |
+| `fs.exists(p)` | R(bool) | 文件或目录不存在返回 `ok(false)`，权限和路径错误返回 `err` |
+| `fs.kind(p)` | R(string) | 跟随链接检查目标，返回 `"file"`、`"directory"` 或 `"other"` |
+| `fs.size(p)` | R(int) | 可读普通文件的字节数，不读取内容 |
+| `fs.read_text(p)` | R(string) | UTF-8 普通文件，最大 16 MiB |
+| `fs.read_limit(p, maxBytes)` | R(string) | 限制整份文件的字节数，范围 0 至 16,777,216，越界报 `invalid byte count`。恰好达到上限可读，超出返回 `file too large`，不返回截断前缀 |
+| `fs.write_text(p, text)` | R(none) | 通过同目录临时文件替换目标，不创建上级目录。拒绝直接覆盖目录和符号链接 |
+
+新接口区分 `file not found`、`permission denied`、`expected a regular file` 和 `invalid UTF-8` 等失败。错误文本不包含路径或文件内容。若只需要读取文件，直接处理读取结果即可，先检查存在性不能保证随后一定能打开。原有 `read_file`、`write_file` 和字节接口保留旧错误约定。
 
 ## 字节缓冲区
 
@@ -119,6 +153,22 @@ main() => {
 | `data.decode(raw)` | R(T) | `data.decode("[1,true,null]")` 得 `ok([1, true, none])`。对象为字典，重名键取最后值。最多 64 层容器，结构和内容共用 16 MiB 预算，语法错误返回 `invalid JSON` |
 | `data.decode_string(raw)` | R(string) | `data.decode_string("\"a\"")` 得 `ok("a")`。输入必须是含引号的 JSON 字符串 |
 | `data.render_html(pattern, fields)` | R(string) | `data.render_html("<p>{{.x}}</p>", d)` 用字典 d 渲染可信模板。模板、字段或大小不合法返回错误，最多 16 MiB |
+
+## 严格 JSON
+
+**2.3 开发版，限命令行**。导入 `import json "std/json"`。完整示例见[读取 JSON 配置](../guides/cli.md#读取-json-配置)。
+
+| 调用 | 返回值 | 行为 |
+| --- | --- | --- |
+| `json.decode(raw)` | R(T) | 解码单个 JSON 文档，对象为字典，`null` 为 `none`。拒绝未配对的 UTF-16 代理项、尾随内容和解码后重名的键 |
+| `json.encode(x)`、`json.kind(x)` | R(string)、string | 沿用 `data.encode` 的编码规则和 `data.kind` 的类型名。编码 `none` 得 `"null"`，JSON 数字原文可往返 |
+| `json.get(obj, key)` | R(T) | 字典必须含指定键。缺失返回 `missing JSON field`，已有空值返回 `ok(none)` |
+| `json.at(xs, i)` | R(T) | 从 0 开始取数组元素，负数或越界返回 `invalid JSON index` |
+| `json.as_string(v)`、`json.as_bool(v)` | R(string)、R(bool) | 严格读取对应类型。不会把 `"false"` 解释为布尔值 |
+| `json.as_int(v)` | R(int) | 仅接受 int64 整数。`1.0`、`1e0`、`"1"` 都返回 `expected JSON integer` |
+| `json.as_float(v)` | R(float) | int 走精确转换，小数和指数按 binary64 规则舍入，已有 float 直接返回。两种数值读取遇到超出 int64 的纯整数均报 `integer overflow` |
+
+语法错误返回 `invalid JSON`，重复键返回 `duplicate JSON key`，第 65 层容器返回 `JSON too deep`。解码预算为 16 MiB，包括字符串和键的 UTF-8 字节、保留的数字原文、每个数组元素 16 字节、每个对象成员 48 字节。编码结果也受 16 MiB 限制。超限返回 `data too large`。读取不可信文件时可先用 `fs.read_limit` 限制原始输入。已有 `data.decode` 仍允许重复键，HTTP 请求处理沿用[原有规则](#路由与响应)。
 
 ## 测试断言
 
