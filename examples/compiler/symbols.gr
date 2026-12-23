@@ -13,13 +13,13 @@ pub intrinsics(n) => {
         ret "args std/dict.new chan std/driver.events std/io.read_line"
     }
     if n == 1 {
-        ret "std/bytes.from_text std/bytes.from_array std/bytes.to_text std/fs.read_bytes std/data.sha256 std/io.read_exact std/data.decode std/fs.read_dir std/fs.from_uri std/fs.to_uri std/driver.probe std/data.kind std/data.encode std/data.decode_string len byte_len trim lower upper is_alpha is_digit read_file exit ok err std/num.parse_int std/num.format_int std/text.rune_count std/io.write_stdout std/io.write_stderr std/fs.read_lines std/dict.keys"
+        ret "std/bytes.from_text std/bytes.from_array std/bytes.to_text std/fs.read_bytes std/data.sha256 std/io.read_exact std/data.decode std/fs.read_dir std/fs.from_uri std/fs.to_uri std/driver.probe std/data.kind std/data.encode std/data.decode_string len byte_len trim lower upper is_alpha is_digit read_file exit ok err std/num.parse_int std/num.format_int std/num.parse_float std/num.format_float std/num.float_bits std/num.to_float std/num.to_int std/text.rune_count std/io.write_stdout std/io.write_stderr std/fs.read_lines std/dict.keys"
     }
     if n == 2 {
         ret "std/bytes.concat std/fs.write_bytes std/test.equal std/test.assert std/driver.call std/fs.read_local std/data.render_html push join split contains starts_with ends_with write_file std/fs.write_lines std/dict.has"
     }
     if n == 3 {
-        ret "std/fs.read_tree replace std/text.byte_slice"
+        ret "std/num.checked_float std/fs.read_tree replace std/text.byte_slice"
     }
     ret ""
 }

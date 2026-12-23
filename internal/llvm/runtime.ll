@@ -1,6 +1,7 @@
 ; Gora runtime for 64-bit targets. Each value owns its payload.
 ; Tags: 0 none, 1 signed integer, 2 boolean, 3 string, 4 array, 5 dict,
-; 6 record, 7 object, 8 result, 9 request, 10 input, 11 JSON number, 12 channel. Heap operations are in values.ll.
+; 6 record, 7 object, 8 result, 9 request, 10 input, 11 JSON number, 12 channel,
+; 13 events, 14 bytes, 15 binary64 (immediate). Heap operations are in values.ll.
 source_filename = "gora.gr"
 %V = type { i64, i64 }
 @depth = internal thread_local global i32 0
@@ -106,4 +107,62 @@ integers:
   %pair = call {i64,i1} @llvm.sadd.with.overflow.i64(i64 %a, i64 %b)
   %v = call %V @checked({i64,i1} %pair)
   ret %V %v
+}
+
+; Keep the integer instructions and overflow checks. Only the matching
+; binary64 pair may enter float_op. Operation indices match float.c.
+define internal %V @numeric(%V %x, %V %y, i64 %op) {
+  %tag = extractvalue %V %x, 0
+  %fp = icmp eq i64 %tag, 15
+  br i1 %fp, label %real, label %other
+real:
+  %result = call %V @float_op(%V %x, %V %y, i64 %op)
+  ret %V %result
+other:
+  %add = icmp eq i64 %op, 0
+  br i1 %add, label %plus, label %integers
+plus:
+  %sum = call %V @plus(%V %x, %V %y)
+  ret %V %sum
+integers:
+  %a = call i64 @as(%V %x, i64 1)
+  %b = call i64 @as(%V %y, i64 1)
+  switch i64 %op, label %bad [
+    i64 1, label %sub
+    i64 2, label %mul
+    i64 3, label %div
+    i64 4, label %lt
+    i64 5, label %le
+    i64 6, label %gt
+    i64 7, label %ge
+  ]
+sub:
+  %sp = call {i64,i1} @llvm.ssub.with.overflow.i64(i64 %a, i64 %b)
+  %sv = call %V @checked({i64,i1} %sp)
+  ret %V %sv
+mul:
+  %mp = call {i64,i1} @llvm.smul.with.overflow.i64(i64 %a, i64 %b)
+  %mv = call %V @checked({i64,i1} %mp)
+  ret %V %mv
+div:
+  %q = call %V @divide(i64 %a, i64 %b, i1 false)
+  ret %V %q
+lt:
+  %less = icmp slt i64 %a, %b
+  br label %comparison
+le:
+  %less_eq = icmp sle i64 %a, %b
+  br label %comparison
+gt:
+  %greater = icmp sgt i64 %a, %b
+  br label %comparison
+ge:
+  %greater_eq = icmp sge i64 %a, %b
+  br label %comparison
+comparison:
+  %test = phi i1 [%less, %lt], [%less_eq, %le], [%greater, %gt], [%greater_eq, %ge]
+  %answer = call %V @boolean(i1 %test)
+  ret %V %answer
+bad:
+  unreachable
 }

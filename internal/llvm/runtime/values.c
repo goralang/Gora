@@ -6,7 +6,7 @@ typedef long long I;
 typedef unsigned long long U;
 typedef unsigned char Byte;
 typedef struct { I tag, bits; } V;
-enum { NONE, INT, BOOL, STRING, ARRAY, DICT, RECORD, OBJECT, RESULT, REQUEST, INPUT, JSON_NUMBER, CHANNEL, EVENTS, BYTES };
+enum { NONE, INT, BOOL, STRING, ARRAY, DICT, RECORD, OBJECT, RESULT, REQUEST, INPUT, JSON_NUMBER, CHANNEL, EVENTS, BYTES, FLOAT };
 enum { LIMIT = 16 << 20, MAX_DEPTH = 64 };
 extern void *malloc(U);
 extern void *realloc(void *, U);
@@ -75,6 +75,10 @@ static V fresh(I tag) {
     live = p;
     return (V){tag, (I)p};
 }
+static int immediate(V v) { return v.tag<STRING || v.tag==FLOAT; }
+static int scalar_field(V v) { return immediate(v) || v.tag==STRING; }
+static double real(V);
+static void render_real(Node *,V);
 static void destroy(Node *p) {
     if (p->next) p->next->prev = p->prev;
     if (p->prev) p->prev->next = p->next;
@@ -90,7 +94,7 @@ API void cleanup(void) {
     while (live) destroy(live);
 }
 static V retain(V v) {
-    if (v.tag >= STRING && node(v)->refs >= 0) node(v)->refs++;
+    if (!immediate(v) && node(v)->refs >= 0) node(v)->refs++;
     return v;
 }
 API V read_slot(V *slot) { return retain(*slot); }
@@ -103,7 +107,7 @@ API void drop(V v) {
         v = wrapper->items[0];
         destroy(wrapper);
     }
-    if (v.tag < STRING) return;
+    if (immediate(v)) return;
     Node *p = node(v);
     if (p->refs<0 || --p->refs) return;
     if (p->items) {
@@ -162,8 +166,8 @@ API V equal(V x, V y, I invert) {
     int eq = x.tag == y.tag;
     if (x.tag != NONE && y.tag != NONE) {
         require_tag(y,x.tag);
-        type_check(x.tag <= STRING || x.tag == BYTES);
-        eq = x.tag == STRING || x.tag == BYTES ? !compare(node(x), node(y)) : x.bits == y.bits;
+        type_check(scalar_field(x) || x.tag == BYTES);
+        eq = x.tag==FLOAT ? real(x)==real(y) : x.tag == STRING || x.tag == BYTES ? !compare(node(x), node(y)) : x.bits == y.bits;
     }
     drop(x); drop(y);
     return boolean_value(eq != invert);
@@ -185,7 +189,7 @@ API V concat(V x, V y) {
 // expanded graph is bounded by its remaining byte and nesting budgets.
 static I charge(I left, I n) { limit(n <= left); return left - n; }
 static I remaining(V v, I depth, I left, int strict) {
-    if (left < 0 || v.tag < STRING) return left;
+    if (left < 0 || immediate(v)) return left;
     Node *p = node(v);
     if (v.tag == STRING || v.tag == JSON_NUMBER) return left - p->len;
     if (v.tag > RECORD) {
@@ -325,18 +329,19 @@ API V dict_keys(V d) {
 }
 
 static int matches(V v, const char *kind) {
+    if (same(kind, "float")) return v.tag == FLOAT;
     if (same(kind, "int")) return v.tag == INT;
     if (same(kind, "string")) return v.tag == STRING;
     if (same(kind, "bool")) return v.tag == BOOL;
     return v.tag == RECORD && same(node(v)->type, kind);
 }
 static void check_field(V v, int record) {
-    if (v.tag <= STRING || v.tag == INPUT) return;
+    if (scalar_field(v) || v.tag == INPUT) return;
     Node *a = get(v, ARRAY);
     measure(v, 0, LIMIT);
     for (I i=0; i<a->len; ++i) {
         V x = a->items[i];
-        if (record) type_check(x.tag <= STRING);
+        if (record) type_check(scalar_field(x));
         else if (x.tag != RECORD) check_field(x, 0);
     }
 }
@@ -396,7 +401,7 @@ API V payload(V v) {
     return out;
 }
 static const char *kind_name(I tag) {
-    static const char *names[] = {"none","int","bool","string","array","dict","record","object","result","request","object","number","channel","events","bytes"};
+    static const char *names[] = {"none","int","bool","string","array","dict","record","object","result","request","object","number","channel","events","bytes","float"};
     return names[tag];
 }
 API V data_kind(V v) {
@@ -715,6 +720,7 @@ static void display(Node *o, V v, int json, I depth) {
     if (depth>128) fault("[R004] ","resource limit exceeded: display depth");
     if (v.tag == NONE) { write_text(o,json ? "null" : "none"); return; }
     if (v.tag == BOOL) { write_text(o,v.bits ? "true" : "false"); return; }
+    if (v.tag == FLOAT) { render_real(o,v); return; }
     if (v.tag == INT) {
         U n = v.bits < 0 ? 0-(U)v.bits : (U)v.bits;
         if (v.bits < 0) byte(o,'-');

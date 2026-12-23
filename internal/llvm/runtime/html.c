@@ -338,7 +338,7 @@ static int render(Page *p,Context *ctx,int depth,int enabled,V *item,int in_list
         }
         if (!range && !cond) {
             int mode=action(ctx);
-            if (mode<0 || v.tag>STRING) return BAD;
+            if (mode<0 || !scalar_field(v)) return BAD;
             if (enabled) format(p->out,v,mode,ctx->delim);
             continue;
         }
@@ -351,7 +351,7 @@ static int render(Page *p,Context *ctx,int depth,int enabled,V *item,int in_list
         V empty=boolean_value(0);
         for (I i=0;;++i) {
             V *entry=range ? (n ? &node(v)->items[i] : &empty) : item;
-            if (entry && entry->tag>STRING) return BAD;
+            if (entry && !scalar_field(*entry)) return BAD;
             p->pos=body;
             first=*ctx;
             stop=render(p,&first,depth+1,enabled && n,entry,in_list || range);

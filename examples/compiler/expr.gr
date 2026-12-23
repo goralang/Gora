@@ -37,7 +37,13 @@ builtin(name) => {
     if name == "std/bytes.to_text" {
         ret "result:string:string"
     }
-    if name == "std/num.parse_int" {
+    if tree.one(name, "std/num.parse_float std/num.to_float std/num.checked_float") {
+        ret "result:float:string"
+    }
+    if name == "std/num.float_bits" {
+        ret "int"
+    }
+    if tree.one(name, "std/num.parse_int std/num.to_int") {
         ret "result:int:string"
     }
     if name == "std/driver.events" {
@@ -116,7 +122,10 @@ pub parameter(op, i) => {
     if op == "std/bytes.from_array" {
         ret "array"
     }
-    if tree.one(op, "exit std/num.format_int std/io.read_exact") {
+    if tree.one(op, "std/num.to_int std/num.format_float std/num.float_bits") || op == "std/num.checked_float" && i > 0 {
+        ret "float"
+    }
+    if tree.one(op, "exit std/num.to_float std/num.format_int std/io.read_exact") {
         ret "int"
     }
     if i == 0 {
