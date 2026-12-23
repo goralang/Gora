@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 
 PACKAGES = Path("dist/standalone/packages").resolve()
 
@@ -46,8 +47,20 @@ def windows(tmp):
         def uninstall():
             exe, = sdk.glob("unins*.exe")
             run(exe, *flags, env=env)
-            if (sdk / "gorac.exe").exists():
-                raise SystemExit("uninstall left gorac.exe")
+            # Inno can return before its temporary helper deletes the original
+            # uninstaller. Wait for the directory to drain before reuse or cleanup.
+            deadline = time.monotonic() + 30
+            while True:
+                try:
+                    if not any(sdk.iterdir()):
+                        break
+                except FileNotFoundError:
+                    break
+                except PermissionError:
+                    pass  # Windows can still have the directory pending deletion.
+                if time.monotonic() >= deadline:
+                    raise SystemExit("Windows uninstall did not finish cleaning the test SDK")
+                time.sleep(0.2)
 
         original = read()
         try:
@@ -59,7 +72,9 @@ def windows(tmp):
             setup()
             setup()
             check((base + ";" + str(sdk), expand))
-            run(sdk / "gorac.exe", "version")
+            # Simulate a new shell reading the updated user Path.
+            shell = Path(os.environ["SystemRoot"]) / "System32/cmd.exe"
+            run(shell, "/d", "/c", "gorac version", cwd=tmp, env=dict(env, PATH=read()[0]))
             write((read()[0] + r";C:\AddedLater", expand))
             uninstall()
             check((base + r";C:\AddedLater", expand))
