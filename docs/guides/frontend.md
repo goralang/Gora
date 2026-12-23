@@ -50,7 +50,7 @@ printf 'pub type T{x}' > "$work/model.gr"
 
 把上面的 `model.gr` 当作入口会在 `pub` 处报告 E076。工具不会改用另一种模式重试。
 
-可以用同一个工具查看[站点示例](../../examples/site.gr)的路由。下面的命令不启动服务，也不读取模板或静态文件。以下示例使用主分支的 `data.decode` 提取第二条路由的模式和参数。
+可以用同一个工具查看[站点示例](../../examples/site.gr)的路由。下面的命令不启动服务，也不读取模板或静态文件。以下示例使用 2.2 新增的 `data.decode` 提取第二条路由的模式和参数。
 
 ```sh
 "$work/frontend" --ast examples/site.gr > "$work/site.json"

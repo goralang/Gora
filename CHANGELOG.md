@@ -1,6 +1,8 @@
 # 变更记录
 
-## v2.2.0 · 发布候选
+## [v2.2.0](https://github.com/goralang/Gora/releases/tag/v2.2.0) · 2026-12-23
+
+[六平台正式构建](https://github.com/goralang/Gora/actions/runs/51106577947) · [完整差异](https://github.com/goralang/Gora/compare/v2.1.1...v2.2.0)
 
 这一版把创建项目、管理依赖、编辑、构建和测试串成一条完整路径。兼容 2.1 的单文件程序与相对导入。请阅读[升级与回退说明](docs/spec/04-compatibility.md#从-211-升级到-22)。
 

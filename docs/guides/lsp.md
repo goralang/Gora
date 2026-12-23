@@ -1,10 +1,10 @@
 # 在编辑器中使用 Gora
 
-从 2.1.1 起，`gorac lsp` 提供实验性的本地[语言服务协议](https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/)支持。语言规则和诊断来自当前 SDK 的 Gora 编译器。2.2 以 Gora 实现协议、索引和编辑功能，直接在编译器进程内运行，无需 Python 或 Clang。已发布的 2.1.1 使用旧适配器，需要 Python 3.10+，仅支持全文同步。
+从 2.1.1 起，`gorac lsp` 提供实验性的本地[语言服务协议](https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/)支持。语言规则和诊断来自当前 SDK 的 Gora 编译器。2.2 以 Gora 实现协议、索引和编辑功能，直接在编译器进程内运行，无需 Python 或 Clang。2.1.1 的适配器需要 Python 3.10+，仅支持全文同步。
 
 ## 连接 VS Code
 
-1. 完整安装 [SDK](llvm.md)，确认 `gorac version`。使用 2.1.1 旧包时可设置 `GORA_PYTHON` 指定解释器路径。新服务忽略该变量。
+1. 完整安装 [SDK](llvm.md)，[设置 PATH](llvm.md#设置环境变量) 后用 `gorac version` 确认当前版本。使用 2.1.1 旧包时可设置 `GORA_PYTHON` 指定解释器路径。新服务忽略该变量。
 2. 已安装 Gora 薄客户端时，在用户设置 JSON 中配置如下。两处路径都换成实际的绝对路径。Windows 可用 `C:/Users/用户名/AppData/Local/Programs/Gora/gorac.exe`。
 3. 重新加载窗口，打开可信工作区中的 `.gr` 文件。其他编辑器也可直接启动相同命令，使用标准输入输出传输。
 

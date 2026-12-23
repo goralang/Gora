@@ -1,12 +1,12 @@
 # Gora 开发路线图
 
-当前稳定版为 [v2.1.1](https://github.com/goralang/Gora/releases/tag/v2.1.1)。[六平台验收](https://github.com/goralang/Gora/actions/runs/50859367096)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
+当前稳定版为 [v2.2.0](https://github.com/goralang/Gora/releases/tag/v2.2.0)。[六平台验收](https://github.com/goralang/Gora/actions/runs/51106577947)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
 
-## v2.2.0 候选范围
+## 2.2 已交付
 
 [项目与测试工具](docs/guides/projects.md)已支持清单、Git 依赖、提交锁定、校验与离线构建。可以查看依赖图、离线校验源码并检查上游标签变化。`gorac test` 隔离执行各用例，支持限时、行与分支覆盖率、未导入库统计及 LCOV 输出。`gorac work` 管理多个项目，支持本地成员引用和跨项目离线版本对齐。批量检查、构建和测试支持[按成员并行和增量复用](docs/benchmarks/workspace.md)，每个测试文件汇总一次覆盖率。`resolve --remote` 搜索 Git 稳定标签，复用已验证的锁定源码，按传递冲突路径回溯。见[增量求解对照](docs/benchmarks/solver.md)。语言服务能定位成员源码和锁定的依赖。
 
-[语言服务](docs/guides/lsp.md)已用 Gora 实现，包内的[编译器重建](docs/guides/llvm.md#自举编译器)只需 Clang 和平台开发环境。源码冷启动由平台脚本和 [Gora 驱动](toolchain/rebuild.gr)完成，Python 限于维护脚本。编辑器支持跨工作区搜索打开的文档，并减少重复诊断。见[长会话对照](docs/benchmarks/editor.md)。这批兼容新增能力按次版本验收，尚未发布。
+[语言服务](docs/guides/lsp.md)已用 Gora 实现，包内的[编译器重建](docs/guides/llvm.md#自举编译器)只需 Clang 和平台开发环境。源码冷启动由平台脚本和 [Gora 驱动](toolchain/rebuild.gr)完成，Python 限于维护脚本。编辑器支持跨工作区搜索打开的文档，并减少重复诊断。见[长会话对照](docs/benchmarks/editor.md)。
 
 ## 2.1 已交付
 
