@@ -156,21 +156,23 @@ static const char *read_bytes(char *name,Node *data,I limit) {
     os_close(f);
     return reason;
 }
-static V read_path(char *name) {
+static V read_path(char *name,I tag) {
     if (!name || os_kind(name,0,1)!=1) return error("expected a regular file");
-    V data=fresh(STRING);
+    V data=fresh(tag);
     const char *reason=read_bytes(name,node(data),LIMIT);
-    if (!reason && !valid(node(data))) reason="invalid UTF-8";
+    if (!reason && tag==STRING && !valid(node(data))) reason="invalid UTF-8";
     if (!reason) return ok(data);
     drop(data);
     return error(reason);
 }
-API V read_file(V path) {
+static V read_as(V path,I tag) {
     char *name=path.tag==STRING ? path_name(node(path)) : 0;
-    V r=path.tag==STRING ? read_path(name) : error("expected a file path");
+    V r=path.tag==STRING ? read_path(name,tag) : error("expected a file path");
     free(name); drop(path);
     return r;
 }
+API V read_file(V path) { return read_as(path,STRING); }
+API V fs_read_bytes(V path) { return read_as(path,BYTES); }
 API V fs_read_lines(V path) {
     V r=read_file(path);
     if (!success(r)) return r;
@@ -190,9 +192,10 @@ API V fs_read_lines(V path) {
     drop(data);
     return ok(lines);
 }
-API V write_file(V path,V data) {
+static V write_as(V path,V data,I tag) {
     V out;
-    if (path.tag!=STRING || data.tag!=STRING) out=error("expected a file path and text");
+    if (path.tag!=STRING || data.tag!=tag)
+        out=error(tag==BYTES ? "expected a file path and bytes" : "expected a file path and text");
     else {
         char *name=path_name(node(path));
         Node *s=node(data);
@@ -204,6 +207,8 @@ API V write_file(V path,V data) {
     drop(path); drop(data);
     return out;
 }
+API V write_file(V path,V data) { return write_as(path,data,STRING); }
+API V fs_write_bytes(V path,V data) { return write_as(path,data,BYTES); }
 API V fs_write_lines(V path,V lines) {
     V data=fresh(STRING);
     const char *why="expected an array of strings";
@@ -276,7 +281,7 @@ static char *local(V base,V rel,U *id,int kind) {
 }
 API V fs_read_local(V base,V rel) {
     char *p=local(base,rel,0,1);
-    V r=base.tag!=STRING || rel.tag!=STRING ? error("invalid path") : read_path(p);
+    V r=base.tag!=STRING || rel.tag!=STRING ? error("invalid path") : read_path(p,STRING);
     free(p); drop(base); drop(rel);
     return r;
 }
@@ -455,7 +460,7 @@ API V data_decode_string(V v) {
     return error("invalid JSON string");
 }
 API V data_encode(V v) {
-    if (v.tag==RESULT) { drop(v); return error("expected JSON data"); }
+    if (v.tag==RESULT || v.tag==BYTES) { drop(v); return error("expected JSON data"); }
     if (v.tag!=OBJECT && remaining(v,0,LIMIT,0)<0) { drop(v); return error("data too large"); }
     V s=fresh(STRING);
     node(s)->bounded=1;
@@ -464,4 +469,50 @@ API V data_encode(V v) {
     if (!node(s)->overflow) return ok(s);
     drop(s);
     return error("data too large");
+}
+
+// Immutable snapshots. Only the local value tag changes, even if the node
+// still has aliases. Raw bytes never enter a string operation unchecked.
+API V bytes_from_text(V v) {
+    require_tag(v,STRING);
+    v.tag=BYTES;
+    return v;
+}
+API V bytes_to_text(V v) {
+    if (v.tag!=BYTES) { drop(v); return error("expected bytes"); }
+    if (!valid(node(v))) { drop(v); return error("invalid UTF-8"); }
+    v.tag=STRING;
+    return ok(v);
+}
+API V bytes_from_array(V v) {
+    if (v.tag!=ARRAY) { drop(v); return error("expected an array"); }
+    Node *a=node(v);
+    V out=fresh(BYTES);
+    for (I i=0;i<a->len;++i) {
+        V x=a->items[i];
+        if (x.tag!=INT || x.bits<0 || x.bits>255) {
+            drop(v);
+            drop(out);
+            return error("expected byte in 0..255");
+        }
+        byte(node(out),(Byte)x.bits);
+    }
+    drop(v);
+    return ok(out);
+}
+API V bytes_concat(V a,V b) {
+    const char *reason=0;
+    if (a.tag!=BYTES || b.tag!=BYTES) reason="expected bytes";
+    else if (node(a)->len>LIMIT-node(b)->len) reason="data too large";
+    if (reason) {
+        drop(a);
+        drop(b);
+        return error(reason);
+    }
+    V out=fresh(BYTES);
+    add(node(out),node(a)->bytes,node(a)->len);
+    add(node(out),node(b)->bytes,node(b)->len);
+    drop(a);
+    drop(b);
+    return ok(out);
 }

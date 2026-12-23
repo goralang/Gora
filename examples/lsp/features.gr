@@ -12,7 +12,7 @@ parameters(args, op, n) => {
     if n == 0 {
         ret "()"
     }
-    if tree.one(op, "std/fs.read_dir std/fs.read_lines std/fs.to_uri read_file") {
+    if tree.one(op, "std/fs.read_dir std/fs.read_bytes std/fs.read_lines std/fs.to_uri read_file") {
         ret "(path)"
     }
     if tree.one(op, "std/data.decode std/data.decode_string") {
@@ -57,6 +57,11 @@ builtins(module) => {
     args["std/fs.from_uri"] = "(uri)"
     args["std/fs.read_local"] = "(root, path)"
     args["std/fs.read_tree"] = "(root, dir, excluded)"
+    args["std/bytes.from_text"] = "(text)"
+    args["std/bytes.from_array"] = "(values)"
+    args["std/bytes.to_text"] = "(bytes)"
+    args["std/bytes.concat"] = "(left, right)"
+    args["std/fs.write_bytes"] = "(path, bytes)"
     args["std/fs.write_lines"] = "(path, lines)"
     args["std/num.format_int"] = "(n)"
     args["std/data.render_html"] = "(template, data)"

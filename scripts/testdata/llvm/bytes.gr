@@ -1,0 +1,65 @@
+import b "std/bytes"
+import fs "std/fs"
+import d "std/data"
+
+copy(src, dest) => {
+    fs.read_bytes(src) ? {
+        ok(raw) => ret fs.write_bytes(dest, raw)
+        err(e) => ret err(e)
+    }
+}
+
+id(x) => x
+
+main() => {
+    let cmd = args()[0]
+    if cmd == "copy" {
+        print(copy("in.dat", "out.dat"))
+    } else if cmd == "large" {
+        fs.read_bytes("in.dat") ? {
+            ok(raw) => {
+                print(len(raw), raw[0], raw[len(raw) - 1])
+                print(b.concat(raw, b.from_text("x")))
+                print(fs.write_bytes("out.dat", raw))
+            }
+            err(e) => {
+                print(e)
+            }
+        }
+    } else if cmd == "bounds" {
+        let x = b.from_text("a")
+        print(x[1])
+    } else {
+        let s = "中😀"
+        let a = b.from_text(s)
+        print(d.kind(a), len(a), a[0], a[1], a[2], len(s))
+        print(a[0..3] == b.from_text("中"), b.to_text(a[3..]), b.to_text(a[..2]))
+        print(b.to_text(a[7..]), b.from_array([]))
+        print(b.from_array([-1]), b.from_array([256]), b.from_array([true]))
+        print(d.encode(a), read_file("in.dat"))
+        print(fs.write_bytes("out.dat", id("bad")))
+        b.from_array([0, 255, 128, 1]) ? {
+            ok(raw) => {
+                let~ total = 0
+                loop x in raw {
+                    if x == 255 {
+                        continue
+                    }
+                    total = total + x
+                }
+                print(total, b.to_text(raw))
+                b.concat(raw, a) ? {
+                    ok(both) => {
+                        print(both, fs.write_bytes("combined.dat", both))
+                    }
+                    err(e) => {
+                        print(e)
+                    }
+                }
+            }
+            err(e) => {
+                print(e)
+            }
+        }
+    }
+}

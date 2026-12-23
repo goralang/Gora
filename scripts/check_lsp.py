@@ -80,6 +80,9 @@ def check_lsp(exe, work, env):
     ask("definition_param", 2, 26)
     ask("hover_json", 1, 18)
     ask("completion_json", 1, 17)
+    notify("didChange", uri, 9, 'import b "std/bytes"\nmain()=>{let x=b.from_text("abc")}')
+    ask("hover_bytes", 1, 18)
+    ask("completion_bytes", 1, 17)
     notify("didClose", uri)
     add("shutdown", key="stop")
     add("exit")
@@ -123,9 +126,13 @@ def check_lsp(exe, work, env):
     if (answer("hover_param")["contents"]["value"] != "parameter b: string"
             or answer("definition_param")["range"]["start"] != {"line": 2, "character": 8}):
         raise SystemExit("LSP typed parameter")
+    if (answer("hover_bytes")["contents"]["value"] != "std/bytes.from_text(text)"
+            or {item["label"] for item in answer("completion_bytes")} !=
+            {"from_array", "from_text", "to_text", "concat"}):
+        raise SystemExit("LSP byte buffer operations")
     updates = [d for d in diagnostics if d.get("version", 0) >= 5]
-    if ([d["version"] for d in updates] != [5, 6, 7, 8]
-            or updates[1]["diagnostics"] or updates[3]["diagnostics"]
+    if ([d["version"] for d in updates] != [5, 6, 7, 8, 9]
+            or updates[1]["diagnostics"] or updates[3]["diagnostics"] or updates[4]["diagnostics"]
             or updates[2]["diagnostics"][0]["range"]["start"]["character"] != 28):
         raise SystemExit(f"LSP UTF-16 edits: {updates}")
     first = diagnostics[0]["diagnostics"][0]

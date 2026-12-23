@@ -28,6 +28,15 @@ field(file, sym, name, at, code) => {
 }
 
 builtin(name) => {
+    if name == "std/bytes.from_text" {
+        ret "bytes"
+    }
+    if tree.one(name, "std/bytes.from_array std/bytes.concat std/fs.read_bytes") {
+        ret "result:bytes:string"
+    }
+    if name == "std/bytes.to_text" {
+        ret "result:string:string"
+    }
     if name == "std/num.parse_int" {
         ret "result:int:string"
     }
@@ -43,7 +52,7 @@ builtin(name) => {
     if tree.one(name, "exit print") {
         ret ""
     }
-    if tree.one(name, "read_file write_file std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines std/fs.read_tree std/fs.read_local std/data.encode std/io.read_exact std/data.decode std/fs.read_dir std/fs.from_uri std/fs.to_uri std/io.read_line std/data.decode_string std/data.render_html") {
+    if tree.one(name, "read_file write_file std/fs.write_bytes std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines std/fs.read_tree std/fs.read_local std/data.encode std/io.read_exact std/data.decode std/fs.read_dir std/fs.from_uri std/fs.to_uri std/io.read_line std/data.decode_string std/data.render_html") {
         ret "result"
     }
     let~ kind = "string"
@@ -99,7 +108,13 @@ pub parameter(op, i) => {
         ret ""
     }
     if op == "len" {
-        ret "array string"
+        ret "array string bytes"
+    }
+    if tree.one(op, "std/bytes.concat std/bytes.to_text") || op == "std/fs.write_bytes" && i == 1 {
+        ret "bytes"
+    }
+    if op == "std/bytes.from_array" {
+        ret "array"
     }
     if tree.one(op, "exit std/num.format_int std/io.read_exact") {
         ret "int"
@@ -159,7 +174,7 @@ resolve(file, n, env, locals, shape) => {
     }
     let op = standard(env, alias, name)
     if dict.has(env, "$http") {
-        if tree.one(op, "args exit std/test.assert std/test.equal std/data.sha256 std/data.kind std/data.encode std/io.read_exact std/data.decode std/fs.read_dir std/fs.from_uri std/fs.to_uri std/io.read_line std/data.decode_string std/data.render_html std/fs.read_tree std/fs.read_local std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines") {
+        if tree.one(op, "args exit std/bytes.from_text std/bytes.from_array std/bytes.to_text std/fs.read_bytes std/bytes.concat std/fs.write_bytes std/test.assert std/test.equal std/data.sha256 std/data.kind std/data.encode std/io.read_exact std/data.decode std/fs.read_dir std/fs.from_uri std/fs.to_uri std/io.read_line std/data.decode_string std/data.render_html std/fs.read_tree std/fs.read_local std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines") {
             ret src.reject(file, at, "E044", op)
         }
     }
@@ -241,7 +256,7 @@ call(file, nodes, n, shape, expected, target, inputs) => {
         if count >= 0 {
             if sym.id == "" {
                 if argument(op, i, value.kind) == false {
-                    if tree.one(op, "read_file write_file std/fs.read_lines std/fs.write_lines std/io.write_stdout std/io.write_stderr") {
+                    if tree.one(op, "read_file write_file std/bytes.from_text std/bytes.from_array std/bytes.to_text std/fs.read_bytes std/bytes.concat std/fs.write_bytes std/fs.read_lines std/fs.write_lines std/io.write_stdout std/io.write_stderr") {
                         ret src.reject(file, pos, "E014", op)
                     }
                     ret src.reject(file, at, "E014", op)
@@ -331,7 +346,7 @@ pub index(file, at, base, key, slice) => {
             ret require(file, at, "string", key, "E014")
         }
     }
-    if tree.one(base, "array string") {
+    if tree.one(base, "array string bytes") {
         ret require(file, at, "int", key, "E014")
     }
     ret src.reject(file, at, "E014", "[]")
@@ -488,7 +503,7 @@ combine(file, nodes, n, env, locals, edge, expected, callee, inputs) => {
                 kind = "string"
             }
         }
-        if tree.one(left.kind, "int bool none string array dict") {
+        if tree.one(left.kind, "int bool none string array dict bytes") {
             ret src.reject(file, at, "E014", ".")
         }
         if dict.has(env, "#" + left.kind) {
@@ -504,6 +519,8 @@ combine(file, nodes, n, env, locals, edge, expected, callee, inputs) => {
             let validSlice = index(file, at, left.kind, "", true)
             op = "slice"
             kind = left.kind
+        } else if left.kind == "bytes" {
+            kind = "int"
         }
         let~ i = 0
         loop child in nodes[n.first + 1..n.first + n.count] {
@@ -537,7 +554,7 @@ combine(file, nodes, n, env, locals, edge, expected, callee, inputs) => {
             if right.kind != "none" {
                 let valid = require(file, at, left.kind, right.kind, "E014")
                 if left.kind != "" {
-                    if tree.one(left.kind, "string int bool") == false {
+                    if tree.one(left.kind, "string int bool bytes") == false {
                         ret src.reject(file, at, "E014", name)
                     }
                 }

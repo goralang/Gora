@@ -6,7 +6,7 @@ typedef long long I;
 typedef unsigned long long U;
 typedef unsigned char Byte;
 typedef struct { I tag, bits; } V;
-enum { NONE, INT, BOOL, STRING, ARRAY, DICT, RECORD, OBJECT, RESULT, REQUEST, INPUT, JSON_NUMBER, CHANNEL, EVENTS };
+enum { NONE, INT, BOOL, STRING, ARRAY, DICT, RECORD, OBJECT, RESULT, REQUEST, INPUT, JSON_NUMBER, CHANNEL, EVENTS, BYTES };
 enum { LIMIT = 16 << 20, MAX_DEPTH = 64 };
 extern void *malloc(U);
 extern void *realloc(void *, U);
@@ -162,8 +162,8 @@ API V equal(V x, V y, I invert) {
     int eq = x.tag == y.tag;
     if (x.tag != NONE && y.tag != NONE) {
         require_tag(y,x.tag);
-        type_check(x.tag <= STRING);
-        eq = x.tag == STRING ? !compare(text(x), text(y)) : x.bits == y.bits;
+        type_check(x.tag <= STRING || x.tag == BYTES);
+        eq = x.tag == STRING || x.tag == BYTES ? !compare(node(x), node(y)) : x.bits == y.bits;
     }
     drop(x); drop(y);
     return boolean_value(eq != invert);
@@ -381,6 +381,7 @@ API V error_text(V value) {
     require_tag(value,STRING);
     return result(value, 0);
 }
+// Contract guards borrow their argument, just like require_kind.
 API void check_kind(V value, const char *kind) { require_kind(value, kind); }
 API V checked_result(V v, const char *ok, const char *err) {
     Node *p = get(v, RESULT);
@@ -395,7 +396,7 @@ API V payload(V v) {
     return out;
 }
 static const char *kind_name(I tag) {
-    static const char *names[] = {"none","int","bool","string","array","dict","record","object","result","request","object","number","channel","events"};
+    static const char *names[] = {"none","int","bool","string","array","dict","record","object","result","request","object","number","channel","events","bytes"};
     return names[tag];
 }
 API V data_kind(V v) {
@@ -443,7 +444,7 @@ API V rune_count(V v) {
     return integer(n);
 }
 API V len(V v) {
-    if (v.tag != ARRAY) return rune_count(v);
+    if (v.tag != ARRAY && v.tag != BYTES) return rune_count(v);
     I n = node(v)->len;
     drop(v);
     return integer(n);
@@ -463,7 +464,11 @@ API V slice(V v, V start, V end, I bounds) {
     I hi = bounds & 2 ? number(end) : 0;
     check_bounds(lo >= 0 && (!(bounds & 2) || hi >= lo));
     V out;
-    if (v.tag == ARRAY) {
+    if (v.tag == BYTES) {
+        Node *s = node(v);
+        out = part(s,lo,bounds & 2 ? hi : s->len);
+        out.tag = BYTES;
+    } else if (v.tag == ARRAY) {
         Node *p = node(v);
         if (!(bounds & 2)) hi = p->len;
         check_bounds(lo >= 0 && lo <= hi && hi <= p->len);
@@ -484,7 +489,11 @@ API V index_value(V v, V key) {
     if (v.tag == DICT || v.tag == RECORD || v.tag == OBJECT) return fetch(v, key, 0);
     I i = number(key);
     V out;
-    if (v.tag == STRING) {
+    if (v.tag == BYTES) {
+        Node *s = node(v);
+        require_index(i,s->len);
+        out = integer(s->bytes[i]);
+    } else if (v.tag == STRING) {
         Node *s = text(v);
         I lo = 0, count = 0;
         while (lo<s->len && (i<0 || count<i)) {
@@ -520,14 +529,15 @@ API I more(V v,I pos,I end) {
 }
 API I size(V v) {
     if (v.tag==CHANNEL || v.tag==EVENTS) return 0;
-    type_check(v.tag == ARRAY || v.tag == STRING);
+    type_check(v.tag == ARRAY || v.tag == STRING || v.tag == BYTES);
     return node(v)->len;
 }
 API I next_pos(V v, I i) { return v.tag == STRING ? advance(node(v),i) : i+1; }
 API V item(V v, I i) {
     if (v.tag==EVENTS) return integer(i);
-    if (v.tag == STRING) {
+    if (v.tag == STRING || v.tag == BYTES) {
         if (++heap()->chars > LIMIT) fault("[R004] ","resource limit exceeded: iterations");
+        if (v.tag==BYTES) return integer(node(v)->bytes[i]);
         return part(node(v), i, advance(node(v),i));
     }
     if (++heap()->steps > 1000000) fault("[R004] ","resource limit exceeded: iterations");
@@ -715,6 +725,12 @@ static void display(Node *o, V v, int json, I depth) {
         return;
     }
     Node *p=node(v);
+    if (v.tag==BYTES) {
+        write_text(o,"<bytes ");
+        display(o,integer(p->len),0,depth+1);
+        byte(o,'>');
+        return;
+    }
     if (v.tag==JSON_NUMBER) { add(o,p->bytes,p->len); return; }
     if (v.tag == STRING) {
         if (json) quoted(o,p);

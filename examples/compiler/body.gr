@@ -220,7 +220,7 @@ block(file, nodes, n, env, outer, expected) => {
             } else if last.edge == "Loop" {
                 let value = expr.build(file, nodes, first, env, locals, "")
                 if ir.kind(value) != "" {
-                    if tree.one(ir.kind(value), "array string channel") == false {
+                    if tree.one(ir.kind(value), "array string bytes channel") == false {
                         ret src.reject(file, src.at(first), "E033", name)
                     }
                 }
@@ -297,7 +297,7 @@ block(file, nodes, n, env, outer, expected) => {
                 } else if first.edge == "Index" {
                     let key = expr.build(file, nodes, first, env, locals, "")
                     let valid = expr.index(file, src.at(first), locals[name].kind, ir.kind(key), false)
-                    if locals[name].kind == "string" {
+                    if tree.one(locals[name].kind, "string bytes") {
                         ret src.reject(file, src.at(first), "E014", name)
                     }
                     op = "store"

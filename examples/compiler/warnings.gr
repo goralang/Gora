@@ -76,7 +76,7 @@ binary(op, a, b) => {
         if b.kind == "none" {
             ret []
         }
-        allowed = "int string bool"
+        allowed = "int string bool bytes"
     } else if op == "+" {
         allowed = "int string"
     }
@@ -119,20 +119,20 @@ conflict(s, args, expected) => {
         }
     }
     if s.op == "field" {
-        if tree.one(args[0].kind, "int bool none string array dict") {
+        if tree.one(args[0].kind, "int bool none string array dict bytes") {
             ret require(args[0], "record object request")
         }
     }
     if tree.one(s.op, "index slice") {
         let base = args[0]
         let~ key = ""
-        if tree.one(base.kind, "array string") {
+        if tree.one(base.kind, "array string bytes") {
             key = "int"
         } else if s.op == "slice" {
-            ret require(base, "array string")
+            ret require(base, "array string bytes")
         } else if base.kind != "" {
             if starts_with(base.kind, "m") == false {
-                let issue = require(base, "array string dict object")
+                let issue = require(base, "array string bytes dict object")
                 if len(issue) > 0 {
                     ret issue
                 }
@@ -310,7 +310,7 @@ walk(files, functions, module, actions, initial, active, budget) => {
             if op == "if" {
                 want = "bool"
             } else if op == "loop" {
-                want = "array string channel"
+                want = "array string bytes channel"
             }
             let~ issue = require(value, want)
             if op == "set" {
