@@ -30,7 +30,7 @@ path(file, current, raw, at, root, context) => {
         if contains(raw, " ") {
             ret src.reject(file, at, "E087", raw)
         }
-        if tree.one(raw, "std/env std/path std/json std/num std/text std/bytes std/dict std/io std/fs std/data std/test std/driver") {
+        if tree.one(raw, "std/time std/log std/math std/random std/env std/path std/json std/num std/text std/bytes std/dict std/io std/fs std/data std/test std/driver") {
             ret raw
         }
         ret src.reject(file, at, "E087", raw)

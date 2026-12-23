@@ -29,10 +29,22 @@ field(file, sym, name, at, code) => {
 }
 
 builtin(name) => {
+    if tree.one(name, "std/time.unix_ms std/time.monotonic_ms std/time.parse_utc std/random.below") {
+        ret "result:int:string"
+    }
+    if tree.one(name, "std/time.format_utc std/random.hex") {
+        ret "result:string:string"
+    }
+    if tree.one(name, "std/math.sqrt std/math.floor std/math.ceil std/math.round std/math.powi std/random.unit") {
+        ret "result:float:string"
+    }
+    if starts_with(name, "std/log.") || tree.one(name, "std/time.sleep_ms std/math.abs std/math.min std/math.max std/math.clamp") {
+        ret "result"
+    }
     if name == "std/bytes.from_text" {
         ret "bytes"
     }
-    if tree.one(name, "std/bytes.from_array std/bytes.concat std/fs.read_bytes") {
+    if tree.one(name, "std/random.bytes std/bytes.from_array std/bytes.concat std/fs.read_bytes") {
         ret "result:bytes:string"
     }
     if tree.one(name, "std/env.has std/path.is_abs std/fs.exists std/json.as_bool") {
@@ -114,6 +126,21 @@ pub element(kind) => {
 }
 
 pub parameter(op, i) => {
+    if starts_with(op, "std/log.") && i == 1 {
+        if op == "std/log.access" {
+            ret "int"
+        }
+        ret ""
+    }
+    if tree.one(op, "std/time.format_utc std/time.sleep_ms std/random.below std/random.hex std/random.bytes") || op == "std/math.powi" && i == 1 {
+        ret "int"
+    }
+    if tree.one(op, "std/math.abs std/math.min std/math.max std/math.clamp") {
+        ret "int float"
+    }
+    if starts_with(op, "std/math.") {
+        ret "float"
+    }
     if op == "std/test.assert" && i == 0 {
         ret "bool"
     }
@@ -184,6 +211,30 @@ pub argument(op, i, kind) => {
     ret tree.one(kind, want)
 }
 
+pub runtimeOnly(op) => starts_with(op, "std/log.") || starts_with(op, "std/random.") || tree.one(op, "std/time.unix_ms std/time.monotonic_ms std/time.sleep_ms")
+
+httpAllowed(op) => {
+    if !starts_with(op, "std/") {
+        ret !tree.one(op, "args exit")
+    }
+    if tree.one(op, "std/time.sleep_ms std/random.bytes") {
+        ret false
+    }
+    ret tree.one(split(op, ".")[0], "std/dict std/text std/num std/time std/log std/math std/random")
+}
+
+logEvent(value) => {
+    if value.op != "string" || byte_len(value.text) == 0 || byte_len(value.text) > 64 {
+        ret false
+    }
+    loop ch in value.text {
+        if !contains("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-", ch) {
+            ret false
+        }
+    }
+    ret true
+}
+
 resolve(file, n, env, locals, shape) => {
     let name = n.properties[1]
     let at = n.properties[3]
@@ -196,7 +247,7 @@ resolve(file, n, env, locals, shape) => {
     }
     let op = standard(env, alias, name)
     if dict.has(env, "$http") {
-        if tree.one(op, "args exit") || starts_with(op, "std/") && !starts_with(op, "std/dict.") && !starts_with(op, "std/text.") && !starts_with(op, "std/num.") {
+        if !httpAllowed(op) {
             ret src.reject(file, at, "E044", op)
         }
     }
@@ -261,6 +312,9 @@ call(file, nodes, n, shape, expected, target, inputs) => {
         let value = inputs[i]
         let pos = arg.properties[3]
         if i == 0 {
+            if starts_with(op, "std/log.") && !logEvent(value) {
+                ret src.reject(file, pos, "E099", op)
+            }
             if target[3] {
                 if tree.one(op, "read_file write_file") {
                     if starts_with(arg.properties[1], "\"") == false {
@@ -278,7 +332,7 @@ call(file, nodes, n, shape, expected, target, inputs) => {
         if count >= 0 {
             if sym.id == "" {
                 if argument(op, i, value.kind) == false {
-                    if starts_with(op, "std/env.") || starts_with(op, "std/path.") || starts_with(op, "std/json.") || tree.one(op, "std/fs.read_text std/fs.write_text std/fs.read_limit std/fs.kind std/fs.size std/fs.exists read_file write_file std/bytes.from_text std/bytes.from_array std/bytes.to_text std/fs.read_bytes std/bytes.concat std/fs.write_bytes std/fs.read_lines std/fs.write_lines std/io.write_stdout std/io.write_stderr") {
+                    if starts_with(op, "std/time.") || starts_with(op, "std/log.") || starts_with(op, "std/math.") || starts_with(op, "std/random.") || starts_with(op, "std/env.") || starts_with(op, "std/path.") || starts_with(op, "std/json.") || tree.one(op, "std/fs.read_text std/fs.write_text std/fs.read_limit std/fs.kind std/fs.size std/fs.exists read_file write_file std/bytes.from_text std/bytes.from_array std/bytes.to_text std/fs.read_bytes std/bytes.concat std/fs.write_bytes std/fs.read_lines std/fs.write_lines std/io.write_stdout std/io.write_stderr") {
                         ret src.reject(file, pos, "E014", op)
                     }
                     ret src.reject(file, at, "E014", op)

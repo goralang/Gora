@@ -32,6 +32,7 @@ struct Request {
     Heap heap;
     void *gate;
     I fd,start,deadline;
+    int random_bytes,logs;
     int workers,active,cancelled,concurrent,reading,changed;
     int pos,end,overhead,continued,chunked;
     I content;

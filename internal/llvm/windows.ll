@@ -2531,6 +2531,43 @@ if.end:                                           ; preds = %if.then, %entry
 
 declare void @ReleaseSRWLockExclusive(ptr noundef)
 
+define internal i64 @os_unix_ms() {
+entry:
+  %value = alloca i64, align 8
+  call void @GetSystemTimeAsFileTime(ptr noundef %value)
+  %0 = load i64, ptr %value, align 8
+  %div = udiv i64 %0, 10000
+  %sub = sub nsw i64 %div, 11644473600000
+  ret i64 %sub
+}
+
+declare void @GetSystemTimeAsFileTime(ptr noundef)
+
+define internal i32 @os_sleep_ms(i32 noundef %ms) {
+entry:
+  %ms.addr = alloca i32, align 4
+  store i32 %ms, ptr %ms.addr, align 4
+  %0 = load i32, ptr %ms.addr, align 4
+  call void @Sleep(i32 noundef %0)
+  ret i32 1
+}
+
+define internal i32 @os_entropy(ptr noundef %out, i32 noundef %n) {
+entry:
+  %out.addr = alloca ptr, align 8
+  %n.addr = alloca i32, align 4
+  store ptr %out, ptr %out.addr, align 8
+  store i32 %n, ptr %n.addr, align 4
+  %0 = load ptr, ptr %out.addr, align 8
+  %1 = load i32, ptr %n.addr, align 4
+  %call = call i32 @BCryptGenRandom(ptr noundef null, ptr noundef %0, i32 noundef %1, i32 noundef 2)
+  %cmp = icmp eq i32 %call, 0
+  %conv = zext i1 %cmp to i32
+  ret i32 %conv
+}
+
+declare i32 @BCryptGenRandom(ptr noundef, ptr noundef, i32 noundef, i32 noundef)
+
 declare i32 @WideCharToMultiByte(i32 noundef, i32 noundef, ptr noundef, i32 noundef, ptr noundef, i32 noundef, ptr noundef, ptr noundef)
 
 declare i32 @MultiByteToWideChar(i32 noundef, i32 noundef, ptr noundef, i32 noundef, ptr noundef, i32 noundef)
@@ -2577,5 +2614,6 @@ declare i32 @SleepConditionVariableSRW(ptr noundef, ptr noundef, i32 noundef, i3
 
 
 
-!llvm.linker.options = !{!0}
+!llvm.linker.options = !{!0, !1}
 !0 = !{!"/DEFAULTLIB:ws2_32.lib"}
+!1 = !{!"/DEFAULTLIB:bcrypt.lib"}

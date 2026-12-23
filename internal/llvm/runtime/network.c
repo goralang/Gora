@@ -91,7 +91,7 @@ I os_time(void) {
     return GetTickCount64();
 #else
     I ts[2]={0};
-    clock_gettime(MONOTONIC,ts);
+    if (clock_gettime(MONOTONIC,ts)) return -1;
     return ts[0]*1000+ts[1]/1000000;
 #endif
 }

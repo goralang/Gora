@@ -1034,10 +1034,19 @@ declare i32 @getpid()
 
 define internal i64 @os_time() {
 entry:
+  %retval = alloca i64, align 8
   %ts = alloca [2 x i64], align 16
   call void @llvm.memset.p0.i64(ptr align 16 %ts, i8 0, i64 16, i1 false)
   %arraydecay = getelementptr inbounds [2 x i64], ptr %ts, i64 0, i64 0
   %call = call i32 @clock_gettime(i32 noundef 6, ptr noundef %arraydecay)
+  %tobool = icmp ne i32 %call, 0
+  br i1 %tobool, label %if.then, label %if.end
+
+if.then:                                          ; preds = %entry
+  store i64 -1, ptr %retval, align 8
+  br label %return
+
+if.end:                                           ; preds = %entry
   %arrayidx = getelementptr inbounds [2 x i64], ptr %ts, i64 0, i64 0
   %0 = load i64, ptr %arrayidx, align 16
   %mul = mul nsw i64 %0, 1000
@@ -1045,7 +1054,12 @@ entry:
   %1 = load i64, ptr %arrayidx1, align 8
   %div = sdiv i64 %1, 1000000
   %add = add nsw i64 %mul, %div
-  ret i64 %add
+  store i64 %add, ptr %retval, align 8
+  br label %return
+
+return:                                           ; preds = %if.end, %if.then
+  %2 = load i64, ptr %retval, align 8
+  ret i64 %2
 }
 
 
@@ -2068,6 +2082,147 @@ if.end11:                                         ; preds = %if.then10, %if.end
 declare i32 @pthread_mutex_unlock(ptr noundef)
 
 declare i32 @pthread_cond_destroy(ptr noundef)
+
+define internal i64 @os_unix_ms() {
+entry:
+  %retval = alloca i64, align 8
+  %ts = alloca [2 x i64], align 16
+  %arraydecay = getelementptr inbounds [2 x i64], ptr %ts, i64 0, i64 0
+  %call = call i32 @clock_gettime(i32 noundef 0, ptr noundef %arraydecay)
+  %tobool = icmp ne i32 %call, 0
+  br i1 %tobool, label %if.then, label %if.end
+
+if.then:                                          ; preds = %entry
+  store i64 -1, ptr %retval, align 8
+  br label %return
+
+if.end:                                           ; preds = %entry
+  %arrayidx = getelementptr inbounds [2 x i64], ptr %ts, i64 0, i64 0
+  %0 = load i64, ptr %arrayidx, align 16
+  %mul = mul nsw i64 %0, 1000
+  %arrayidx1 = getelementptr inbounds [2 x i64], ptr %ts, i64 0, i64 1
+  %1 = load i64, ptr %arrayidx1, align 8
+  %div = sdiv i64 %1, 1000000
+  %add = add nsw i64 %mul, %div
+  store i64 %add, ptr %retval, align 8
+  br label %return
+
+return:                                           ; preds = %if.end, %if.then
+  %2 = load i64, ptr %retval, align 8
+  ret i64 %2
+}
+
+define internal i32 @os_sleep_ms(i32 noundef %ms) {
+entry:
+  %retval = alloca i32, align 4
+  %ms.addr = alloca i32, align 4
+  %t = alloca [2 x i64], align 16
+  store i32 %ms, ptr %ms.addr, align 4
+  %0 = load i32, ptr %ms.addr, align 4
+  %div = sdiv i32 %0, 1000
+  %conv = sext i32 %div to i64
+  store i64 %conv, ptr %t, align 8
+  %arrayinit.element = getelementptr inbounds i64, ptr %t, i64 1
+  %1 = load i32, ptr %ms.addr, align 4
+  %rem = srem i32 %1, 1000
+  %mul = mul nsw i32 %rem, 1000000
+  %conv1 = sext i32 %mul to i64
+  store i64 %conv1, ptr %arrayinit.element, align 8
+  br label %while.cond
+
+while.cond:                                       ; preds = %if.end, %entry
+  %arraydecay = getelementptr inbounds [2 x i64], ptr %t, i64 0, i64 0
+  %arraydecay2 = getelementptr inbounds [2 x i64], ptr %t, i64 0, i64 0
+  %call = call i32 @nanosleep(ptr noundef %arraydecay, ptr noundef %arraydecay2)
+  %tobool = icmp ne i32 %call, 0
+  br i1 %tobool, label %while.body, label %while.end
+
+while.body:                                       ; preds = %while.cond
+  %call3 = call i32 @interrupted()
+  %tobool4 = icmp ne i32 %call3, 0
+  br i1 %tobool4, label %if.end, label %if.then
+
+if.then:                                          ; preds = %while.body
+  store i32 0, ptr %retval, align 4
+  br label %return
+
+if.end:                                           ; preds = %while.body
+  br label %while.cond
+
+while.end:                                        ; preds = %while.cond
+  store i32 1, ptr %retval, align 4
+  br label %return
+
+return:                                           ; preds = %while.end, %if.then
+  %2 = load i32, ptr %retval, align 4
+  ret i32 %2
+}
+
+declare i32 @nanosleep(ptr noundef, ptr noundef)
+
+define internal i32 @os_entropy(ptr noundef %out, i32 noundef %n) {
+entry:
+  %retval = alloca i32, align 4
+  %out.addr = alloca ptr, align 8
+  %n.addr = alloca i32, align 4
+  %step = alloca i32, align 4
+  store ptr %out, ptr %out.addr, align 8
+  store i32 %n, ptr %n.addr, align 4
+  br label %while.cond
+
+while.cond:                                       ; preds = %if.end, %entry
+  %0 = load i32, ptr %n.addr, align 4
+  %tobool = icmp ne i32 %0, 0
+  br i1 %tobool, label %while.body, label %while.end
+
+while.body:                                       ; preds = %while.cond
+  %1 = load i32, ptr %n.addr, align 4
+  %cmp = icmp sgt i32 %1, 256
+  br i1 %cmp, label %cond.true, label %cond.false
+
+cond.true:                                        ; preds = %while.body
+  br label %cond.end
+
+cond.false:                                       ; preds = %while.body
+  %2 = load i32, ptr %n.addr, align 4
+  br label %cond.end
+
+cond.end:                                         ; preds = %cond.false, %cond.true
+  %cond = phi i32 [ 256, %cond.true ], [ %2, %cond.false ]
+  store i32 %cond, ptr %step, align 4
+  %3 = load ptr, ptr %out.addr, align 8
+  %4 = load i32, ptr %step, align 4
+  %conv = sext i32 %4 to i64
+  %call = call i32 @getentropy(ptr noundef %3, i64 noundef %conv)
+  %tobool1 = icmp ne i32 %call, 0
+  br i1 %tobool1, label %if.then, label %if.end
+
+if.then:                                          ; preds = %cond.end
+  store i32 0, ptr %retval, align 4
+  br label %return
+
+if.end:                                           ; preds = %cond.end
+  %5 = load i32, ptr %step, align 4
+  %6 = load i32, ptr %n.addr, align 4
+  %sub = sub nsw i32 %6, %5
+  store i32 %sub, ptr %n.addr, align 4
+  %7 = load i32, ptr %step, align 4
+  %8 = load ptr, ptr %out.addr, align 8
+  %idx.ext = sext i32 %7 to i64
+  %add.ptr = getelementptr inbounds i8, ptr %8, i64 %idx.ext
+  store ptr %add.ptr, ptr %out.addr, align 8
+  br label %while.cond
+
+while.end:                                        ; preds = %while.cond
+  store i32 1, ptr %retval, align 4
+  br label %return
+
+return:                                           ; preds = %while.end, %if.then
+  %9 = load i32, ptr %retval, align 4
+  ret i32 %9
+}
+
+declare i32 @getentropy(ptr noundef, i64 noundef)
 
 define internal i64 @size_of(ptr noundef %s) {
 entry:

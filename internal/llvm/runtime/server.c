@@ -274,7 +274,7 @@ static void drain(I listener,I pending_fd,int grace) {
         }
         os_wait_slot(slots,left>250 ? 250 : (int)left);
     }
-    if (!finish_stats(GRACEFUL)) _exit(0);
+    if (!finish_logs() || !finish_stats(GRACEFUL)) _exit(0);
     os_unlock(slots,1);
     cleanup();
 }

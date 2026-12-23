@@ -282,7 +282,7 @@ pub apply(file, at, op, args, arena) => {
     if op == "std/dict.new" {
         ret wrap("dict", dict.new())
     }
-    if tree.one(op, "print read_file write_file args exit chan") {
+    if expr.runtimeOnly(op) || tree.one(op, "print read_file write_file args exit chan") {
         ret src.reject(file, at, "E044", op)
     }
     let~ i = 0

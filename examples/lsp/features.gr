@@ -21,6 +21,9 @@ parameters(args, op, n) => {
     if tree.one(op, "ok len std/data.kind std/data.encode std/json.encode std/json.kind std/json.as_bool std/json.as_int std/json.as_float std/json.as_string") {
         ret "(value)"
     }
+    if tree.one(op, "std/math.abs std/math.floor std/math.ceil std/math.round std/math.sqrt") {
+        ret "(x)"
+    }
     if op == "split" {
         ret "(s, sep)"
     }
@@ -54,6 +57,20 @@ builtins(module) => {
     args["replace"] = "(s, old, new)"
     args["write_file"] = "(path, s)"
     args["std/io.read_exact"] = "(bytes)"
+    args["std/time.format_utc"] = "(unixMs)"
+    args["std/time.parse_utc"] = "(text)"
+    args["std/time.sleep_ms"] = "(duration)"
+    args["std/log.info"] = "(event, detail)"
+    args["std/log.warn"] = "(event, detail)"
+    args["std/log.error"] = "(event, detail)"
+    args["std/log.access"] = "(event, status)"
+    args["std/math.min"] = "(a, b)"
+    args["std/math.max"] = "(a, b)"
+    args["std/math.clamp"] = "(x, low, high)"
+    args["std/math.powi"] = "(x, exponent)"
+    args["std/random.bytes"] = "(count)"
+    args["std/random.hex"] = "(count)"
+    args["std/random.below"] = "(bound)"
     args["std/env.get"] = "(name)"
     args["std/env.has"] = "(name)"
     args["std/path.join"] = "(base, relative)"

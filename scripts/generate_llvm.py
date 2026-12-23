@@ -55,7 +55,7 @@ def bridge(result, name, parameters):
 
 def compile_ir(source):
     compiler = os.environ.get("CLANG", "clang")
-    cmd = [compiler, "--target=x86_64-unknown-linux-gnu", "-std=c11", "-ffreestanding",
+    cmd = [compiler, "--target=x86_64-unknown-linux-gnu", "-std=c11", "-ffreestanding", "-fno-math-errno",
            "-fno-strict-aliasing", "-fno-discard-value-names", "-Wall", "-Werror",
            "-O0", "-S", "-emit-llvm", "-x", "c", "-", "-o", "-"]
     return subprocess.check_output(cmd, input=source, text=True)
@@ -63,7 +63,7 @@ def compile_ir(source):
 
 def generate():
     source = (LLVM / "runtime/values.c").read_text()
-    for name in ("tools", "float", "streams", "config", "digest", "html", "tasks", "diagnostics", "http_stats", "input", "http", "assets", "server"):
+    for name in ("tools", "float", "streams", "config", "digest", "html", "tasks", "diagnostics", "http_stats", "service", "log", "input", "http", "assets", "server"):
         source += "\n" + (LLVM / f"runtime/{name}.c").read_text()
     ranges = (LLVM / "runtime/ranges.inc").read_text(encoding="ascii")
     source = source.replace('#include "ranges.inc"', ranges)
@@ -90,8 +90,8 @@ def clean(ir):
         line = re.sub(r" #\d+|, ![\w.]+ !\d+", "", line)
         # Clang 23 prints binary64 constants with f0x. Older LLVM readers
         # accept the same 64-bit payload with the original 0x spelling.
-        if "fcmp " in line:
-            line = re.sub(r", f0x([0-9A-F]{16})$", r", 0x\1", line)
+        if "double " in line:
+            line = re.sub(r" f0x([0-9A-F]{16})\b", r" 0x\1", line)
         line = line.replace("getelementptr inbounds nuw ", "getelementptr inbounds ")
         line = line.replace("captures(none)", "nocapture").replace("declare dso_local ", "declare ")
         line = line.replace("dead_on_unwind ", "").replace("writable ", "")
@@ -106,6 +106,7 @@ if __name__ == "__main__":
     (LLVM / "values.ll").write_text(values)
     platform = (LLVM / "runtime/platform.c").read_text()
     platform += "\n" + (LLVM / "runtime/network.c").read_text()
+    platform += "\n" + (LLVM / "runtime/clocks.c").read_text()
     # Separate translation units share LLVM intrinsics and libc declarations.
     existing = set(re.findall(r"^declare .*?@([^ (]+)", values, re.M)) | {"gora_main"}
     for target in ("posix", "darwin", "windows"):
@@ -117,5 +118,6 @@ if __name__ == "__main__":
             if not decl or decl[1] not in existing:
                 lines.append(line)
         if target == "windows":
-            lines.extend(['!llvm.linker.options = !{!0}', '!0 = !{!"/DEFAULTLIB:ws2_32.lib"}'])
+            lines.extend(['!llvm.linker.options = !{!0, !1}', '!0 = !{!"/DEFAULTLIB:ws2_32.lib"}',
+                          '!1 = !{!"/DEFAULTLIB:bcrypt.lib"}'])
         (LLVM / (target + ".ll")).write_text("\n".join(lines).rstrip() + "\n")
