@@ -13267,7 +13267,11 @@ entry:
   %x = alloca %struct.V, align 8
   %low = alloca %struct.V, align 8
   %high = alloca %struct.V, align 8
+  %v = alloca double, align 8
+  %lo = alloca double, align 8
+  %hi = alloca double, align 8
   %agg.tmp = alloca %struct.V, align 8
+  %agg.tmp26 = alloca %struct.V, align 8
   %0 = getelementptr inbounds { i64, i64 }, ptr %x, i32 0, i32 0
   store i64 %x.coerce0, ptr %0, align 8
   %1 = getelementptr inbounds { i64, i64 }, ptr %x, i32 0, i32 1
@@ -13321,86 +13325,167 @@ if.then:                                          ; preds = %lor.lhs.false, %ent
   br label %return
 
 if.end:                                           ; preds = %lor.lhs.false
-  %26 = getelementptr inbounds { i64, i64 }, ptr %high, i32 0, i32 0
-  %27 = load i64, ptr %26, align 8
-  %28 = getelementptr inbounds { i64, i64 }, ptr %high, i32 0, i32 1
-  %29 = load i64, ptr %28, align 8
-  %30 = getelementptr inbounds { i64, i64 }, ptr %low, i32 0, i32 0
-  %31 = load i64, ptr %30, align 8
-  %32 = getelementptr inbounds { i64, i64 }, ptr %low, i32 0, i32 1
-  %33 = load i64, ptr %32, align 8
-  %call5 = call i32 @math_less(i64 %27, i64 %29, i64 %31, i64 %33)
-  %tobool = icmp ne i32 %call5, 0
-  br i1 %tobool, label %if.then6, label %if.end8
+  %tag5 = getelementptr inbounds %struct.V, ptr %x, i32 0, i32 0
+  %26 = load i64, ptr %tag5, align 8
+  %cmp6 = icmp eq i64 %26, 15
+  br i1 %cmp6, label %if.then7, label %if.end21
 
-if.then6:                                         ; preds = %if.end
-  %call7 = call { i64, i64 } @error(ptr noundef @.str.281)
-  %34 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
-  %35 = extractvalue { i64, i64 } %call7, 0
-  store i64 %35, ptr %34, align 8
-  %36 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
-  %37 = extractvalue { i64, i64 } %call7, 1
-  store i64 %37, ptr %36, align 8
+if.then7:                                         ; preds = %if.end
+  %27 = getelementptr inbounds { i64, i64 }, ptr %x, i32 0, i32 0
+  %28 = load i64, ptr %27, align 8
+  %29 = getelementptr inbounds { i64, i64 }, ptr %x, i32 0, i32 1
+  %30 = load i64, ptr %29, align 8
+  %call8 = call double @real(i64 %28, i64 %30)
+  store double %call8, ptr %v, align 8
+  %31 = getelementptr inbounds { i64, i64 }, ptr %low, i32 0, i32 0
+  %32 = load i64, ptr %31, align 8
+  %33 = getelementptr inbounds { i64, i64 }, ptr %low, i32 0, i32 1
+  %34 = load i64, ptr %33, align 8
+  %call9 = call double @real(i64 %32, i64 %34)
+  store double %call9, ptr %lo, align 8
+  %35 = getelementptr inbounds { i64, i64 }, ptr %high, i32 0, i32 0
+  %36 = load i64, ptr %35, align 8
+  %37 = getelementptr inbounds { i64, i64 }, ptr %high, i32 0, i32 1
+  %38 = load i64, ptr %37, align 8
+  %call10 = call double @real(i64 %36, i64 %38)
+  store double %call10, ptr %hi, align 8
+  %39 = load double, ptr %hi, align 8
+  %40 = load double, ptr %lo, align 8
+  %cmp11 = fcmp olt double %39, %40
+  br i1 %cmp11, label %if.then12, label %if.end14
+
+if.then12:                                        ; preds = %if.then7
+  %call13 = call { i64, i64 } @error(ptr noundef @.str.281)
+  %41 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %42 = extractvalue { i64, i64 } %call13, 0
+  store i64 %42, ptr %41, align 8
+  %43 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %44 = extractvalue { i64, i64 } %call13, 1
+  store i64 %44, ptr %43, align 8
   br label %return
 
-if.end8:                                          ; preds = %if.end
-  %38 = getelementptr inbounds { i64, i64 }, ptr %x, i32 0, i32 0
-  %39 = load i64, ptr %38, align 8
-  %40 = getelementptr inbounds { i64, i64 }, ptr %x, i32 0, i32 1
-  %41 = load i64, ptr %40, align 8
-  %42 = getelementptr inbounds { i64, i64 }, ptr %low, i32 0, i32 0
-  %43 = load i64, ptr %42, align 8
-  %44 = getelementptr inbounds { i64, i64 }, ptr %low, i32 0, i32 1
-  %45 = load i64, ptr %44, align 8
-  %call9 = call i32 @math_less(i64 %39, i64 %41, i64 %43, i64 %45)
-  %tobool10 = icmp ne i32 %call9, 0
-  br i1 %tobool10, label %cond.true, label %cond.false
+if.end14:                                         ; preds = %if.then7
+  %45 = load double, ptr %v, align 8
+  %46 = load double, ptr %lo, align 8
+  %cmp15 = fcmp olt double %45, %46
+  br i1 %cmp15, label %cond.true, label %cond.false
 
-cond.true:                                        ; preds = %if.end8
+cond.true:                                        ; preds = %if.end14
   call void @llvm.memcpy.p0.p0.i64(ptr align 8 %agg.tmp, ptr align 8 %low, i64 16, i1 false)
-  br label %cond.end15
+  br label %cond.end19
 
-cond.false:                                       ; preds = %if.end8
-  %46 = getelementptr inbounds { i64, i64 }, ptr %high, i32 0, i32 0
-  %47 = load i64, ptr %46, align 8
-  %48 = getelementptr inbounds { i64, i64 }, ptr %high, i32 0, i32 1
-  %49 = load i64, ptr %48, align 8
-  %50 = getelementptr inbounds { i64, i64 }, ptr %x, i32 0, i32 0
-  %51 = load i64, ptr %50, align 8
-  %52 = getelementptr inbounds { i64, i64 }, ptr %x, i32 0, i32 1
-  %53 = load i64, ptr %52, align 8
-  %call11 = call i32 @math_less(i64 %47, i64 %49, i64 %51, i64 %53)
-  %tobool12 = icmp ne i32 %call11, 0
-  br i1 %tobool12, label %cond.true13, label %cond.false14
+cond.false:                                       ; preds = %if.end14
+  %47 = load double, ptr %v, align 8
+  %48 = load double, ptr %hi, align 8
+  %cmp16 = fcmp ogt double %47, %48
+  br i1 %cmp16, label %cond.true17, label %cond.false18
 
-cond.true13:                                      ; preds = %cond.false
+cond.true17:                                      ; preds = %cond.false
   call void @llvm.memcpy.p0.p0.i64(ptr align 8 %agg.tmp, ptr align 8 %high, i64 16, i1 false)
   br label %cond.end
 
-cond.false14:                                     ; preds = %cond.false
+cond.false18:                                     ; preds = %cond.false
   call void @llvm.memcpy.p0.p0.i64(ptr align 8 %agg.tmp, ptr align 8 %x, i64 16, i1 false)
   br label %cond.end
 
-cond.end:                                         ; preds = %cond.false14, %cond.true13
-  br label %cond.end15
+cond.end:                                         ; preds = %cond.false18, %cond.true17
+  br label %cond.end19
 
-cond.end15:                                       ; preds = %cond.end, %cond.true
-  %54 = getelementptr inbounds { i64, i64 }, ptr %agg.tmp, i32 0, i32 0
-  %55 = load i64, ptr %54, align 8
-  %56 = getelementptr inbounds { i64, i64 }, ptr %agg.tmp, i32 0, i32 1
-  %57 = load i64, ptr %56, align 8
-  %call16 = call { i64, i64 } @ok(i64 %55, i64 %57)
-  %58 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
-  %59 = extractvalue { i64, i64 } %call16, 0
-  store i64 %59, ptr %58, align 8
-  %60 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
-  %61 = extractvalue { i64, i64 } %call16, 1
-  store i64 %61, ptr %60, align 8
+cond.end19:                                       ; preds = %cond.end, %cond.true
+  %49 = getelementptr inbounds { i64, i64 }, ptr %agg.tmp, i32 0, i32 0
+  %50 = load i64, ptr %49, align 8
+  %51 = getelementptr inbounds { i64, i64 }, ptr %agg.tmp, i32 0, i32 1
+  %52 = load i64, ptr %51, align 8
+  %call20 = call { i64, i64 } @ok(i64 %50, i64 %52)
+  %53 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %54 = extractvalue { i64, i64 } %call20, 0
+  store i64 %54, ptr %53, align 8
+  %55 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %56 = extractvalue { i64, i64 } %call20, 1
+  store i64 %56, ptr %55, align 8
   br label %return
 
-return:                                           ; preds = %cond.end15, %if.then6, %if.then
-  %62 = load { i64, i64 }, ptr %retval, align 8
-  ret { i64, i64 } %62
+if.end21:                                         ; preds = %if.end
+  %57 = getelementptr inbounds { i64, i64 }, ptr %high, i32 0, i32 0
+  %58 = load i64, ptr %57, align 8
+  %59 = getelementptr inbounds { i64, i64 }, ptr %high, i32 0, i32 1
+  %60 = load i64, ptr %59, align 8
+  %61 = getelementptr inbounds { i64, i64 }, ptr %low, i32 0, i32 0
+  %62 = load i64, ptr %61, align 8
+  %63 = getelementptr inbounds { i64, i64 }, ptr %low, i32 0, i32 1
+  %64 = load i64, ptr %63, align 8
+  %call22 = call i32 @math_less(i64 %58, i64 %60, i64 %62, i64 %64)
+  %tobool = icmp ne i32 %call22, 0
+  br i1 %tobool, label %if.then23, label %if.end25
+
+if.then23:                                        ; preds = %if.end21
+  %call24 = call { i64, i64 } @error(ptr noundef @.str.281)
+  %65 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %66 = extractvalue { i64, i64 } %call24, 0
+  store i64 %66, ptr %65, align 8
+  %67 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %68 = extractvalue { i64, i64 } %call24, 1
+  store i64 %68, ptr %67, align 8
+  br label %return
+
+if.end25:                                         ; preds = %if.end21
+  %69 = getelementptr inbounds { i64, i64 }, ptr %x, i32 0, i32 0
+  %70 = load i64, ptr %69, align 8
+  %71 = getelementptr inbounds { i64, i64 }, ptr %x, i32 0, i32 1
+  %72 = load i64, ptr %71, align 8
+  %73 = getelementptr inbounds { i64, i64 }, ptr %low, i32 0, i32 0
+  %74 = load i64, ptr %73, align 8
+  %75 = getelementptr inbounds { i64, i64 }, ptr %low, i32 0, i32 1
+  %76 = load i64, ptr %75, align 8
+  %call27 = call i32 @math_less(i64 %70, i64 %72, i64 %74, i64 %76)
+  %tobool28 = icmp ne i32 %call27, 0
+  br i1 %tobool28, label %cond.true29, label %cond.false30
+
+cond.true29:                                      ; preds = %if.end25
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %agg.tmp26, ptr align 8 %low, i64 16, i1 false)
+  br label %cond.end36
+
+cond.false30:                                     ; preds = %if.end25
+  %77 = getelementptr inbounds { i64, i64 }, ptr %high, i32 0, i32 0
+  %78 = load i64, ptr %77, align 8
+  %79 = getelementptr inbounds { i64, i64 }, ptr %high, i32 0, i32 1
+  %80 = load i64, ptr %79, align 8
+  %81 = getelementptr inbounds { i64, i64 }, ptr %x, i32 0, i32 0
+  %82 = load i64, ptr %81, align 8
+  %83 = getelementptr inbounds { i64, i64 }, ptr %x, i32 0, i32 1
+  %84 = load i64, ptr %83, align 8
+  %call31 = call i32 @math_less(i64 %78, i64 %80, i64 %82, i64 %84)
+  %tobool32 = icmp ne i32 %call31, 0
+  br i1 %tobool32, label %cond.true33, label %cond.false34
+
+cond.true33:                                      ; preds = %cond.false30
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %agg.tmp26, ptr align 8 %high, i64 16, i1 false)
+  br label %cond.end35
+
+cond.false34:                                     ; preds = %cond.false30
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %agg.tmp26, ptr align 8 %x, i64 16, i1 false)
+  br label %cond.end35
+
+cond.end35:                                       ; preds = %cond.false34, %cond.true33
+  br label %cond.end36
+
+cond.end36:                                       ; preds = %cond.end35, %cond.true29
+  %85 = getelementptr inbounds { i64, i64 }, ptr %agg.tmp26, i32 0, i32 0
+  %86 = load i64, ptr %85, align 8
+  %87 = getelementptr inbounds { i64, i64 }, ptr %agg.tmp26, i32 0, i32 1
+  %88 = load i64, ptr %87, align 8
+  %call37 = call { i64, i64 } @ok(i64 %86, i64 %88)
+  %89 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %90 = extractvalue { i64, i64 } %call37, 0
+  store i64 %90, ptr %89, align 8
+  %91 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %92 = extractvalue { i64, i64 } %call37, 1
+  store i64 %92, ptr %91, align 8
+  br label %return
+
+return:                                           ; preds = %cond.end36, %if.then23, %cond.end19, %if.then12, %if.then
+  %93 = load { i64, i64 }, ptr %retval, align 8
+  ret { i64, i64 } %93
 }
 
 define internal void @bridge_math_sqrt(ptr noundef %out, ptr noundef %a0) {

@@ -1,0 +1,44 @@
+import time "std/time"
+import log "std/log"
+import math "std/math"
+import random "std/random"
+import num "std/num"
+
+type Sample { id: string, at: string, percent: int, sampled: bool }
+
+sample(value: int): result[Sample, string] => {
+    let percent = math.clamp(value, 0, 100)?
+    let now = time.unix_ms()?
+    let at = time.format_utc(now)?
+    let id = random.hex(8)?
+    let draw = random.below(100)?
+    ret ok(Sample(id, at, percent, draw < percent))
+}
+
+app 8080 {
+    GET "/" => {
+        ret 200 { ready: true }
+    }
+
+    POST "/sample/:percent" (req) => {
+        let received = log.info("sample.received", req.json)
+        num.parse_int(req.percent) ? {
+            ok(value) => {
+                sample(value) ? {
+                    ok(reply) => {
+                        let sent = log.access("sample.complete", 200)
+                        ret 200 reply
+                    }
+                    err(reason) => {
+                        let failure = log.error("sample.unavailable", reason)
+                        ret 503 { error: "sampling unavailable" }
+                    }
+                }
+            }
+            err(reason) => {
+                let rejected = log.warn("sample.invalid", req.percent)
+                ret 400 { error: "expected integer percent" }
+            }
+        }
+    }
+}

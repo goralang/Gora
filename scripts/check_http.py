@@ -348,6 +348,8 @@ def check_service(binary, port, env):
 # Exercise every service with a real socket, including the layout, named
 # components, inline fields, list branches and binary response bodies.
 SERVICES = {
+    "sampling": [("/", None, 200, '"ready":true'),
+                 ("/sample/invalid", '{"token":"private"}', 400, '"error":"expected integer percent"')],
     "main": [("/ping", None, 200, '"status":"ok"')],
     "expressions": [("/", None, 200, '"name":"Gora"'), ("/sum", None, 200, '"result":30')],
     "functions": [("/score", None, 200, '"grade":"pass"'), ("/missing", None, 404, '"found":false')],

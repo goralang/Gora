@@ -1,5 +1,7 @@
 import dict "std/dict"
 import num "std/num"
+import math "std/math"
+import time "std/time"
 import data "std/data"
 import text "std/text"
 import tree "../frontend/tree.gr"
@@ -293,6 +295,39 @@ pub apply(file, at, op, args, arena) => {
         i = i + 1
     }
     let a = unpack(args[0], arena)
+    if op == "std/math.abs" {
+        ret numericResult(math.abs(a))
+    }
+    if op == "std/math.sqrt" {
+        ret numericResult(math.sqrt(a))
+    }
+    if op == "std/math.floor" {
+        ret numericResult(math.floor(a))
+    }
+    if op == "std/math.ceil" {
+        ret numericResult(math.ceil(a))
+    }
+    if op == "std/math.round" {
+        ret numericResult(math.round(a))
+    }
+    if op == "std/math.min" {
+        ret numericResult(math.min(a, args[1]))
+    }
+    if op == "std/math.max" {
+        ret numericResult(math.max(a, args[1]))
+    }
+    if op == "std/math.clamp" {
+        ret numericResult(math.clamp(a, args[1], args[2]))
+    }
+    if op == "std/math.powi" {
+        ret numericResult(math.powi(a, args[1]))
+    }
+    if op == "std/time.format_utc" {
+        ret numericResult(time.format_utc(a))
+    }
+    if op == "std/time.parse_utc" {
+        ret numericResult(time.parse_utc(a))
+    }
     if op == "std/num.parse_int" {
         ret numericResult(num.parse_int(a))
     }

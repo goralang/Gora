@@ -16,6 +16,7 @@ from check_bytes import check_bytes
 from check_float import check_float
 from check_config import check_flow
 from check_settings import check_settings
+from check_service_stdlib import check_service_stdlib
 from check_language import check_language
 from check_frontend import frontend_cases
 from check_gorafmt import check_gorafmt
@@ -403,6 +404,8 @@ def regression(root, work, env):
         programs = dict(zip(targets, pool.map(build, targets.items())))
     shutil.rmtree(staging)
     settings = check_settings(exe, work / "settings", programs["config"], build)
+    service_api = check_service_stdlib(exe, work / "service-api", env, build,
+                                       programs["sampling"], ports["sampling"])
     service = programs.pop("service")
     check_service(service, port, EMPTY)
     listeners = [(programs.pop(name), number) for name, number in variants] or [(service, port)] * 2
@@ -449,5 +452,5 @@ def regression(root, work, env):
         list(pool.map(failure, enumerate(FAILURES)))
     return dict(examples=len(entries), services=len(ports), responses=sum(map(len, SERVICES.values())),
                 sources=len(sources), diagnostics=len(cases), limits=limits, failures=len(FAILURES),
-                type_warnings=type_cases, binary64=float_cases, settings=settings, flow=flow, streams=True, projects=True, coverage=True,
+                type_warnings=type_cases, binary64=float_cases, settings=settings, service_api=service_api, flow=flow, streams=True, projects=True, coverage=True,
                 dependencies=True, workspace=True, branches=True, links=True, solver=True, incremental=True, batch=True, lsp=True, edits=session["edits"], dev=True, recovery=True)

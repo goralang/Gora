@@ -109,6 +109,12 @@ API V math_clamp(V x,V low,V high) {
         drop(x); drop(low); drop(high);
         return error("different numeric types");
     }
+    // The sign of zero breaks ties in min/max, not in range validation.
+    if (x.tag==FLOAT) {
+        double v=real(x),lo=real(low),hi=real(high);
+        if (hi<lo) return error("invalid clamp range");
+        return ok(v<lo ? low : v>hi ? high : x);
+    }
     if (math_less(high,low)) return error("invalid clamp range");
     return ok(math_less(x,low) ? low : math_less(high,x) ? high : x);
 }
