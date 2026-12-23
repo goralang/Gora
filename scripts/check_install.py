@@ -19,6 +19,10 @@ def windows(tmp):
 
     installer, = PACKAGES.glob("*.exe")
     sdk = tmp / "Gora 测试"
+    # Existing user data and directories are not owned by the installer.
+    sdk.mkdir()
+    kept = sdk / "keep.txt"
+    kept.write_bytes(b"user file")
     flags = ["/VERYSILENT", "/NORESTART", "/SUPPRESSMSGBOXES"]
     env = dict(os.environ, GORA_SDK_TEST=str(sdk))
     if (Path(env["LOCALAPPDATA"]) / "Programs/Gora").exists():
@@ -41,33 +45,35 @@ def windows(tmp):
             if read() != expected:
                 raise SystemExit(f"wrong PATH: expected {expected!r}, got {read()!r}")
 
-        def setup(*extra):
-            run(installer, *flags, "/SP-", f"/DIR={sdk}", *extra, env=env)
+        def setup():
+            run(installer, *flags, "/SP-", f"/DIR={sdk}", env=env)
 
         def uninstall():
             exe, = sdk.glob("unins*.exe")
             run(exe, *flags, env=env)
             # Inno can return before its temporary helper deletes the original
-            # uninstaller. Wait for the directory to drain before reuse or cleanup.
+            # uninstaller. Check files, not an empty root: user data must survive.
             deadline = time.monotonic() + 30
             while True:
                 try:
-                    if not any(sdk.iterdir()):
+                    remaining = [p.relative_to(sdk) for p in sdk.rglob("*")
+                                 if p != kept and not p.is_dir()]
+                    if not remaining:
                         break
-                except FileNotFoundError:
-                    break
-                except PermissionError:
-                    pass  # Windows can still have the directory pending deletion.
+                except PermissionError as error:
+                    remaining = [str(error)]
                 if time.monotonic() >= deadline:
-                    raise SystemExit("Windows uninstall did not finish cleaning the test SDK")
+                    raise SystemExit(f"Windows uninstall left files: {remaining[:10]}")
                 time.sleep(0.2)
+            if kept.read_bytes() != b"user file":
+                raise SystemExit("Windows uninstall changed user data")
 
         original = read()
         try:
             expand, plain = winreg.REG_EXPAND_SZ, winreg.REG_SZ
             base = r"%USERPROFILE%\bin;" + str(sdk) + "-old"
             write((base, expand))
-            setup("/VERIFYGORA")
+            run(installer, *flags, "/SP-", f"/DIR={tmp / 'extracted'}", "/VERIFYGORA", env=env)
             check((base, expand))
             setup()
             setup()
