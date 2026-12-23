@@ -1,6 +1,6 @@
 # 内置函数、标准库与服务接口
 
-按名称查 [文本与集合](#文本与集合)、[错误与整数](#错误与整数)、[命令行与文件](#命令行与文件)、[数据编码](#数据编码)、[路由](#路由与响应)、[通道](#请求内并发)、[HTML](#html-模板)。完整语法见[语言规范](01-language.md)。
+按名称查 [文本与集合](#文本与集合)、[错误与整数](#错误与整数)、[命令行与文件](#命令行与文件)、[字节缓冲区](#字节缓冲区)、[数据编码](#数据编码)、[路由](#路由与响应)、[通道](#请求内并发)、[HTML](#html-模板)。完整语法见[语言规范](01-language.md)。
 
 不带前缀的调用可直接使用。`num.parse_int` 需要在文件开头写 `import num "std/num"`，其余模块同理。表中的 `T` 表示值类型，`[T]` 表示数组，`R(T)` 表示成功得到 T、失败得到字符串的结果值。这些简记只用于说明接口。`语句` 表示不能拿返回值继续计算。
 
@@ -10,7 +10,7 @@
 
 | 调用 | 返回值与边界 | 示例 |
 | --- | --- | --- |
-| `len(s)`、`len(xs)` | int，字符串码点数或数组元素数 | `len("中😀")` 得 2 |
+| `len(s)`、`len(xs)` | int，字符串码点数、数组元素数或开发版缓冲区字节数 | `len("中😀")` 得 2 |
 | `byte_len(s)`、`text.byte_len(s)` | int，UTF-8 字节数 | `byte_len("中😀")` 得 7 |
 | `text.rune_count(s)` | int，只接收字符串 | `text.rune_count("中")` 得 1 |
 | `text.byte_slice(s, a, b)` | string，半开字节范围，越界或切断码点触发 E034 或 R002 | `text.byte_slice("中😀", 3, 7)` 得 `"😀"` |
@@ -57,6 +57,40 @@
 | `fs.read_tree(root, dir, excluded)` | R([条目]) | `fs.read_tree(".", "assets", [])` 返回 `[相对名, Base64, 字节数]` 的数组。排除路径相对 root，最多 4096 个文件、16 MiB |
 
 2.2 新增的两种标准输入读取共享缓冲区。单次最多 16 MiB，非法字节返回 `invalid UTF-8`。文件操作失败返回错误字符串。两种写文件操作都先写同目录临时文件，再替换目标，覆盖原内容且不保留原权限。`std/io`、`std/fs`、`args` 和 `exit` 用于 CLI。HTTP 中 `read_file`、`write_file` 仅接受字面量路径。见[文件复制工具](../../examples/copy.gr)。
+
+## 字节缓冲区
+
+**2.3 开发版，限命令行**。`import b "std/bytes"` 和 `import fs "std/fs"` 后可按字节处理任意文件。每个缓冲区上限为 16 MiB。原有文本读写仍校验 UTF-8。
+
+| 调用 | 返回值 | 行为 |
+| --- | --- | --- |
+| `b.from_text(s)` | bytes | 保留 UTF-8 字节。`len(b.from_text("中"))` 得 3 |
+| `b.from_array(xs)` | R(bytes) | 每项都必须是 0 至 255 的整数。空数组有效，越界或混入其他类型时返回错误 |
+| `b.to_text(raw)` | R(string) | 校验完整 UTF-8，保留零字节，编码错误返回 `err("invalid UTF-8")` |
+| `b.concat(a, b)` | R(bytes) | 按顺序拼接，超过上限返回 `err("data too large")` |
+| `fs.read_bytes(path)` | R(bytes) | 接受普通文件，保留所有字节。文件超限返回 `err("file too large")` |
+| `fs.write_bytes(path, raw)` | R(none) | 通过临时文件替换目标，失败返回错误。传入文本前须先转为缓冲区 |
+
+```gora
+import fs "std/fs"
+
+main() => {
+    fs.read_bytes("input.bin") ? {
+        ok(raw) => {
+            print(len(raw))
+            fs.write_bytes("copy.bin", raw) ? {
+                ok(done) => { print("copied") }
+                err(e) => { print(e) exit(1) }
+            }
+        }
+        err(e) => { print(e) exit(1) }
+    }
+}
+```
+
+`raw[i]` 和 `loop x in raw` 取得无符号字节对应的整数。`raw[a..b]` 得到半开区间的缓冲区，可切开码点。越界报 R002。每次遍历一个字节消耗一次文本与字节共用的迭代预算，合计 16,777,216 次。缓冲区不可原地写入，`==` 按内容比较，`print` 只显示 `<bytes 长度>`。`data.kind` 返回 `"bytes"`，`data.encode` 拒绝直接编码。
+
+当前缓冲区可通过未标注参数传递，不能直接用作数组元素、字典值、记录字段或签名中的内置类型。在服务中直接或间接调用以上接口报 E044。边界样例见[字节回归](https://github.com/goralang/Gora/blob/d5b6d1b382e7a90a41bbe3dc8559442b624580e1/scripts/testdata/llvm/bytes.gr)。
 
 ## 数据编码
 

@@ -4,7 +4,7 @@
 
 ## 开发进度
 
-前两批已有实现，见[编译器基线](benchmarks/compiler.md)、[循环控制与函数签名](spec/01-language.md#可选函数类型标注)和[专项回归](../scripts/check_language.py)。下一批先区分文本和原始字节，验证二进制往返，再讨论浮点与 JSON 数字的兼容规则。
+前两批已有实现，见[编译器基线](benchmarks/compiler.md)、[循环控制与函数签名](spec/01-language.md#可选函数类型标注)和[专项回归](../scripts/check_language.py)。第三批已实现[命令行字节缓冲区](spec/03-api.md#字节缓冲区)与二进制文件往返。下一步核对浮点精度、异常和 JSON 数字的兼容规则。
 
 ## 推进顺序
 
