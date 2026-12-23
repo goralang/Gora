@@ -2,6 +2,8 @@
 
 ## [v2.2.1](https://github.com/goralang/Gora/releases/tag/v2.2.1) · 2026-12-23
 
+[六平台安装与卸载验证](https://github.com/goralang/Gora/actions/runs/51231858970) · [完整差异](https://github.com/goralang/Gora/compare/v2.2.0...v2.2.1)
+
 - Windows 安装程序自动维护当前用户的 PATH。重装避免重复，卸载保留原有条目和后续修改。macOS 安装包增加 `paths.d` 配置和按清单卸载的工具。Linux 沿用包管理器维护的 `/usr/bin/gorac`。详见[安装与卸载](docs/guides/llvm.md#系统安装包)。
 - 增加 [VS Code 插件 v0.2.0 下载与使用说明](docs/guides/lsp.md#连接-vs-code)，涵盖原生服务自动接入、CLI 回退、项目测试和工作区命令。
 - 保持 2.2.0 的语言和命令行接口。便携归档不更改环境变量。安装或卸载后请重开终端和编辑器。

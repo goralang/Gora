@@ -14,11 +14,11 @@
 
 ## 版本要求与一行安装
 
-仅支持 amd64、arm64。Linux 需要 [statx](https://man7.org/linux/man-pages/man2/statx.2.html)（内核 4.11、glibc 2.28 开始提供），预编译程序还受链接时使用的 glibc 版本约束。用 `ldd --version` 核对本机。上游 [LLVM 15 起默认使用不透明指针](https://llvm.org/docs/OpaquePointers.html)，这是 IR 语法要求，不能据此保证某个旧版 Clang 能链接整套 SDK。2.2.0 的 SDK 已内置 [LSP](lsp.md)，离线重建也无需 Python。旧版 2.1.1 包在这两种场景仍需要 Python 3.10+。
+仅支持 amd64、arm64。Linux 需要 [statx](https://man7.org/linux/man-pages/man2/statx.2.html)（内核 4.11、glibc 2.28 开始提供），预编译程序还受链接时使用的 glibc 版本约束。用 `ldd --version` 核对本机。上游 [LLVM 15 起默认使用不透明指针](https://llvm.org/docs/OpaquePointers.html)，这是 IR 语法要求，不能据此保证某个旧版 Clang 能链接整套 SDK。从 2.2.0 起，SDK 已内置 [LSP](lsp.md)，离线重建也无需 Python。旧版 2.1.1 包在这两种场景仍需要 Python 3.10+。
 
-核对 [2.2.0 正式包](https://github.com/goralang/Gora/releases/tag/v2.2.0)中的 gorac 可执行文件，两种 Linux 架构用到的最高 glibc 符号版本均为 2.38，两种 macOS 架构的最低部署目标均为 15.0。低于这些要求的主机请在兼容环境重建。Windows 只列实际验收环境，未对更早系统逐版测试。
+核对 [2.2.1 正式包](https://github.com/goralang/Gora/releases/tag/v2.2.1)中的 gorac 可执行文件，两种 Linux 架构用到的最高 glibc 符号版本均为 2.38，两种 macOS 架构的最低部署目标均为 15.0。低于这些要求的主机请在兼容环境重建。Windows 只列实际验收环境，未对更早系统逐版测试。
 
-下表给出 [2.2.0 六平台实际验证环境](https://github.com/goralang/Gora/actions/runs/51106577947)，两列依次为 amd64 和 arm64。安装后可在 SDK 根目录[运行模块示例](#第一个程序)，预期输出 `42`。
+下表给出 [2.2.1 六平台实际验证环境](https://github.com/goralang/Gora/actions/runs/51231858970)，两列依次为 amd64 和 arm64。安装后可在 SDK 根目录[运行模块示例](#第一个程序)，预期输出 `42`。
 
 | 平台 | amd64 | arm64 |
 | --- | --- | --- |

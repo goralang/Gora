@@ -53,17 +53,17 @@ app 8080 {
 
 ## 下载稳定版
 
-[Gora v2.2.0](https://github.com/goralang/Gora/releases/tag/v2.2.0) 将[项目、依赖与测试](docs/guides/projects.md)集成到 `gorac`。[语言服务](docs/guides/lsp.md)、源码构建和 SDK [离线重建](docs/guides/llvm.md#自举编译器)均无需 Python。
+[Gora v2.2.1](https://github.com/goralang/Gora/releases/tag/v2.2.1) 改进了[安装与卸载](docs/guides/llvm.md#系统安装包)，并补充 [VS Code 插件指南](docs/guides/lsp.md#连接-vs-code)。[语言服务](docs/guides/lsp.md)、源码构建和 SDK [离线重建](docs/guides/llvm.md#自举编译器)均无需 Python。
 
 Linux 预编译包需要 glibc 2.38 或更高版本，macOS 最低部署目标为 15.0。从旧版升级前请看[升级与回退清单](docs/spec/04-compatibility.md#从-211-升级到-22)。
 
 | 系统 | amd64 | arm64 |
 | --- | --- | --- |
-| Linux | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_linux_amd64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_linux_amd64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_linux_amd64.rpm) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_linux_arm64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_linux_arm64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_linux_arm64.rpm) |
-| macOS | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_darwin_amd64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_darwin_amd64.pkg) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_darwin_arm64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_darwin_arm64.pkg) |
-| Windows | [zip](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_windows_amd64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_windows_amd64.exe) | [zip](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_windows_arm64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.2.0/gorac_v2.2.0_windows_arm64.exe) |
+| Linux | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.2.1/gorac_v2.2.1_linux_amd64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.2.1/gorac_v2.2.1_linux_amd64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.2.1/gorac_v2.2.1_linux_amd64.rpm) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.2.1/gorac_v2.2.1_linux_arm64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.2.1/gorac_v2.2.1_linux_arm64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.2.1/gorac_v2.2.1_linux_arm64.rpm) |
+| macOS | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.2.1/gorac_v2.2.1_darwin_amd64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.2.1/gorac_v2.2.1_darwin_amd64.pkg) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.2.1/gorac_v2.2.1_darwin_arm64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.2.1/gorac_v2.2.1_darwin_arm64.pkg) |
+| Windows | [zip](https://github.com/goralang/Gora/releases/download/v2.2.1/gorac_v2.2.1_windows_amd64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.2.1/gorac_v2.2.1_windows_amd64.exe) | [zip](https://github.com/goralang/Gora/releases/download/v2.2.1/gorac_v2.2.1_windows_arm64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.2.1/gorac_v2.2.1_windows_arm64.exe) |
 
-按系统和架构选择一个文件，核对 [SHA256SUMS](https://github.com/goralang/Gora/releases/download/v2.2.0/SHA256SUMS)。便携包请完整解压到空目录并保留 `internal/llvm`。系统安装包未做系统代码签名或 macOS 公证。编译应用需要 Clang、系统链接器和开发文件，详见[安装与离线恢复](docs/guides/llvm.md)。
+按系统和架构选择一个文件，核对 [SHA256SUMS](https://github.com/goralang/Gora/releases/download/v2.2.1/SHA256SUMS)。便携包请完整解压到空目录并保留 `internal/llvm`。系统安装包未做系统代码签名或 macOS 公证。编译应用需要 Clang、系统链接器和开发文件，详见[安装与离线恢复](docs/guides/llvm.md)。
 
 ### VS Code 插件
 

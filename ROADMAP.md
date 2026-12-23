@@ -1,6 +1,6 @@
 # Gora 开发路线图
 
-当前稳定版为 [v2.2.0](https://github.com/goralang/Gora/releases/tag/v2.2.0)。[六平台验收](https://github.com/goralang/Gora/actions/runs/51106577947)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
+当前稳定版为 [v2.2.1](https://github.com/goralang/Gora/releases/tag/v2.2.1)。[六平台验收](https://github.com/goralang/Gora/actions/runs/51231858970)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
 
 ## 2.2 已交付
 
