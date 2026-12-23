@@ -70,7 +70,9 @@ def compare(exe, work, env, functions, expressions, expected):
     source.write_bytes((functions + 'app 80{GET "/"=>{ret 200 {' + fields + '}}}').encode())
     ir = json.loads(subprocess.check_output([exe, "ir", source.name], cwd=work, env=EMPTY, timeout=60))
     _, actions, fixed = ir["modules"][-1]["routes"][0]
-    if actions or not fixed or json.loads(fixed[2]) != {f"x{i}": v for i, v in enumerate(expected)}:
+    want = {f"x{i}": value for i, value in enumerate(expected)}
+    got = json.loads(fixed[2]) if fixed else None
+    if actions or got != want or any(type(got[key]) is not type(value) for key, value in want.items()):
         raise AssertionError(f"unexpected folded result: {fixed!r}")
     calls = "\n".join(f"print({expr})" for expr in expressions)
     source.write_bytes((functions + "main()=>{" + calls + "}").encode())
@@ -137,6 +139,11 @@ def contracts(exe, work, env):
 def check_language(exe, work, env, build):
     work.mkdir()
     contracts(exe, work, env)
+    # Exact int64 arithmetic must survive the addition of a floating type.
+    compare(exe, work, env, "type float { n:int }\ntype Box { value:float }\nid(x)=>x\n", [
+        "9007199254740992 + id(1)", "Box(id(float(9007199254740993))).value.n",
+        "id(-7) / 3", "id(-7) % 3", "-9223372036854775808 % id(-1)",
+    ], [9007199254740993, 9007199254740993, -2, -1, 0])
     errors(exe, work, JUMPS)
     compare(exe, work, env, LOOPS, ["sum()", "letters()", "legacy()"], [46, "我中", 7])
     port = free_port()

@@ -302,13 +302,19 @@ def check_streams(program, work):
     folder.mkdir()
     for name in ["新", "b", "a"]:
         (folder / name).touch()
-    numbers = b'[-9223372036854775808,1.50e+2,9223372036854775808,null]'
+    # Only int64 tokens normalize -0. Keep decimal spellings independent
+    # of the host JSON/float parser.
+    tokens = (b'-9223372036854775808,1.50e+2,9223372036854775808,null,'
+              b'9007199254740993,9223372036854775807,-9223372036854775809,'
+              b'-0.0,1E+000,5e-324,1e309,1e-4000,0.10000000000000001')
+    numbers = b'[' + tokens + b',-0]'
+    encoded = b'[' + tokens + b',0]'
     # The CR and LF straddle the native buffer. Invalid UTF-8 consumes only its frame.
     header = b"a" * 8191
     raw = (header + "\r\n中😀".encode() + b'\xffend\n{"a":0,"a":' + numbers + b'}\nlast')
     expected = (header + b"\n\nerror invalid byte count\nerror invalid byte count\n"
                 + "中😀\nerror invalid UTF-8\nend\ndict array int number number none\n".encode()
-                + b'{"a":' + numbers + b'}\n' + "none\ntrue\n0\n😀\n".encode()
+                + b'{"a":' + encoded + b'}\n' + "none\ntrue\n0\n😀\n".encode()
                 + b"error invalid JSON\n" * 9
                 + ("[a b 新]\nfile:///tmp/%E4%B8%AD%20%23%25%3F.gr\n/tmp/中 #%?.gr\n"
                    "C:/project/main.gr\nfile:///C:/project/a%20b.gr\nlast\n"

@@ -178,12 +178,17 @@ def probe(port):
           b'{"word":"\\u4e2d\\ud83d\\ude00"}')
     check("POST", "/raw", 200, b'{"a":9007199254740993,"b":[null,{"n":1e-2}]}',
           b'{"b":[null,{"n":1e-2}],"a":9007199254740993}')
+    raw_numbers = b'{"items":[-0,-0.0,1.50E+02,9007199254740993,-9223372036854775809,1e309,5e-324]}'
+    check("POST", "/raw", 200, raw_numbers, raw_numbers)
+    check("POST", "/sum/id", 200, b'{"absent":true,"count":2,"id":"id","total":9007199254740993}',
+          b'{"group":{"items":[9007199254740992,1]}}')
     check("POST", "/raw", 200, b'{"last":false}', [b'{"last":1,', b'"last":false}'])
     check("POST", "/raw", 200, b'{}', b'{}', {"Expect": "100-continue"})
     for invalid in (b"", b"null", b"[1]", b"{} {}", b'{"x":01}', b'{"x":1.}', b'{"x":"\xff"}',
                     b'{"x":1,}', b'{"x":1e}', b'{"x":"\\u000"}', b'{"x":[true,]}'):
         check("POST", "/raw", 400, b'{"error":"invalid JSON object or field"}', invalid)
-    for items in (b'[null]', b'[1.5]', b'[9223372036854775808]', b'[{}]', b'[[1]]'):
+    for items in (b'[null]', b'[1.5]', b'[1.0]', b'[1e0]', b'[9223372036854775808]',
+                  b'[-9223372036854775809]', b'[{}]', b'[[1]]'):
         check("POST", "/sum/id", 400, body=b'{"group":{"items":' + items + b'}}')
     check("POST", "/sum/id", 400, body=b'{}')
     check("POST", "/sum/id", 500, body=b'{"group":{"items":["two"]}}')
