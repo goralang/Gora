@@ -14,6 +14,12 @@ Linux 和 macOS 使用 [build.sh](../../toolchain/build.sh)，Windows 使用 [bu
 
 引入并行调度时，驱动扩展触及旧编译器的循环次数上限。为保持上限不变，先在 [7d2c0e2](https://github.com/goralang/Gora/commit/7d2c0e21d3f630ea2682b5114618f9fd3b7f033a) 的源码中仅替换 `examples/gorafmt/lexer.gr`、`examples/frontend/scan.gr` 和 `examples/compiler/source.gr` 三处前端实现，采用 [bdbc07e](https://github.com/goralang/Gora/commit/bdbc07e5c8441d44cf84fc8782386103385c3760) 的版本。用原编译器生成这份过渡编译器，再由它编译完整的新驱动。过渡阶段使用新宿主对象。新驱动连续复编两代，比较二进制与输出的 IR，取最后一代输出去除运行时前缀后固定种子。日常构建从仓库的固定种子开始，无需过渡步骤。
 
+### 引入浮点数时的引导
+
+旧种子尚不识别 `std/num` 的浮点接口。先在[过渡提交](https://github.com/goralang/Gora/commit/bbfb321383318695679f8314b63d31fb955c9077)执行 `sh toolchain/build.sh`。用所得编译器执行 `gorac emit examples/gorac.gr`，核对输出与 L2 一致，去掉运行时前缀后临时保存主体及校验清单，主体 SHA-256 为 `5a35da42d2ed73cf8fc3c9f32d72be510b5aaca4febf2dbe375610b2847eec1c`。
+
+再对[完整实现](https://github.com/goralang/Gora/commit/48afde60d37a45e6bd8379e0d859357b74424040)使用这份临时主体与清单作为构建脚本的种子输入，沿用该提交的运行时前缀。验证 L2、L3 与重放一致后，按同样方式固定最终主体。常规构建直接使用仓库里的最终种子。
+
 ## 独立构建验收
 
 1. `bootstrap/manifest.json` 记录归档输入、目标、版本和提交。先在包外核对可信 `SHA256SUMS`，再校验包内清单及种子。

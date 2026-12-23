@@ -4,7 +4,7 @@
 
 ## 开发进度
 
-前两批已有实现，见[编译器基线](benchmarks/compiler.md)、[循环控制与函数签名](spec/01-language.md#可选函数类型标注)和[专项回归](../scripts/check_language.py)。第三批已实现[命令行字节缓冲区](spec/03-api.md#字节缓冲区)与二进制文件往返。已记录[数值兼容用例与浮点草案](design/numbers.md)，下一步实现并验证十进制文本与 binary64 的转换。
+前两批已有实现，见[编译器基线](benchmarks/compiler.md)、[循环控制与函数签名](spec/01-language.md#可选函数类型标注)和[专项回归](../scripts/check_language.py)。第三批已实现[命令行字节缓冲区](spec/03-api.md#字节缓冲区)与二进制文件往返。已支持[有限浮点运算和精确转换](design/numbers.md)，保留整数和 JSON 行为。下一批从配置工具需要的环境变量、路径和文件接口开始。
 
 ## 推进顺序
 

@@ -1,6 +1,6 @@
 # 内置函数、标准库与服务接口
 
-按名称查 [文本与集合](#文本与集合)、[错误与整数](#错误与整数)、[命令行与文件](#命令行与文件)、[字节缓冲区](#字节缓冲区)、[数据编码](#数据编码)、[路由](#路由与响应)、[通道](#请求内并发)、[HTML](#html-模板)。完整语法见[语言规范](01-language.md)。
+按名称查 [文本与集合](#文本与集合)、[错误与整数](#错误与整数)、[浮点转换](#浮点转换)、[命令行与文件](#命令行与文件)、[字节缓冲区](#字节缓冲区)、[数据编码](#数据编码)、[路由](#路由与响应)、[通道](#请求内并发)、[HTML](#html-模板)。完整语法见[语言规范](01-language.md)。
 
 不带前缀的调用可直接使用。`num.parse_int` 需要在文件开头写 `import num "std/num"`，其余模块同理。表中的 `T` 表示值类型，`[T]` 表示数组，`R(T)` 表示成功得到 T、失败得到字符串的结果值。这些简记只用于说明接口。`语句` 表示不能拿返回值继续计算。
 
@@ -36,6 +36,21 @@
 | `num.format_int(n)` | string | `num.format_int(-3)` 得 `"-3"`，无多余前导零 |
 
 在有 `result[T, E]` 标注的函数里，`let n = expr?` 对右侧求值一次。成功时绑定载荷，失败时从当前函数原样返回错误，包括在循环中。内外错误类型须相同。要改写错误、选择默认值或转换 HTTP 状态，在调用点显式匹配两支。`?` 不能给一般表达式、重新赋值或路由中的声明做错误传播。对比[配置解析](../../examples/config.gr)与[路由匹配](../../examples/results.gr)。
+
+## 浮点转换
+
+2.3 开发版使用 `import num "std/num"`。以下接口也可在静态路由中使用。
+
+| 调用 | 返回值 | 边界和示例 |
+| --- | --- | --- |
+| `num.parse_float(s)` | R(float) | `"+1.25e-1"` 得 `ok(0.125)`。可带正负号，也接受整数字符串。按最近值舍入。空白、前导零、NaN、Inf 和格式错误返回 `invalid float`。超范围为 `float overflow`，非零舍入到零为 `float underflow` |
+| `num.format_float(x)` | string | `-0.0` 得 `"-0.0"`，`1.0` 得 `"1.0"`。重新解析保留全部位 |
+| `num.to_float(n)` | R(float) | 只接受精确可表示的 int。`9007199254740993` 返回 `inexact integer`，`9007199254740994` 可精确转换 |
+| `num.to_int(x)` | R(int) | `-0.0` 得 `ok(0)`。超出 int64 返回 `integer overflow`，否则有小数部分返回 `fractional float` |
+| `num.checked_float(op, a, b)` | R(float) | 两个操作数都为 float。支持 `+`、`-`、`*`、`/`。失败返回 `division by zero`、`float overflow`、`float underflow` 或 `invalid float operation` |
+| `num.float_bits(x)` | int | 按有符号 int64 读取位模式。`5e-324` 得 `1`，`-0.0` 得最小 int64 |
+
+若输入代表必须精确保留的整数，先调用 `parse_int`，再调用 `to_float`。直接解析十进制浮点文本会按 [binary64 规则](01-language.md#浮点数)舍入。
 
 ## 命令行与文件
 
@@ -94,12 +109,12 @@ main() => {
 
 ## 数据编码
 
-`std/data` 用于命令行工具。2.2 的 `data.decode` 将有符号 64 位范围内的整数字面量解为 `int`。小数、指数写法和超范围整数的类型名为 `number`，`data.encode` 保留其原文，不能直接参与整数运算。`std/driver` 是编译器内部宿主接口，不适合作为应用依赖。
+`std/data` 用于命令行工具。`data.decode` 将有符号 64 位范围内的整数字面量解为 `int`。小数、指数写法和超范围整数的类型名为 `number`，`data.encode` 保留其原文，不能直接参与算术。要显式按浮点读取 JSON 的 `number`，先用 `data.encode` 取回原文，再交给 `num.parse_float`。编码 `float` 使用 `num.format_float` 的写法。`std/driver` 是编译器内部宿主接口，不适合作为应用依赖。
 
 | 调用 | 返回值 | 边界和示例 |
 | --- | --- | --- |
 | `data.sha256(s)` | string | 2.2 新增。计算 UTF-8 字节的 SHA-256，返回 64 位小写十六进制文本 |
-| `data.kind(x)` | string | `data.kind([])` 得 `"array"`。其余为 int、string、bool、none、dict、object、record、result 和 JSON 的 number |
+| `data.kind(x)` | string | `data.kind([])` 得 `"array"`。其余为 int、float、string、bool、none、dict、object、record、result 和 JSON 的 number |
 | `data.encode(x)` | R(string) | `data.encode([1, none])` 编码为 JSON。支持标量、数组、字典、对象和记录，最多 16 MiB |
 | `data.decode(raw)` | R(T) | `data.decode("[1,true,null]")` 得 `ok([1, true, none])`。对象为字典，重名键取最后值。最多 64 层容器，结构和内容共用 16 MiB 预算，语法错误返回 `invalid JSON` |
 | `data.decode_string(raw)` | R(string) | `data.decode_string("\"a\"")` 得 `ok("a")`。输入必须是含引号的 JSON 字符串 |
