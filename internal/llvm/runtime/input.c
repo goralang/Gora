@@ -1,6 +1,6 @@
 // The same grammar serves HTTP bodies and CLI data.decode. HTTP preserves
 // all numeric spelling until field access. CLI converts exact int64 tokens.
-typedef struct { Byte *p,*end; int cli,bad; I left; } Decoder;
+typedef struct { Byte *p,*end; int cli,bad; I left; int strict; const char *why; } Decoder;
 static int peek(Decoder *d) { return d->p<d->end ? *d->p : -1; }
 static int take(Decoder *d,int c) {
     if (peek(d)!=c) return 0;
@@ -30,7 +30,7 @@ static V json_string(Decoder *d) {
     }
     Node raw={.bytes=start,.len=d->p-start};
     V s=fresh(STRING);
-    if (!decode_json(&raw,node(s)) || (d->cli && (d->left-=node(s)->len)<0)) {
+    if (!decode_json(&raw,node(s),d->strict) || (d->cli && (d->left-=node(s)->len)<0)) {
         drop(s);
         return malformed(d);
     }
@@ -52,7 +52,10 @@ static V json_value(Decoder *d,int depth) {
     spaces(d);
     if (peek(d)=='"') return json_string(d);
     if (peek(d)=='{' || peek(d)=='[') {
-        if (d->cli && depth>=MAX_DEPTH) return malformed(d);
+        if (d->cli && depth>=MAX_DEPTH) {
+            if (d->strict) d->why="JSON too deep";
+            return malformed(d);
+        }
         int map=*d->p++=='{';
         int close=map ? '}' : ']';
         V v=map ? fresh(d->cli ? DICT : INPUT) : array(0);
@@ -66,6 +69,11 @@ static V json_value(Decoder *d,int depth) {
                 key=json_string(d);
                 spaces(d);
                 if (d->bad || !take(d,':')) { drop(key); break; }
+                if (d->strict && lookup(node(v),node(key))>=0) {
+                    d->why="duplicate JSON key";
+                    drop(key);
+                    break;
+                }
             }
             V item=json_value(d,depth+1);
             if (d->bad) { drop(key); break; }
@@ -97,17 +105,76 @@ static V json_value(Decoder *d,int depth) {
     value.tag=JSON_NUMBER;
     return value;
 }
-API V data_decode(V raw) {
+static V decode_document(V raw,int strict) {
+    if (strict && raw.tag!=STRING) { drop(raw); return error("expected JSON text"); }
     Node *s=text(raw);
     if (!s->len) { drop(raw); return error("invalid JSON"); }
-    Decoder d={s->bytes,s->bytes+s->len,1,0,LIMIT};
+    Decoder d={s->bytes,s->bytes+s->len,1,0,LIMIT,strict,0};
     V value=json_value(&d,0);
     spaces(&d);
     int complete=!d.bad && d.p==d.end;
     drop(raw);
     if (complete) return ok(value);
     drop(value);
-    return error(d.left<0 ? "data too large" : "invalid JSON");
+    return error(d.why ? d.why : d.left<0 ? "data too large" : "invalid JSON");
+}
+API V data_decode(V raw) { return decode_document(raw,0); }
+API V json_decode(V raw) { return decode_document(raw,1); }
+API V json_encode(V value) { return data_encode(value); }
+API V json_kind(V value) { return data_kind(value); }
+
+// A missing field or element is an error. A present JSON null is ok(none).
+API V json_get(V obj,V key) {
+    const char *why=0;
+    V out={0};
+    if (obj.tag!=DICT) why="expected JSON object";
+    else if (key.tag!=STRING) why="expected JSON key";
+    else {
+        I i=lookup(node(obj),node(key));
+        if (i<0) why="missing JSON field";
+        else out=retain(node(obj)->items[i]);
+    }
+    drop(obj); drop(key);
+    return why ? error(why) : ok(out);
+}
+API V json_at(V array,V index) {
+    const char *why=0;
+    V out={0};
+    if (array.tag!=ARRAY) why="expected JSON array";
+    else if (index.tag!=INT || index.bits<0 || index.bits>=node(array)->len)
+        why="invalid JSON index";
+    else out=retain(node(array)->items[index.bits]);
+    drop(array); drop(index);
+    return why ? error(why) : ok(out);
+}
+static V json_as(V value,I tag,const char *why) {
+    if (value.tag==tag) return ok(value);
+    drop(value);
+    return error(why);
+}
+API V json_as_string(V v) { return json_as(v,STRING,"expected JSON string"); }
+API V json_as_bool(V v) { return json_as(v,BOOL,"expected JSON boolean"); }
+// Plain integer tokens reach JSON_NUMBER only outside int64. Do not
+// silently switch to decimal rounding when an integer exceeds that range.
+static int large_integer(V v) {
+    if (v.tag!=JSON_NUMBER) return 0;
+    Node *s=node(v);
+    for (I i=0;i<s->len;++i)
+        if (s->bytes[i]=='.' || s->bytes[i]=='e' || s->bytes[i]=='E') return 0;
+    return 1;
+}
+API V json_as_int(V v) {
+    if (large_integer(v)) { drop(v); return error("integer overflow"); }
+    return json_as(v,INT,"expected JSON integer");
+}
+API V json_as_float(V v) {
+    if (v.tag==INT) return num_to_float(v);
+    if (large_integer(v)) { drop(v); return error("integer overflow"); }
+    if (v.tag==JSON_NUMBER) {
+        v.tag=STRING;
+        return num_parse_float(v);
+    }
+    return json_as(v,FLOAT,"expected JSON number");
 }
 static V scalar(V v) {
     if (v.tag==STRING || v.tag==BOOL) return retain(v);

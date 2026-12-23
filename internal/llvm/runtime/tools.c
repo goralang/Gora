@@ -2,7 +2,7 @@
 extern char *os_arg(int);
 extern int os_write(int,const void *,int);
 extern int os_kind(char *,U *,int);
-extern void *os_open(char *);
+extern void *os_open(char *,const char **);
 extern int os_read(void *,Byte *,int);
 extern void os_close(void *);
 extern int os_replace(char *,const Byte *,int);
@@ -141,13 +141,15 @@ API V driver_call(void *callback,V op,V arguments) {
     drop(op); drop(arguments);
     return reply;
 }
-static const char *read_bytes(char *name,Node *data,I limit) {
-    void *f=os_open(name);
-    if (!f) return "cannot open file";
+static const char *read_bounded(char *name,Node *data,I limit,int detailed) {
+    const char *err=0;
+    void *f=os_open(name,&err);
+    if (!f) return detailed ? err : "cannot open file";
     Byte buf[16384];
     const char *reason=0;
     for (;;) {
-        int n=os_read(f,buf,sizeof(buf));
+        I left=limit-data->len;
+        int n=os_read(f,buf,left<16384 ? (int)left+1 : 16384);
         if (!n) break;
         if (n<0) { reason="cannot read file"; break; }
         if (n>limit-data->len) { reason="file too large"; break; }
@@ -155,6 +157,9 @@ static const char *read_bytes(char *name,Node *data,I limit) {
     }
     os_close(f);
     return reason;
+}
+static const char *read_bytes(char *name,Node *data,I limit) {
+    return read_bounded(name,data,limit,0);
 }
 static V read_path(char *name,I tag) {
     if (!name || os_kind(name,0,1)!=1) return error("expected a regular file");
@@ -411,7 +416,7 @@ static int hex4(Node *s,I i) {
     }
     return n;
 }
-static int decode_json(Node *s,Node *out) {
+static int decode_json(Node *s,Node *out,int strict) {
     if (!s->len || s->bytes[0]!='"') return 0;
     for (I i=1;i<s->len;) {
         int c=s->bytes[i++];
@@ -444,6 +449,7 @@ static int decode_json(Node *s,Node *out) {
                     i+=6;
                 }
             }
+            if (strict && c>=0xd800 && c<=0xdfff) return 0;
             encode(out,c>=0xd800 && c<=0xdfff ? 0xfffd : c);
             break;
         default: return 0;
@@ -453,7 +459,7 @@ static int decode_json(Node *s,Node *out) {
 }
 API V data_decode_string(V v) {
     V s=fresh(STRING);
-    int yes=v.tag==STRING && decode_json(node(v),node(s));
+    int yes=v.tag==STRING && decode_json(node(v),node(s),0);
     drop(v);
     if (yes) return ok(s);
     drop(s);

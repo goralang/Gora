@@ -83,6 +83,16 @@ def check_lsp(exe, work, env):
     notify("didChange", uri, 9, 'import b "std/bytes"\nmain()=>{let x=b.from_text("abc")}')
     ask("hover_bytes", 1, 18)
     ask("completion_bytes", 1, 17)
+    config_ops = [
+        ("env", 'get("KEY")', "get(name)"),
+        ("path", 'join("a","b")', "join(base, relative)"),
+        ("fs", 'read_limit("x",0)', "read_limit(path, maxBytes)"),
+        ("json", 'get(1,"x")', "get(object, key)"),
+    ]
+    for version, (module, call, _) in enumerate(config_ops, 10):
+        notify("didChange", uri, version, f'import c "std/{module}"\nmain()=>{{let x=c.{call}}}')
+        ask("hover_config_" + module, 1, 18)
+        ask("completion_config_" + module, 1, 17)
     notify("didClose", uri)
     add("shutdown", key="stop")
     add("exit")
@@ -130,9 +140,13 @@ def check_lsp(exe, work, env):
             or {item["label"] for item in answer("completion_bytes")} !=
             {"from_array", "from_text", "to_text", "concat"}):
         raise SystemExit("LSP byte buffer operations")
+    for module, call, signature in config_ops:
+        if (answer("hover_config_" + module)["contents"]["value"] != f"std/{module}.{signature}"
+                or call.split("(")[0] not in {item["label"] for item in answer("completion_config_" + module)}):
+            raise SystemExit(f"LSP std/{module} configuration API")
     updates = [d for d in diagnostics if d.get("version", 0) >= 5]
-    if ([d["version"] for d in updates] != [5, 6, 7, 8, 9]
-            or updates[1]["diagnostics"] or updates[3]["diagnostics"] or updates[4]["diagnostics"]
+    if ([d["version"] for d in updates] != list(range(5, 14))
+            or updates[1]["diagnostics"] or any(d["diagnostics"] for d in updates[3:])
             or updates[2]["diagnostics"][0]["range"]["start"]["character"] != 28):
         raise SystemExit(f"LSP UTF-16 edits: {updates}")
     first = diagnostics[0]["diagnostics"][0]

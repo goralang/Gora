@@ -1,0 +1,138 @@
+import env "std/env"
+import path "std/path"
+import fs "std/fs"
+import json "std/json"
+import data "std/data"
+
+size(r) => {
+    r ? {
+        ok(x) => ret ok(byte_len(x))
+        err(reason) => ret err(reason)
+    }
+}
+
+main() => {
+    let a = args()
+    let mode = a[0]
+    if mode == "env" {
+        print(env.has(a[1]))
+        print(env.get(a[1]))
+    } else if mode == "env-size" {
+        print(size(env.get("GORA_TEST_VALUE")))
+    } else if mode == "path" {
+        print(path.clean(a[1]))
+        print(path.dir(a[1]))
+        print(path.base(a[1]))
+        print(path.ext(a[1]))
+        print(path.is_abs(a[1]))
+    } else if mode == "join" {
+        print(path.join(a[1], a[2]))
+    } else if mode == "cwd" {
+        print(path.cwd())
+        print(path.abs("./lib/../config.json"))
+    } else if mode == "invalid" {
+        print(env.get("a\u0000b"))
+        print(path.abs("x\u0000y"))
+        print(fs.read_text("x\u0000y"))
+        print(fs.write_text("x\u0000y", "unsafe"))
+        print(fs.read_limit("x", -1))
+        print(fs.read_limit("x", 16777217))
+    } else if mode == "length" {
+        read_file("length") ? {
+            ok(s) => {
+                print(size(path.clean(s)))
+                print(size(path.join(s, "a")))
+                print(env.get(s))
+            }
+            err(e) => {
+                print(e)
+            }
+        }
+    } else if mode == "file" {
+        print(fs.exists(a[1]))
+        print(fs.kind(a[1]))
+        print(fs.size(a[1]))
+        print(fs.read_text(a[1]))
+    } else if mode == "read" {
+        print(size(fs.read_text(a[1])))
+    } else if mode == "write" {
+        print(fs.write_text(a[1], "中😀"))
+    } else if mode == "limit" {
+        print(size(fs.read_limit(a[1], 0)))
+        print(size(fs.read_limit(a[1], 6)))
+        print(size(fs.read_limit(a[1], 7)))
+    } else if mode == "json" {
+        json.decode(a[1]) ? {
+            ok(x) => {
+                print(json.kind(x))
+                print(json.encode(x))
+                print(json.as_int(x))
+                print(json.as_float(x))
+            }
+            err(reason) => {
+                print("err", reason)
+            }
+        }
+    } else if mode == "access" {
+        json.decode(a[1]) ? {
+            ok(obj) => {
+                print(json.get(obj, "empty"))
+                print(json.get(obj, "absent"))
+                print(json.get(1, "port"))
+                json.get(obj, "items") ? {
+                    ok(xs) => {
+                        print(json.at(xs, 0))
+                        print(json.at(xs, -1))
+                        print(json.at(xs, 2))
+                        print(json.at(obj, 0))
+                        print(json.as_bool(xs[0]))
+                        print(json.as_string(xs[1]))
+                        print(json.as_int(xs[0]))
+                        print(json.as_string(xs[0]))
+                        print(json.as_bool(xs[1]))
+                    }
+                    err(e) => {
+                        print(e)
+                    }
+                }
+            }
+            err(e) => {
+                print(e)
+            }
+        }
+    } else if mode == "legacy" {
+        data.decode(a[1]) ? {
+            ok(x) => {
+                print(data.encode(x))
+            }
+            err(e) => {
+                print(e)
+            }
+        }
+    } else if mode == "budget" {
+        read_file("doc") ? {
+            ok(raw) => {
+                json.decode(raw) ? {
+                    ok(v) => {
+                        print("ok", json.kind(v))
+                    }
+                    err(e) => {
+                        print("err", e)
+                    }
+                }
+            }
+            err(e) => {
+                print(e)
+            }
+        }
+    } else if mode == "output" {
+        read_file("doc") ? {
+            ok(raw) => {
+                print(size(json.encode(raw)))
+            }
+            err(e) => {
+                print(e)
+            }
+        }
+    }
+}

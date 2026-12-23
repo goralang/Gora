@@ -12,13 +12,13 @@ parameters(args, op, n) => {
     if n == 0 {
         ret "()"
     }
-    if tree.one(op, "std/fs.read_dir std/fs.read_bytes std/fs.read_lines std/fs.to_uri read_file") {
+    if tree.one(op, "std/fs.read_dir std/fs.read_bytes std/fs.read_lines std/fs.to_uri std/fs.kind std/fs.exists std/fs.size std/fs.read_text std/path.clean std/path.dir std/path.base std/path.ext std/path.abs std/path.is_abs read_file") {
         ret "(path)"
     }
-    if tree.one(op, "std/data.decode std/data.decode_string") {
+    if tree.one(op, "std/data.decode std/data.decode_string std/json.decode") {
         ret "(raw)"
     }
-    if tree.one(op, "ok len std/data.kind std/data.encode") {
+    if tree.one(op, "ok len std/data.kind std/data.encode std/json.encode std/json.kind std/json.as_bool std/json.as_int std/json.as_float std/json.as_string") {
         ret "(value)"
     }
     if op == "split" {
@@ -54,6 +54,13 @@ builtins(module) => {
     args["replace"] = "(s, old, new)"
     args["write_file"] = "(path, s)"
     args["std/io.read_exact"] = "(bytes)"
+    args["std/env.get"] = "(name)"
+    args["std/env.has"] = "(name)"
+    args["std/path.join"] = "(base, relative)"
+    args["std/fs.write_text"] = "(path, text)"
+    args["std/fs.read_limit"] = "(path, maxBytes)"
+    args["std/json.get"] = "(object, key)"
+    args["std/json.at"] = "(array, index)"
     args["std/fs.from_uri"] = "(uri)"
     args["std/fs.read_local"] = "(root, path)"
     args["std/fs.read_tree"] = "(root, dir, excluded)"

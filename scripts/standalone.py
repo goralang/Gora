@@ -139,7 +139,7 @@ def verify_regressions(host, tests):
     # Check the same receipt before uploading and after collecting artifacts.
     expected = dict(examples=24, services=8, responses=32, sources=78, diagnostics=98,
                     limits=39, failures=24, type_warnings=[20, 18], binary64=[28, 10, 3],
-                    flow=[33, 15], streams=True, projects=True, coverage=True,
+                    settings=[11, 11], flow=[33, 15], streams=True, projects=True, coverage=True,
                     dependencies=True, workspace=True, branches=True, links=True,
                     solver=True, incremental=True, batch=True, lsp=True, edits=128,
                     dev=True, recovery=True, native_bootstrap=True)

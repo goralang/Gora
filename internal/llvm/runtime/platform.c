@@ -37,6 +37,10 @@ extern void *FindFirstFileW(const W *,void *);
 extern int FindNextFileW(void *,void *);
 extern int FindClose(void *);
 extern D GetLastError(void);
+extern void SetLastError(D);
+extern D GetEnvironmentVariableW(const W *,W *,D);
+extern D GetCurrentDirectoryW(D,W *);
+extern int GetFileSizeEx(void *,I *);
 extern D GetCurrentProcessId(void);
 extern int _setmode(int,int);
 extern int _write(int,const void *,D);
@@ -65,6 +69,45 @@ static char *utf8(const W *s) {
     return p;
 }
 char *os_arg(int i) { return i<count ? utf8(arguments[i]) : 0; }
+int os_windows(void) { return 1; }
+static const char *file_error(D code) {
+    if (code==2 || code==3) return "file not found";
+    if (code==5 || code==19 || code==32 || code==65) return "permission denied";
+    if (code==206) return "path too long";
+    if (code==123 || code==161) return "invalid path";
+    if (code==267) return "not a directory";
+    return "file operation failed";
+}
+const char *os_env(char *name,int limit,char **value) {
+    W *key=wide(name);
+    if (!key) return "invalid environment name";
+    W *buf=malloc(2*(limit+1));
+    if (!buf) fail();
+    SetLastError(0);
+    D n=GetEnvironmentVariableW(key,buf,limit+1);
+    D code=GetLastError();
+    free(key);
+    const char *why=0;
+    if (!n && code) {
+        if (code!=203) why="cannot read environment";
+    } else if (n>(D)limit) why="environment value too large";
+    else {
+        buf[n]=0;
+        *value=utf8(buf);
+        if (!*value) why="invalid UTF-8";
+    }
+    free(buf);
+    return why;
+}
+const char *os_cwd(char **out,int max) {
+    W *buf=malloc(2*(max+1));
+    if (!buf) fail();
+    D n=GetCurrentDirectoryW(max+1,buf);
+    const char *why=!n ? file_error(GetLastError()) : n>(D)max ? "path too long" : 0;
+    if (!why && !(*out=utf8(buf))) why="invalid UTF-8";
+    free(buf);
+    return why;
+}
 static int info(void *h,U *id) {
     D data[13];
     if (!GetFileInformationByHandle(h,data)) return 0;
@@ -74,26 +117,37 @@ static int info(void *h,U *id) {
     }
     return data[0]&16 ? 2 : 1;
 }
-int os_kind(char *s,U *id,int follow) {
+static int inspect(char *s,U *id,int follow,const char **why) {
     W *w=wide(s);
-    if (!w) return 0;
+    if (!w) { *why="invalid path"; return 0; }
     D attr=GetFileAttributesW(w);
     int kind=0;
-    if (attr!=0xffffffff && (follow || !(attr&1024))) {
+    if (attr==0xffffffff) *why=file_error(GetLastError());
+    else if (follow || !(attr&1024)) {
         void *h=CreateFileW(w,0,7,0,3,0x02000000,0);
-        if (h!=INVALID) { kind=info(h,id); CloseHandle(h); }
+        if (h==INVALID) *why=file_error(GetLastError());
+        else {
+            kind=info(h,id);
+            if (!kind) *why=file_error(GetLastError());
+            CloseHandle(h);
+        }
     }
     free(w);
     return kind;
 }
-void *os_open(char *s) {
+void *os_open(char *s,const char **why) {
     W *w=wide(s);
-    if (!w) return 0;
+    if (!w) { *why="invalid path"; return 0; }
     void *h=CreateFileW(w,0x80000000,7,0,3,128,0);
+    if (h==INVALID) *why=file_error(GetLastError());
     free(w);
     if (h==INVALID) return 0;
-    if (info(h,0)!=1) { CloseHandle(h); return 0; }
+    if (info(h,0)!=1) { *why="expected a regular file"; CloseHandle(h); return 0; }
     return h;
+}
+I os_size(void *h) {
+    I size;
+    return GetFileSizeEx(h,&size) ? size : -1;
 }
 int os_read(void *h,Byte *buf,int n) {
     D done;
@@ -101,7 +155,7 @@ int os_read(void *h,Byte *buf,int n) {
 }
 void os_close(void *h) { CloseHandle(h); }
 int os_write(int fd,const void *buf,int n) { return _write(fd,buf,n); }
-int os_replace(char *s,const Byte *buf,int n) {
+static int replace_file(char *s,const Byte *buf,int n,const char **why) {
     W *dest=wide(s), *tmp=wide(s);
     int status=2;
     if (dest && tmp) {
@@ -127,8 +181,8 @@ int os_replace(char *s,const Byte *buf,int n) {
                 D done=0;
                 int ok=!n || (WriteFile(h,buf,n,&done,0) && done==(D)n);
                 if (CloseHandle(h) && ok && MoveFileExW(tmp,dest,1)) status=0;
-                else { DeleteFileW(tmp); status=3; }
-            }
+                else { *why=file_error(GetLastError()); DeleteFileW(tmp); status=3; }
+            } else *why=file_error(GetLastError());
         }
     }
     free(dest); free(tmp);
@@ -248,22 +302,60 @@ void os_end(void *dir) {
     closedir(dir);
 #endif
 }
-int os_kind(char *s,U *id,int follow) {
-    int mode=metadata(s,-1,id,follow)&0170000;
-    return mode==0100000 ? 1 : mode==0040000 ? 2 : 0;
+extern char *getenv(const char *);
+extern char *getcwd(char *,U);
+extern int fseek(void *,I,int);
+extern I ftell(void *);
+int os_windows(void) { return 0; }
+static const char *file_error(void) {
+#ifdef DARWIN
+    int code=*__error();
+    if (code==63 || code==34) return "path too long";
+#else
+    int code=*__errno_location();
+    if (code==36 || code==34) return "path too long";
+#endif
+    if (code==2) return "file not found";
+    if (code==1 || code==13 || code==30) return "permission denied";
+    if (code==20) return "not a directory";
+    return "file operation failed";
 }
-void *os_open(char *s) {
+const char *os_env(char *name,int limit,char **value) {
+    const char *s=getenv(name);
+    if (s) {
+        for (int i=0;s[i];++i) if (i>=limit) return "environment value too large";
+        *value=copy_name(s);
+    }
+    return 0;
+}
+const char *os_cwd(char **out,int max) {
+    *out=malloc(max+1);
+    if (!*out) fail();
+    return getcwd(*out,max+1) ? 0 : file_error();
+}
+static int inspect(char *s,U *id,int follow,const char **why) {
+    int mode=metadata(s,-1,id,follow)&0170000;
+    if (!mode) { *why=file_error(); return 0; }
+    return mode==0100000 ? 1 : mode==0040000 ? 2 : 3;
+}
+void *os_open(char *s,const char **why) {
     void *f=fopen(s,"rb");
-    if (f && (metadata(0,fileno(f),0,1)&0170000)!=0100000) { fclose(f); return 0; }
+    if (!f) *why=file_error();
+    else if ((metadata(0,fileno(f),0,1)&0170000)!=0100000) {
+        *why="expected a regular file";
+        fclose(f);
+        return 0;
+    }
     return f;
 }
+I os_size(void *h) { return fseek(h,0,2) ? -1 : ftell(h); }
 int os_read(void *h,Byte *buf,int n) {
     int done=fread(buf,1,n,h);
     return ferror(h) ? -1 : done;
 }
 void os_close(void *h) { fclose(h); }
 int os_write(int fd,const void *buf,int n) { return (int)write(fd,buf,n); }
-int os_replace(char *s,const Byte *buf,int n) {
+static int replace_file(char *s,const Byte *buf,int n,const char **why) {
     int mode=metadata(s,-1,0,0);
     if (mode && (mode&0170000)!=0100000) return 1;
     U len=size_of(s);
@@ -282,10 +374,33 @@ int os_replace(char *s,const Byte *buf,int n) {
             done+=step;
         }
         int bad=mode && fchmod(fd,mode&0777);
-        if (close(fd) || bad || done!=n || rename(tmp,s)) { unlink(tmp); status=3; }
+        if (close(fd) || bad || done!=n || rename(tmp,s)) {
+            *why=file_error();
+            unlink(tmp);
+            status=3;
+        }
         else status=0;
-    }
+    } else *why=file_error();
     free(tmp);
     return status;
 }
 #endif
+
+// Preserve the original coarse failure codes of the existing file APIs.
+int os_kind(char *s,U *id,int follow) {
+    const char *why=0;
+    int k=inspect(s,id,follow,&why);
+    return k==3 ? 0 : k;
+}
+int os_inspect(char *s,const char **why) { return inspect(s,0,1,why); }
+int os_replace(char *s,const Byte *buf,int n) {
+    const char *why=0;
+    return replace_file(s,buf,n,&why);
+}
+const char *os_write_text(char *s,const Byte *buf,int n) {
+    const char *why=0;
+    int rc=replace_file(s,buf,n,&why);
+    if (!rc) return 0;
+    if (why) return why;
+    return rc==1 ? "expected a regular file" : "cannot write file";
+}

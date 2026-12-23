@@ -35,16 +35,22 @@ builtin(name) => {
     if tree.one(name, "std/bytes.from_array std/bytes.concat std/fs.read_bytes") {
         ret "result:bytes:string"
     }
-    if name == "std/bytes.to_text" {
+    if tree.one(name, "std/env.has std/path.is_abs std/fs.exists std/json.as_bool") {
+        ret "result:bool:string"
+    }
+    if tree.one(name, "std/json.decode std/json.get std/json.at std/fs.write_text") {
+        ret "result"
+    }
+    if tree.one(name, "std/bytes.to_text std/env.get std/path.cwd std/path.clean std/path.join std/path.base std/path.dir std/path.ext std/path.abs std/fs.kind std/fs.read_text std/fs.read_limit std/json.as_string std/json.encode") {
         ret "result:string:string"
     }
-    if tree.one(name, "std/num.parse_float std/num.to_float std/num.checked_float") {
+    if tree.one(name, "std/json.as_float std/num.parse_float std/num.to_float std/num.checked_float") {
         ret "result:float:string"
     }
     if name == "std/num.float_bits" {
         ret "int"
     }
-    if tree.one(name, "std/num.parse_int std/num.to_int") {
+    if tree.one(name, "std/json.as_int std/fs.size std/num.parse_int std/num.to_int") {
         ret "result:int:string"
     }
     if name == "std/driver.events" {
@@ -110,6 +116,12 @@ pub element(kind) => {
 pub parameter(op, i) => {
     if op == "std/test.assert" && i == 0 {
         ret "bool"
+    }
+    if i == 0 && starts_with(op, "std/json.") && op != "std/json.decode" {
+        ret ""
+    }
+    if i == 1 && tree.one(op, "std/json.at std/fs.read_limit") {
+        ret "int"
     }
     if tree.one(op, "std/test.equal std/data.encode std/data.kind print ok err") {
         ret ""
@@ -184,7 +196,7 @@ resolve(file, n, env, locals, shape) => {
     }
     let op = standard(env, alias, name)
     if dict.has(env, "$http") {
-        if tree.one(op, "args exit std/bytes.from_text std/bytes.from_array std/bytes.to_text std/fs.read_bytes std/bytes.concat std/fs.write_bytes std/test.assert std/test.equal std/data.sha256 std/data.kind std/data.encode std/io.read_exact std/data.decode std/fs.read_dir std/fs.from_uri std/fs.to_uri std/io.read_line std/data.decode_string std/data.render_html std/fs.read_tree std/fs.read_local std/io.write_stdout std/io.write_stderr std/fs.read_lines std/fs.write_lines") {
+        if tree.one(op, "args exit") || starts_with(op, "std/") && !starts_with(op, "std/dict.") && !starts_with(op, "std/text.") && !starts_with(op, "std/num.") {
             ret src.reject(file, at, "E044", op)
         }
     }
@@ -266,7 +278,7 @@ call(file, nodes, n, shape, expected, target, inputs) => {
         if count >= 0 {
             if sym.id == "" {
                 if argument(op, i, value.kind) == false {
-                    if tree.one(op, "read_file write_file std/bytes.from_text std/bytes.from_array std/bytes.to_text std/fs.read_bytes std/bytes.concat std/fs.write_bytes std/fs.read_lines std/fs.write_lines std/io.write_stdout std/io.write_stderr") {
+                    if starts_with(op, "std/env.") || starts_with(op, "std/path.") || starts_with(op, "std/json.") || tree.one(op, "std/fs.read_text std/fs.write_text std/fs.read_limit std/fs.kind std/fs.size std/fs.exists read_file write_file std/bytes.from_text std/bytes.from_array std/bytes.to_text std/fs.read_bytes std/bytes.concat std/fs.write_bytes std/fs.read_lines std/fs.write_lines std/io.write_stdout std/io.write_stderr") {
                         ret src.reject(file, pos, "E014", op)
                     }
                     ret src.reject(file, at, "E014", op)

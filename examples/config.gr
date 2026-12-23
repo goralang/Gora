@@ -1,4 +1,15 @@
 import num "std/num"
+import env "std/env"
+import path "std/path"
+import fs "std/fs"
+import json "std/json"
+
+checked(port: int): result[int, string] => {
+    if !(port >= 1 && port <= 65535) {
+        ret err("port must be in 1..65535")
+    }
+    ret ok(port)
+}
 
 parse(raw): result[int, string] => {
     let pair = split(trim(raw), "=")
@@ -6,14 +17,24 @@ parse(raw): result[int, string] => {
         ret err("expected port=value")
     }
     let port = num.parse_int(trim(pair[1]))?
-    if !(port >= 1 && port <= 65535) {
-        ret err("port must be in 1..65535")
-    }
-    ret ok(port)
+    ret checked(port)
 }
 
-load(path): result[int, string] => {
-    let raw = read_file(path)?
+configured(): result[int, string] => {
+    let dir = env.get("GORA_CONFIG_DIR")?
+    let file = path.join(dir, "settings.json")?
+    let raw = fs.read_limit(file, 65536)?
+    let settings = json.decode(raw)?
+    let field = json.get(settings, "port")?
+    let port = json.as_int(field)?
+    ret checked(port)
+}
+
+load(file): result[int, string] => {
+    if file == "--json" {
+        ret configured()
+    }
+    let raw = read_file(file)?
     ret parse(raw)
 }
 
