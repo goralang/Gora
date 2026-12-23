@@ -1,5 +1,9 @@
 # 变更记录
 
+## 未发布
+
+- 循环支持 `break` 和 `continue`，可从嵌套分支与匹配块控制最内层循环。见[循环语义](docs/spec/01-language.md#数组循环和请求内并发)。
+
 ## [v2.2.1](https://github.com/goralang/Gora/releases/tag/v2.2.1) · 2026-12-23
 
 [六平台安装与卸载验证](https://github.com/goralang/Gora/actions/runs/51231858970) · [完整差异](https://github.com/goralang/Gora/compare/v2.2.0...v2.2.1)

@@ -187,6 +187,12 @@ block(file, nodes, n, env, outer, expected) => {
                 }
                 out[] = returned(file, nodes, first, env, locals, expected)
                 stops = true
+            } else if first.edge == "Jump" {
+                if !dict.has(locals, "$loop") || !locals["$loop"] {
+                    ret src.reject(file, at, "E094", name)
+                }
+                out[] = ir.control(name, at)
+                stops = true
             } else if first.edge == "Effect" {
                 let effect = expr.build(file, nodes, first, env, locals, "")
                 out[] = ir.action("effect", at, "", 0, [effect])
@@ -214,6 +220,7 @@ block(file, nodes, n, env, outer, expected) => {
                     }
                 }
                 let~ inner = locals
+                inner["$loop"] = true
                 inner[name] = symbols.Binding(depth + 1, false, "")
                 out[] = ir.action("loop", at, name, depth + 1, [value])
                 stack[] = [pos, end, locals, ir.control("end_loop", at), [], false]
@@ -229,6 +236,7 @@ block(file, nodes, n, env, outer, expected) => {
                         ret src.reject(file, at, "E038", "go")
                     }
                     let~ worker = locals
+                    worker["$loop"] = false
                     worker["$worker"] = depth + 1
                     out[] = ir.control("spawn", at)
                     stack[] = [pos, end, locals, ir.control("end_spawn", at), [], false]

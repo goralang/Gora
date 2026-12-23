@@ -13,6 +13,7 @@ import time
 
 from check_compat import CORE, ERRORS, prepare_error, check_program
 from check_config import check_flow
+from check_language import check_language
 from check_frontend import frontend_cases
 from check_gorafmt import check_gorafmt
 from check_http import (SERVICES, check_overload, check_service, example_responses, free_port,
@@ -352,6 +353,7 @@ def regression(root, work, env):
 
     check_streams(build(("streams", ROOT / "scripts/testdata/llvm/streams.gr")), work)
     flow = check_flow(exe, work / "flow", env)
+    check_language(exe, work / "language", env, build)
     type_cases = check_type_warnings(exe, work / "warnings", env)
     check_runtime_locations(exe, work, build)
     check_shutdown(exe, work, env, build)

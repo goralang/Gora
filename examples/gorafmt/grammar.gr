@@ -191,6 +191,10 @@ statement(ts, i, route) => {
     if x == "close" {
         ret ["line", "tight (", "expr", ")", "statements"]
     }
+    // Preserve existing identifiers in assignments, sends and result matches.
+    if one(x, "break continue") && !one(y, "= <- [ ( . ? + - * / % == != < <= > >= && ||") && !named(ts, i + 1) {
+        ret ["line jump", "statements"]
+    }
     if x == "loop" {
         ret ["line", "name", "in", "expr", "block", "statements"]
     }

@@ -75,6 +75,18 @@ validBlock(actions) => {
             blocks[] = "end_spawn"
         } else if op == "loop" {
             blocks[] = "end_loop"
+        } else if op == "break" || op == "continue" {
+            let~ allowed = false
+            loop marker in blocks {
+                if marker == "end_spawn" {
+                    allowed = false
+                } else if marker == "end_loop" {
+                    allowed = true
+                }
+            }
+            if !allowed || len(action[1]) != 0 {
+                ret false
+            }
         } else if starts_with(op, "end") {
             let last = len(blocks) - 1
             if last < 0 {

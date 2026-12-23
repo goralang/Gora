@@ -263,6 +263,25 @@ fuel() => {
     ret ticks
 }
 
+// Drop pending block continuations and unwind each branch/iteration scope.
+// A continue keeps the next iteration and its sequence on the operand stack.
+jump(todo, scope, operands, op) => {
+    let~ i = len(todo)
+    let~ depth = len(scope)
+    loop tick in todo {
+        i = i - 1
+        if todo[i].op == "leave" {
+            depth = depth - 1
+        } else if todo[i].op == "loop" {
+            if op == "break" {
+                ret [todo[..i], scope[..depth], operands[..len(operands) - 1]]
+            }
+            ret [todo[..i + 1], scope[..depth], operands]
+        }
+    }
+    exit(1)
+}
+
 // Continuations and saved scopes are flat arrays. Recursive user calls
 // consume one explicit frame each, independently of expression nesting.
 run(entry, modules, globals, start, budget) => {
@@ -396,6 +415,11 @@ run(entry, modules, globals, start, budget) => {
                     if first.edge == "Return" {
                         todo[] = Task("return", stmt.first, 0)
                         todo[] = Task("eval", first.first + first.count - 1, 0)
+                    } else if first.edge == "Jump" {
+                        let next = jump(todo, scope, operands, stmt.properties[3])
+                        todo = next[0]
+                        scope = next[1]
+                        operands = next[2]
                     } else if first.edge == "Try" {
                         todo[] = Task("try", i, 0)
                         todo[] = Task("eval", stmt.first, 0)

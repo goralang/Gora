@@ -24,7 +24,7 @@ checkBlock(file, block, globals) => {
                 }
             }
         }
-        if tree.one(s.op, "let var set loop end_loop if else end effect return store append match payload spawn end_spawn close send respond render") == false {
+        if tree.one(s.op, "let var set loop break continue end_loop if else end effect return store append match payload spawn end_spawn close send respond render") == false {
             ret src.reject(file, s.at, "E089", s.op)
         }
     }
@@ -418,6 +418,12 @@ pub profile(count) => {
     ret join(out, "")
 }
 
+hit(paths, at) => {
+    let line = model.decimal(paths["$spans"][model.decimal(at)].line)
+    let index = model.decimal(paths["$points"][line])
+    ret "store i8 49, ptr getelementptr (i8, ptr @hits, i64 " + index + ")\n"
+}
+
 function(symbol, names, actions, paths, pages, mode) => {
     let~ literals = []
     let~ params = []
@@ -441,6 +447,7 @@ function(symbol, names, actions, paths, pages, mode) => {
     }
     let~ spawning = false
     let~ worker = []
+    let~ loops = []
     let~ blocks = []
     loop action in actions {
         let s = action[0]
@@ -477,6 +484,7 @@ function(symbol, names, actions, paths, pages, mode) => {
             } else {
                 blocks = blocks[..last]
                 if op == "end_loop" {
+                    loops = loops[..len(loops) - 1]
                     out[] = endLoop(key)
                 } else {
                     out[] = "br label %join" + key + "\njoin" + key + ":\n"
@@ -486,11 +494,18 @@ function(symbol, names, actions, paths, pages, mode) => {
             let name = slot(s.name, s.depth)
             slots[name] = "zeroinitializer"
             out[] = put(name, "%payload" + blocks[len(blocks) - 1], "0")
+        } else if op == "break" || op == "continue" {
+            if dict.has(paths, "$points") {
+                out[] = hit(paths, s.at)
+            }
+            let~ target = "%end"
+            if op == "continue" {
+                target = "%next"
+            }
+            out[] = "br label " + target + loops[len(loops) - 1] + "\ndead" + id + ":\n"
         } else {
             if dict.has(paths, "$points") {
-                let line = model.decimal(paths["$spans"][model.decimal(s.at)].line)
-                let index = model.decimal(paths["$points"][line])
-                out[] = "store i8 49, ptr getelementptr (i8, ptr @hits, i64 " + index + ")\n"
+                out[] = hit(paths, s.at)
             }
             let part = expression(action[1][0], id, symbol, paths)
             literals[] = part.literals
@@ -551,6 +566,7 @@ function(symbol, names, actions, paths, pages, mode) => {
                 out[] = "br i1 %cond" + id + ", label %yes" + id + ", label %no" + id + "\nyes" + id + ":\n"
             } else if op == "loop" {
                 blocks[] = id
+                loops[] = id
                 slots[name] = "zeroinitializer"
                 slots["%hold" + id] = "zeroinitializer"
                 out[] = beginLoop(id, name, part.value, site(paths, s.at), edge(paths, op, s.at, "%more" + id))

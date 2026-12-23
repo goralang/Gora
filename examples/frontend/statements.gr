@@ -24,6 +24,9 @@ statement(ts, ix, job) => {
         children[] = tree.Job("Effect", "Expr", lo, hi)
     } else if x == "if" {
         children[] = tree.Job("Branch", "Branch", lo, hi)
+    } else if ix.marks[lo] == "line jump" {
+        name = x
+        children[] = tree.Job("Jump", "Empty", lo, hi)
     } else if x == "loop" {
         name = ts[lo + 1].text
         let block = ix.open[hi - 1]

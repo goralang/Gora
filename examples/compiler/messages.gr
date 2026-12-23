@@ -277,5 +277,8 @@ pub describe(code, language) => {
     if code == "E093" {
         ret ["invalid test declaration %q. Use private test_name() returning bool", "无效测试声明 %q。请使用返回布尔值的私有无参 test_name()"][language]
     }
+    if code == "E094" {
+        ret ["%q requires a loop in the current function or task", "%q 只能用于当前函数或任务内的循环"][language]
+    }
     ret ["compiler error", "编译错误"][language]
 }

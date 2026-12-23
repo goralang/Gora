@@ -6,7 +6,7 @@ import symbols "../compiler/symbols.gr"
 import idx "index.gr"
 import w "protocol.gr"
 
-keywords() => "import pub type let if else loop in ret true false none app GET POST view static go cors html layout component null"
+keywords() => "import pub type let if else loop in break continue ret true false none app GET POST view static go cors html layout component null"
 
 parameters(args, op, n) => {
     if n == 0 {

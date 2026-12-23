@@ -1,4 +1,4 @@
-# Gora 语言规范 · 2.2
+# Gora 语言规范 · 2.2 与 2.3 开发特性
 
 Gora 面向后端服务和命令行工具，使用简短英文词、无分号语法和显式错误分支。文件扩展名为 `.gr`。初学者可先读[语法教程](../SYNTAX.md)。第一节说明可执行语法与运行时限制，第二节汇总词汇与符号。示例见[运行指南](../EXAMPLES.md)。编译与链接见 [LLVM 工具链](../guides/llvm.md)。
 
@@ -46,8 +46,9 @@ cors    = "cors" string ;
 mount   = "static" string "=>" string ;
 function = name "(" [ name { "," name } ] ")" [ ":" resultType ] "=>" (expr | block) ;
 route   = ("GET" | "POST") string [ "(" name ")" ] "=>" block ;
-block   = "{" { binding | propagate | indexedWrite | branch | match | return | loop | task | send | close | effect } "}" ;
+block   = "{" { binding | propagate | indexedWrite | branch | match | return | loop | jump | task | send | close | effect } "}" ;
 indexedWrite = name "[" [ expr ] "]" "=" expr ;
+jump    = "break" | "continue" ;
 loop    = "loop" name "in" expr block ;
 effect  = "print" "(" [ expr { "," expr } ] ")" | "exit" "(" expr ")" ;
 task    = "go" block ;
@@ -395,6 +396,7 @@ POST "/hello/:name" (req) => {
 - 数组和字典的嵌套深度最多 64 层，最外层计一层，容器中经过的命名记录也计层数。超限时静态求值报 E018，CLI 退出 1 或 HTTP 返回 500。匿名响应对象可包含嵌套数组，命名记录的未标注字段和 HTML 模板列表仍限一维标量数组，请求 JSON 的逐字段读取规则不变。
 - 数组每个槽位计 16 字节，复制旧元素时按槽位数计费。嵌入的数组、字典和记录按展开内容计费，重复引用逐次计入。字符串按 UTF-8 字节数计，记录每个字段另计 16 字节及字段名。单次 `print` 中的数组和字典共用 16 MiB 展开预算。
 - `loop x in items { ... }` 对右侧求值一次，按数组顺序迭代、按字符串的 Unicode 码点顺序遍历，或按通道接收顺序读到关闭。每轮创建独立的不可变绑定 `x`。循环可能执行零次，因此不能单靠循环体中的 `ret` 保证返回。
+- **2.3 开发版**支持 `loop x in xs { if x < 0 { continue } if x == 0 { break } print(x) }`。`continue` 跳到本层下一轮，`break` 退出最内层循环。两者可放在分支和匹配块里，不能跨函数或 `go` 任务。无循环时报告 E094，同一块中紧随其后的不可达语句报告 E023。中断通道遍历不会关闭通道，仍须安排发送方结束。
 - `chan()` 创建无缓冲通道。发送语句写作 `ch <- value`，接收表达式写作 `<-ch`。比较负数请写 `a < -1`，避免将 `<-` 识别为收发符号。发送方完成后用 `close(ch)` 结束遍历，重复关闭无副作用。关闭后单独收发会触发 500。
 - `go { ... }` 在路由内启动任务。任务可读取外层不可变绑定和路径参数，不能捕获外层可变局部变量、直接读取请求体、嵌套启动任务或使用 `ret`。在路由中先读取 JSON，再把所需值绑定到 `let`。
 - 通道创建、显式收发、关闭和启动任务仅用于路由及其子块。普通函数可以处理传入的数组。文件级通道及常驻任务仍在设计中。
@@ -522,7 +524,7 @@ main() => {
 | `type` | 定义复合类型，例如 `type Token { kind, val }` |
 | `none` | 表示可选值缺失，区别于错误、零和空字符串 |
 
-`in` 仅在循环头充当上下文关键字。路由方法单独计数，当前仅支持 `GET` 和 `POST`。内置函数名不计入关键词。
+`in` 仅在循环头充当上下文关键字。2.3 开发版的 `break`、`continue` 仅作为独立语句时控制循环，同名变量和函数仍可使用。路由方法单独计数，当前仅支持 `GET` 和 `POST`。内置函数名不计入关键词。
 
 | 符号 | 用途 |
 | --- | --- |
