@@ -372,7 +372,7 @@ def regression(root, work, env):
     flow = check_flow(exe, work / "flow", env)
     check_language(exe, work / "language", env, build)
     check_bytes(exe, work / "bytes", build)
-    check_float(exe, work / "float", env, build)
+    float_cases = check_float(exe, work / "float", env, build)
     type_cases = check_type_warnings(exe, work / "warnings", env)
     check_runtime_locations(exe, work, build)
     check_shutdown(exe, work, env, build)
@@ -447,5 +447,5 @@ def regression(root, work, env):
         list(pool.map(failure, enumerate(FAILURES)))
     return dict(examples=len(entries), services=len(ports), responses=sum(map(len, SERVICES.values())),
                 sources=len(sources), diagnostics=len(cases), limits=limits, failures=len(FAILURES),
-                type_warnings=type_cases, flow=flow, streams=True, projects=True, coverage=True,
+                type_warnings=type_cases, binary64=float_cases, flow=flow, streams=True, projects=True, coverage=True,
                 dependencies=True, workspace=True, branches=True, links=True, solver=True, incremental=True, batch=True, lsp=True, edits=session["edits"], dev=True, recovery=True)

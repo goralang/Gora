@@ -135,6 +135,21 @@ def stage(root, host, version, revision):
     return data
 
 
+def verify_regressions(host, tests):
+    # Check the same receipt before uploading and after collecting artifacts.
+    expected = dict(examples=24, services=8, responses=32, sources=78, diagnostics=98,
+                    limits=39, failures=24, type_warnings=[20, 18], binary64=[28, 10, 3],
+                    flow=[33, 15], streams=True, projects=True, coverage=True,
+                    dependencies=True, workspace=True, branches=True, links=True,
+                    solver=True, incremental=True, batch=True, lsp=True, edits=128,
+                    dev=True, recovery=True, native_bootstrap=True)
+    if tests != expected:
+        changes = [f"{key}: expected {expected.get(key)!r}, got {tests.get(key)!r}"
+                   for key in sorted(expected.keys() | tests.keys())
+                   if key not in expected or key not in tests or expected[key] != tests[key]]
+        raise SystemExit(f"incomplete regression results for {host}: {', '.join(changes)}")
+
+
 def build(base, out, host, version, revision, with_installers=False):
     from check_standalone import regression, dev, smoke
     receipt = out / "evidence"
@@ -212,6 +227,7 @@ def build(base, out, host, version, revision, with_installers=False):
     smoke(restored, base / "retest", other, version, revision)
     result = regression(restored, base / "tests", other)
     result["native_bootstrap"] = True
+    verify_regressions(host, result)
     report = dict(target=host, version=version, revision=revision, body=first["body"], clang=first["clang"],
                   archive=sha(archive.read_bytes()), files=hashes, ir=first["ir"], binaries=first["bin"],
                   recovered=second["bin"], tests=result)
@@ -234,11 +250,7 @@ def collect(folder, evidence, version, revision, verify):
         report = json.loads((evidence / ("llvm-" + host.replace("/", "-")) / "result.json").read_bytes())
         hashes = unpack(path, host, version, revision, None)
         digest = sha(path.read_bytes())
-        if report["tests"] != dict(examples=24, services=8, responses=32, sources=78, diagnostics=98,
-                                    limits=39, failures=24, type_warnings=[19, 17],
-                                    flow=[33, 15], streams=True, projects=True, coverage=True,
-                                    dependencies=True, workspace=True, branches=True, links=True, solver=True, incremental=True, batch=True, lsp=True, edits=128, dev=True, recovery=True, native_bootstrap=True):
-            raise SystemExit(f"incomplete regression results for {host}")
+        verify_regressions(host, report["tests"])
         if (report["target"], report["version"], report["revision"], report["archive"], report["files"],
             report["body"]) != (host, version, revision, digest, hashes, expected):
             raise SystemExit(f"receipt mismatch for {host}")

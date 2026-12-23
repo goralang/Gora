@@ -144,3 +144,4 @@ def check_float(exe, work, env, build):
         notify()
         exited(proc)
     print("Verified binary64 arithmetic, exact conversions and decimal round trips", flush=True)
+    return [len(PAIRS), len(BAD), len(FAULTS)]
