@@ -44,7 +44,8 @@ resultType = "result" "[" fieldType "," ( "string" | typeName ) "]" ;
 service = "app" (number | name) "{" { cors } (route | mount) { route | mount | cors } "}" ;
 cors    = "cors" string ;
 mount   = "static" string "=>" string ;
-function = name "(" [ name { "," name } ] ")" [ ":" resultType ] "=>" (expr | block) ;
+function = name "(" [ parameter { "," parameter } ] ")" [ ":" (fieldType | resultType) ] "=>" (expr | block) ;
+parameter = name [ ":" fieldType ] ;
 route   = ("GET" | "POST") string [ "(" name ")" ] "=>" block ;
 block   = "{" { binding | propagate | indexedWrite | branch | match | return | loop | jump | task | send | close | effect } "}" ;
 indexedWrite = name "[" [ expr ] "]" "=" expr ;
@@ -91,7 +92,7 @@ number  = "0" | nonzero { digit } ;
 
 - 导入写在其他声明之前，别名只在当前文件有效。别名不能重复或与文件级声明同名。局部变量和参数可以遮蔽别名，`x.name` 仍按值的字段读取。`import` 和 `pub` 仅在声明位置有特殊含义，旧的 `import(x)`、`pub(x)` 和 `let import = 41` 继续可用。
 - 库可导入其他库并定义函数和命名类型。声明默认私有，直接导入者通过别名访问 `pub` 函数和 `pub type`。库不能声明 `app`、`main`、全局变量或视图，也不能直接引用入口中的声明。
-- [类型库](../../examples/lib/model.gr)公开 `Span` 后，调用方可写 `m.Span(0, 7)` 或 `m.Span { start: 0, end: 7 }`。字段类型和 `result` 的两个分支都能引用导入的类型。公开类型的字段标注和公开函数的结果签名不能引用私有类型。私有声明可以使用本文件的私有类型。
+- [类型库](../../examples/lib/model.gr)公开 `Span` 后，调用方可写 `m.Span(0, 7)` 或 `m.Span { start: 0, end: 7 }`。字段类型和 `result` 的两个分支都能引用导入的类型。公开类型的字段标注和公开函数的参数与返回签名不能引用私有类型。私有声明可以使用本文件的私有类型。
 - 类型由定义文件和类型名共同确定。[扫描模块](../../examples/lib/scan.gr)中的 `m.Token` 和[入口](../../examples/words.gr)中的 `model.Token` 指向同一个定义，可以直接转发结果。把定义复制到另一个文件会产生不同类型，即使名称和所有字段都相同。
 - 本地导入路径为固定字符串，使用 `/` 和 `.gr` 后缀，相对写下该导入的文件解析。`.` 与 `..` 规范化后必须留在入口目录内。在[项目](../guides/projects.md)中，本地路径以项目为界，第三方依赖的相对导入只能指向该包内已锁定的文件。路径大小写要与磁盘一致。禁止绝对路径、反斜杠、冒号、空路径段、控制字符和符号链接。`std/` 前缀用于标准库导入。
 - 2.2 新增 `import m "pkg/名称"`，省略 `.gr`。名称引用项目本身或当前包声明的直接依赖，公开声明与可见性规则不变。带 `.gr` 的相对路径继续按本地文件解析。
@@ -320,6 +321,28 @@ app 8080 {
 - 检查阶段遍历两个分支，检查变量引用、参数数量和已知的类型约束。依赖实参或调用结果的类型在实际求值时检查。未选中的分支不会执行计算。
 
 参见[评分示例](../../examples/functions.gr)。
+
+### 可选函数类型标注
+
+**2.3 开发版**可为任意参数或返回值单独标注类型。下面的函数跳过负数，遇到零就停止，得到 `12`。
+
+```gora
+total(items, factor: int): int => {
+    let~ sum = 0
+    loop n in items {
+        if n < 0 { continue }
+        if n == 0 { break }
+        sum = sum + n * factor
+    }
+    ret sum
+}
+main() => { print(total([2, -1, 4, 0, 8], 2)) }
+```
+
+- 可标注 `int`、`string`、`bool`、本地或导入的命名记录。表达式函数可写 `twice(n: int): int => n * 2`。数组、字典和通道仍用无标注参数。`result[T, E]` 只用在返回位置。
+- 检查器在函数体内使用参数类型，在调用处使用声明的返回类型。即使形参从未读取，也检查对应实参。跨模块记录按声明身份区分。公开签名不得暴露私有记录。
+- 类型已知时，非法类型、实参冲突、返回冲突分别报 E095、E096、E097。动态值在静态求值或实际执行时校验，运行时不符报 R001，定位到实参或返回表达式。不会自动转换类型。
+- 未标注的参数继续接受动态值，同一个函数仍可处理多种类型。`--warn-types` 只控制可选分析，无法关闭显式约束。普通返回值不能使用 `?` 传播错误。
 
 ### 结果值和匹配
 

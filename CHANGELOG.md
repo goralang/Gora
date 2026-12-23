@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- 新增[可选参数与返回类型](docs/spec/01-language.md#可选函数类型标注)。支持跨模块检查和动态校验。原生测试函数可标注 `: bool`，语言服务能定位带标注的参数。
 - 循环支持 `break` 和 `continue`，可从嵌套分支与匹配块控制最内层循环。见[循环语义](docs/spec/01-language.md#数组循环和请求内并发)。
 
 ## [v2.2.1](https://github.com/goralang/Gora/releases/tag/v2.2.1) · 2026-12-23
