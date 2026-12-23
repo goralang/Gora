@@ -62,6 +62,9 @@ scalar(key, value) => {
     ret quoted(value)
 }
 
+// Preserve the original string projection for untyped parameters.
+scalarNode(n) => n.kind == "String" || n.kind == "Parameter" && len(n.properties) == 4
+
 many(edge) => tree.one(edge, "Imports Types Functions Globals Views Routes Statics Origins Params Fields Statements Arms Elements Args")
 
 opening(nodes, i) => {
@@ -88,7 +91,7 @@ opening(nodes, i) => {
             }
         }
     }
-    if tree.one(n.kind, "Parameter String") {
+    if scalarNode(n) {
         ret prefix + quoted(n.properties[1])
     }
     ret prefix + "{" + properties(n.properties, 0)
@@ -128,7 +131,7 @@ pub ast(nodes, ts): result[string, model.Diagnostic] => {
                     enter = false
                 }
             } else {
-                if tree.one(n.kind, "Parameter String") == false {
+                if !scalarNode(n) {
                     part = "}"
                 }
                 if n.parent >= 0 {

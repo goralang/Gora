@@ -81,8 +81,62 @@ def compare(exe, work, env, functions, expressions, expected):
     expect(work, exe, "run", source.name, output=output.encode(), env=env)
 
 
+
+MODEL = '''pub type Box { value:int }
+pub wrap(n:int):Box=>Box(n)
+pub read(b:Box):int=>b.value
+pub add(x:int,y,z:int):int=>x+y+z
+pub valid(x:int):result[int,string]=>ok(x)
+'''
+TYPED = '''import m "model.gr"
+id(x)=>x
+pick(a:m.Box,b:m.Box,take:bool):m.Box=>{if take {ret a} ret b}
+first(n:int):int=>{if n==0 {ret 1} ret n*first(n-1)}
+unpack(x:int):int=>{m.valid(x)?{ok(v)=>ret v err(e)=>ret 0}}
+'''
+BAD_TYPES = [
+    ("E095", 'f(x:#Missing)=>x main()=>{}'),
+    ("E095", 'f():#Missing=>1 main()=>{}'),
+    ("E096", 'f(x:int)=>1 main()=>{print(f(#"a"))}'),
+    ("E096", 'import m "model.gr" main()=>{print(m.add(1,2,#true))}'),
+    ("E096", 'import m "model.gr" type Box{value:int} main()=>{print(m.read(#Box(1)))}'),
+    ("E096", 'import m "model.gr" main()=>{print(m.wrap(m.#wrap(1)))}'),
+    ("E097", 'import m "model.gr" type Box{value:int} f():m.Box=>#Box(1) main()=>{}'),
+    ("E097", 'f(x:int):string=>{if true{ret #x} ret ""} main()=>{}'),
+    ("E097", 'f():int=>#ok(1) main()=>{}'),
+    ("E014", 'f(x:int)=>x#+true main()=>{}'),
+    ("E090", 'f():int=>{let x=ok(1)#? ret x} main()=>{}'),
+    ("E020", 'main():int=>{#}'),
+    ("E096", 'f(x:int)=>1 id(x)=>x app 80{GET "/"=>{ret 200 {x:f(#id(false))}}}'),
+    ("E097", 'f(x):int=>#x app 80{GET "/"=>{ret 200 {x:f(false)}}}'),
+]
+
+
+def contracts(exe, work, env):
+    (work / "model.gr").write_bytes(MODEL.encode())
+    errors(exe, work, BAD_TYPES)
+    source = work / "main.gr"
+    source.write_bytes(b'import m "private.gr" main()=>{}')
+    for decl in ("pub f(x:#Secret)=>1", "pub f():#Secret=>Secret(0)"):
+        left, right = ("type Secret { n:int } " + decl).split("#")
+        (work / "private.gr").write_bytes((left + right).encode())
+        diagnose(exe, work, f"[E086] private.gr:1:{len(left)+1} ".encode(), len(left))
+    compare(exe, work, env, TYPED, [
+        "m.read(pick(m.wrap(2),m.wrap(3),false))", "m.add(1,2,4)", "first(5)",
+        "m.read(id(m.wrap(9)))", "unpack(7)", 'id("ok")', "id(0)"], [3, 7, 120, 9, 7, "ok", 0])
+    for marked in ['id(x)=>x f(x:int)=>1 main()=>{print(f(#id("a")))}',
+                   'f(x):int=>#x main()=>{print(f("a"))}']:
+        left, right = marked.split("#")
+        source.write_bytes((left + right).encode())
+        expect(work, exe, "check", source.name)
+        expect(work, exe, "run", source.name, env=env, code=1,
+               error=f"[R001] main.gr:1:{len(left)+1} type error: expected int, got string\n".encode())
+    print("Verified optional parameter and return types across modules", flush=True)
+
+
 def check_language(exe, work, env, build):
     work.mkdir()
+    contracts(exe, work, env)
     errors(exe, work, JUMPS)
     compare(exe, work, env, LOOPS, ["sum()", "letters()", "legacy()"], [46, "我中", 7])
     port = free_port()

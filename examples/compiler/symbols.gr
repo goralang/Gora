@@ -72,7 +72,7 @@ pub lookup(file, env, qualifier, name, offset, qualifierOffset, record) => {
     ret src.reject(file, offset, "E021", key)
 }
 
-resolve(file, env, kind, offset, public, resultType) => {
+resolve(file, env, kind, offset, public, error) => {
     if tree.one(kind, "int bool string") {
         ret kind
     }
@@ -84,14 +84,14 @@ resolve(file, env, kind, offset, public, resultType) => {
     if len(parts) == 2 {
         ret lookup(file, env, parts[0], parts[1], offset, offset, true).id
     }
-    if dict.has(env, key) == false {
-        if resultType {
-            ret src.reject(file, offset, "E073", kind)
-        }
-        ret src.reject(file, offset, "E070", kind)
+    if !dict.has(env, key) {
+        ret src.reject(file, offset, error, kind)
     }
     let sym = env[key]
-    if sym.record == false {
+    if !sym.record {
+        if error == "E095" {
+            ret src.reject(file, offset, error, kind)
+        }
         ret src.reject(file, offset, "E070", kind)
     }
     if public {
@@ -102,23 +102,40 @@ resolve(file, env, kind, offset, public, resultType) => {
     ret sym.id
 }
 
+// A plain return uses success alone. Only result[T,E] has a failure type.
+pub returns(sym) => {
+    if sym.failure == "" {
+        ret sym.success
+    }
+    ret "result:" + sym.success + ":" + sym.failure
+}
+
 signature(file, nodes, n, env, sym) => {
     let~ names = []
     let~ kinds = []
     let~ success = ""
     let~ failure = ""
+    let~ typed = false
     loop child in src.children(nodes, n) {
         if child.kind == "ResultType" {
-            success = resolve(file, env, src.get(child, "OK"), src.get(child, "OKOffset"), sym.public, true)
+            success = resolve(file, env, src.get(child, "OK"), src.get(child, "OKOffset"), sym.public, "E073")
             let at = src.get(child, "ErrOffset")
-            failure = resolve(file, env, src.get(child, "Err"), at, sym.public, true)
+            failure = resolve(file, env, src.get(child, "Err"), at, sym.public, "E073")
             if tree.one(failure, "bool int") {
                 ret src.reject(file, at, "E073", failure)
             }
+        } else if child.kind == "ReturnType" {
+            success = resolve(file, env, src.get(child, "Kind"), src.get(child, "KindOffset"), sym.public, "E095")
         } else if child.edge != "Body" {
             names[] = src.get(child, "Name")
+            let kind = src.get(child, "Kind")
             if sym.record {
-                kinds[] = resolve(file, env, src.get(child, "Kind"), src.get(child, "KindOffset"), sym.public, false)
+                kinds[] = resolve(file, env, kind, src.get(child, "KindOffset"), sym.public, "E070")
+            } else if kind != none {
+                typed = true
+                kinds[] = resolve(file, env, kind, src.get(child, "KindOffset"), sym.public, "E095")
+            } else {
+                kinds[] = ""
             }
         }
     }
@@ -126,6 +143,9 @@ signature(file, nodes, n, env, sym) => {
         if len(names) > 0 {
             ret src.reject(file, src.at(n), "E043", "main")
         }
+    }
+    if !typed && !sym.record {
+        kinds = []
     }
     ret Symbol(sym.id, sym.public, sym.record, names, kinds, success, failure)
 }

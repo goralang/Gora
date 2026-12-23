@@ -110,7 +110,7 @@ conflict(s, args, expected) => {
         ret require(args[0], "string")
     }
     if tree.one(s.op, "ok typed_err") {
-        if expected != "" {
+        if starts_with(expected, "result:") {
             let parts = split(expected, ":")
             if s.op == "ok" {
                 ret require(args[0], parts[1])

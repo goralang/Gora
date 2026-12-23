@@ -125,7 +125,9 @@ pub harness(path, text, filter) => {
                 ret src.reject(file, src.at(n), "E093", name)
             }
             if n.kind == "Function" && starts_with(name, "test_") {
-                if n.count != 1 || name == "test_" {
+                let first = nodes[n.first]
+                let typed = n.count == 2 && first.kind == "ReturnType" && src.get(first, "Kind") == "bool"
+                if n.count != 1 && !typed || name == "test_" {
                     ret src.reject(file, src.at(n), "E093", name)
                 }
                 if contains(name, filter) {

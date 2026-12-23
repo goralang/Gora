@@ -2195,6 +2195,40 @@ entry:
   ret { i64, i64 } %14
 }
 
+define internal void @bridge_check_kind(ptr noundef %a0, ptr noundef %a1) {
+entry:
+  %a0.addr = alloca ptr, align 8
+  %a1.addr = alloca ptr, align 8
+  store ptr %a0, ptr %a0.addr, align 8
+  store ptr %a1, ptr %a1.addr, align 8
+  %0 = load ptr, ptr %a0.addr, align 8
+  %1 = load ptr, ptr %a1.addr, align 8
+  %2 = getelementptr inbounds { i64, i64 }, ptr %0, i32 0, i32 0
+  %3 = load i64, ptr %2, align 8
+  %4 = getelementptr inbounds { i64, i64 }, ptr %0, i32 0, i32 1
+  %5 = load i64, ptr %4, align 8
+  call void @impl_check_kind(i64 %3, i64 %5, ptr noundef %1)
+  ret void
+}
+
+define internal void @impl_check_kind(i64 %value.coerce0, i64 %value.coerce1, ptr noundef %kind) {
+entry:
+  %value = alloca %struct.V, align 8
+  %kind.addr = alloca ptr, align 8
+  %0 = getelementptr inbounds { i64, i64 }, ptr %value, i32 0, i32 0
+  store i64 %value.coerce0, ptr %0, align 8
+  %1 = getelementptr inbounds { i64, i64 }, ptr %value, i32 0, i32 1
+  store i64 %value.coerce1, ptr %1, align 8
+  store ptr %kind, ptr %kind.addr, align 8
+  %2 = load ptr, ptr %kind.addr, align 8
+  %3 = getelementptr inbounds { i64, i64 }, ptr %value, i32 0, i32 0
+  %4 = load i64, ptr %3, align 8
+  %5 = getelementptr inbounds { i64, i64 }, ptr %value, i32 0, i32 1
+  %6 = load i64, ptr %5, align 8
+  call void @require_kind(i64 %4, i64 %6, ptr noundef %2)
+  ret void
+}
+
 define internal void @bridge_checked_result(ptr noundef %out, ptr noundef %a0, ptr noundef %a1, ptr noundef %a2) {
 entry:
   %out.addr = alloca ptr, align 8
@@ -29893,6 +29927,13 @@ define internal %V @error_text(%V %a0) alwaysinline {
   call void @bridge_error_text(ptr %out.slot, ptr %a0.slot)
   %v = load %V, ptr %out.slot
   ret %V %v
+}
+
+define internal void @check_kind(%V %a0, ptr %a1) alwaysinline {
+  %a0.slot = alloca %V, align 8
+  store %V %a0, ptr %a0.slot
+  call void @bridge_check_kind(ptr %a0.slot, ptr %a1)
+  ret void
 }
 
 define internal %V @checked_result(%V %a0, ptr %a1, ptr %a2) alwaysinline {

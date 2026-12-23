@@ -509,7 +509,7 @@ declarationRule(rule, ts, i, library) => {
         if name(t) == false {
             ret ["E005"]
         }
-        ret ["parameter"]
+        ret ["parameter", "annotation?"]
     }
     if rule == "more parameters" {
         if x == "," {
@@ -524,7 +524,10 @@ declarationRule(rule, ts, i, library) => {
         if x != ":" {
             ret []
         }
-        ret ["", "result", "tight [", "type name", ",", "type name", "]"]
+        if y == "result" && ahead(ts, i + 2) == "[" {
+            ret ["", "result", "tight [", "type name", ",", "type name", "]"]
+        }
+        ret ["", "type name"]
     }
     if rule == "body" {
         if x == "{" {

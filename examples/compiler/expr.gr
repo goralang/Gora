@@ -168,6 +168,10 @@ resolve(file, n, env, locals, shape) => {
         if callback.record || len(callback.names) != 1 {
             ret src.reject(file, at, "E022", "probe")
         }
+        // The host invokes probe directly with one string.
+        if len(callback.kinds) > 0 {
+            let valid = require(file, at, callback.kinds[0], "string", "E096")
+        }
     }
     let~ count = symbols.arity(op)
     let~ sym = symbols.Symbol("", false, false, [], [], "", "")
@@ -228,7 +232,12 @@ call(file, nodes, n, shape, expected, target, inputs) => {
                 }
             }
         }
-        let valid = require(file, pos, want, value.kind, "E071")
+        if !sym.record && len(sym.kinds) > 0 {
+            let valid = require(file, pos, sym.kinds[i], value.kind, "E096")
+            keys[] = pos
+        } else {
+            let valid = require(file, pos, want, value.kind, "E071")
+        }
         if count >= 0 {
             if sym.id == "" {
                 if argument(op, i, value.kind) == false {
@@ -274,11 +283,7 @@ call(file, nodes, n, shape, expected, target, inputs) => {
         }
         ret ir.step("intrinsic", at, n.count, op, builtin(op))
     }
-    let~ kind = ""
-    if sym.success != "" {
-        kind = "result:" + sym.success + ":" + sym.failure
-    }
-    ret ir.step("call", at, n.count, sym.id, kind)
+    ret ir.Step("call", at, n.count, sym.id, symbols.returns(sym), 0, keys, sym.kinds)
 }
 
 leaf(file, name, at, locals) => {

@@ -24,7 +24,7 @@ expand(ts, ix, job) => {
     if tree.one(k, "App Module") {
         ret decl.program(ts, ix)
     }
-    if tree.one(k, "Type TypeField Import Function ResultType Parameter") {
+    if tree.one(k, "Type TypeField Import Function ResultType ReturnType Parameter") {
         ret decl.build(ts, ix, job)
     }
     ret statements.build(ts, ix, job)

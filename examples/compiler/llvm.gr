@@ -110,6 +110,17 @@ identity(kind, paths) => {
 }
 
 constants(s, label, paths) => {
+    if s.op == "call" && len(s.kinds) > 0 {
+        let~ out = []
+        let~ i = 0
+        loop kind in s.kinds {
+            if kind != "" {
+                out[] = constant(label + "_" + model.decimal(i), identity(kind, paths))
+            }
+            i = i + 1
+        }
+        ret join(out, "")
+    }
     if s.op == "try" {
         let kinds = split(s.text, ":")
         ret constant(label + "ok", identity(kinds[1], paths)) + constant(label + "err", identity(kinds[2], paths))
@@ -221,7 +232,22 @@ operation(s, args, reg, label, paths) => {
         ret Part(call + "slice(" + params([args[0], lo, hi]) + ", i64 " + model.decimal(mask) + ")\n", reg)
     }
     if op == "call" {
-        ret Part(call + "fn" + s.text + "(" + params(args) + ")\n", reg)
+        let invoke = call + "fn" + s.text + "(" + params(args) + ")\n"
+        if len(s.kinds) == 0 {
+            ret Part(invoke, reg)
+        }
+        // Evaluate all arguments first. A guard borrows its value and uses
+        // the source location of the argument, even for an unused parameter.
+        let~ guards = []
+        let~ i = 0
+        loop kind in s.kinds {
+            if kind != "" {
+                guards[] = site(paths, s.keys[i])
+                guards[] = "call void @check_kind(%V " + args[i] + ", ptr " + label + "_" + model.decimal(i) + ")\n"
+            }
+            i = i + 1
+        }
+        ret Part(join(guards, "") + site(paths, s.at) + invoke, reg)
     }
     if tree.one(op, "record object") {
         let~ out = [call + "object(ptr " + label + ")\n"]
@@ -539,7 +565,11 @@ function(symbol, names, actions, paths, pages, mode) => {
             } else if op == "return" {
                 // A dead continuation lets delimiters close uniformly.
                 let~ value = part.value
-                if s.name != "" {
+                if s.name != "" && !starts_with(s.name, "result:") {
+                    let key = "@sig." + symbol + "." + id
+                    literals[] = constant(key, identity(s.name, paths))
+                    out[] = site(paths, s.at) + "call void @check_kind(%V " + value + ", ptr " + key + ")\n"
+                } else if s.name != "" {
                     out[] = site(paths, s.at)
                     let kinds = split(s.name, ":")
                     let key = "@sig." + symbol + "." + id

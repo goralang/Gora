@@ -85,7 +85,7 @@ def check_projects(exe, work, env):
             b'import math "pkg/calc"\npub times(x) => {\n    if x < 0 {\n        ret 0\n'
             b'    }\n    ret math.twice(x)\n}\npub untouched() => 12\n')
         (root / "src/extra.gr").write_bytes(b'pub yes() => true\n')
-        (root / "tests/main_test.gr").write_bytes(b'import m "pkg/demo"\ntest_positive()=>m.times(7)==21\n')
+        (root / "tests/main_test.gr").write_bytes(b'import m "pkg/demo"\ntest_positive():bool=>m.times(7)==21\n')
         (root / "tests/other_test.gr").write_bytes(
             b'import e "../src/extra.gr"\nimport m "../src/lib.gr"\n'
             b'test_negative()=>e.yes() && m.times(-1)==0\ntest_repeat()=>m.times(-2)==0\n')

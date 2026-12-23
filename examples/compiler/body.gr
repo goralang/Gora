@@ -97,6 +97,11 @@ returned(file, nodes, resultNode, env, locals, expected) => {
         }
         ret [ir.Action("respond", src.at(item), "", 0, src.get(resultNode, "Status")), [value]]
     }
+    if expected != "" && !starts_with(expected, "result:") {
+        let value = expr.build(file, nodes, item, env, locals, "")
+        let valid = expr.require(file, src.at(item), expected, ir.kind(value), "E097")
+        ret ir.action("return", src.at(item), expected, 0, [value])
+    }
     let value = expr.build(file, nodes, item, env, locals, expected)
     if expected == "" {
         ret ir.action("return", src.at(item), "", 0, [value])
@@ -115,7 +120,7 @@ returned(file, nodes, resultNode, env, locals, expected) => {
 // Only the error type crosses the return boundary. The caller may map
 // success to a different type before returning its own result.
 propagate(file, at, expected, value) => {
-    if expected == "" {
+    if !starts_with(expected, "result:") {
         ret src.reject(file, at, "E090", "?")
     }
     let kind = ir.kind(value)
@@ -314,19 +319,22 @@ block(file, nodes, n, env, outer, expected) => {
 
 function(file, nodes, n, env, globals, sym) => {
     let~ locals = globals
+    let~ i = 0
     loop param in sym.names {
-        locals[param] = symbols.Binding(1, false, "")
+        let~ kind = ""
+        if len(sym.kinds) > 0 {
+            kind = sym.kinds[i]
+        }
+        locals[param] = symbols.Binding(1, false, kind)
+        i = i + 1
     }
-    let~ expected = ""
-    if sym.success != "" {
-        expected = "result:" + sym.success + ":" + sym.failure
-    }
+    let expected = symbols.returns(sym)
     let body = nodes[n.first + n.count - 1]
     let flow = block(file, nodes, body, env, locals, expected)
     let~ actions = flow[0]
     if flow[1] == false {
         let at = src.get(body, "End")
-        if src.get(n, "Name") != "main" {
+        if src.get(n, "Name") != "main" || expected != "" {
             ret src.reject(file, at, "E020", sym.id)
         }
         actions[] = ir.action("return", at, "", 0, [[ir.step("none", at, 0, "", "none")]])

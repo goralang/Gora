@@ -1,5 +1,6 @@
 // An expression is a postfix array of Steps. Each step consumes n operands
 // in source order and leaves one value. Empty kind means dynamic.
+// A typed call pairs argument offsets (keys) with each declared kind.
 pub type Step { op: string, at: int, n: int, text: string, kind: string, depth: int, keys, kinds }
 
 pub step(op, at, n, text, kind) => Step(op, at, n, text, kind, 0, [], [])
@@ -28,6 +29,11 @@ validBlock(actions) => {
             let~ height = 0
             let~ guards = []
             loop s in steps {
+                if s.op == "call" && len(s.kinds) > 0 {
+                    if len(s.kinds) != s.n || len(s.keys) != s.n {
+                        ret false
+                    }
+                }
                 if s.n < 0 {
                     ret false
                 }

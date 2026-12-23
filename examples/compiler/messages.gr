@@ -280,5 +280,14 @@ pub describe(code, language) => {
     if code == "E094" {
         ret ["%q requires a loop in the current function or task", "%q 只能用于当前函数或任务内的循环"][language]
     }
+    if code == "E095" {
+        ret ["invalid function signature type %q", "无效的函数签名类型 %q"][language]
+    }
+    if code == "E096" {
+        ret ["argument type mismatch %q", "实参类型不匹配 %q"][language]
+    }
+    if code == "E097" {
+        ret ["return type mismatch %q", "返回值类型不匹配 %q"][language]
+    }
     ret ["compiler error", "编译错误"][language]
 }

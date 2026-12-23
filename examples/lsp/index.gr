@@ -157,11 +157,15 @@ pub document(path, uri, version, source) => {
                     }
                 }
             }
-            let~ param = j + 2
             loop child in src.children(nodes, n) {
                 if child.edge == "Params" {
-                    locals[] = Symbol(param, 13, "parameter " + ts[param].text, false, end)
-                    param = param + 2
+                    let param = offsets[num.format_int(src.at(child))]
+                    let~ detail = "parameter " + ts[param].text
+                    let kind = src.get(child, "Kind")
+                    if kind != none {
+                        detail = detail + ": " + kind
+                    }
+                    locals[] = Symbol(param, 13, detail, false, end)
                 }
             }
         } else if n.kind == "Statement" && src.get(n, "Declare") && src.get(n, "Name") != "" {

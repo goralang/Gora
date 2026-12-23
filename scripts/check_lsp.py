@@ -75,7 +75,9 @@ def check_lsp(exe, work, env):
     change(6, edit(17, 18, "x"))  # split surrogate pair, ignore the whole notification
     change(6, edit(18, 18, "中"), edit(28, 31, "42"))
     change(7, edit(28, 30, "bad"))
-    notify("didChange", uri, 8, 'import j "std/data"\nmain()=>{let x=j.decode("null")}')
+    notify("didChange", uri, 8, 'import j "std/data"\nmain()=>{let x=j.decode("null")}\nf(a:int,b:string):string=>b')
+    ask("hover_param", 2, 26)
+    ask("definition_param", 2, 26)
     ask("hover_json", 1, 18)
     ask("completion_json", 1, 17)
     notify("didClose", uri)
@@ -118,6 +120,9 @@ def check_lsp(exe, work, env):
     if (answer("hover_json")["contents"]["value"] != "std/data.decode(raw)"
             or "decode" not in [item["label"] for item in answer("completion_json")]):
         raise SystemExit("LSP standard library")
+    if (answer("hover_param")["contents"]["value"] != "parameter b: string"
+            or answer("definition_param")["range"]["start"] != {"line": 2, "character": 8}):
+        raise SystemExit("LSP typed parameter")
     updates = [d for d in diagnostics if d.get("version", 0) >= 5]
     if ([d["version"] for d in updates] != [5, 6, 7, 8]
             or updates[1]["diagnostics"] or updates[3]["diagnostics"]

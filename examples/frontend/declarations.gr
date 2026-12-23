@@ -71,7 +71,10 @@ pub build(ts, ix, job) => {
     if k == "Import" {
         ret tree.node(["Alias", ts[lo + 1].text, "Offset", ts[lo + 1].span.start, "Path", ts[lo + 2].text, "PathOffset", ts[lo + 2].span.start], [])
     }
-    if k == "TypeField" {
+    if k == "ReturnType" {
+        ret tree.node(["Kind", typeName(ts, lo), "KindOffset", ts[lo].span.start], [])
+    }
+    if k == "TypeField" || k == "Parameter" && lo + 1 < hi {
         let~ kind = ""
         let~ at = 0
         if lo + 1 < hi {
@@ -81,7 +84,7 @@ pub build(ts, ix, job) => {
         ret tree.node(["Name", ts[lo].text, "Offset", ts[lo].span.start, "Kind", kind, "KindOffset", at], [])
     }
     if k == "Parameter" {
-        ret tree.node(["Name", ts[lo].text], [])
+        ret tree.node(["Name", ts[lo].text, "Offset", ts[lo].span.start], [])
     }
     if k == "ResultType" {
         let i = lo + 1
@@ -102,9 +105,18 @@ pub build(ts, ix, job) => {
     let~ arrow = tree.skip(ix, i + 1)
     let~ children = tree.list(ts, ix, i + 2, arrow - 1, "Params", "Parameter")
     if ts[arrow].text == ":" {
-        let end = tree.skip(ix, arrow + 2)
-        children[] = tree.Job("Result", "ResultType", arrow + 2, end)
-        arrow = end
+        if ts[arrow + 2].text == "[" {
+            let end = tree.skip(ix, arrow + 2)
+            children[] = tree.Job("Result", "ResultType", arrow + 2, end)
+            arrow = end
+        } else {
+            let start = arrow + 1
+            arrow = start + 1
+            if ts[arrow].text == "." {
+                arrow = arrow + 2
+            }
+            children[] = tree.Job("Return", "ReturnType", start, arrow)
+        }
     }
     let~ body = "Block"
     if ts[arrow + 1].text != "{" {

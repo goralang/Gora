@@ -124,7 +124,9 @@ bind(file, nodes, n, sym, args) => {
             key = sym.names[i]
         }
         if sym != none {
-            if sym.record {
+            if !sym.record && len(sym.kinds) > 0 && sym.kinds[i] != "" {
+                let valid = values.checked(file, offset, sym.kinds[i], value, "E096")
+            } else if sym.record {
                 let~ j = 0
                 loop param in sym.names {
                     if param == key {
@@ -220,7 +222,9 @@ response(unit, n, v, arena) => {
 }
 
 verifyResult(file, at, sym, v) => {
-    if sym.success != "" {
+    if sym.success != "" && sym.failure == "" {
+        let valid = values.checked(file, at, sym.success, v, "E097")
+    } else if sym.failure != "" {
         let tag = values.kind(v)
         if tree.one(tag, "ok err") == false {
             ret src.reject(file, at, "E074", sym.id)

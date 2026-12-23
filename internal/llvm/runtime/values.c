@@ -381,6 +381,7 @@ API V error_text(V value) {
     require_tag(value,STRING);
     return result(value, 0);
 }
+API void check_kind(V value, const char *kind) { require_kind(value, kind); }
 API V checked_result(V v, const char *ok, const char *err) {
     Node *p = get(v, RESULT);
     require_kind(p->items[0],p->success ? ok : err);
