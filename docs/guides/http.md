@@ -44,7 +44,7 @@ server {
 | [results.gr](../../examples/results.gr) | 匹配 `ok` 和 `err` | `/user/1`、`/user/2` | 200 返回用户，404 返回访客名 `guest` |
 | [requests.gr](../../examples/requests.gr) | 读取路径参数 | `/user/1`、`/user/2` | 同一条动态路由分别返回 200 和 404 |
 | [channels.gr](../../examples/channels.gr) | 遍历数组和通道 | `/numbers`、`/stream` | 两次求和分别为 10 和 6 |
-| [sampling.gr](../../examples/sampling.gr) | 2.3 开发版，[采样与日志](#采样服务与日志脱敏) | `/` | 200，`{"ready":true}` |
+| [sampling.gr](../../examples/sampling.gr) | 2.3 版，[采样与日志](#采样服务与日志脱敏) | `/` | 200，`{"ready":true}` |
 | [text.gr](../../examples/text.gr) | Unicode 切片与拼接 | `/sample` | `prefix` 为 `你好`，`joined` 为 `two/three/four` |
 
 ## 验证 POST 和错误分支
@@ -74,7 +74,7 @@ curl -i -H 'Content-Type: application/json' -d '{"text":" "}' http://127.0.0.1:8
 
 ## 采样服务与日志脱敏
 
-使用 2.3 开发版运行 `./gorac dev examples/sampling.gr`。在另一个终端执行以下命令。示例只用路径中的整数决定采样率，正文用于观察日志脱敏。
+使用 2.3 版运行 `./gorac dev examples/sampling.gr`。在另一个终端执行以下命令。示例只用路径中的整数决定采样率，正文用于观察日志脱敏。
 
 ```sh
 curl -i -H 'Content-Type: application/json' --data '{"token":"demo"}' http://127.0.0.1:8080/sample/100

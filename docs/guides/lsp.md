@@ -4,7 +4,7 @@
 
 ## 连接 VS Code
 
-推荐 VS Code 1.99 或更高版本，搭配 Gora 2.2 和 [Gora for VS Code v0.2.0](https://github.com/goralang/gora-vscode/releases/tag/v0.2.0)。扩展单独在 GitHub 发布，未上架插件市场，也不包含编译器。
+推荐 VS Code 1.99 或更高版本，搭配 Gora 2.2 或 2.3 及 [Gora for VS Code v0.2.0](https://github.com/goralang/gora-vscode/releases/tag/v0.2.0)。扩展单独在 GitHub 发布，未上架插件市场，也不包含编译器。
 
 1. 安装 [Gora SDK](llvm.md#系统安装包)，重启终端和 VS Code，运行 `gorac version`。命令找不到时检查 [PATH](llvm.md#设置环境变量)。使用 WSL、SSH 或开发容器时，在工作区所在的环境安装 SDK 和扩展。
 2. 下载 [gora-vscode-0.2.0.vsix](https://github.com/goralang/gora-vscode/releases/download/v0.2.0/gora-vscode-0.2.0.vsix) 与插件专用的 [SHA256SUMS](https://github.com/goralang/gora-vscode/releases/download/v0.2.0/SHA256SUMS)。在下载目录用 Linux 的 `sha256sum -c SHA256SUMS` 或 macOS 的 `shasum -a 256 -c SHA256SUMS` 校验。Windows 用 `Get-FileHash .\gora-vscode-0.2.0.vsix -Algorithm SHA256` 比对摘要。SDK 的校验清单与插件同名，请分开存放。
@@ -55,7 +55,7 @@ code --install-extension ./gora-vscode-0.2.0.vsix
 
 ## 工作区符号搜索
 
-2.3 开发版收到 `workspace/symbol` 时先查已打开的文档，再从客户端声明的工作区按目录层次查找未打开的 `.gr` 文件。可在 VS Code 用“转到工作区中的符号”搜索库函数。例子是打开包含 `examples` 的文件夹，只打开 `modules.gr`，搜索 `twice` 并跳转到库定义。2.2.1 只搜索已打开的文档。
+2.3 版收到 `workspace/symbol` 时先查已打开的文档，再从客户端声明的工作区按目录层次查找未打开的 `.gr` 文件。可在 VS Code 用“转到工作区中的符号”搜索库函数。例子是打开包含 `examples` 的文件夹，只打开 `modules.gr`，搜索 `twice` 并跳转到库定义。2.2.1 只搜索已打开的文档。
 
 - 客户端通过 `initialize.workspaceFolders` 指定本地文件夹，未提供或为 `null` 时回退到 `rootUri`。空列表或没有可用根目录时只搜索已打开的文档。支持 `workspace/didChangeWorkspaceFolders`。打开单个文件不会扩大磁盘搜索范围。
 - 已打开的文档优先使用内存内容。关闭后，下次搜索会重新读取工作区内的磁盘版本。每次查询重新列目录，按源码内容摘要复用符号，改名、删除、时间戳不变的修改均无需等待文件监视通知。

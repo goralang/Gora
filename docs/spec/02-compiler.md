@@ -7,7 +7,7 @@
 | 调用 | 行为 |
 | --- | --- |
 | `gorac version` | 显示版本、完整提交、LLVM 和宿主平台。也接受 `--version`、`-v` |
-| `stage0 bootstrap` | 在完整的 2.2 SDK 中[重建编译器](../guides/llvm.md#自举编译器)，复核 IR 后才替换同目录的 `gorac`。请使用独立的 Stage 0 执行 |
+| `stage0 bootstrap` | 在完整的 2.2 或 2.3 SDK 中[重建编译器](../guides/llvm.md#自举编译器)，复核 IR 后才替换同目录的 `gorac`。请使用独立的 Stage 0 执行 |
 | `gorac init [NAME]` | [创建项目](../guides/projects.md)。省略名称或使用 `.` 表示当前目录 |
 | `gorac add SOURCE[@VERSION] [--as NAME]` | 获取 Git 源码，默认选择最高稳定标签，写入清单与锁文件 |
 | `gorac remove NAME` | 移除指定直接依赖，清理不可达的锁定记录 |
@@ -52,7 +52,7 @@
 | `dev` | 正常结束监视 | 启动失败为 1。编辑出错时保留旧程序并继续监视 |
 | `lsp` | shutdown 后 exit | 未正常关闭、帧头错误或正文短读为 1 |
 
-所有子命令参数用法错误均为 2。`CLANG` 指定编译器可执行文件。命令搜索路径、Clang 选择和工作区缓存见[设置环境变量](../guides/llvm.md#设置环境变量)。2.2 的 `lsp` 直接在编译器进程中运行。服务程序启动时读取的 `GORA_HTTP_*` 变量见[服务指南](../guides/http.md)。
+所有子命令参数用法错误均为 2。`CLANG` 指定编译器可执行文件。命令搜索路径、Clang 选择和工作区缓存见[设置环境变量](../guides/llvm.md#设置环境变量)。从 2.2 起，`lsp` 直接在编译器进程中运行。服务程序启动时读取的 `GORA_HTTP_*` 变量见[服务指南](../guides/http.md)。
 
 ## 开发模式
 

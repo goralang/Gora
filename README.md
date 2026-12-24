@@ -51,6 +51,10 @@ app 8080 {
 
 继续查阅[内置与标准库 API](docs/spec/03-api.md)、[语法速查](docs/spec/01-language.md#语法速查)、[命令与退出码](docs/spec/02-compiler.md)和[编辑器配置](docs/guides/lsp.md)。
 
+## 试用 2.3 候选版
+
+候选版增加可选函数类型标注、循环控制、浮点数、字节缓冲区和标准库接口，语言服务支持按需搜索未打开的文件。试用前请看[变更记录](CHANGELOG.md)和[升级与回退说明](docs/spec/04-compatibility.md#从-22-升级到-23)。候选包通过[验收工作流](docs/RELEASING.md#2-按需验收候选包)分发，建议在独立目录试用。
+
 ## 下载稳定版
 
 [Gora v2.2.1](https://github.com/goralang/Gora/releases/tag/v2.2.1) 改进了[安装与卸载](docs/guides/llvm.md#系统安装包)，并补充 [VS Code 插件指南](docs/guides/lsp.md#连接-vs-code)。[语言服务](docs/guides/lsp.md)、源码构建和 SDK [离线重建](docs/guides/llvm.md#自举编译器)均无需 Python。

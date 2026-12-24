@@ -6,7 +6,9 @@
 
 前两批已有实现，见[编译器基线](benchmarks/compiler.md)、[循环控制与函数签名](spec/01-language.md#可选函数类型标注)和[专项回归](../scripts/check_language.py)。第三批已实现[命令行字节缓冲区](spec/03-api.md#字节缓冲区)与二进制文件往返。已支持[有限浮点运算和精确转换](design/numbers.md)，保留整数和 JSON 行为。第四批已完成[配置工具](guides/cli.md#读取-json-配置)所需的环境变量、路径、文件与严格 JSON 处理，见[专项验收](../scripts/check_settings.py)。[采样服务](guides/http.md#采样服务与日志脱敏)已接入时间、日志、数学和随机数接口，[回归](../scripts/check_service_stdlib.py)覆盖访问边界、日志脱敏与资源额度。
 
-第五批已实现[未打开文件搜索与取消](guides/lsp.md#工作区符号搜索)。已记录[编辑器响应与峰值内存](benchmarks/editor.md#未打开文件与取消)及[深层依赖失效范围](benchmarks/workspace.md#深层依赖变更)。Linux amd64 上增量与干净构建的程序逐字节一致。第六批仍需六平台集成验收与候选产物复核。
+第五批已实现[未打开文件搜索与取消](guides/lsp.md#工作区符号搜索)。已记录[编辑器响应与峰值内存](benchmarks/editor.md#未打开文件与取消)及[深层依赖失效范围](benchmarks/workspace.md#深层依赖变更)。Linux amd64 上增量与干净构建的程序逐字节一致。
+
+第六批按 `v2.3.0` 的[候选范围](../CHANGELOG.md)验收。先核对[升级与回退](spec/04-compatibility.md#从-22-升级到-23)，再按[发布手册](RELEASING.md#2-按需验收候选包)验证六平台原生自举、回归、安装卸载、六份便携归档和八个安装包。候选序号由工作流指定，验收只适用于同一提交。
 
 ## 推进顺序
 

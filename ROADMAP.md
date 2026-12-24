@@ -2,9 +2,9 @@
 
 当前稳定版为 [v2.2.1](https://github.com/goralang/Gora/releases/tag/v2.2.1)。[六平台验收](https://github.com/goralang/Gora/actions/runs/51231858970)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
 
-## 2.3 开发中
+## 2.3 候选验收
 
-按[分批计划与验收条件](docs/PLAN-2.3.md)推进。已实现循环控制、可选函数类型契约、数值、字节、标准库及[工作区符号搜索与取消](docs/guides/lsp.md#工作区符号搜索)。已测量[八层依赖的增量构建](docs/benchmarks/workspace.md#深层依赖变更)。用[真实项目](docs/MATURITY.md#用真实项目验证成熟度)记录兼容性与性能，候选前复核范围。
+按[分批计划与验收条件](docs/PLAN-2.3.md)推进。已实现循环控制、可选函数类型契约、数值、字节、标准库及[工作区符号搜索与取消](docs/guides/lsp.md#工作区符号搜索)。已测量[八层依赖的增量构建](docs/benchmarks/workspace.md#深层依赖变更)。本轮范围见[变更记录](CHANGELOG.md)。候选验收覆盖六平台自举、离线恢复、项目与服务回归、安装和卸载。
 
 ## 2.2 已交付
 

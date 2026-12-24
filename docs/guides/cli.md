@@ -19,7 +19,7 @@ printf 'port = 08080\n' > settings.txt
 
 ## 读取 JSON 配置
 
-2.3 开发版为同一工具增加了 `--json`。在 SDK 根目录运行，以下命令在当前终端设置 `GORA_CONFIG_DIR`。示例会在新建目录中写入 `settings.json`。
+2.3 版为同一工具增加了 `--json`。在 SDK 根目录运行，以下命令在当前终端设置 `GORA_CONFIG_DIR`。示例会在新建目录中写入 `settings.json`。
 
 Linux 和 macOS 使用 Bash 或 Zsh。
 

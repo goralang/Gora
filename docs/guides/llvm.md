@@ -35,6 +35,8 @@
 | macOS | `sudo installer -pkg ./gorac_v2.2.1_darwin_arm64.pkg -target /` |
 | Windows PowerShell | `Start-Process -Wait -FilePath .\gorac_v2.2.1_windows_amd64.exe` |
 
+试用候选包时，请将命令中的版本替换为实际候选版本，例如 `gorac_v2.3.0-rc.1_linux_amd64.deb`。不要用正式版的校验文件校验候选包。建议先将便携版解压到独立目录，按[升级说明](../spec/04-compatibility.md#从-22-升级到-23)验证现有项目。
+
 ## 系统安装包
 
 从 2.2.1 起，系统安装包会配置命令入口。安装或卸载后请重新打开终端和 VS Code。便携归档不修改 PATH。按系统和 CPU 选择同一版本的一个文件，先核对同批 `SHA256SUMS`。安装包不含 Clang 或平台 SDK，未做系统代码签名或 macOS 公证。开发包和候选包建议在隔离环境中试用。
@@ -70,7 +72,7 @@ gorac version
 
 ### Windows PowerShell
 
-使用 2.2.1 系统安装包通常可跳过此步。以下命令以安装程序的默认目录为例。便携包或自定义安装请把 `$sdk` 改成实际目录。编译程序时请在与目标架构匹配的 Developer PowerShell 中运行。
+使用 2.2.1 及以上版本的系统安装包通常可跳过此步。以下命令以安装程序的默认目录为例。便携包或自定义安装请把 `$sdk` 改成实际目录。编译程序时请在与目标架构匹配的 Developer PowerShell 中运行。
 
 ```powershell
 $sdk = Join-Path $env:LOCALAPPDATA 'Programs\Gora'
