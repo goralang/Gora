@@ -1,6 +1,6 @@
 # Gora 2.3 开发计划
 
-目标是让库作者能表达函数契约，让使用者能在自己的项目里验证兼容性。当前稳定版见[路线图](../ROADMAP.md)。以下为开发目标，已交付内容以[变更记录](../CHANGELOG.md)为准。
+目标是让库作者能表达函数契约，让使用者能在自己的项目里验证兼容性。当前稳定版见[路线图](../ROADMAP.md)。六个批次均已完成，交付内容以[变更记录](../CHANGELOG.md)为准。
 
 ## 开发进度
 
@@ -8,7 +8,7 @@
 
 第五批已实现[未打开文件搜索与取消](guides/lsp.md#工作区符号搜索)。已记录[编辑器响应与峰值内存](benchmarks/editor.md#未打开文件与取消)及[深层依赖失效范围](benchmarks/workspace.md#深层依赖变更)。Linux amd64 上增量与干净构建的程序逐字节一致。
 
-第六批按 `v2.3.0` 的[候选范围](../CHANGELOG.md)验收。先核对[升级与回退](spec/04-compatibility.md#从-22-升级到-23)，再按[发布手册](RELEASING.md#2-按需验收候选包)验证六平台原生自举、回归、安装卸载、六份便携归档和八个安装包。候选序号由工作流指定，验收只适用于同一提交。
+第六批完成[升级与回退](spec/04-compatibility.md#从-22-升级到-23)验证。[候选验收](https://github.com/goralang/Gora/actions/runs/51488261479)和[正式构建](https://github.com/goralang/Gora/actions/runs/51538388472)使用同一提交 `6f959b7`。六个平台均通过原生自举、回归、安装和卸载验证。[v2.3.0](https://github.com/goralang/Gora/releases/tag/v2.3.0) 提供六份便携归档、八个安装包和校验清单。
 
 ## 推进顺序
 
