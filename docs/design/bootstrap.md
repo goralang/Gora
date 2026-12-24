@@ -24,6 +24,10 @@ Linux 和 macOS 使用 [build.sh](../../toolchain/build.sh)，Windows 使用 [bu
 
 旧种子无法解析用于静态求值的 `std/time` 和 `std/math`。沿用浮点数的两步流程，在[过渡提交](https://github.com/goralang/Gora/commit/20a78ac53af615b376b299c17ef8aefc7f0feb6b)构建并复核输出，临时主体 SHA-256 为 `0ad00e08637e1e575ccdfbccbea2c07366f00806da2eedd05a35f86a31dea51a`。用这份主体和校验清单引导[完整实现](https://github.com/goralang/Gora/commit/e1efc19d77c2cf5b00c2a6b4acab9fceec44ab4c)，使用该提交的运行时前缀，验证 L2、L3 与重放后固定新种子。
 
+### 引入工作区搜索时的引导
+
+使用 [04ca6cd](https://github.com/goralang/Gora/commit/04ca6cd2cd48478d55dbb7a86894007a2c1bdb50) 构建的编译器对第五批源码执行 `gorac emit examples/gorac.gr`。该编译器已经识别所用的驱动调用。旧编译器输出使用旧运行时前缀，新编译器输出使用含输入轮询的新前缀。分别核对并剥离各自的前缀后，旧编译器生成的主体与新构建的 L1、L2、L3 和重放主体相同。清单的 `base` 和 `producer` 记录旧编译器来源。
+
 ## 独立构建验收
 
 1. `bootstrap/manifest.json` 记录归档输入、目标、版本和提交。先在包外核对可信 `SHA256SUMS`，再校验包内清单及种子。

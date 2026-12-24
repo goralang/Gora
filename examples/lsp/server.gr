@@ -5,13 +5,15 @@ import text "std/text"
 import idx "index.gr"
 import w "protocol.gr"
 import features "features.gr"
+import search "search.gr"
 
 pub initial() => w.object(["phase", "new", "docs", dict.new(), "published", dict.new(), "cache", dict.new()])
 
 initialize() => {
     let sync = w.object(["openClose", true, "change", 2, "save", true])
     let completion = w.object(["triggerCharacters", ["."]])
-    let caps = w.object(["positionEncoding", "utf-16", "textDocumentSync", sync, "completionProvider", completion, "definitionProvider", true, "hoverProvider", true, "documentSymbolProvider", true, "workspaceSymbolProvider", true, "referencesProvider", true, "renameProvider", true, "documentFormattingProvider", true])
+    let folders = w.object(["supported", true, "changeNotifications", true])
+    let caps = w.object(["workspace", w.object(["workspaceFolders", folders]), "positionEncoding", "utf-16", "textDocumentSync", sync, "completionProvider", completion, "definitionProvider", true, "hoverProvider", true, "documentSymbolProvider", true, "workspaceSymbolProvider", true, "referencesProvider", true, "renameProvider", true, "documentFormattingProvider", true])
     ret w.object(["capabilities", caps, "serverInfo", w.object(["name", "gorac"])])
 }
 
@@ -104,6 +106,7 @@ pub message(state, raw) => {
         let sent = w.reply(id, initialize())
         let~ next = state
         next["phase"] = "ready"
+        next["roots"] = search.roots(msg["params"])
         ret next
     } else if state["phase"] == "new" {
         if id != none {
@@ -119,7 +122,18 @@ pub message(state, raw) => {
         next["phase"] = "shutdown"
         ret next
     } else if method == "workspace/symbol" && id != none {
-        let sent = features.workspace(state["docs"], id, w.get(msg["params"], "query"))
+        let query = w.get(msg["params"], "query")
+        if data.kind(query) != "string" {
+            let sent = w.error(id, -32602, "Expected a workspace symbol query")
+        } else {
+            let~ next = state
+            next["search"] = [id, lower(query)]
+            ret next
+        }
+    } else if method == "workspace/didChangeWorkspaceFolders" && id == none {
+        let~ next = state
+        next["roots"] = search.update(state["roots"], w.get(msg["params"], "event"))
+        ret next
     } else if method == "workspace/didChangeWatchedFiles" && id == none {
         let~ next = state
         next["changed"] = ""

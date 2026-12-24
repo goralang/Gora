@@ -26,6 +26,7 @@
 typedef HANDLE Process;
 #else
 #include <unistd.h>
+#include <poll.h>
 #include <fcntl.h>
 #include <sys/wait.h>
 #ifdef __APPLE__
@@ -768,6 +769,17 @@ const char *gorac_host(const char *op, char **v, int64_t n) {
     static int started;
     if (!started) { init(); atexit(cleanup); started = 1; }
 #define IS(name) (!strcmp(op,name))
+    if (IS("stdin-ready")) {
+#ifdef _WIN32
+        HANDLE h = GetStdHandle(STD_INPUT_HANDLE);
+        DWORD available = 0;
+        if (GetFileType(h) == FILE_TYPE_DISK) return "yes";
+        return PeekNamedPipe(h, NULL, 0, NULL, &available, NULL) && available ? "yes" : "";
+#else
+        struct pollfd fd = { STDIN_FILENO, POLLIN, 0 };
+        return poll(&fd, 1, 0) > 0 && (fd.revents & POLLIN) ? "yes" : "";
+#endif
+    }
     if (IS("self")) return self;
     if (IS("cwd")) {
 #ifdef _WIN32

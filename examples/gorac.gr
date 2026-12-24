@@ -15,6 +15,7 @@ import tests "project/tests.gr"
 import version "project/version.gr"
 import store "project/store.gr"
 import server "lsp/server.gr"
+import search "lsp/search.gr"
 import wire "lsp/protocol.gr"
 import io "std/io"
 import modules "compiler/modules.gr"
@@ -361,6 +362,10 @@ dev(entry, lang) => {
 // An ordinary rejected edit unwinds only this invocation.
 probe(raw) => {
     let job = wire.decode(raw)
+    if len(job) == 1 {
+        let sent = io.write_stderr(search.parse(job[0]))
+        ret 0
+    }
     let checked = modules.load(job[0], job[1], "", job[2], job[3], cwd())
     if !job[3] {
         let sent = io.write_stderr("+" + wire.encode(checked.inputs))
@@ -368,17 +373,171 @@ probe(raw) => {
     ret 0
 }
 
+// Read at most one frame. During a search the host checks both buffered
+// input and the OS pipe, so even a partial next frame cannot stall work.
+editorFrame(prior, allowance) => {
+    let~ frame = prior
+    loop part in "................................." {
+        if allowance >= 0 {
+            if frame[2] > allowance {
+                ret frame
+            }
+            let status = host.call("editor-ready", [frame[2]])
+            if status == "error" {
+                ret []
+            }
+            if status == "" {
+                ret frame
+            }
+        }
+        if frame[2] >= 0 {
+            ret [frame[2]]
+        }
+        frame = wire.advance(frame)
+        if len(frame) == 0 {
+            break
+        }
+    }
+    ret []
+}
+
+workspaceSymbols(state, prior, queued, summaries) => {
+    let id = state["search"][0]
+    let needle = state["search"][1]
+    let docs = state["docs"]
+    let~ frame = prior
+    let~ pending = queued
+    let~ bytes = 0
+    loop raw in queued {
+        if wire.cancels(raw, id) {
+            let sent = wire.error(id, -32800, "Request cancelled")
+            ret [frame, pending, summaries]
+        }
+        bytes = bytes + byte_len(raw)
+    }
+    let~ matches = search.opened(docs, needle)
+    let~ dirs = []
+    loop root in dict.keys(state["roots"]) {
+        dirs[] = [root, "", 0]
+    }
+    let~ dir = 0
+    let~ names = []
+    let~ pos = 0
+    let~ visited = dict.new()
+    let~ cache = summaries
+    let~ scanned = 0
+    let~ volume = 0
+    loop tick in host.events() {
+        // Keep unrelated frames in wire order with bounded read-ahead.
+        if len(frame) > 0 && len(pending) < 64 && bytes < 4194304 {
+            frame = editorFrame(frame, 4194304 - bytes)
+            if len(frame) == 1 {
+                let raw = wire.body(frame[0])
+                if raw == none {
+                    frame = []
+                    continue
+                }
+                frame = wire.start()
+                if wire.cancels(raw, id) {
+                    let sent = wire.error(id, -32800, "Request cancelled")
+                    ret [frame, pending, cache]
+                }
+                pending[] = raw
+                bytes = bytes + byte_len(raw)
+            }
+        }
+        if len(matches) >= 256 || scanned >= 16384 || volume >= 16777216 {
+            break
+        }
+        if pos == len(names) {
+            if dir >= len(dirs) {
+                break
+            }
+            let current = dirs[dir]
+            dir = dir + 1
+            let path = current[0] + current[1]
+            if dict.has(visited, path) || host.call("editor-kind", [path]) != "directory" {
+                continue
+            }
+            visited[path] = true
+            names = search.entries(path)
+            pos = 0
+            continue
+        }
+        let name = names[pos]
+        pos = pos + 1
+        scanned = scanned + 1
+        let current = dirs[dir - 1]
+        let root = current[0]
+        let rel = current[1] + "/" + name
+        let path = root + rel
+        if search.skip(name) || byte_len(path) > 4096 || dict.has(docs, path) {
+            continue
+        }
+        let kind = host.call("editor-kind", [path])
+        if kind == "directory" && current[2] < 32 && len(dirs) < 1024 {
+            dirs[] = [root, rel, current[2] + 1]
+        } else if kind == "file" && ends_with(name, ".gr") {
+            let source = search.read(root, rel[1..], 16777216 - volume)
+            if source == none {
+                continue
+            }
+            volume = volume + byte_len(source)
+            let key = data.sha256(source)
+            let~ raw = ""
+            if dict.has(cache, key) {
+                raw = cache[key]
+            } else {
+                // Malformed or pathological files must not abort the session.
+                raw = host.probe(wire.encode([source]))
+                // Keep a bounded working set even when a full scan is
+                // larger than the cache. Avoid flushing it every pass.
+                if byte_len(raw) <= 16384 && len(dict.keys(cache)) < 512 {
+                    cache[key] = raw
+                }
+            }
+            matches = search.collect(matches, needle, wire.uri(path), wire.decode(raw))
+        }
+    }
+    let sent = wire.reply(id, matches)
+    ret [frame, pending, cache]
+}
+
 serveEditor(mode) => {
     let~ state = server.initial()
+    let~ frame = wire.start()
+    let~ pending = []
+    let~ summaries = dict.new()
     loop event in host.events() {
-        let raw = wire.read()
-        if raw == none {
-            if state["phase"] == "shutdown" {
-                ret 0
+        let~ raw = ""
+        if len(pending) > 0 {
+            raw = pending[0]
+            pending = pending[1..]
+        } else {
+            if len(frame) > 0 {
+                frame = editorFrame(frame, -1)
             }
-            ret 1
+            if len(frame) == 0 {
+                if state["phase"] == "shutdown" {
+                    ret 0
+                }
+                ret 1
+            }
+            let body = wire.body(frame[0])
+            if body == none {
+                ret 1
+            }
+            raw = body
+            frame = wire.start()
         }
         state = server.message(state, raw)
+        if state["search"] != none {
+            let done = workspaceSymbols(state, frame, pending, summaries)
+            frame = done[0]
+            pending = done[1]
+            summaries = done[2]
+            state["search"] = none
+        }
         if state["changed"] != none {
             let jobs = server.jobs(state)
             let~ cache = dict.new()

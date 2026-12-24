@@ -1,0 +1,362 @@
+{
+  "date": "2026-12-24",
+  "host": "Fedora 45 linux/amd64, Intel Core Ultra 5 225H, Clang 23.1.8",
+  "compiler_body_sha256": "9629e8ee5a43807cc03726fc79d1322672d4aef549892fe3bd873d3902a36272",
+  "search": [
+    {
+      "files": 320,
+      "peak_kib": 6140,
+      "cold_ms": 68.358,
+      "warm_median_ms": 3.856,
+      "warm_p95_ms": 9.25,
+      "warm_ms": [
+        4.119,
+        3.836,
+        3.963,
+        3.899,
+        3.786,
+        3.835,
+        3.856,
+        3.872,
+        3.869,
+        3.855,
+        3.791,
+        3.766,
+        3.777,
+        3.784,
+        4.166,
+        3.842,
+        3.857,
+        3.782,
+        10.275,
+        9.25
+      ]
+    },
+    {
+      "files": 320,
+      "peak_kib": 6140,
+      "cold_ms": 66.112,
+      "warm_median_ms": 3.889,
+      "warm_p95_ms": 7.699,
+      "warm_ms": [
+        4.168,
+        4.049,
+        4.079,
+        3.767,
+        3.728,
+        3.743,
+        3.866,
+        3.914,
+        3.786,
+        3.819,
+        4.062,
+        3.895,
+        3.882,
+        3.83,
+        3.863,
+        3.877,
+        8.999,
+        7.699,
+        6.162,
+        4.314
+      ]
+    },
+    {
+      "files": 320,
+      "peak_kib": 6140,
+      "cold_ms": 70.884,
+      "warm_median_ms": 4.018,
+      "warm_p95_ms": 9.282,
+      "warm_ms": [
+        4.202,
+        3.858,
+        3.869,
+        4.039,
+        4.315,
+        4.046,
+        3.826,
+        3.928,
+        3.841,
+        3.879,
+        4.048,
+        4.141,
+        3.998,
+        3.992,
+        4.199,
+        3.945,
+        3.888,
+        10.16,
+        9.282,
+        6.421
+      ]
+    }
+  ],
+  "examples": {
+    "cancel_ms": 1.004,
+    "first_after_cancel_ms": 1426.362,
+    "warm_median_ms": 3.851,
+    "warm_p95_ms": 10.071,
+    "peak_kib": 58108
+  },
+  "depth": 8,
+  "deep": [
+    {
+      "check_cold": {
+        "ms": 13.25,
+        "peak_kib": 26680,
+        "hits": 0,
+        "jobs": 4,
+        "misses": 10
+      },
+      "build_cold": {
+        "ms": 639.63,
+        "peak_kib": 539468,
+        "hits": 0,
+        "jobs": 4,
+        "misses": 10
+      },
+      "check_warm": {
+        "ms": 5.27,
+        "peak_kib": 25700,
+        "hits": 10,
+        "jobs": 4,
+        "misses": 0
+      },
+      "build_warm": {
+        "ms": 100.51,
+        "peak_kib": 48236,
+        "hits": 10,
+        "jobs": 4,
+        "misses": 0
+      },
+      "check_leaf": {
+        "ms": 12.65,
+        "peak_kib": 26784,
+        "hits": 1,
+        "jobs": 4,
+        "misses": 9
+      },
+      "build_leaf": {
+        "ms": 599.17,
+        "peak_kib": 541596,
+        "hits": 1,
+        "jobs": 4,
+        "misses": 9
+      },
+      "check_repeat": {
+        "ms": 5.23,
+        "peak_kib": 25668,
+        "hits": 10,
+        "jobs": 4,
+        "misses": 0
+      },
+      "build_repeat": {
+        "ms": 98.98,
+        "peak_kib": 48160,
+        "hits": 10,
+        "jobs": 4,
+        "misses": 0
+      },
+      "check_middle": {
+        "ms": 9.31,
+        "peak_kib": 26700,
+        "hits": 5,
+        "jobs": 4,
+        "misses": 5
+      },
+      "build_middle": {
+        "ms": 407.98,
+        "peak_kib": 534792,
+        "hits": 5,
+        "jobs": 4,
+        "misses": 5
+      },
+      "check_clean": {
+        "ms": 10.48,
+        "peak_kib": 26984,
+        "hits": 0,
+        "jobs": 4,
+        "misses": 10
+      },
+      "build_clean": {
+        "ms": 585.01,
+        "peak_kib": 546848,
+        "hits": 0,
+        "jobs": 4,
+        "misses": 10
+      }
+    },
+    {
+      "check_cold": {
+        "ms": 12.4,
+        "peak_kib": 27064,
+        "hits": 0,
+        "jobs": 4,
+        "misses": 10
+      },
+      "build_cold": {
+        "ms": 608.66,
+        "peak_kib": 538008,
+        "hits": 0,
+        "jobs": 4,
+        "misses": 10
+      },
+      "check_warm": {
+        "ms": 5.06,
+        "peak_kib": 25692,
+        "hits": 10,
+        "jobs": 4,
+        "misses": 0
+      },
+      "build_warm": {
+        "ms": 92.28,
+        "peak_kib": 48224,
+        "hits": 10,
+        "jobs": 4,
+        "misses": 0
+      },
+      "check_leaf": {
+        "ms": 12.4,
+        "peak_kib": 26780,
+        "hits": 1,
+        "jobs": 4,
+        "misses": 9
+      },
+      "build_leaf": {
+        "ms": 609.88,
+        "peak_kib": 539428,
+        "hits": 1,
+        "jobs": 4,
+        "misses": 9
+      },
+      "check_repeat": {
+        "ms": 5.1,
+        "peak_kib": 25680,
+        "hits": 10,
+        "jobs": 4,
+        "misses": 0
+      },
+      "build_repeat": {
+        "ms": 91.14,
+        "peak_kib": 48220,
+        "hits": 10,
+        "jobs": 4,
+        "misses": 0
+      },
+      "check_middle": {
+        "ms": 9.54,
+        "peak_kib": 26916,
+        "hits": 5,
+        "jobs": 4,
+        "misses": 5
+      },
+      "build_middle": {
+        "ms": 404.81,
+        "peak_kib": 537412,
+        "hits": 5,
+        "jobs": 4,
+        "misses": 5
+      },
+      "check_clean": {
+        "ms": 10.49,
+        "peak_kib": 26424,
+        "hits": 0,
+        "jobs": 4,
+        "misses": 10
+      },
+      "build_clean": {
+        "ms": 592.8,
+        "peak_kib": 536816,
+        "hits": 0,
+        "jobs": 4,
+        "misses": 10
+      }
+    },
+    {
+      "check_cold": {
+        "ms": 12.59,
+        "peak_kib": 26796,
+        "hits": 0,
+        "jobs": 4,
+        "misses": 10
+      },
+      "build_cold": {
+        "ms": 613.41,
+        "peak_kib": 540028,
+        "hits": 0,
+        "jobs": 4,
+        "misses": 10
+      },
+      "check_warm": {
+        "ms": 5.22,
+        "peak_kib": 25616,
+        "hits": 10,
+        "jobs": 4,
+        "misses": 0
+      },
+      "build_warm": {
+        "ms": 92.01,
+        "peak_kib": 48228,
+        "hits": 10,
+        "jobs": 4,
+        "misses": 0
+      },
+      "check_leaf": {
+        "ms": 12.86,
+        "peak_kib": 26856,
+        "hits": 1,
+        "jobs": 4,
+        "misses": 9
+      },
+      "build_leaf": {
+        "ms": 599.24,
+        "peak_kib": 546344,
+        "hits": 1,
+        "jobs": 4,
+        "misses": 9
+      },
+      "check_repeat": {
+        "ms": 5.03,
+        "peak_kib": 25680,
+        "hits": 10,
+        "jobs": 4,
+        "misses": 0
+      },
+      "build_repeat": {
+        "ms": 99.2,
+        "peak_kib": 48116,
+        "hits": 10,
+        "jobs": 4,
+        "misses": 0
+      },
+      "check_middle": {
+        "ms": 10.02,
+        "peak_kib": 26716,
+        "hits": 5,
+        "jobs": 4,
+        "misses": 5
+      },
+      "build_middle": {
+        "ms": 409.18,
+        "peak_kib": 536756,
+        "hits": 5,
+        "jobs": 4,
+        "misses": 5
+      },
+      "check_clean": {
+        "ms": 10.26,
+        "peak_kib": 26652,
+        "hits": 0,
+        "jobs": 4,
+        "misses": 10
+      },
+      "build_clean": {
+        "ms": 598.98,
+        "peak_kib": 535868,
+        "hits": 0,
+        "jobs": 4,
+        "misses": 10
+      }
+    }
+  ]
+}

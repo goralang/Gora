@@ -52,39 +52,55 @@ pub integer(s) => {
     }
 }
 
-pub read() => {
-    let~ size = -1
-    loop limit in "................................" {
-        io.read_line() ? {
-            err(reason) => ret none
-            ok(header) => {
-                if header == "" {
-                    if size < 0 || size > 16777216 {
-                        ret none
-                    }
-                    io.read_exact(size) ? {
-                        err(reason) => ret none
-                        ok(body) => ret body
-                    }
+// Keep header progress when a non-blocking read yields to the search.
+// Frame fields are the declared size, remaining header count, next read
+// size (-1 for a line). An empty array signals an invalid frame or EOF.
+pub start() => [-1, 32, -1]
+
+pub body(size) => {
+    io.read_exact(size) ? {
+        err(reason) => ret none
+        ok(raw) => ret raw
+    }
+}
+
+pub advance(frame) => {
+    io.read_line() ? {
+        err(reason) => ret []
+        ok(header) => {
+            let~ size = frame[0]
+            if header == "" {
+                if size < 0 || size > 16777216 {
+                    ret []
                 }
-                if byte_len(header) > 8192 || !contains(header, ":") {
-                    ret none
+                ret [size, 0, size]
+            }
+            if frame[1] <= 1 || byte_len(header) > 8192 || !contains(header, ":") {
+                ret []
+            }
+            let fields = split(header, ":")
+            if lower(trim(fields[0])) == "content-length" {
+                if size >= 0 || len(fields) != 2 {
+                    ret []
                 }
-                let fields = split(header, ":")
-                if lower(trim(fields[0])) == "content-length" {
-                    if size >= 0 || len(fields) != 2 {
-                        ret none
-                    }
-                    let digits = trim(fields[1])
-                    size = integer(digits)
-                    if size < 0 || starts_with(digits, "+") || starts_with(digits, "-") {
-                        ret none
-                    }
+                let digits = trim(fields[1])
+                size = integer(digits)
+                if size < 0 || starts_with(digits, "+") || starts_with(digits, "-") {
+                    ret []
                 }
             }
+            ret [size, frame[1] - 1, -1]
         }
     }
-    ret none
+}
+
+pub cancels(raw, id) => {
+    let msg = decode(raw)
+    if string(get(msg, "method")) != "$/cancelRequest" || get(msg, "id") != none || string(get(msg, "jsonrpc")) != "2.0" {
+        ret false
+    }
+    let target = get(msg["params"], "id")
+    ret data.kind(id) == data.kind(target) && id == target
 }
 
 pub send(fields) => {

@@ -1,0 +1,133 @@
+// Disk discovery is opt-in. A file opened outside these roots still
+// participates as an overlay, but never grants access to its siblings.
+import fs "std/fs"
+import data "std/data"
+import dict "std/dict"
+import w "protocol.gr"
+import idx "index.gr"
+
+folder(uri) => {
+    fs.from_uri(w.string(uri)) ? {
+        err(reason) => ret ""
+        ok(path) => {
+            if path == "/" || (byte_len(path) == 3 && ends_with(path, ":/")) {
+                ret ""
+            }
+            if ends_with(path, "/") {
+                ret path[..len(path) - 1]
+            }
+            ret path
+        }
+    }
+}
+
+add(roots, folders) => {
+    let~ out = roots
+    if data.kind(folders) == "array" {
+        loop item in folders {
+            let path = folder(w.get(item, "uri"))
+            if path != "" && byte_len(path) <= 4096 && len(dict.keys(out)) < 64 {
+                out[path] = true
+            }
+        }
+    }
+    ret out
+}
+
+pub roots(params) => {
+    let folders = w.get(params, "workspaceFolders")
+    if folders != none {
+        ret add(dict.new(), folders)
+    }
+    ret add(dict.new(), [w.object(["uri", w.get(params, "rootUri")])])
+}
+
+pub update(roots, event) => {
+    let removed = add(dict.new(), w.get(event, "removed"))
+    let~ keep = dict.new()
+    loop path in dict.keys(roots) {
+        if !dict.has(removed, path) {
+            keep[path] = true
+        }
+    }
+    ret add(keep, w.get(event, "added"))
+}
+
+// Only compact, path-independent summaries survive a disk parse. A cached
+// summary can be shared by identical files without reusing the wrong URI.
+summary(doc) => {
+    let~ out = []
+    let names = doc["names"]
+    loop name in dict.keys(names) {
+        let symbol = names[name]
+        if symbol.kind != 2 && symbol.index >= 0 && byte_len(name) <= 4096 {
+            out[] = [name, symbol.kind, idx.where(doc, symbol.index)]
+        }
+    }
+    ret out
+}
+
+pub parse(source) => w.encode(summary(idx.document("", "", none, source)))
+
+pub collect(matches, needle, uri, items) => {
+    let~ out = matches
+    if uri != "" && data.kind(items) == "array" {
+        loop item in items {
+            if needle == "" || contains(lower(item[0]), needle) {
+                let location = w.object(["uri", uri, "range", item[2]])
+                out[] = w.object(["name", item[0], "kind", item[1], "location", location])
+                if len(out) == 256 {
+                    break
+                }
+            }
+        }
+    }
+    ret out
+}
+
+pub opened(docs, needle) => {
+    let~ out = []
+    loop path in dict.keys(docs) {
+        let doc = docs[path]
+        let names = doc["names"]
+        loop name in dict.keys(names) {
+            let symbol = names[name]
+            if symbol.kind != 2 && symbol.index >= 0 && (needle == "" || contains(lower(name), needle)) {
+                out[] = w.object(["name", name, "kind", symbol.kind, "location", idx.location(doc, symbol.index)])
+                if len(out) == 256 {
+                    ret out
+                }
+            }
+        }
+    }
+    ret out
+}
+
+pub entries(path) => {
+    fs.read_dir(path) ? {
+        err(reason) => ret []
+        ok(names) => ret names
+    }
+}
+
+pub skip(name) => starts_with(name, ".") || name == "vendor" || name == "node_modules" || name == "dist" || contains(name, "\\") || contains(name, ":")
+
+pub read(root, rel, remaining) => {
+    fs.size(root + "/" + rel) ? {
+        err(reason) => ret none
+        ok(n) => {
+            if n > 262144 || n > remaining {
+                ret none
+            }
+        }
+    }
+    fs.read_local(root, rel) ? {
+        err(reason) => ret none
+        ok(source) => {
+            if byte_len(source) <= 262144 && byte_len(source) <= remaining {
+                ret source
+            }
+            ret none
+        }
+    }
+}

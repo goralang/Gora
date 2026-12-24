@@ -162,357 +162,362 @@
 @escape_analysis = internal thread_local global ptr null, align 8
 @.str.118 = private unnamed_addr constant [20 x i8] c"expected UTF-8 text\00", align 1
 @.str.119 = private unnamed_addr constant [20 x i8] c"cannot write output\00", align 1
-@.str.120 = private unnamed_addr constant [21 x i8] c"expected a file path\00", align 1
-@.str.121 = private unnamed_addr constant [24 x i8] c"expected a regular file\00", align 1
-@.str.122 = private unnamed_addr constant [14 x i8] c"invalid UTF-8\00", align 1
-@.str.123 = private unnamed_addr constant [17 x i8] c"cannot open file\00", align 1
-@.str.124 = private unnamed_addr constant [17 x i8] c"cannot read file\00", align 1
-@.str.125 = private unnamed_addr constant [15 x i8] c"file too large\00", align 1
-@.str.126 = private unnamed_addr constant [15 x i8] c"too many lines\00", align 1
-@.str.127 = private unnamed_addr constant [31 x i8] c"expected a file path and bytes\00", align 1
-@.str.128 = private unnamed_addr constant [30 x i8] c"expected a file path and text\00", align 1
-@.str.129 = private unnamed_addr constant [19 x i8] c"cannot create file\00", align 1
-@.str.130 = private unnamed_addr constant [18 x i8] c"cannot write file\00", align 1
-@.str.131 = private unnamed_addr constant [29 x i8] c"expected an array of strings\00", align 1
-@.str.132 = private unnamed_addr constant [13 x i8] c"invalid path\00", align 1
-@.str.133 = private unnamed_addr constant [14 x i8] c"invalid input\00", align 1
-@.str.134 = private unnamed_addr constant [21 x i8] c"expected a directory\00", align 1
-@.str.135 = private unnamed_addr constant [18 x i8] c"invalid exclusion\00", align 1
-@.str.136 = private unnamed_addr constant [13 x i8] c"invalid file\00", align 1
-@.str.137 = private unnamed_addr constant [11 x i8] c"excluded: \00", align 1
-@.str.138 = private unnamed_addr constant [10 x i8] c"too large\00", align 1
-@base64.digits = internal constant [65 x i8] c"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\00", align 16
-@.str.139 = private unnamed_addr constant [20 x i8] c"invalid JSON string\00", align 1
-@.str.140 = private unnamed_addr constant [19 x i8] c"expected JSON data\00", align 1
-@.str.141 = private unnamed_addr constant [15 x i8] c"data too large\00", align 1
-@.str.142 = private unnamed_addr constant [15 x i8] c"expected bytes\00", align 1
-@.str.143 = private unnamed_addr constant [18 x i8] c"expected an array\00", align 1
-@.str.144 = private unnamed_addr constant [24 x i8] c"expected byte in 0..255\00", align 1
-@.str.145 = private unnamed_addr constant [14 x i8] c"invalid float\00", align 1
-@.str.146 = private unnamed_addr constant [15 x i8] c"float overflow\00", align 1
-@.str.147 = private unnamed_addr constant [16 x i8] c"float underflow\00", align 1
-@.str.148 = private unnamed_addr constant [16 x i8] c"inexact integer\00", align 1
-@.str.149 = private unnamed_addr constant [17 x i8] c"fractional float\00", align 1
-@.str.150 = private unnamed_addr constant [5 x i8] c"+-*/\00", align 1
-@.str.151 = private unnamed_addr constant [17 x i8] c"division by zero\00", align 1
-@.str.152 = private unnamed_addr constant [24 x i8] c"invalid float operation\00", align 1
-@.str.153 = private unnamed_addr constant [8 x i8] c"[R003] \00", align 1
-@.str.154 = private unnamed_addr constant [35 x i8] c"arithmetic error: division by zero\00", align 1
-@.str.155 = private unnamed_addr constant [34 x i8] c"arithmetic error: float underflow\00", align 1
-@.str.156 = private unnamed_addr constant [33 x i8] c"arithmetic error: float overflow\00", align 1
-@.str.157 = private unnamed_addr constant [35 x i8] c"arithmetic error: integer overflow\00", align 1
-@.str.158 = private unnamed_addr constant [18 x i8] c"cannot read input\00", align 1
-@.str.159 = private unnamed_addr constant [13 x i8] c"end of input\00", align 1
+@.str.120 = private unnamed_addr constant [13 x i8] c"editor-ready\00", align 1
+@.str.121 = private unnamed_addr constant [6 x i8] c"error\00", align 1
+@.str.122 = private unnamed_addr constant [4 x i8] c"yes\00", align 1
+@.str.123 = private unnamed_addr constant [12 x i8] c"editor-kind\00", align 1
+@.str.124 = private unnamed_addr constant [10 x i8] c"directory\00", align 1
+@.str.125 = private unnamed_addr constant [5 x i8] c"file\00", align 1
+@pending_input = internal global %struct.V zeroinitializer, align 8
 @input_pos = internal global i32 0, align 4
 @input_end = internal global i32 0, align 4
+@.str.126 = private unnamed_addr constant [12 x i8] c"stdin-ready\00", align 1
+@.str.127 = private unnamed_addr constant [18 x i8] c"cannot read input\00", align 1
+@.str.128 = private unnamed_addr constant [13 x i8] c"end of input\00", align 1
 @input_buffer = internal global [8192 x i8] zeroinitializer, align 16
-@.str.160 = private unnamed_addr constant [16 x i8] c"input too large\00", align 1
-@.str.161 = private unnamed_addr constant [19 x i8] c"invalid byte count\00", align 1
-@.str.162 = private unnamed_addr constant [9 x i8] c"file:///\00", align 1
-@.str.163 = private unnamed_addr constant [18 x i8] c"file://localhost/\00", align 1
-@.str.164 = private unnamed_addr constant [24 x i8] c"expected local file URI\00", align 1
-@.str.165 = private unnamed_addr constant [23 x i8] c"invalid local file URI\00", align 1
-@.str.166 = private unnamed_addr constant [22 x i8] c"invalid absolute path\00", align 1
-@.str.167 = private unnamed_addr constant [8 x i8] c"file://\00", align 1
-@.str.168 = private unnamed_addr constant [17 x i8] c"0123456789ABCDEF\00", align 1
-@.str.169 = private unnamed_addr constant [14 x i8] c"URI too large\00", align 1
-@.str.170 = private unnamed_addr constant [22 x i8] c"cannot open directory\00", align 1
-@.str.171 = private unnamed_addr constant [2 x i8] c".\00", align 1
-@.str.172 = private unnamed_addr constant [3 x i8] c"..\00", align 1
-@.str.173 = private unnamed_addr constant [22 x i8] c"cannot list directory\00", align 1
-@.str.174 = private unnamed_addr constant [25 x i8] c"invalid environment name\00", align 1
-@.str.175 = private unnamed_addr constant [26 x i8] c"environment name too long\00", align 1
-@.str.176 = private unnamed_addr constant [31 x i8] c"environment variable not found\00", align 1
-@.str.177 = private unnamed_addr constant [28 x i8] c"environment value too large\00", align 1
-@.str.178 = private unnamed_addr constant [25 x i8] c"expected a relative path\00", align 1
-@.str.179 = private unnamed_addr constant [14 x i8] c"path too long\00", align 1
-@.str.180 = private unnamed_addr constant [11 x i8] c"empty path\00", align 1
-@.str.181 = private unnamed_addr constant [14 x i8] c"expected text\00", align 1
-@.str.182 = private unnamed_addr constant [15 x i8] c"file not found\00", align 1
-@.str.183 = private unnamed_addr constant [5 x i8] c"file\00", align 1
-@.str.184 = private unnamed_addr constant [10 x i8] c"directory\00", align 1
-@.str.185 = private unnamed_addr constant [6 x i8] c"other\00", align 1
-@.str.186 = private unnamed_addr constant [22 x i8] c"cannot read file size\00", align 1
+@.str.129 = private unnamed_addr constant [16 x i8] c"input too large\00", align 1
+@.str.130 = private unnamed_addr constant [21 x i8] c"expected a file path\00", align 1
+@.str.131 = private unnamed_addr constant [24 x i8] c"expected a regular file\00", align 1
+@.str.132 = private unnamed_addr constant [14 x i8] c"invalid UTF-8\00", align 1
+@.str.133 = private unnamed_addr constant [17 x i8] c"cannot open file\00", align 1
+@.str.134 = private unnamed_addr constant [17 x i8] c"cannot read file\00", align 1
+@.str.135 = private unnamed_addr constant [15 x i8] c"file too large\00", align 1
+@.str.136 = private unnamed_addr constant [15 x i8] c"too many lines\00", align 1
+@.str.137 = private unnamed_addr constant [31 x i8] c"expected a file path and bytes\00", align 1
+@.str.138 = private unnamed_addr constant [30 x i8] c"expected a file path and text\00", align 1
+@.str.139 = private unnamed_addr constant [19 x i8] c"cannot create file\00", align 1
+@.str.140 = private unnamed_addr constant [18 x i8] c"cannot write file\00", align 1
+@.str.141 = private unnamed_addr constant [29 x i8] c"expected an array of strings\00", align 1
+@.str.142 = private unnamed_addr constant [13 x i8] c"invalid path\00", align 1
+@.str.143 = private unnamed_addr constant [14 x i8] c"invalid input\00", align 1
+@.str.144 = private unnamed_addr constant [21 x i8] c"expected a directory\00", align 1
+@.str.145 = private unnamed_addr constant [18 x i8] c"invalid exclusion\00", align 1
+@.str.146 = private unnamed_addr constant [13 x i8] c"invalid file\00", align 1
+@.str.147 = private unnamed_addr constant [11 x i8] c"excluded: \00", align 1
+@.str.148 = private unnamed_addr constant [10 x i8] c"too large\00", align 1
+@base64.digits = internal constant [65 x i8] c"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\00", align 16
+@.str.149 = private unnamed_addr constant [20 x i8] c"invalid JSON string\00", align 1
+@.str.150 = private unnamed_addr constant [19 x i8] c"expected JSON data\00", align 1
+@.str.151 = private unnamed_addr constant [15 x i8] c"data too large\00", align 1
+@.str.152 = private unnamed_addr constant [15 x i8] c"expected bytes\00", align 1
+@.str.153 = private unnamed_addr constant [18 x i8] c"expected an array\00", align 1
+@.str.154 = private unnamed_addr constant [24 x i8] c"expected byte in 0..255\00", align 1
+@.str.155 = private unnamed_addr constant [14 x i8] c"invalid float\00", align 1
+@.str.156 = private unnamed_addr constant [15 x i8] c"float overflow\00", align 1
+@.str.157 = private unnamed_addr constant [16 x i8] c"float underflow\00", align 1
+@.str.158 = private unnamed_addr constant [16 x i8] c"inexact integer\00", align 1
+@.str.159 = private unnamed_addr constant [17 x i8] c"fractional float\00", align 1
+@.str.160 = private unnamed_addr constant [5 x i8] c"+-*/\00", align 1
+@.str.161 = private unnamed_addr constant [17 x i8] c"division by zero\00", align 1
+@.str.162 = private unnamed_addr constant [24 x i8] c"invalid float operation\00", align 1
+@.str.163 = private unnamed_addr constant [8 x i8] c"[R003] \00", align 1
+@.str.164 = private unnamed_addr constant [35 x i8] c"arithmetic error: division by zero\00", align 1
+@.str.165 = private unnamed_addr constant [34 x i8] c"arithmetic error: float underflow\00", align 1
+@.str.166 = private unnamed_addr constant [33 x i8] c"arithmetic error: float overflow\00", align 1
+@.str.167 = private unnamed_addr constant [35 x i8] c"arithmetic error: integer overflow\00", align 1
+@.str.168 = private unnamed_addr constant [19 x i8] c"invalid byte count\00", align 1
+@.str.169 = private unnamed_addr constant [9 x i8] c"file:///\00", align 1
+@.str.170 = private unnamed_addr constant [18 x i8] c"file://localhost/\00", align 1
+@.str.171 = private unnamed_addr constant [24 x i8] c"expected local file URI\00", align 1
+@.str.172 = private unnamed_addr constant [23 x i8] c"invalid local file URI\00", align 1
+@.str.173 = private unnamed_addr constant [22 x i8] c"invalid absolute path\00", align 1
+@.str.174 = private unnamed_addr constant [8 x i8] c"file://\00", align 1
+@.str.175 = private unnamed_addr constant [17 x i8] c"0123456789ABCDEF\00", align 1
+@.str.176 = private unnamed_addr constant [14 x i8] c"URI too large\00", align 1
+@.str.177 = private unnamed_addr constant [22 x i8] c"cannot open directory\00", align 1
+@.str.178 = private unnamed_addr constant [2 x i8] c".\00", align 1
+@.str.179 = private unnamed_addr constant [3 x i8] c"..\00", align 1
+@.str.180 = private unnamed_addr constant [22 x i8] c"cannot list directory\00", align 1
+@.str.181 = private unnamed_addr constant [25 x i8] c"invalid environment name\00", align 1
+@.str.182 = private unnamed_addr constant [26 x i8] c"environment name too long\00", align 1
+@.str.183 = private unnamed_addr constant [31 x i8] c"environment variable not found\00", align 1
+@.str.184 = private unnamed_addr constant [28 x i8] c"environment value too large\00", align 1
+@.str.185 = private unnamed_addr constant [25 x i8] c"expected a relative path\00", align 1
+@.str.186 = private unnamed_addr constant [14 x i8] c"path too long\00", align 1
+@.str.187 = private unnamed_addr constant [11 x i8] c"empty path\00", align 1
+@.str.188 = private unnamed_addr constant [14 x i8] c"expected text\00", align 1
+@.str.189 = private unnamed_addr constant [15 x i8] c"file not found\00", align 1
+@.str.190 = private unnamed_addr constant [6 x i8] c"other\00", align 1
+@.str.191 = private unnamed_addr constant [22 x i8] c"cannot read file size\00", align 1
 @__const.data_sha256.state = private unnamed_addr constant [8 x i32] [i32 1779033703, i32 -1150833019, i32 1013904242, i32 -1521486534, i32 1359893119, i32 -1694144372, i32 528734635, i32 1541459225], align 16
-@.str.187 = private unnamed_addr constant [17 x i8] c"0123456789abcdef\00", align 1
+@.str.192 = private unnamed_addr constant [17 x i8] c"0123456789abcdef\00", align 1
 @sha256_block.k = internal constant [64 x i32] [i32 1116352408, i32 1899447441, i32 -1245643825, i32 -373957723, i32 961987163, i32 1508970993, i32 -1841331548, i32 -1424204075, i32 -670586216, i32 310598401, i32 607225278, i32 1426881987, i32 1925078388, i32 -2132889090, i32 -1680079193, i32 -1046744716, i32 -459576895, i32 -272742522, i32 264347078, i32 604807628, i32 770255983, i32 1249150122, i32 1555081692, i32 1996064986, i32 -1740746414, i32 -1473132947, i32 -1341970488, i32 -1084653625, i32 -958395405, i32 -710438585, i32 113926993, i32 338241895, i32 666307205, i32 773529912, i32 1294757372, i32 1396182291, i32 1695183700, i32 1986661051, i32 -2117940946, i32 -1838011259, i32 -1564481375, i32 -1474664885, i32 -1035236496, i32 -949202525, i32 -778901479, i32 -694614492, i32 -200395387, i32 275423344, i32 430227734, i32 506948616, i32 659060556, i32 883997877, i32 958139571, i32 1322822218, i32 1537002063, i32 1747873779, i32 1955562222, i32 2024104815, i32 -2067236844, i32 -1933114872, i32 -1866530822, i32 -1538233109, i32 -1090935817, i32 -965641998], align 16
-@.str.188 = private unnamed_addr constant [23 x i8] c"invalid template input\00", align 1
-@.str.189 = private unnamed_addr constant [3 x i8] c"{{\00", align 1
-@__const.data_render_html.mark = private unnamed_addr constant { ptr, ptr, i64, i64, i64, ptr, ptr, ptr, ptr, ptr, i32, i32, i32, [4 x i8] } { ptr null, ptr null, i64 0, i64 2, i64 0, ptr @.str.189, ptr null, ptr null, ptr null, ptr null, i32 0, i32 0, i32 0, [4 x i8] zeroinitializer }, align 8
-@.str.190 = private unnamed_addr constant [44 x i8] c"resource limit exceeded: template rendering\00", align 1
-@.str.191 = private unnamed_addr constant [24 x i8] c"rendered HTML too large\00", align 1
-@.str.192 = private unnamed_addr constant [17 x i8] c"invalid template\00", align 1
-@.str.193 = private unnamed_addr constant [5 x i8] c"else\00", align 1
-@.str.194 = private unnamed_addr constant [4 x i8] c"end\00", align 1
-@.str.195 = private unnamed_addr constant [7 x i8] c"range \00", align 1
-@.str.196 = private unnamed_addr constant [4 x i8] c"if \00", align 1
-@advance_html.raw = internal global [5 x ptr] [ptr @.str.31, ptr @.str.197, ptr @.str.198, ptr @.str.199, ptr @.str.200], align 16
-@.str.197 = private unnamed_addr constant [7 x i8] c"script\00", align 1
-@.str.198 = private unnamed_addr constant [6 x i8] c"style\00", align 1
-@.str.199 = private unnamed_addr constant [6 x i8] c"title\00", align 1
-@.str.200 = private unnamed_addr constant [9 x i8] c"textarea\00", align 1
-@.str.201 = private unnamed_addr constant [4 x i8] c"-->\00", align 1
-@.str.202 = private unnamed_addr constant [3 x i8] c"</\00", align 1
-@.str.203 = private unnamed_addr constant [3 x i8] c">/\00", align 1
-@.str.204 = private unnamed_addr constant [5 x i8] c"<!--\00", align 1
-@.str.205 = private unnamed_addr constant [3 x i8] c"-:\00", align 1
-@.str.206 = private unnamed_addr constant [10 x i8] c"<!doctype\00", align 1
-@.str.207 = private unnamed_addr constant [5 x i8] c"&lt;\00", align 1
-@.str.208 = private unnamed_addr constant [7 x i8] c"=>/'\22<\00", align 1
-@.str.209 = private unnamed_addr constant [3 x i8] c"'\22\00", align 1
-@.str.210 = private unnamed_addr constant [3 x i8] c"*/\00", align 1
-@.str.211 = private unnamed_addr constant [3 x i8] c"/*\00", align 1
-@.str.212 = private unnamed_addr constant [3 x i8] c"//\00", align 1
-@.str.213 = private unnamed_addr constant [5 x i8] c"url(\00", align 1
-@.str.214 = private unnamed_addr constant [3 x i8] c"\22'\00", align 1
-@.str.215 = private unnamed_addr constant [20 x i8] c"=([!,?:;{&|+-*%^~<>\00", align 1
-@.str.216 = private unnamed_addr constant [6 x i8] c" \09\0A\0C\0D\00", align 1
-@.str.217 = private unnamed_addr constant [6 x i8] c"data-\00", align 1
-@.str.218 = private unnamed_addr constant [6 x i8] c"xmlns\00", align 1
-@.str.219 = private unnamed_addr constant [3 x i8] c"on\00", align 1
-@.str.220 = private unnamed_addr constant [7 x i8] c"srcset\00", align 1
-@attribute.names = internal global [17 x ptr] [ptr @.str.221, ptr @.str.222, ptr @.str.223, ptr @.str.224, ptr @.str.225, ptr @.str.226, ptr @.str.227, ptr @.str.228, ptr @.str.229, ptr @.str.230, ptr @.str.231, ptr @.str.232, ptr @.str.233, ptr @.str.234, ptr @.str.218, ptr @.str.235, ptr null], align 16
-@.str.221 = private unnamed_addr constant [5 x i8] c"href\00", align 1
-@.str.222 = private unnamed_addr constant [7 x i8] c"action\00", align 1
-@.str.223 = private unnamed_addr constant [11 x i8] c"formaction\00", align 1
-@.str.224 = private unnamed_addr constant [11 x i8] c"background\00", align 1
-@.str.225 = private unnamed_addr constant [5 x i8] c"cite\00", align 1
-@.str.226 = private unnamed_addr constant [8 x i8] c"classid\00", align 1
-@.str.227 = private unnamed_addr constant [9 x i8] c"codebase\00", align 1
-@.str.228 = private unnamed_addr constant [5 x i8] c"data\00", align 1
-@.str.229 = private unnamed_addr constant [5 x i8] c"icon\00", align 1
-@.str.230 = private unnamed_addr constant [9 x i8] c"longdesc\00", align 1
-@.str.231 = private unnamed_addr constant [9 x i8] c"manifest\00", align 1
-@.str.232 = private unnamed_addr constant [7 x i8] c"poster\00", align 1
-@.str.233 = private unnamed_addr constant [8 x i8] c"profile\00", align 1
-@.str.234 = private unnamed_addr constant [7 x i8] c"usemap\00", align 1
-@.str.235 = private unnamed_addr constant [8 x i8] c"archive\00", align 1
-@.str.236 = private unnamed_addr constant [4 x i8] c"src\00", align 1
-@.str.237 = private unnamed_addr constant [4 x i8] c"uri\00", align 1
-@.str.238 = private unnamed_addr constant [4 x i8] c"url\00", align 1
-@.str.239 = private unnamed_addr constant [7 x i8] c"srcdoc\00", align 1
-@.str.240 = private unnamed_addr constant [9 x i8] c"ZgotmplZ\00", align 1
-@.str.241 = private unnamed_addr constant [5 x i8] c"(?:)\00", align 1
-@.str.242 = private unnamed_addr constant [7 x i8] c"\\u2028\00", align 1
-@.str.243 = private unnamed_addr constant [7 x i8] c"\\u2029\00", align 1
-@.str.244 = private unnamed_addr constant [14 x i8] c"$()*-.?[]^{|}\00", align 1
-@.str.245 = private unnamed_addr constant [7 x i8] c"<>&+'\22\00", align 1
-@.str.246 = private unnamed_addr constant [4 x i8] c"${}\00", align 1
-@.str.247 = private unnamed_addr constant [5 x i8] c"\\u00\00", align 1
+@.str.193 = private unnamed_addr constant [23 x i8] c"invalid template input\00", align 1
+@.str.194 = private unnamed_addr constant [3 x i8] c"{{\00", align 1
+@__const.data_render_html.mark = private unnamed_addr constant { ptr, ptr, i64, i64, i64, ptr, ptr, ptr, ptr, ptr, i32, i32, i32, [4 x i8] } { ptr null, ptr null, i64 0, i64 2, i64 0, ptr @.str.194, ptr null, ptr null, ptr null, ptr null, i32 0, i32 0, i32 0, [4 x i8] zeroinitializer }, align 8
+@.str.195 = private unnamed_addr constant [44 x i8] c"resource limit exceeded: template rendering\00", align 1
+@.str.196 = private unnamed_addr constant [24 x i8] c"rendered HTML too large\00", align 1
+@.str.197 = private unnamed_addr constant [17 x i8] c"invalid template\00", align 1
+@.str.198 = private unnamed_addr constant [5 x i8] c"else\00", align 1
+@.str.199 = private unnamed_addr constant [4 x i8] c"end\00", align 1
+@.str.200 = private unnamed_addr constant [7 x i8] c"range \00", align 1
+@.str.201 = private unnamed_addr constant [4 x i8] c"if \00", align 1
+@advance_html.raw = internal global [5 x ptr] [ptr @.str.31, ptr @.str.202, ptr @.str.203, ptr @.str.204, ptr @.str.205], align 16
+@.str.202 = private unnamed_addr constant [7 x i8] c"script\00", align 1
+@.str.203 = private unnamed_addr constant [6 x i8] c"style\00", align 1
+@.str.204 = private unnamed_addr constant [6 x i8] c"title\00", align 1
+@.str.205 = private unnamed_addr constant [9 x i8] c"textarea\00", align 1
+@.str.206 = private unnamed_addr constant [4 x i8] c"-->\00", align 1
+@.str.207 = private unnamed_addr constant [3 x i8] c"</\00", align 1
+@.str.208 = private unnamed_addr constant [3 x i8] c">/\00", align 1
+@.str.209 = private unnamed_addr constant [5 x i8] c"<!--\00", align 1
+@.str.210 = private unnamed_addr constant [3 x i8] c"-:\00", align 1
+@.str.211 = private unnamed_addr constant [10 x i8] c"<!doctype\00", align 1
+@.str.212 = private unnamed_addr constant [5 x i8] c"&lt;\00", align 1
+@.str.213 = private unnamed_addr constant [7 x i8] c"=>/'\22<\00", align 1
+@.str.214 = private unnamed_addr constant [3 x i8] c"'\22\00", align 1
+@.str.215 = private unnamed_addr constant [3 x i8] c"*/\00", align 1
+@.str.216 = private unnamed_addr constant [3 x i8] c"/*\00", align 1
+@.str.217 = private unnamed_addr constant [3 x i8] c"//\00", align 1
+@.str.218 = private unnamed_addr constant [5 x i8] c"url(\00", align 1
+@.str.219 = private unnamed_addr constant [3 x i8] c"\22'\00", align 1
+@.str.220 = private unnamed_addr constant [20 x i8] c"=([!,?:;{&|+-*%^~<>\00", align 1
+@.str.221 = private unnamed_addr constant [6 x i8] c" \09\0A\0C\0D\00", align 1
+@.str.222 = private unnamed_addr constant [6 x i8] c"data-\00", align 1
+@.str.223 = private unnamed_addr constant [6 x i8] c"xmlns\00", align 1
+@.str.224 = private unnamed_addr constant [3 x i8] c"on\00", align 1
+@.str.225 = private unnamed_addr constant [7 x i8] c"srcset\00", align 1
+@attribute.names = internal global [17 x ptr] [ptr @.str.226, ptr @.str.227, ptr @.str.228, ptr @.str.229, ptr @.str.230, ptr @.str.231, ptr @.str.232, ptr @.str.233, ptr @.str.234, ptr @.str.235, ptr @.str.236, ptr @.str.237, ptr @.str.238, ptr @.str.239, ptr @.str.223, ptr @.str.240, ptr null], align 16
+@.str.226 = private unnamed_addr constant [5 x i8] c"href\00", align 1
+@.str.227 = private unnamed_addr constant [7 x i8] c"action\00", align 1
+@.str.228 = private unnamed_addr constant [11 x i8] c"formaction\00", align 1
+@.str.229 = private unnamed_addr constant [11 x i8] c"background\00", align 1
+@.str.230 = private unnamed_addr constant [5 x i8] c"cite\00", align 1
+@.str.231 = private unnamed_addr constant [8 x i8] c"classid\00", align 1
+@.str.232 = private unnamed_addr constant [9 x i8] c"codebase\00", align 1
+@.str.233 = private unnamed_addr constant [5 x i8] c"data\00", align 1
+@.str.234 = private unnamed_addr constant [5 x i8] c"icon\00", align 1
+@.str.235 = private unnamed_addr constant [9 x i8] c"longdesc\00", align 1
+@.str.236 = private unnamed_addr constant [9 x i8] c"manifest\00", align 1
+@.str.237 = private unnamed_addr constant [7 x i8] c"poster\00", align 1
+@.str.238 = private unnamed_addr constant [8 x i8] c"profile\00", align 1
+@.str.239 = private unnamed_addr constant [7 x i8] c"usemap\00", align 1
+@.str.240 = private unnamed_addr constant [8 x i8] c"archive\00", align 1
+@.str.241 = private unnamed_addr constant [4 x i8] c"src\00", align 1
+@.str.242 = private unnamed_addr constant [4 x i8] c"uri\00", align 1
+@.str.243 = private unnamed_addr constant [4 x i8] c"url\00", align 1
+@.str.244 = private unnamed_addr constant [7 x i8] c"srcdoc\00", align 1
+@.str.245 = private unnamed_addr constant [9 x i8] c"ZgotmplZ\00", align 1
+@.str.246 = private unnamed_addr constant [5 x i8] c"(?:)\00", align 1
+@.str.247 = private unnamed_addr constant [7 x i8] c"\\u2028\00", align 1
+@.str.248 = private unnamed_addr constant [7 x i8] c"\\u2029\00", align 1
+@.str.249 = private unnamed_addr constant [14 x i8] c"$()*-.?[]^{|}\00", align 1
+@.str.250 = private unnamed_addr constant [7 x i8] c"<>&+'\22\00", align 1
+@.str.251 = private unnamed_addr constant [4 x i8] c"${}\00", align 1
+@.str.252 = private unnamed_addr constant [5 x i8] c"\\u00\00", align 1
 @digits = internal constant [17 x i8] c"0123456789abcdef\00", align 16
-@.str.248 = private unnamed_addr constant [16 x i8] c"\22'()/<>;@[]\\`{}\00", align 1
-@.str.249 = private unnamed_addr constant [3 x i8] c"--\00", align 1
-@.str.250 = private unnamed_addr constant [11 x i8] c"expression\00", align 1
-@.str.251 = private unnamed_addr constant [11 x i8] c"mozbinding\00", align 1
-@.str.252 = private unnamed_addr constant [10 x i8] c"#ZgotmplZ\00", align 1
-@.str.253 = private unnamed_addr constant [14 x i8] c"\22'&()+/:;<>{}\00", align 1
-@.str.254 = private unnamed_addr constant [6 x i8] c"https\00", align 1
-@.str.255 = private unnamed_addr constant [5 x i8] c"http\00", align 1
-@.str.256 = private unnamed_addr constant [7 x i8] c"mailto\00", align 1
-@.str.257 = private unnamed_addr constant [4 x i8] c"-.~\00", align 1
-@.str.258 = private unnamed_addr constant [16 x i8] c"!#$&*+,/:;=?@[]\00", align 1
-@.str.259 = private unnamed_addr constant [5 x i8] c"&gt;\00", align 1
-@.str.260 = private unnamed_addr constant [6 x i8] c"&#34;\00", align 1
-@.str.261 = private unnamed_addr constant [6 x i8] c"&#39;\00", align 1
-@.str.262 = private unnamed_addr constant [6 x i8] c"&amp;\00", align 1
-@.str.263 = private unnamed_addr constant [6 x i8] c"&#43;\00", align 1
-@.str.264 = private unnamed_addr constant [3 x i8] c"&#\00", align 1
-@.str.265 = private unnamed_addr constant [31 x i8] c"resource limit exceeded: calls\00", align 1
-@.str.266 = private unnamed_addr constant [31 x i8] c"resource limit exceeded: tasks\00", align 1
-@.str.267 = private unnamed_addr constant [39 x i8] c"resource limit exceeded: worker thread\00", align 1
-@.str.268 = private unnamed_addr constant [23 x i8] c"send on closed channel\00", align 1
-@.str.269 = private unnamed_addr constant [26 x i8] c"receive on closed channel\00", align 1
-@.str.270 = private unnamed_addr constant [36 x i8] c"resource limit exceeded: call depth\00", align 1
-@.str.271 = private unnamed_addr constant [18 x i8] c"invalid exit code\00", align 1
-@.str.272 = private unnamed_addr constant [8 x i8] c"[T001] \00", align 1
-@.str.273 = private unnamed_addr constant [19 x i8] c"assertion failed: \00", align 1
-@.str.274 = private unnamed_addr constant [10 x i8] c"expected \00", align 1
-@.str.275 = private unnamed_addr constant [18 x i8] c"clock unavailable\00", align 1
-@.str.276 = private unnamed_addr constant [23 x i8] c"invalid sleep duration\00", align 1
-@.str.277 = private unnamed_addr constant [13 x i8] c"sleep failed\00", align 1
-@.str.278 = private unnamed_addr constant [22 x i8] c"invalid UTC timestamp\00", align 1
+@.str.253 = private unnamed_addr constant [16 x i8] c"\22'()/<>;@[]\\`{}\00", align 1
+@.str.254 = private unnamed_addr constant [3 x i8] c"--\00", align 1
+@.str.255 = private unnamed_addr constant [11 x i8] c"expression\00", align 1
+@.str.256 = private unnamed_addr constant [11 x i8] c"mozbinding\00", align 1
+@.str.257 = private unnamed_addr constant [10 x i8] c"#ZgotmplZ\00", align 1
+@.str.258 = private unnamed_addr constant [14 x i8] c"\22'&()+/:;<>{}\00", align 1
+@.str.259 = private unnamed_addr constant [6 x i8] c"https\00", align 1
+@.str.260 = private unnamed_addr constant [5 x i8] c"http\00", align 1
+@.str.261 = private unnamed_addr constant [7 x i8] c"mailto\00", align 1
+@.str.262 = private unnamed_addr constant [4 x i8] c"-.~\00", align 1
+@.str.263 = private unnamed_addr constant [16 x i8] c"!#$&*+,/:;=?@[]\00", align 1
+@.str.264 = private unnamed_addr constant [5 x i8] c"&gt;\00", align 1
+@.str.265 = private unnamed_addr constant [6 x i8] c"&#34;\00", align 1
+@.str.266 = private unnamed_addr constant [6 x i8] c"&#39;\00", align 1
+@.str.267 = private unnamed_addr constant [6 x i8] c"&amp;\00", align 1
+@.str.268 = private unnamed_addr constant [6 x i8] c"&#43;\00", align 1
+@.str.269 = private unnamed_addr constant [3 x i8] c"&#\00", align 1
+@.str.270 = private unnamed_addr constant [31 x i8] c"resource limit exceeded: calls\00", align 1
+@.str.271 = private unnamed_addr constant [31 x i8] c"resource limit exceeded: tasks\00", align 1
+@.str.272 = private unnamed_addr constant [39 x i8] c"resource limit exceeded: worker thread\00", align 1
+@.str.273 = private unnamed_addr constant [23 x i8] c"send on closed channel\00", align 1
+@.str.274 = private unnamed_addr constant [26 x i8] c"receive on closed channel\00", align 1
+@.str.275 = private unnamed_addr constant [36 x i8] c"resource limit exceeded: call depth\00", align 1
+@.str.276 = private unnamed_addr constant [18 x i8] c"invalid exit code\00", align 1
+@.str.277 = private unnamed_addr constant [8 x i8] c"[T001] \00", align 1
+@.str.278 = private unnamed_addr constant [19 x i8] c"assertion failed: \00", align 1
+@.str.279 = private unnamed_addr constant [10 x i8] c"expected \00", align 1
+@.str.280 = private unnamed_addr constant [18 x i8] c"clock unavailable\00", align 1
+@.str.281 = private unnamed_addr constant [23 x i8] c"invalid sleep duration\00", align 1
+@.str.282 = private unnamed_addr constant [13 x i8] c"sleep failed\00", align 1
+@.str.283 = private unnamed_addr constant [22 x i8] c"invalid UTC timestamp\00", align 1
 @month_size.days = internal constant [12 x i32] [i32 31, i32 28, i32 31, i32 30, i32 31, i32 30, i32 31, i32 31, i32 30, i32 31, i32 30, i32 31], align 16
-@.str.279 = private unnamed_addr constant [23 x i8] c"timestamp out of range\00", align 1
+@.str.284 = private unnamed_addr constant [23 x i8] c"timestamp out of range\00", align 1
 @__const.time_format_utc.buf = private unnamed_addr constant [25 x i8] c"0000-00-00T00:00:00.000Z\00", align 16
-@.str.280 = private unnamed_addr constant [24 x i8] c"different numeric types\00", align 1
-@.str.281 = private unnamed_addr constant [20 x i8] c"invalid clamp range\00", align 1
-@.str.282 = private unnamed_addr constant [21 x i8] c"negative square root\00", align 1
-@.str.283 = private unnamed_addr constant [21 x i8] c"invalid random bound\00", align 1
-@.str.284 = private unnamed_addr constant [19 x i8] c"random retry limit\00", align 1
-@.str.285 = private unnamed_addr constant [23 x i8] c"random budget exceeded\00", align 1
-@.str.286 = private unnamed_addr constant [26 x i8] c"random source unavailable\00", align 1
-@.str.287 = private unnamed_addr constant [22 x i8] c"invalid random length\00", align 1
-@.str.288 = private unnamed_addr constant [5 x i8] c"info\00", align 1
-@.str.289 = private unnamed_addr constant [18 x i8] c"invalid log event\00", align 1
-@.str.290 = private unnamed_addr constant [22 x i8] c"expected HTTP request\00", align 1
-@.str.291 = private unnamed_addr constant [19 x i8] c"invalid log status\00", align 1
-@.str.292 = private unnamed_addr constant [11 x i8] c"{\22event\22:\22\00", align 1
-@.str.293 = private unnamed_addr constant [12 x i8] c"\22,\22level\22:\22\00", align 1
-@.str.294 = private unnamed_addr constant [13 x i8] c"\22,\22unix_ms\22:\00", align 1
-@.str.295 = private unnamed_addr constant [11 x i8] c",\22status\22:\00", align 1
-@.str.296 = private unnamed_addr constant [15 x i8] c",\22elapsed_ms\22:\00", align 1
-@.str.297 = private unnamed_addr constant [23 x i8] c",\22detail\22:\22[redacted]\22\00", align 1
-@.str.298 = private unnamed_addr constant [2 x i8] c"}\00", align 1
-@.str.299 = private unnamed_addr constant [17 x i8] c"cannot write log\00", align 1
-@.str.300 = private unnamed_addr constant [20 x i8] c"log budget exceeded\00", align 1
+@.str.285 = private unnamed_addr constant [24 x i8] c"different numeric types\00", align 1
+@.str.286 = private unnamed_addr constant [20 x i8] c"invalid clamp range\00", align 1
+@.str.287 = private unnamed_addr constant [21 x i8] c"negative square root\00", align 1
+@.str.288 = private unnamed_addr constant [21 x i8] c"invalid random bound\00", align 1
+@.str.289 = private unnamed_addr constant [19 x i8] c"random retry limit\00", align 1
+@.str.290 = private unnamed_addr constant [23 x i8] c"random budget exceeded\00", align 1
+@.str.291 = private unnamed_addr constant [26 x i8] c"random source unavailable\00", align 1
+@.str.292 = private unnamed_addr constant [22 x i8] c"invalid random length\00", align 1
+@.str.293 = private unnamed_addr constant [5 x i8] c"info\00", align 1
+@.str.294 = private unnamed_addr constant [18 x i8] c"invalid log event\00", align 1
+@.str.295 = private unnamed_addr constant [22 x i8] c"expected HTTP request\00", align 1
+@.str.296 = private unnamed_addr constant [19 x i8] c"invalid log status\00", align 1
+@.str.297 = private unnamed_addr constant [11 x i8] c"{\22event\22:\22\00", align 1
+@.str.298 = private unnamed_addr constant [12 x i8] c"\22,\22level\22:\22\00", align 1
+@.str.299 = private unnamed_addr constant [13 x i8] c"\22,\22unix_ms\22:\00", align 1
+@.str.300 = private unnamed_addr constant [11 x i8] c",\22status\22:\00", align 1
+@.str.301 = private unnamed_addr constant [15 x i8] c",\22elapsed_ms\22:\00", align 1
+@.str.302 = private unnamed_addr constant [23 x i8] c",\22detail\22:\22[redacted]\22\00", align 1
+@.str.303 = private unnamed_addr constant [2 x i8] c"}\00", align 1
+@.str.304 = private unnamed_addr constant [17 x i8] c"cannot write log\00", align 1
+@.str.305 = private unnamed_addr constant [20 x i8] c"log budget exceeded\00", align 1
 @log_gate = internal global ptr null, align 8
-@.str.301 = private unnamed_addr constant [23 x i8] c"log worker unavailable\00", align 1
+@.str.306 = private unnamed_addr constant [23 x i8] c"log worker unavailable\00", align 1
 @log_failed = internal global i32 0, align 4
 @log_count = internal global i32 0, align 4
-@.str.302 = private unnamed_addr constant [15 x i8] c"log queue full\00", align 1
+@.str.307 = private unnamed_addr constant [15 x i8] c"log queue full\00", align 1
 @log_queue = internal global [128 x %struct.LogLine] zeroinitializer, align 16
 @log_head = internal global i32 0, align 4
 @log_stopping = internal global i32 0, align 4
 @log_done = internal global i32 0, align 4
-@.str.303 = private unnamed_addr constant [5 x i8] c"warn\00", align 1
-@.str.304 = private unnamed_addr constant [6 x i8] c"error\00", align 1
-@.str.305 = private unnamed_addr constant [7 x i8] c"access\00", align 1
-@.str.306 = private unnamed_addr constant [19 x i8] c"expected JSON text\00", align 1
-@.str.307 = private unnamed_addr constant [13 x i8] c"invalid JSON\00", align 1
-@.str.308 = private unnamed_addr constant [21 x i8] c"expected JSON object\00", align 1
-@.str.309 = private unnamed_addr constant [18 x i8] c"expected JSON key\00", align 1
-@.str.310 = private unnamed_addr constant [19 x i8] c"missing JSON field\00", align 1
-@.str.311 = private unnamed_addr constant [20 x i8] c"expected JSON array\00", align 1
-@.str.312 = private unnamed_addr constant [19 x i8] c"invalid JSON index\00", align 1
-@.str.313 = private unnamed_addr constant [21 x i8] c"expected JSON string\00", align 1
-@.str.314 = private unnamed_addr constant [22 x i8] c"expected JSON boolean\00", align 1
-@.str.315 = private unnamed_addr constant [22 x i8] c"expected JSON integer\00", align 1
-@.str.316 = private unnamed_addr constant [21 x i8] c"expected JSON number\00", align 1
+@.str.308 = private unnamed_addr constant [5 x i8] c"warn\00", align 1
+@.str.309 = private unnamed_addr constant [7 x i8] c"access\00", align 1
+@.str.310 = private unnamed_addr constant [19 x i8] c"expected JSON text\00", align 1
+@.str.311 = private unnamed_addr constant [13 x i8] c"invalid JSON\00", align 1
+@.str.312 = private unnamed_addr constant [21 x i8] c"expected JSON object\00", align 1
+@.str.313 = private unnamed_addr constant [18 x i8] c"expected JSON key\00", align 1
+@.str.314 = private unnamed_addr constant [19 x i8] c"missing JSON field\00", align 1
+@.str.315 = private unnamed_addr constant [20 x i8] c"expected JSON array\00", align 1
+@.str.316 = private unnamed_addr constant [19 x i8] c"invalid JSON index\00", align 1
+@.str.317 = private unnamed_addr constant [21 x i8] c"expected JSON string\00", align 1
+@.str.318 = private unnamed_addr constant [22 x i8] c"expected JSON boolean\00", align 1
+@.str.319 = private unnamed_addr constant [22 x i8] c"expected JSON integer\00", align 1
+@.str.320 = private unnamed_addr constant [21 x i8] c"expected JSON number\00", align 1
 @origins = internal global ptr null, align 8
 @routes = internal global ptr null, align 8
-@.str.317 = private unnamed_addr constant [2 x i8] c"/\00", align 1
-@.str.318 = private unnamed_addr constant [5 x i8] c"/{$}\00", align 1
-@.str.319 = private unnamed_addr constant [25 x i8] c"text/html; charset=utf-8\00", align 1
-@.str.320 = private unnamed_addr constant [22 x i8] c"GORA_HTTP_CONNECTIONS\00", align 1
-@.str.321 = private unnamed_addr constant [54 x i8] c"GORA_HTTP_CONNECTIONS must be an integer from 1 to 32\00", align 1
-@.str.322 = private unnamed_addr constant [22 x i8] c"GORA_HTTP_SHUTDOWN_MS\00", align 1
-@.str.323 = private unnamed_addr constant [57 x i8] c"GORA_HTTP_SHUTDOWN_MS must be an integer from 1 to 30000\00", align 1
-@.str.324 = private unnamed_addr constant [6 x i8] c"ready\00", align 1
-@.str.325 = private unnamed_addr constant [16 x i8] c"GORA_HTTP_STATS\00", align 1
-@.str.326 = private unnamed_addr constant [2 x i8] c"0\00", align 1
-@.str.327 = private unnamed_addr constant [2 x i8] c"1\00", align 1
-@.str.328 = private unnamed_addr constant [31 x i8] c"GORA_HTTP_STATS must be 0 or 1\00", align 1
+@.str.321 = private unnamed_addr constant [2 x i8] c"/\00", align 1
+@.str.322 = private unnamed_addr constant [5 x i8] c"/{$}\00", align 1
+@.str.323 = private unnamed_addr constant [25 x i8] c"text/html; charset=utf-8\00", align 1
+@.str.324 = private unnamed_addr constant [22 x i8] c"GORA_HTTP_CONNECTIONS\00", align 1
+@.str.325 = private unnamed_addr constant [54 x i8] c"GORA_HTTP_CONNECTIONS must be an integer from 1 to 32\00", align 1
+@.str.326 = private unnamed_addr constant [22 x i8] c"GORA_HTTP_SHUTDOWN_MS\00", align 1
+@.str.327 = private unnamed_addr constant [57 x i8] c"GORA_HTTP_SHUTDOWN_MS must be an integer from 1 to 30000\00", align 1
+@.str.328 = private unnamed_addr constant [6 x i8] c"ready\00", align 1
+@.str.329 = private unnamed_addr constant [16 x i8] c"GORA_HTTP_STATS\00", align 1
+@.str.330 = private unnamed_addr constant [2 x i8] c"0\00", align 1
+@.str.331 = private unnamed_addr constant [2 x i8] c"1\00", align 1
+@.str.332 = private unnamed_addr constant [31 x i8] c"GORA_HTTP_STATS must be 0 or 1\00", align 1
 @started_at = internal global i64 0, align 8
-@.str.329 = private unnamed_addr constant [43 x i8] c"resource limit exceeded: HTTP stats worker\00", align 1
+@.str.333 = private unnamed_addr constant [43 x i8] c"resource limit exceeded: HTTP stats worker\00", align 1
 @report_now = internal global i32 0, align 4
 @terminal = internal global %struct.HttpStats zeroinitializer, align 8
 @reported = internal global i32 0, align 4
 @draining_at = internal global i64 0, align 8
-@write_stats.states = internal global [4 x ptr] [ptr @.str.330, ptr @.str.331, ptr @.str.332, ptr @.str.333], align 16
-@.str.330 = private unnamed_addr constant [8 x i8] c"running\00", align 1
-@.str.331 = private unnamed_addr constant [9 x i8] c"draining\00", align 1
-@.str.332 = private unnamed_addr constant [9 x i8] c"graceful\00", align 1
-@.str.333 = private unnamed_addr constant [8 x i8] c"timeout\00", align 1
-@.str.334 = private unnamed_addr constant [31 x i8] c"{\22event\22:\22gora.http\22,\22state\22:\22\00", align 1
-@.str.335 = private unnamed_addr constant [9 x i8] c"\22,\22pid\22:\00", align 1
-@.str.336 = private unnamed_addr constant [14 x i8] c",\22uptime_ms\22:\00", align 1
-@.str.337 = private unnamed_addr constant [10 x i8] c",\22limit\22:\00", align 1
-@.str.338 = private unnamed_addr constant [11 x i8] c",\22active\22:\00", align 1
-@.str.339 = private unnamed_addr constant [9 x i8] c",\22peak\22:\00", align 1
-@.str.340 = private unnamed_addr constant [13 x i8] c",\22admitted\22:\00", align 1
-@.str.341 = private unnamed_addr constant [14 x i8] c",\22completed\22:\00", align 1
-@.str.342 = private unnamed_addr constant [22 x i8] c",\22overload_rejected\22:\00", align 1
-@.str.343 = private unnamed_addr constant [19 x i8] c",\22start_failures\22:\00", align 1
-@.str.344 = private unnamed_addr constant [22 x i8] c",\22shutdown_rejected\22:\00", align 1
-@.str.345 = private unnamed_addr constant [18 x i8] c",\22read_timeouts\22:\00", align 1
-@.str.346 = private unnamed_addr constant [19 x i8] c",\22write_timeouts\22:\00", align 1
-@.str.347 = private unnamed_addr constant [21 x i8] c",\22request_timeouts\22:\00", align 1
-@.str.348 = private unnamed_addr constant [17 x i8] c",\22drain_active\22:\00", align 1
-@.str.349 = private unnamed_addr constant [13 x i8] c",\22drain_ms\22:\00", align 1
+@write_stats.states = internal global [4 x ptr] [ptr @.str.334, ptr @.str.335, ptr @.str.336, ptr @.str.337], align 16
+@.str.334 = private unnamed_addr constant [8 x i8] c"running\00", align 1
+@.str.335 = private unnamed_addr constant [9 x i8] c"draining\00", align 1
+@.str.336 = private unnamed_addr constant [9 x i8] c"graceful\00", align 1
+@.str.337 = private unnamed_addr constant [8 x i8] c"timeout\00", align 1
+@.str.338 = private unnamed_addr constant [31 x i8] c"{\22event\22:\22gora.http\22,\22state\22:\22\00", align 1
+@.str.339 = private unnamed_addr constant [9 x i8] c"\22,\22pid\22:\00", align 1
+@.str.340 = private unnamed_addr constant [14 x i8] c",\22uptime_ms\22:\00", align 1
+@.str.341 = private unnamed_addr constant [10 x i8] c",\22limit\22:\00", align 1
+@.str.342 = private unnamed_addr constant [11 x i8] c",\22active\22:\00", align 1
+@.str.343 = private unnamed_addr constant [9 x i8] c",\22peak\22:\00", align 1
+@.str.344 = private unnamed_addr constant [13 x i8] c",\22admitted\22:\00", align 1
+@.str.345 = private unnamed_addr constant [14 x i8] c",\22completed\22:\00", align 1
+@.str.346 = private unnamed_addr constant [22 x i8] c",\22overload_rejected\22:\00", align 1
+@.str.347 = private unnamed_addr constant [19 x i8] c",\22start_failures\22:\00", align 1
+@.str.348 = private unnamed_addr constant [22 x i8] c",\22shutdown_rejected\22:\00", align 1
+@.str.349 = private unnamed_addr constant [18 x i8] c",\22read_timeouts\22:\00", align 1
+@.str.350 = private unnamed_addr constant [19 x i8] c",\22write_timeouts\22:\00", align 1
+@.str.351 = private unnamed_addr constant [21 x i8] c",\22request_timeouts\22:\00", align 1
+@.str.352 = private unnamed_addr constant [17 x i8] c",\22drain_active\22:\00", align 1
+@.str.353 = private unnamed_addr constant [13 x i8] c",\22drain_ms\22:\00", align 1
 @shutdown_error.message = internal constant [56 x i8] c"[R004] resource limit exceeded: HTTP shutdown deadline\0A\00", align 16
-@.str.350 = private unnamed_addr constant [9 x i8] c"HTTP/1.1\00", align 1
-@.str.351 = private unnamed_addr constant [9 x i8] c"HTTP/1.0\00", align 1
-@.str.352 = private unnamed_addr constant [8 x i8] c"chunked\00", align 1
-@.str.353 = private unnamed_addr constant [13 x i8] c"100-continue\00", align 1
-@.str.354 = private unnamed_addr constant [34 x i8] c"X-Content-Type-Options: nosniff\0D\0A\00", align 1
-@.str.355 = private unnamed_addr constant [8 x i8] c"Allow: \00", align 1
-@.str.356 = private unnamed_addr constant [16 x i8] c"GET, HEAD, POST\00", align 1
-@.str.357 = private unnamed_addr constant [10 x i8] c"GET, HEAD\00", align 1
-@.str.358 = private unnamed_addr constant [5 x i8] c"POST\00", align 1
-@.str.359 = private unnamed_addr constant [20 x i8] c"Method Not Allowed\0A\00", align 1
-@.str.360 = private unnamed_addr constant [15 x i8] c"Vary: Origin\0D\0A\00", align 1
-@.str.361 = private unnamed_addr constant [8 x i8] c"OPTIONS\00", align 1
-@.str.362 = private unnamed_addr constant [76 x i8] c"Vary: Access-Control-Request-Method\0D\0AVary: Access-Control-Request-Headers\0D\0A\00", align 1
-@.str.363 = private unnamed_addr constant [30 x i8] c"Access-Control-Allow-Origin: \00", align 1
-@.str.364 = private unnamed_addr constant [33 x i8] c"\0D\0AAccess-Control-Allow-Methods: \00", align 1
-@.str.365 = private unnamed_addr constant [45 x i8] c"Access-Control-Allow-Headers: Content-Type\0D\0A\00", align 1
-@.str.366 = private unnamed_addr constant [4 x i8] c"GET\00", align 1
+@.str.354 = private unnamed_addr constant [9 x i8] c"HTTP/1.1\00", align 1
+@.str.355 = private unnamed_addr constant [9 x i8] c"HTTP/1.0\00", align 1
+@.str.356 = private unnamed_addr constant [8 x i8] c"chunked\00", align 1
+@.str.357 = private unnamed_addr constant [13 x i8] c"100-continue\00", align 1
+@.str.358 = private unnamed_addr constant [34 x i8] c"X-Content-Type-Options: nosniff\0D\0A\00", align 1
+@.str.359 = private unnamed_addr constant [8 x i8] c"Allow: \00", align 1
+@.str.360 = private unnamed_addr constant [16 x i8] c"GET, HEAD, POST\00", align 1
+@.str.361 = private unnamed_addr constant [10 x i8] c"GET, HEAD\00", align 1
+@.str.362 = private unnamed_addr constant [5 x i8] c"POST\00", align 1
+@.str.363 = private unnamed_addr constant [20 x i8] c"Method Not Allowed\0A\00", align 1
+@.str.364 = private unnamed_addr constant [15 x i8] c"Vary: Origin\0D\0A\00", align 1
+@.str.365 = private unnamed_addr constant [8 x i8] c"OPTIONS\00", align 1
+@.str.366 = private unnamed_addr constant [76 x i8] c"Vary: Access-Control-Request-Method\0D\0AVary: Access-Control-Request-Headers\0D\0A\00", align 1
+@.str.367 = private unnamed_addr constant [30 x i8] c"Access-Control-Allow-Origin: \00", align 1
+@.str.368 = private unnamed_addr constant [33 x i8] c"\0D\0AAccess-Control-Allow-Methods: \00", align 1
+@.str.369 = private unnamed_addr constant [45 x i8] c"Access-Control-Allow-Headers: Content-Type\0D\0A\00", align 1
+@.str.370 = private unnamed_addr constant [4 x i8] c"GET\00", align 1
 @redirect.hex = internal constant [17 x i8] c"0123456789ABCDEF\00", align 16
-@.str.367 = private unnamed_addr constant [10 x i8] c"<a href=\22\00", align 1
-@.str.368 = private unnamed_addr constant [11 x i8] c"Location: \00", align 1
-@.str.369 = private unnamed_addr constant [28 x i8] c"\22>Temporary Redirect</a>.\0A\0A\00", align 1
-@.str.370 = private unnamed_addr constant [20 x i8] c"404 page not found\0A\00", align 1
-@.str.371 = private unnamed_addr constant [24 x i8] c"Content-Range: bytes */\00", align 1
-@.str.372 = private unnamed_addr constant [34 x i8] c"invalid range: failed to overlap\0A\00", align 1
-@.str.373 = private unnamed_addr constant [23 x i8] c"Accept-Ranges: bytes\0D\0A\00", align 1
-@.str.374 = private unnamed_addr constant [11 x i8] c"gora-range\00", align 1
-@.str.375 = private unnamed_addr constant [32 x i8] c"multipart/byteranges; boundary=\00", align 1
-@.str.376 = private unnamed_addr constant [5 x i8] c"\0D\0A\0D\0A\00", align 1
-@.str.377 = private unnamed_addr constant [5 x i8] c"--\0D\0A\00", align 1
-@media_type.types = internal global [33 x [2 x ptr]] [[2 x ptr] [ptr @.str.378, ptr @.str.379], [2 x ptr] [ptr @.str.380, ptr @.str.319], [2 x ptr] [ptr @.str.381, ptr @.str.319], [2 x ptr] [ptr @.str.382, ptr @.str.43], [2 x ptr] [ptr @.str.383, ptr @.str.384], [2 x ptr] [ptr @.str.385, ptr @.str.386], [2 x ptr] [ptr @.str.387, ptr @.str.388], [2 x ptr] [ptr @.str.389, ptr @.str.388], [2 x ptr] [ptr @.str.37, ptr @.str.390], [2 x ptr] [ptr @.str.391, ptr @.str.392], [2 x ptr] [ptr @.str.393, ptr @.str.394], [2 x ptr] [ptr @.str.395, ptr @.str.396], [2 x ptr] [ptr @.str.397, ptr @.str.398], [2 x ptr] [ptr @.str.399, ptr @.str.400], [2 x ptr] [ptr @.str.401, ptr @.str.402], [2 x ptr] [ptr @.str.403, ptr @.str.404], [2 x ptr] [ptr @.str.405, ptr @.str.406], [2 x ptr] [ptr @.str.407, ptr @.str.408], [2 x ptr] [ptr @.str.409, ptr @.str.408], [2 x ptr] [ptr @.str.410, ptr @.str.411], [2 x ptr] [ptr @.str.412, ptr @.str.413], [2 x ptr] [ptr @.str.414, ptr @.str.415], [2 x ptr] [ptr @.str.416, ptr @.str.417], [2 x ptr] [ptr @.str.418, ptr @.str.419], [2 x ptr] [ptr @.str.420, ptr @.str.421], [2 x ptr] [ptr @.str.422, ptr @.str.423], [2 x ptr] [ptr @.str.424, ptr @.str.425], [2 x ptr] [ptr @.str.426, ptr @.str.427], [2 x ptr] [ptr @.str.428, ptr @.str.429], [2 x ptr] [ptr @.str.430, ptr @.str.431], [2 x ptr] [ptr @.str.432, ptr @.str.433], [2 x ptr] [ptr @.str.434, ptr @.str.435], [2 x ptr] [ptr @.str.436, ptr @.str.437]], align 16
-@.str.378 = private unnamed_addr constant [4 x i8] c"css\00", align 1
-@.str.379 = private unnamed_addr constant [24 x i8] c"text/css; charset=utf-8\00", align 1
-@.str.380 = private unnamed_addr constant [5 x i8] c"html\00", align 1
-@.str.381 = private unnamed_addr constant [4 x i8] c"htm\00", align 1
-@.str.382 = private unnamed_addr constant [4 x i8] c"txt\00", align 1
-@.str.383 = private unnamed_addr constant [3 x i8] c"md\00", align 1
-@.str.384 = private unnamed_addr constant [29 x i8] c"text/markdown; charset=utf-8\00", align 1
-@.str.385 = private unnamed_addr constant [4 x i8] c"csv\00", align 1
-@.str.386 = private unnamed_addr constant [24 x i8] c"text/csv; charset=utf-8\00", align 1
-@.str.387 = private unnamed_addr constant [3 x i8] c"js\00", align 1
-@.str.388 = private unnamed_addr constant [31 x i8] c"text/javascript; charset=utf-8\00", align 1
-@.str.389 = private unnamed_addr constant [4 x i8] c"mjs\00", align 1
-@.str.390 = private unnamed_addr constant [17 x i8] c"application/json\00", align 1
-@.str.391 = private unnamed_addr constant [4 x i8] c"xml\00", align 1
-@.str.392 = private unnamed_addr constant [24 x i8] c"text/xml; charset=utf-8\00", align 1
-@.str.393 = private unnamed_addr constant [5 x i8] c"wasm\00", align 1
-@.str.394 = private unnamed_addr constant [17 x i8] c"application/wasm\00", align 1
-@.str.395 = private unnamed_addr constant [4 x i8] c"pdf\00", align 1
-@.str.396 = private unnamed_addr constant [16 x i8] c"application/pdf\00", align 1
-@.str.397 = private unnamed_addr constant [4 x i8] c"zip\00", align 1
-@.str.398 = private unnamed_addr constant [16 x i8] c"application/zip\00", align 1
-@.str.399 = private unnamed_addr constant [3 x i8] c"gz\00", align 1
-@.str.400 = private unnamed_addr constant [17 x i8] c"application/gzip\00", align 1
-@.str.401 = private unnamed_addr constant [4 x i8] c"tar\00", align 1
-@.str.402 = private unnamed_addr constant [18 x i8] c"application/x-tar\00", align 1
-@.str.403 = private unnamed_addr constant [12 x i8] c"webmanifest\00", align 1
-@.str.404 = private unnamed_addr constant [26 x i8] c"application/manifest+json\00", align 1
-@.str.405 = private unnamed_addr constant [4 x i8] c"ico\00", align 1
-@.str.406 = private unnamed_addr constant [25 x i8] c"image/vnd.microsoft.icon\00", align 1
-@.str.407 = private unnamed_addr constant [4 x i8] c"jpg\00", align 1
-@.str.408 = private unnamed_addr constant [11 x i8] c"image/jpeg\00", align 1
-@.str.409 = private unnamed_addr constant [5 x i8] c"jpeg\00", align 1
-@.str.410 = private unnamed_addr constant [5 x i8] c"avif\00", align 1
-@.str.411 = private unnamed_addr constant [11 x i8] c"image/avif\00", align 1
-@.str.412 = private unnamed_addr constant [4 x i8] c"gif\00", align 1
-@.str.413 = private unnamed_addr constant [10 x i8] c"image/gif\00", align 1
-@.str.414 = private unnamed_addr constant [5 x i8] c"webp\00", align 1
-@.str.415 = private unnamed_addr constant [11 x i8] c"image/webp\00", align 1
-@.str.416 = private unnamed_addr constant [4 x i8] c"svg\00", align 1
-@.str.417 = private unnamed_addr constant [14 x i8] c"image/svg+xml\00", align 1
-@.str.418 = private unnamed_addr constant [4 x i8] c"png\00", align 1
-@.str.419 = private unnamed_addr constant [10 x i8] c"image/png\00", align 1
-@.str.420 = private unnamed_addr constant [4 x i8] c"bmp\00", align 1
-@.str.421 = private unnamed_addr constant [10 x i8] c"image/bmp\00", align 1
-@.str.422 = private unnamed_addr constant [6 x i8] c"woff2\00", align 1
-@.str.423 = private unnamed_addr constant [11 x i8] c"font/woff2\00", align 1
-@.str.424 = private unnamed_addr constant [5 x i8] c"woff\00", align 1
-@.str.425 = private unnamed_addr constant [10 x i8] c"font/woff\00", align 1
-@.str.426 = private unnamed_addr constant [4 x i8] c"ttf\00", align 1
-@.str.427 = private unnamed_addr constant [9 x i8] c"font/ttf\00", align 1
-@.str.428 = private unnamed_addr constant [4 x i8] c"otf\00", align 1
-@.str.429 = private unnamed_addr constant [9 x i8] c"font/otf\00", align 1
-@.str.430 = private unnamed_addr constant [4 x i8] c"mp3\00", align 1
-@.str.431 = private unnamed_addr constant [11 x i8] c"audio/mpeg\00", align 1
-@.str.432 = private unnamed_addr constant [4 x i8] c"mp4\00", align 1
-@.str.433 = private unnamed_addr constant [10 x i8] c"video/mp4\00", align 1
-@.str.434 = private unnamed_addr constant [5 x i8] c"webm\00", align 1
-@.str.435 = private unnamed_addr constant [11 x i8] c"video/webm\00", align 1
-@.str.436 = private unnamed_addr constant [4 x i8] c"ogg\00", align 1
-@.str.437 = private unnamed_addr constant [10 x i8] c"audio/ogg\00", align 1
-@.str.438 = private unnamed_addr constant [25 x i8] c"application/octet-stream\00", align 1
-@.str.439 = private unnamed_addr constant [7 x i8] c"bytes=\00", align 1
-@.str.440 = private unnamed_addr constant [22 x i8] c"Content-Range: bytes \00", align 1
+@.str.371 = private unnamed_addr constant [10 x i8] c"<a href=\22\00", align 1
+@.str.372 = private unnamed_addr constant [11 x i8] c"Location: \00", align 1
+@.str.373 = private unnamed_addr constant [28 x i8] c"\22>Temporary Redirect</a>.\0A\0A\00", align 1
+@.str.374 = private unnamed_addr constant [20 x i8] c"404 page not found\0A\00", align 1
+@.str.375 = private unnamed_addr constant [24 x i8] c"Content-Range: bytes */\00", align 1
+@.str.376 = private unnamed_addr constant [34 x i8] c"invalid range: failed to overlap\0A\00", align 1
+@.str.377 = private unnamed_addr constant [23 x i8] c"Accept-Ranges: bytes\0D\0A\00", align 1
+@.str.378 = private unnamed_addr constant [11 x i8] c"gora-range\00", align 1
+@.str.379 = private unnamed_addr constant [32 x i8] c"multipart/byteranges; boundary=\00", align 1
+@.str.380 = private unnamed_addr constant [5 x i8] c"\0D\0A\0D\0A\00", align 1
+@.str.381 = private unnamed_addr constant [5 x i8] c"--\0D\0A\00", align 1
+@media_type.types = internal global [33 x [2 x ptr]] [[2 x ptr] [ptr @.str.382, ptr @.str.383], [2 x ptr] [ptr @.str.384, ptr @.str.323], [2 x ptr] [ptr @.str.385, ptr @.str.323], [2 x ptr] [ptr @.str.386, ptr @.str.43], [2 x ptr] [ptr @.str.387, ptr @.str.388], [2 x ptr] [ptr @.str.389, ptr @.str.390], [2 x ptr] [ptr @.str.391, ptr @.str.392], [2 x ptr] [ptr @.str.393, ptr @.str.392], [2 x ptr] [ptr @.str.37, ptr @.str.394], [2 x ptr] [ptr @.str.395, ptr @.str.396], [2 x ptr] [ptr @.str.397, ptr @.str.398], [2 x ptr] [ptr @.str.399, ptr @.str.400], [2 x ptr] [ptr @.str.401, ptr @.str.402], [2 x ptr] [ptr @.str.403, ptr @.str.404], [2 x ptr] [ptr @.str.405, ptr @.str.406], [2 x ptr] [ptr @.str.407, ptr @.str.408], [2 x ptr] [ptr @.str.409, ptr @.str.410], [2 x ptr] [ptr @.str.411, ptr @.str.412], [2 x ptr] [ptr @.str.413, ptr @.str.412], [2 x ptr] [ptr @.str.414, ptr @.str.415], [2 x ptr] [ptr @.str.416, ptr @.str.417], [2 x ptr] [ptr @.str.418, ptr @.str.419], [2 x ptr] [ptr @.str.420, ptr @.str.421], [2 x ptr] [ptr @.str.422, ptr @.str.423], [2 x ptr] [ptr @.str.424, ptr @.str.425], [2 x ptr] [ptr @.str.426, ptr @.str.427], [2 x ptr] [ptr @.str.428, ptr @.str.429], [2 x ptr] [ptr @.str.430, ptr @.str.431], [2 x ptr] [ptr @.str.432, ptr @.str.433], [2 x ptr] [ptr @.str.434, ptr @.str.435], [2 x ptr] [ptr @.str.436, ptr @.str.437], [2 x ptr] [ptr @.str.438, ptr @.str.439], [2 x ptr] [ptr @.str.440, ptr @.str.441]], align 16
+@.str.382 = private unnamed_addr constant [4 x i8] c"css\00", align 1
+@.str.383 = private unnamed_addr constant [24 x i8] c"text/css; charset=utf-8\00", align 1
+@.str.384 = private unnamed_addr constant [5 x i8] c"html\00", align 1
+@.str.385 = private unnamed_addr constant [4 x i8] c"htm\00", align 1
+@.str.386 = private unnamed_addr constant [4 x i8] c"txt\00", align 1
+@.str.387 = private unnamed_addr constant [3 x i8] c"md\00", align 1
+@.str.388 = private unnamed_addr constant [29 x i8] c"text/markdown; charset=utf-8\00", align 1
+@.str.389 = private unnamed_addr constant [4 x i8] c"csv\00", align 1
+@.str.390 = private unnamed_addr constant [24 x i8] c"text/csv; charset=utf-8\00", align 1
+@.str.391 = private unnamed_addr constant [3 x i8] c"js\00", align 1
+@.str.392 = private unnamed_addr constant [31 x i8] c"text/javascript; charset=utf-8\00", align 1
+@.str.393 = private unnamed_addr constant [4 x i8] c"mjs\00", align 1
+@.str.394 = private unnamed_addr constant [17 x i8] c"application/json\00", align 1
+@.str.395 = private unnamed_addr constant [4 x i8] c"xml\00", align 1
+@.str.396 = private unnamed_addr constant [24 x i8] c"text/xml; charset=utf-8\00", align 1
+@.str.397 = private unnamed_addr constant [5 x i8] c"wasm\00", align 1
+@.str.398 = private unnamed_addr constant [17 x i8] c"application/wasm\00", align 1
+@.str.399 = private unnamed_addr constant [4 x i8] c"pdf\00", align 1
+@.str.400 = private unnamed_addr constant [16 x i8] c"application/pdf\00", align 1
+@.str.401 = private unnamed_addr constant [4 x i8] c"zip\00", align 1
+@.str.402 = private unnamed_addr constant [16 x i8] c"application/zip\00", align 1
+@.str.403 = private unnamed_addr constant [3 x i8] c"gz\00", align 1
+@.str.404 = private unnamed_addr constant [17 x i8] c"application/gzip\00", align 1
+@.str.405 = private unnamed_addr constant [4 x i8] c"tar\00", align 1
+@.str.406 = private unnamed_addr constant [18 x i8] c"application/x-tar\00", align 1
+@.str.407 = private unnamed_addr constant [12 x i8] c"webmanifest\00", align 1
+@.str.408 = private unnamed_addr constant [26 x i8] c"application/manifest+json\00", align 1
+@.str.409 = private unnamed_addr constant [4 x i8] c"ico\00", align 1
+@.str.410 = private unnamed_addr constant [25 x i8] c"image/vnd.microsoft.icon\00", align 1
+@.str.411 = private unnamed_addr constant [4 x i8] c"jpg\00", align 1
+@.str.412 = private unnamed_addr constant [11 x i8] c"image/jpeg\00", align 1
+@.str.413 = private unnamed_addr constant [5 x i8] c"jpeg\00", align 1
+@.str.414 = private unnamed_addr constant [5 x i8] c"avif\00", align 1
+@.str.415 = private unnamed_addr constant [11 x i8] c"image/avif\00", align 1
+@.str.416 = private unnamed_addr constant [4 x i8] c"gif\00", align 1
+@.str.417 = private unnamed_addr constant [10 x i8] c"image/gif\00", align 1
+@.str.418 = private unnamed_addr constant [5 x i8] c"webp\00", align 1
+@.str.419 = private unnamed_addr constant [11 x i8] c"image/webp\00", align 1
+@.str.420 = private unnamed_addr constant [4 x i8] c"svg\00", align 1
+@.str.421 = private unnamed_addr constant [14 x i8] c"image/svg+xml\00", align 1
+@.str.422 = private unnamed_addr constant [4 x i8] c"png\00", align 1
+@.str.423 = private unnamed_addr constant [10 x i8] c"image/png\00", align 1
+@.str.424 = private unnamed_addr constant [4 x i8] c"bmp\00", align 1
+@.str.425 = private unnamed_addr constant [10 x i8] c"image/bmp\00", align 1
+@.str.426 = private unnamed_addr constant [6 x i8] c"woff2\00", align 1
+@.str.427 = private unnamed_addr constant [11 x i8] c"font/woff2\00", align 1
+@.str.428 = private unnamed_addr constant [5 x i8] c"woff\00", align 1
+@.str.429 = private unnamed_addr constant [10 x i8] c"font/woff\00", align 1
+@.str.430 = private unnamed_addr constant [4 x i8] c"ttf\00", align 1
+@.str.431 = private unnamed_addr constant [9 x i8] c"font/ttf\00", align 1
+@.str.432 = private unnamed_addr constant [4 x i8] c"otf\00", align 1
+@.str.433 = private unnamed_addr constant [9 x i8] c"font/otf\00", align 1
+@.str.434 = private unnamed_addr constant [4 x i8] c"mp3\00", align 1
+@.str.435 = private unnamed_addr constant [11 x i8] c"audio/mpeg\00", align 1
+@.str.436 = private unnamed_addr constant [4 x i8] c"mp4\00", align 1
+@.str.437 = private unnamed_addr constant [10 x i8] c"video/mp4\00", align 1
+@.str.438 = private unnamed_addr constant [5 x i8] c"webm\00", align 1
+@.str.439 = private unnamed_addr constant [11 x i8] c"video/webm\00", align 1
+@.str.440 = private unnamed_addr constant [4 x i8] c"ogg\00", align 1
+@.str.441 = private unnamed_addr constant [10 x i8] c"audio/ogg\00", align 1
+@.str.442 = private unnamed_addr constant [25 x i8] c"application/octet-stream\00", align 1
+@.str.443 = private unnamed_addr constant [7 x i8] c"bytes=\00", align 1
+@.str.444 = private unnamed_addr constant [22 x i8] c"Content-Range: bytes \00", align 1
 
 define internal void @bridge_verify_clean() {
 entry:
@@ -6172,11 +6177,15 @@ entry:
   %arguments = alloca %struct.V, align 8
   %callback.addr = alloca ptr, align 8
   %a = alloca ptr, align 8
+  %call1 = alloca ptr, align 8
+  %method = alloca ptr, align 8
+  %ready = alloca i32, align 4
   %argv = alloca ptr, align 8
   %i = alloca i64, align 8
-  %method = alloca ptr, align 8
-  %call14 = alloca ptr, align 8
-  %i18 = alloca i64, align 8
+  %k = alloca i32, align 4
+  %tmp = alloca %struct.V, align 8
+  %tmp48 = alloca %struct.V, align 8
+  %i53 = alloca i64, align 8
   %0 = getelementptr inbounds { i64, i64 }, ptr %op, i32 0, i32 0
   store i64 %op.coerce0, ptr %0, align 8
   %1 = getelementptr inbounds { i64, i64 }, ptr %op, i32 0, i32 1
@@ -6192,131 +6201,246 @@ entry:
   %7 = load i64, ptr %6, align 8
   %call = call ptr @get(i64 %5, i64 %7, i64 noundef 4)
   store ptr %call, ptr %a, align 8
-  %8 = load ptr, ptr %a, align 8
-  %len = getelementptr inbounds %struct.Node, ptr %8, i32 0, i32 3
-  %9 = load i64, ptr %len, align 8
-  %add = add nsw i64 %9, 1
+  %8 = load ptr, ptr %callback.addr, align 8
+  store ptr %8, ptr %call1, align 8
+  %9 = getelementptr inbounds { i64, i64 }, ptr %op, i32 0, i32 0
+  %10 = load i64, ptr %9, align 8
+  %11 = getelementptr inbounds { i64, i64 }, ptr %op, i32 0, i32 1
+  %12 = load i64, ptr %11, align 8
+  %call2 = call ptr @text(i64 %10, i64 %12)
+  %call3 = call ptr @path_name(ptr noundef %call2)
+  store ptr %call3, ptr %method, align 8
+  %13 = load ptr, ptr %method, align 8
+  %cmp = icmp ne ptr %13, null
+  %conv = zext i1 %cmp to i32
+  call void @check(i32 noundef %conv)
+  %14 = load ptr, ptr %method, align 8
+  %call4 = call i32 @same(ptr noundef %14, ptr noundef @.str.120)
+  %tobool = icmp ne i32 %call4, 0
+  br i1 %tobool, label %land.lhs.true, label %if.end
+
+land.lhs.true:                                    ; preds = %entry
+  %15 = load ptr, ptr %a, align 8
+  %len = getelementptr inbounds %struct.Node, ptr %15, i32 0, i32 3
+  %16 = load i64, ptr %len, align 8
+  %cmp5 = icmp eq i64 %16, 1
+  br i1 %cmp5, label %if.then, label %if.end
+
+if.then:                                          ; preds = %land.lhs.true
+  %17 = load ptr, ptr %call1, align 8
+  %18 = load ptr, ptr %a, align 8
+  %items = getelementptr inbounds %struct.Node, ptr %18, i32 0, i32 6
+  %19 = load ptr, ptr %items, align 8
+  %arrayidx = getelementptr inbounds %struct.V, ptr %19, i64 0
+  %20 = getelementptr inbounds { i64, i64 }, ptr %arrayidx, i32 0, i32 0
+  %21 = load i64, ptr %20, align 8
+  %22 = getelementptr inbounds { i64, i64 }, ptr %arrayidx, i32 0, i32 1
+  %23 = load i64, ptr %22, align 8
+  %call7 = call i64 @number(i64 %21, i64 %23)
+  %call8 = call i32 @editor_ready(ptr noundef %17, i64 noundef %call7)
+  store i32 %call8, ptr %ready, align 4
+  %24 = load ptr, ptr %method, align 8
+  call void @free(ptr noundef %24)
+  %25 = getelementptr inbounds { i64, i64 }, ptr %op, i32 0, i32 0
+  %26 = load i64, ptr %25, align 8
+  %27 = getelementptr inbounds { i64, i64 }, ptr %op, i32 0, i32 1
+  %28 = load i64, ptr %27, align 8
+  call void @impl_drop(i64 %26, i64 %28)
+  %29 = getelementptr inbounds { i64, i64 }, ptr %arguments, i32 0, i32 0
+  %30 = load i64, ptr %29, align 8
+  %31 = getelementptr inbounds { i64, i64 }, ptr %arguments, i32 0, i32 1
+  %32 = load i64, ptr %31, align 8
+  call void @impl_drop(i64 %30, i64 %32)
+  %33 = load i32, ptr %ready, align 4
+  %cmp9 = icmp slt i32 %33, 0
+  br i1 %cmp9, label %cond.true, label %cond.false
+
+cond.true:                                        ; preds = %if.then
+  br label %cond.end
+
+cond.false:                                       ; preds = %if.then
+  %34 = load i32, ptr %ready, align 4
+  %tobool11 = icmp ne i32 %34, 0
+  %35 = zext i1 %tobool11 to i64
+  %cond = select i1 %tobool11, ptr @.str.122, ptr @.str.31
+  br label %cond.end
+
+cond.end:                                         ; preds = %cond.false, %cond.true
+  %cond12 = phi ptr [ @.str.121, %cond.true ], [ %cond, %cond.false ]
+  %call13 = call { i64, i64 } @name_of(ptr noundef %cond12)
+  %36 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %37 = extractvalue { i64, i64 } %call13, 0
+  store i64 %37, ptr %36, align 8
+  %38 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %39 = extractvalue { i64, i64 } %call13, 1
+  store i64 %39, ptr %38, align 8
+  br label %return
+
+if.end:                                           ; preds = %land.lhs.true, %entry
+  %40 = load ptr, ptr %a, align 8
+  %len14 = getelementptr inbounds %struct.Node, ptr %40, i32 0, i32 3
+  %41 = load i64, ptr %len14, align 8
+  %add = add nsw i64 %41, 1
   %mul = mul i64 %add, 8
-  %call1 = call ptr @resize(ptr noundef null, i64 noundef %mul)
-  store ptr %call1, ptr %argv, align 8
+  %call15 = call ptr @resize(ptr noundef null, i64 noundef %mul)
+  store ptr %call15, ptr %argv, align 8
   store i64 0, ptr %i, align 8
   br label %for.cond
 
-for.cond:                                         ; preds = %for.inc, %entry
-  %10 = load i64, ptr %i, align 8
-  %11 = load ptr, ptr %a, align 8
-  %len2 = getelementptr inbounds %struct.Node, ptr %11, i32 0, i32 3
-  %12 = load i64, ptr %len2, align 8
-  %cmp = icmp slt i64 %10, %12
-  br i1 %cmp, label %for.body, label %for.end
+for.cond:                                         ; preds = %for.inc, %if.end
+  %42 = load i64, ptr %i, align 8
+  %43 = load ptr, ptr %a, align 8
+  %len16 = getelementptr inbounds %struct.Node, ptr %43, i32 0, i32 3
+  %44 = load i64, ptr %len16, align 8
+  %cmp17 = icmp slt i64 %42, %44
+  br i1 %cmp17, label %for.body, label %for.end
 
 for.body:                                         ; preds = %for.cond
-  %13 = load ptr, ptr %a, align 8
-  %items = getelementptr inbounds %struct.Node, ptr %13, i32 0, i32 6
-  %14 = load ptr, ptr %items, align 8
-  %15 = load i64, ptr %i, align 8
-  %arrayidx = getelementptr inbounds %struct.V, ptr %14, i64 %15
-  %16 = getelementptr inbounds { i64, i64 }, ptr %arrayidx, i32 0, i32 0
-  %17 = load i64, ptr %16, align 8
-  %18 = getelementptr inbounds { i64, i64 }, ptr %arrayidx, i32 0, i32 1
-  %19 = load i64, ptr %18, align 8
-  %call3 = call ptr @text(i64 %17, i64 %19)
-  %call4 = call ptr @path_name(ptr noundef %call3)
-  %20 = load ptr, ptr %argv, align 8
-  %21 = load i64, ptr %i, align 8
-  %arrayidx5 = getelementptr inbounds ptr, ptr %20, i64 %21
-  store ptr %call4, ptr %arrayidx5, align 8
-  %22 = load ptr, ptr %argv, align 8
-  %23 = load i64, ptr %i, align 8
-  %arrayidx6 = getelementptr inbounds ptr, ptr %22, i64 %23
-  %24 = load ptr, ptr %arrayidx6, align 8
-  %cmp7 = icmp ne ptr %24, null
-  %conv = zext i1 %cmp7 to i32
-  call void @check(i32 noundef %conv)
+  %45 = load ptr, ptr %a, align 8
+  %items19 = getelementptr inbounds %struct.Node, ptr %45, i32 0, i32 6
+  %46 = load ptr, ptr %items19, align 8
+  %47 = load i64, ptr %i, align 8
+  %arrayidx20 = getelementptr inbounds %struct.V, ptr %46, i64 %47
+  %48 = getelementptr inbounds { i64, i64 }, ptr %arrayidx20, i32 0, i32 0
+  %49 = load i64, ptr %48, align 8
+  %50 = getelementptr inbounds { i64, i64 }, ptr %arrayidx20, i32 0, i32 1
+  %51 = load i64, ptr %50, align 8
+  %call21 = call ptr @text(i64 %49, i64 %51)
+  %call22 = call ptr @path_name(ptr noundef %call21)
+  %52 = load ptr, ptr %argv, align 8
+  %53 = load i64, ptr %i, align 8
+  %arrayidx23 = getelementptr inbounds ptr, ptr %52, i64 %53
+  store ptr %call22, ptr %arrayidx23, align 8
+  %54 = load ptr, ptr %argv, align 8
+  %55 = load i64, ptr %i, align 8
+  %arrayidx24 = getelementptr inbounds ptr, ptr %54, i64 %55
+  %56 = load ptr, ptr %arrayidx24, align 8
+  %cmp25 = icmp ne ptr %56, null
+  %conv26 = zext i1 %cmp25 to i32
+  call void @check(i32 noundef %conv26)
   br label %for.inc
 
 for.inc:                                          ; preds = %for.body
-  %25 = load i64, ptr %i, align 8
-  %inc = add nsw i64 %25, 1
+  %57 = load i64, ptr %i, align 8
+  %inc = add nsw i64 %57, 1
   store i64 %inc, ptr %i, align 8
   br label %for.cond
 
 for.end:                                          ; preds = %for.cond
-  %26 = load ptr, ptr %argv, align 8
-  %27 = load ptr, ptr %a, align 8
-  %len8 = getelementptr inbounds %struct.Node, ptr %27, i32 0, i32 3
-  %28 = load i64, ptr %len8, align 8
-  %arrayidx9 = getelementptr inbounds ptr, ptr %26, i64 %28
-  store ptr null, ptr %arrayidx9, align 8
-  %29 = getelementptr inbounds { i64, i64 }, ptr %op, i32 0, i32 0
-  %30 = load i64, ptr %29, align 8
-  %31 = getelementptr inbounds { i64, i64 }, ptr %op, i32 0, i32 1
-  %32 = load i64, ptr %31, align 8
-  %call10 = call ptr @text(i64 %30, i64 %32)
-  %call11 = call ptr @path_name(ptr noundef %call10)
-  store ptr %call11, ptr %method, align 8
-  %33 = load ptr, ptr %method, align 8
-  %cmp12 = icmp ne ptr %33, null
-  %conv13 = zext i1 %cmp12 to i32
-  call void @check(i32 noundef %conv13)
-  %34 = load ptr, ptr %callback.addr, align 8
-  store ptr %34, ptr %call14, align 8
-  %35 = load ptr, ptr %call14, align 8
-  %36 = load ptr, ptr %method, align 8
-  %37 = load ptr, ptr %argv, align 8
-  %38 = load ptr, ptr %a, align 8
-  %len15 = getelementptr inbounds %struct.Node, ptr %38, i32 0, i32 3
-  %39 = load i64, ptr %len15, align 8
-  %call16 = call ptr %35(ptr noundef %36, ptr noundef %37, i64 noundef %39)
-  %call17 = call { i64, i64 } @name_of(ptr noundef %call16)
-  %40 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
-  %41 = extractvalue { i64, i64 } %call17, 0
-  store i64 %41, ptr %40, align 8
-  %42 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
-  %43 = extractvalue { i64, i64 } %call17, 1
-  store i64 %43, ptr %42, align 8
-  store i64 0, ptr %i18, align 8
-  br label %for.cond19
+  %58 = load ptr, ptr %argv, align 8
+  %59 = load ptr, ptr %a, align 8
+  %len27 = getelementptr inbounds %struct.Node, ptr %59, i32 0, i32 3
+  %60 = load i64, ptr %len27, align 8
+  %arrayidx28 = getelementptr inbounds ptr, ptr %58, i64 %60
+  store ptr null, ptr %arrayidx28, align 8
+  %61 = load ptr, ptr %method, align 8
+  %call29 = call i32 @same(ptr noundef %61, ptr noundef @.str.123)
+  %tobool30 = icmp ne i32 %call29, 0
+  br i1 %tobool30, label %land.lhs.true31, label %if.else
 
-for.cond19:                                       ; preds = %for.inc25, %for.end
-  %44 = load i64, ptr %i18, align 8
-  %45 = load ptr, ptr %a, align 8
-  %len20 = getelementptr inbounds %struct.Node, ptr %45, i32 0, i32 3
-  %46 = load i64, ptr %len20, align 8
-  %cmp21 = icmp slt i64 %44, %46
-  br i1 %cmp21, label %for.body23, label %for.end27
+land.lhs.true31:                                  ; preds = %for.end
+  %62 = load ptr, ptr %a, align 8
+  %len32 = getelementptr inbounds %struct.Node, ptr %62, i32 0, i32 3
+  %63 = load i64, ptr %len32, align 8
+  %cmp33 = icmp eq i64 %63, 1
+  br i1 %cmp33, label %if.then35, label %if.else
 
-for.body23:                                       ; preds = %for.cond19
-  %47 = load ptr, ptr %argv, align 8
-  %48 = load i64, ptr %i18, align 8
-  %arrayidx24 = getelementptr inbounds ptr, ptr %47, i64 %48
-  %49 = load ptr, ptr %arrayidx24, align 8
-  call void @free(ptr noundef %49)
-  br label %for.inc25
+if.then35:                                        ; preds = %land.lhs.true31
+  %64 = load ptr, ptr %argv, align 8
+  %arrayidx36 = getelementptr inbounds ptr, ptr %64, i64 0
+  %65 = load ptr, ptr %arrayidx36, align 8
+  %call37 = call i32 @os_kind(ptr noundef %65, ptr noundef null, i32 noundef 0)
+  store i32 %call37, ptr %k, align 4
+  %66 = load i32, ptr %k, align 4
+  %cmp38 = icmp eq i32 %66, 2
+  br i1 %cmp38, label %cond.true40, label %cond.false41
 
-for.inc25:                                        ; preds = %for.body23
-  %50 = load i64, ptr %i18, align 8
-  %inc26 = add nsw i64 %50, 1
-  store i64 %inc26, ptr %i18, align 8
-  br label %for.cond19
+cond.true40:                                      ; preds = %if.then35
+  br label %cond.end45
 
-for.end27:                                        ; preds = %for.cond19
-  %51 = load ptr, ptr %method, align 8
-  call void @free(ptr noundef %51)
-  %52 = load ptr, ptr %argv, align 8
-  call void @free(ptr noundef %52)
-  %53 = getelementptr inbounds { i64, i64 }, ptr %op, i32 0, i32 0
-  %54 = load i64, ptr %53, align 8
-  %55 = getelementptr inbounds { i64, i64 }, ptr %op, i32 0, i32 1
-  %56 = load i64, ptr %55, align 8
-  call void @impl_drop(i64 %54, i64 %56)
-  %57 = getelementptr inbounds { i64, i64 }, ptr %arguments, i32 0, i32 0
-  %58 = load i64, ptr %57, align 8
-  %59 = getelementptr inbounds { i64, i64 }, ptr %arguments, i32 0, i32 1
-  %60 = load i64, ptr %59, align 8
-  call void @impl_drop(i64 %58, i64 %60)
-  %61 = load { i64, i64 }, ptr %retval, align 8
-  ret { i64, i64 } %61
+cond.false41:                                     ; preds = %if.then35
+  %67 = load i32, ptr %k, align 4
+  %cmp42 = icmp eq i32 %67, 1
+  %68 = zext i1 %cmp42 to i64
+  %cond44 = select i1 %cmp42, ptr @.str.125, ptr @.str.31
+  br label %cond.end45
+
+cond.end45:                                       ; preds = %cond.false41, %cond.true40
+  %cond46 = phi ptr [ @.str.124, %cond.true40 ], [ %cond44, %cond.false41 ]
+  %call47 = call { i64, i64 } @name_of(ptr noundef %cond46)
+  %69 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 0
+  %70 = extractvalue { i64, i64 } %call47, 0
+  store i64 %70, ptr %69, align 8
+  %71 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 1
+  %72 = extractvalue { i64, i64 } %call47, 1
+  store i64 %72, ptr %71, align 8
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %retval, ptr align 8 %tmp, i64 16, i1 false)
+  br label %if.end52
+
+if.else:                                          ; preds = %land.lhs.true31, %for.end
+  %73 = load ptr, ptr %call1, align 8
+  %74 = load ptr, ptr %method, align 8
+  %75 = load ptr, ptr %argv, align 8
+  %76 = load ptr, ptr %a, align 8
+  %len49 = getelementptr inbounds %struct.Node, ptr %76, i32 0, i32 3
+  %77 = load i64, ptr %len49, align 8
+  %call50 = call ptr %73(ptr noundef %74, ptr noundef %75, i64 noundef %77)
+  %call51 = call { i64, i64 } @name_of(ptr noundef %call50)
+  %78 = getelementptr inbounds { i64, i64 }, ptr %tmp48, i32 0, i32 0
+  %79 = extractvalue { i64, i64 } %call51, 0
+  store i64 %79, ptr %78, align 8
+  %80 = getelementptr inbounds { i64, i64 }, ptr %tmp48, i32 0, i32 1
+  %81 = extractvalue { i64, i64 } %call51, 1
+  store i64 %81, ptr %80, align 8
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %retval, ptr align 8 %tmp48, i64 16, i1 false)
+  br label %if.end52
+
+if.end52:                                         ; preds = %if.else, %cond.end45
+  store i64 0, ptr %i53, align 8
+  br label %for.cond54
+
+for.cond54:                                       ; preds = %for.inc60, %if.end52
+  %82 = load i64, ptr %i53, align 8
+  %83 = load ptr, ptr %a, align 8
+  %len55 = getelementptr inbounds %struct.Node, ptr %83, i32 0, i32 3
+  %84 = load i64, ptr %len55, align 8
+  %cmp56 = icmp slt i64 %82, %84
+  br i1 %cmp56, label %for.body58, label %for.end62
+
+for.body58:                                       ; preds = %for.cond54
+  %85 = load ptr, ptr %argv, align 8
+  %86 = load i64, ptr %i53, align 8
+  %arrayidx59 = getelementptr inbounds ptr, ptr %85, i64 %86
+  %87 = load ptr, ptr %arrayidx59, align 8
+  call void @free(ptr noundef %87)
+  br label %for.inc60
+
+for.inc60:                                        ; preds = %for.body58
+  %88 = load i64, ptr %i53, align 8
+  %inc61 = add nsw i64 %88, 1
+  store i64 %inc61, ptr %i53, align 8
+  br label %for.cond54
+
+for.end62:                                        ; preds = %for.cond54
+  %89 = load ptr, ptr %method, align 8
+  call void @free(ptr noundef %89)
+  %90 = load ptr, ptr %argv, align 8
+  call void @free(ptr noundef %90)
+  %91 = getelementptr inbounds { i64, i64 }, ptr %op, i32 0, i32 0
+  %92 = load i64, ptr %91, align 8
+  %93 = getelementptr inbounds { i64, i64 }, ptr %op, i32 0, i32 1
+  %94 = load i64, ptr %93, align 8
+  call void @impl_drop(i64 %92, i64 %94)
+  %95 = getelementptr inbounds { i64, i64 }, ptr %arguments, i32 0, i32 0
+  %96 = load i64, ptr %95, align 8
+  %97 = getelementptr inbounds { i64, i64 }, ptr %arguments, i32 0, i32 1
+  %98 = load i64, ptr %97, align 8
+  call void @impl_drop(i64 %96, i64 %98)
+  br label %return
+
+return:                                           ; preds = %for.end62, %cond.end
+  %99 = load { i64, i64 }, ptr %retval, align 8
+  ret { i64, i64 } %99
 }
 
 define internal void @bridge_read_file(ptr noundef %out, ptr noundef %a0) {
@@ -6534,7 +6658,7 @@ if.then8:                                         ; preds = %for.body
   %44 = getelementptr inbounds { i64, i64 }, ptr %lines, i32 0, i32 1
   %45 = load i64, ptr %44, align 8
   call void @impl_drop(i64 %43, i64 %45)
-  %call9 = call { i64, i64 } @error(ptr noundef @.str.126)
+  %call9 = call { i64, i64 } @error(ptr noundef @.str.136)
   %46 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %47 = extractvalue { i64, i64 } %call9, 0
   store i64 %47, ptr %46, align 8
@@ -6841,7 +6965,7 @@ entry:
   %6 = getelementptr inbounds { i64, i64 }, ptr %data, i32 0, i32 1
   %7 = extractvalue { i64, i64 } %call, 1
   store i64 %7, ptr %6, align 8
-  store ptr @.str.131, ptr %why, align 8
+  store ptr @.str.141, ptr %why, align 8
   %tag = getelementptr inbounds %struct.V, ptr %lines, i32 0, i32 0
   %8 = load i64, ptr %tag, align 8
   %cmp = icmp eq i64 %8, 4
@@ -6879,7 +7003,7 @@ for.body:                                         ; preds = %for.cond
   br i1 %cmp4, label %if.then5, label %if.end
 
 if.then5:                                         ; preds = %for.body
-  store ptr @.str.131, ptr %why, align 8
+  store ptr @.str.141, ptr %why, align 8
   br label %for.end
 
 if.end:                                           ; preds = %for.body
@@ -6902,7 +7026,7 @@ if.end:                                           ; preds = %for.body
   br i1 %cmp10, label %if.then11, label %if.end12
 
 if.then11:                                        ; preds = %if.end
-  store ptr @.str.125, ptr %why, align 8
+  store ptr @.str.135, ptr %why, align 8
   br label %for.end
 
 if.end12:                                         ; preds = %if.end
@@ -7064,7 +7188,7 @@ lor.lhs.false:                                    ; preds = %entry
   br i1 %cmp2, label %cond.true, label %cond.false
 
 cond.true:                                        ; preds = %lor.lhs.false, %entry
-  %call3 = call { i64, i64 } @error(ptr noundef @.str.132)
+  %call3 = call { i64, i64 } @error(ptr noundef @.str.142)
   %14 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %15 = extractvalue { i64, i64 } %call3, 0
   store i64 %15, ptr %14, align 8
@@ -7184,7 +7308,7 @@ lor.lhs.false3:                                   ; preds = %lor.lhs.false
   br i1 %cmp5, label %if.then, label %if.else
 
 if.then:                                          ; preds = %lor.lhs.false3, %lor.lhs.false, %entry
-  %call = call { i64, i64 } @error(ptr noundef @.str.133)
+  %call = call { i64, i64 } @error(ptr noundef @.str.143)
   %9 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 0
   %10 = extractvalue { i64, i64 } %call, 0
   store i64 %10, ptr %9, align 8
@@ -7225,7 +7349,7 @@ if.else:                                          ; preds = %lor.lhs.false3
   br i1 %tobool, label %if.else13, label %if.then10
 
 if.then10:                                        ; preds = %if.else
-  %call12 = call { i64, i64 } @error(ptr noundef @.str.134)
+  %call12 = call { i64, i64 } @error(ptr noundef @.str.144)
   %28 = getelementptr inbounds { i64, i64 }, ptr %tmp11, i32 0, i32 0
   %29 = extractvalue { i64, i64 } %call12, 0
   store i64 %29, ptr %28, align 8
@@ -7311,7 +7435,7 @@ cond.true:                                        ; preds = %for.end
   br label %cond.end
 
 cond.false:                                       ; preds = %for.end
-  %call25 = call { i64, i64 } @error(ptr noundef @.str.135)
+  %call25 = call { i64, i64 } @error(ptr noundef @.str.145)
   %65 = getelementptr inbounds { i64, i64 }, ptr %tmp24, i32 0, i32 0
   %66 = extractvalue { i64, i64 } %call25, 0
   store i64 %66, ptr %65, align 8
@@ -7445,7 +7569,7 @@ if.end:                                           ; preds = %land.end
   %31 = getelementptr inbounds { i64, i64 }, ptr %s, i32 0, i32 1
   %32 = load i64, ptr %31, align 8
   call void @impl_drop(i64 %30, i64 %32)
-  %call6 = call { i64, i64 } @error(ptr noundef @.str.139)
+  %call6 = call { i64, i64 } @error(ptr noundef @.str.149)
   %33 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %34 = extractvalue { i64, i64 } %call6, 0
   store i64 %34, ptr %33, align 8
@@ -7509,7 +7633,7 @@ if.then:                                          ; preds = %lor.lhs.false, %ent
   %6 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
   %7 = load i64, ptr %6, align 8
   call void @impl_drop(i64 %5, i64 %7)
-  %call = call { i64, i64 } @error(ptr noundef @.str.140)
+  %call = call { i64, i64 } @error(ptr noundef @.str.150)
   %8 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %9 = extractvalue { i64, i64 } %call, 0
   store i64 %9, ptr %8, align 8
@@ -7539,7 +7663,7 @@ if.then7:                                         ; preds = %land.lhs.true
   %19 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
   %20 = load i64, ptr %19, align 8
   call void @impl_drop(i64 %18, i64 %20)
-  %call8 = call { i64, i64 } @error(ptr noundef @.str.141)
+  %call8 = call { i64, i64 } @error(ptr noundef @.str.151)
   %21 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %22 = extractvalue { i64, i64 } %call8, 0
   store i64 %22, ptr %21, align 8
@@ -7608,7 +7732,7 @@ if.end16:                                         ; preds = %if.end9
   %60 = getelementptr inbounds { i64, i64 }, ptr %s, i32 0, i32 1
   %61 = load i64, ptr %60, align 8
   call void @impl_drop(i64 %59, i64 %61)
-  %call17 = call { i64, i64 } @error(ptr noundef @.str.141)
+  %call17 = call { i64, i64 } @error(ptr noundef @.str.151)
   %62 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %63 = extractvalue { i64, i64 } %call17, 0
   store i64 %63, ptr %62, align 8
@@ -7709,7 +7833,7 @@ if.then:                                          ; preds = %entry
   %5 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
   %6 = load i64, ptr %5, align 8
   call void @impl_drop(i64 %4, i64 %6)
-  %call = call { i64, i64 } @error(ptr noundef @.str.142)
+  %call = call { i64, i64 } @error(ptr noundef @.str.152)
   %7 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %8 = extractvalue { i64, i64 } %call, 0
   store i64 %8, ptr %7, align 8
@@ -7734,7 +7858,7 @@ if.then3:                                         ; preds = %if.end
   %17 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
   %18 = load i64, ptr %17, align 8
   call void @impl_drop(i64 %16, i64 %18)
-  %call4 = call { i64, i64 } @error(ptr noundef @.str.122)
+  %call4 = call { i64, i64 } @error(ptr noundef @.str.132)
   %19 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %20 = extractvalue { i64, i64 } %call4, 0
   store i64 %20, ptr %19, align 8
@@ -7811,7 +7935,7 @@ if.then:                                          ; preds = %entry
   %5 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
   %6 = load i64, ptr %5, align 8
   call void @impl_drop(i64 %4, i64 %6)
-  %call = call { i64, i64 } @error(ptr noundef @.str.143)
+  %call = call { i64, i64 } @error(ptr noundef @.str.153)
   %7 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %8 = extractvalue { i64, i64 } %call, 0
   store i64 %8, ptr %7, align 8
@@ -7880,7 +8004,7 @@ if.then10:                                        ; preds = %lor.lhs.false7, %lo
   %34 = getelementptr inbounds { i64, i64 }, ptr %out, i32 0, i32 1
   %35 = load i64, ptr %34, align 8
   call void @impl_drop(i64 %33, i64 %35)
-  %call11 = call { i64, i64 } @error(ptr noundef @.str.144)
+  %call11 = call { i64, i64 } @error(ptr noundef @.str.154)
   %36 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %37 = extractvalue { i64, i64 } %call11, 0
   store i64 %37, ptr %36, align 8
@@ -7990,7 +8114,7 @@ lor.lhs.false:                                    ; preds = %entry
   br i1 %cmp2, label %if.then, label %if.else
 
 if.then:                                          ; preds = %lor.lhs.false, %entry
-  store ptr @.str.142, ptr %reason, align 8
+  store ptr @.str.152, ptr %reason, align 8
   br label %if.end7
 
 if.else:                                          ; preds = %lor.lhs.false
@@ -8013,7 +8137,7 @@ if.else:                                          ; preds = %lor.lhs.false
   br i1 %cmp5, label %if.then6, label %if.end
 
 if.then6:                                         ; preds = %if.else
-  store ptr @.str.141, ptr %reason, align 8
+  store ptr @.str.151, ptr %reason, align 8
   br label %if.end
 
 if.end:                                           ; preds = %if.then6, %if.else
@@ -8373,7 +8497,7 @@ lor.lhs.false:                                    ; preds = %entry
   br i1 %cmp3, label %if.then, label %if.end
 
 if.then:                                          ; preds = %lor.lhs.false, %entry
-  %call5 = call { i64, i64 } @error(ptr noundef @.str.148)
+  %call5 = call { i64, i64 } @error(ptr noundef @.str.158)
   %10 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %11 = extractvalue { i64, i64 } %call5, 0
   store i64 %11, ptr %10, align 8
@@ -8480,7 +8604,7 @@ if.end:                                           ; preds = %lor.lhs.false
   br i1 %cmp4, label %if.then6, label %if.end8
 
 if.then6:                                         ; preds = %if.end
-  %call7 = call { i64, i64 } @error(ptr noundef @.str.149)
+  %call7 = call { i64, i64 } @error(ptr noundef @.str.159)
   %15 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %16 = extractvalue { i64, i64 } %call7, 0
   store i64 %16, ptr %15, align 8
@@ -8608,7 +8732,7 @@ for.body:                                         ; preds = %for.cond
   %conv = zext i8 %15 to i32
   %16 = load i32, ptr %i, align 4
   %idxprom = sext i32 %16 to i64
-  %arrayidx2 = getelementptr inbounds [5 x i8], ptr @.str.150, i64 0, i64 %idxprom
+  %arrayidx2 = getelementptr inbounds [5 x i8], ptr @.str.160, i64 0, i64 %idxprom
   %17 = load i8, ptr %arrayidx2, align 1
   %conv3 = sext i8 %17 to i32
   %cmp4 = icmp eq i32 %conv, %conv3
@@ -8754,26 +8878,26 @@ if.then:                                          ; preds = %entry
 
 if.end:                                           ; preds = %entry
   %15 = load ptr, ptr %why, align 8
-  %call1 = call i32 @same(ptr noundef %15, ptr noundef @.str.151)
+  %call1 = call i32 @same(ptr noundef %15, ptr noundef @.str.161)
   %tobool2 = icmp ne i32 %call1, 0
   br i1 %tobool2, label %if.then3, label %if.end4
 
 if.then3:                                         ; preds = %if.end
-  call void @fault(ptr noundef @.str.153, ptr noundef @.str.154)
+  call void @fault(ptr noundef @.str.163, ptr noundef @.str.164)
   unreachable
 
 if.end4:                                          ; preds = %if.end
   %16 = load ptr, ptr %why, align 8
-  %call5 = call i32 @same(ptr noundef %16, ptr noundef @.str.147)
+  %call5 = call i32 @same(ptr noundef %16, ptr noundef @.str.157)
   %tobool6 = icmp ne i32 %call5, 0
   br i1 %tobool6, label %if.then7, label %if.end8
 
 if.then7:                                         ; preds = %if.end4
-  call void @fault(ptr noundef @.str.153, ptr noundef @.str.155)
+  call void @fault(ptr noundef @.str.163, ptr noundef @.str.165)
   unreachable
 
 if.end8:                                          ; preds = %if.end4
-  call void @fault(ptr noundef @.str.153, ptr noundef @.str.156)
+  call void @fault(ptr noundef @.str.163, ptr noundef @.str.166)
   unreachable
 }
 
@@ -8837,7 +8961,7 @@ if.end:                                           ; preds = %entry
   br i1 %cmp3, label %if.then4, label %if.end5
 
 if.then4:                                         ; preds = %if.end
-  call void @fault(ptr noundef @.str.153, ptr noundef @.str.157)
+  call void @fault(ptr noundef @.str.163, ptr noundef @.str.167)
   unreachable
 
 if.end5:                                          ; preds = %if.end
@@ -8955,7 +9079,7 @@ if.end:                                           ; preds = %land.lhs.true2, %la
   %12 = getelementptr inbounds { i64, i64 }, ptr %count, i32 0, i32 1
   %13 = load i64, ptr %12, align 8
   call void @impl_drop(i64 %11, i64 %13)
-  %call6 = call { i64, i64 } @error(ptr noundef @.str.161)
+  %call6 = call { i64, i64 } @error(ptr noundef @.str.168)
   %14 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %15 = extractvalue { i64, i64 } %call6, 0
   store i64 %15, ptr %14, align 8
@@ -9027,7 +9151,7 @@ land.lhs.true:                                    ; preds = %entry
   %8 = load ptr, ptr %s, align 8
   %bytes = getelementptr inbounds %struct.Node, ptr %8, i32 0, i32 5
   %9 = load ptr, ptr %bytes, align 8
-  %call1 = call i32 @memcmp(ptr noundef %9, ptr noundef @.str.162, i64 noundef 8)
+  %call1 = call i32 @memcmp(ptr noundef %9, ptr noundef @.str.169, i64 noundef 8)
   %tobool = icmp ne i32 %call1, 0
   br i1 %tobool, label %if.else, label %if.then
 
@@ -9046,7 +9170,7 @@ land.lhs.true4:                                   ; preds = %if.else
   %12 = load ptr, ptr %s, align 8
   %bytes5 = getelementptr inbounds %struct.Node, ptr %12, i32 0, i32 5
   %13 = load ptr, ptr %bytes5, align 8
-  %call6 = call i32 @memcmp(ptr noundef %13, ptr noundef @.str.163, i64 noundef 17)
+  %call6 = call i32 @memcmp(ptr noundef %13, ptr noundef @.str.170, i64 noundef 17)
   %tobool7 = icmp ne i32 %call6, 0
   br i1 %tobool7, label %if.end, label %if.then8
 
@@ -9068,7 +9192,7 @@ if.then11:                                        ; preds = %if.end9
   %17 = getelementptr inbounds { i64, i64 }, ptr %uri, i32 0, i32 1
   %18 = load i64, ptr %17, align 8
   call void @impl_drop(i64 %16, i64 %18)
-  %call12 = call { i64, i64 } @error(ptr noundef @.str.164)
+  %call12 = call { i64, i64 } @error(ptr noundef @.str.171)
   %19 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %20 = extractvalue { i64, i64 } %call12, 0
   store i64 %20, ptr %19, align 8
@@ -9298,7 +9422,7 @@ if.end85:                                         ; preds = %land.lhs.true80, %l
   %98 = getelementptr inbounds { i64, i64 }, ptr %path, i32 0, i32 1
   %99 = load i64, ptr %98, align 8
   call void @impl_drop(i64 %97, i64 %99)
-  %call86 = call { i64, i64 } @error(ptr noundef @.str.165)
+  %call86 = call { i64, i64 } @error(ptr noundef @.str.172)
   %100 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %101 = extractvalue { i64, i64 } %call86, 0
   store i64 %101, ptr %100, align 8
@@ -9452,7 +9576,7 @@ if.then19:                                        ; preds = %if.end17
   %40 = getelementptr inbounds { i64, i64 }, ptr %copy, i32 0, i32 1
   %41 = load i64, ptr %40, align 8
   call void @impl_drop(i64 %39, i64 %41)
-  %call20 = call { i64, i64 } @error(ptr noundef @.str.166)
+  %call20 = call { i64, i64 } @error(ptr noundef @.str.173)
   %42 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %43 = extractvalue { i64, i64 } %call20, 0
   store i64 %43, ptr %42, align 8
@@ -9466,7 +9590,7 @@ if.end21:                                         ; preds = %if.end17
   %call22 = call i32 @drive(ptr noundef %46)
   %tobool23 = icmp ne i32 %call22, 0
   %47 = zext i1 %tobool23 to i64
-  %cond = select i1 %tobool23, ptr @.str.162, ptr @.str.167
+  %cond = select i1 %tobool23, ptr @.str.169, ptr @.str.174
   %call24 = call { i64, i64 } @name_of(ptr noundef %cond)
   %48 = getelementptr inbounds { i64, i64 }, ptr %out, i32 0, i32 0
   %49 = extractvalue { i64, i64 } %call24, 0
@@ -9481,7 +9605,7 @@ if.end21:                                         ; preds = %if.end17
   %call25 = call ptr @node(i64 %53, i64 %55)
   %bounded = getelementptr inbounds %struct.Node, ptr %call25, i32 0, i32 11
   store i32 1, ptr %bounded, align 4
-  store ptr @.str.168, ptr %hex, align 8
+  store ptr @.str.175, ptr %hex, align 8
   store i64 0, ptr %i26, align 8
   br label %for.cond27
 
@@ -9650,7 +9774,7 @@ if.end86:                                         ; preds = %for.end81
   %118 = getelementptr inbounds { i64, i64 }, ptr %out, i32 0, i32 1
   %119 = load i64, ptr %118, align 8
   call void @impl_drop(i64 %117, i64 %119)
-  %call87 = call { i64, i64 } @error(ptr noundef @.str.169)
+  %call87 = call { i64, i64 } @error(ptr noundef @.str.176)
   %120 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %121 = extractvalue { i64, i64 } %call87, 0
   store i64 %121, ptr %120, align 8
@@ -9738,7 +9862,7 @@ cond.end:                                         ; preds = %cond.false, %cond.t
   br i1 %tobool3, label %if.end, label %if.then
 
 if.then:                                          ; preds = %cond.end
-  %call4 = call { i64, i64 } @error(ptr noundef @.str.170)
+  %call4 = call { i64, i64 } @error(ptr noundef @.str.177)
   %14 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %15 = extractvalue { i64, i64 } %call4, 0
   store i64 %15, ptr %14, align 8
@@ -9784,13 +9908,13 @@ if.then10:                                        ; preds = %while.body
 
 if.end11:                                         ; preds = %while.body
   %29 = load ptr, ptr %s, align 8
-  %call12 = call i32 @same(ptr noundef %29, ptr noundef @.str.171)
+  %call12 = call i32 @same(ptr noundef %29, ptr noundef @.str.178)
   %tobool13 = icmp ne i32 %call12, 0
   br i1 %tobool13, label %if.end27, label %land.lhs.true
 
 land.lhs.true:                                    ; preds = %if.end11
   %30 = load ptr, ptr %s, align 8
-  %call14 = call i32 @same(ptr noundef %30, ptr noundef @.str.172)
+  %call14 = call i32 @same(ptr noundef %30, ptr noundef @.str.179)
   %tobool15 = icmp ne i32 %call14, 0
   br i1 %tobool15, label %if.end27, label %if.then16
 
@@ -9874,7 +9998,7 @@ if.then29:                                        ; preds = %while.end
   %63 = getelementptr inbounds { i64, i64 }, ptr %out, i32 0, i32 1
   %64 = load i64, ptr %63, align 8
   call void @impl_drop(i64 %62, i64 %64)
-  %call30 = call { i64, i64 } @error(ptr noundef @.str.173)
+  %call30 = call { i64, i64 } @error(ptr noundef @.str.180)
   %65 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %66 = extractvalue { i64, i64 } %call30, 0
   store i64 %66, ptr %65, align 8
@@ -10841,7 +10965,7 @@ if.end:                                           ; preds = %land.lhs.true2, %la
   %25 = getelementptr inbounds { i64, i64 }, ptr %count, i32 0, i32 1
   %26 = load i64, ptr %25, align 8
   call void @impl_drop(i64 %24, i64 %26)
-  %call5 = call { i64, i64 } @error(ptr noundef @.str.161)
+  %call5 = call { i64, i64 } @error(ptr noundef @.str.168)
   %27 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %28 = extractvalue { i64, i64 } %call5, 0
   store i64 %28, ptr %27, align 8
@@ -11049,7 +11173,7 @@ for.body32:                                       ; preds = %for.cond29
   %shr38 = lshr i32 %46, %sub37
   %and = and i32 %shr38, 15
   %idxprom39 = zext i32 %and to i64
-  %arrayidx40 = getelementptr inbounds [17 x i8], ptr @.str.187, i64 0, i64 %idxprom39
+  %arrayidx40 = getelementptr inbounds [17 x i8], ptr @.str.192, i64 0, i64 %idxprom39
   %48 = load i8, ptr %arrayidx40, align 1
   call void @byte(ptr noundef %call33, i8 noundef zeroext %48)
   br label %for.inc41
@@ -11131,7 +11255,7 @@ lor.lhs.false:                                    ; preds = %entry
   br i1 %cmp2, label %if.then, label %if.else
 
 if.then:                                          ; preds = %lor.lhs.false, %entry
-  %call = call { i64, i64 } @error(ptr noundef @.str.188)
+  %call = call { i64, i64 } @error(ptr noundef @.str.193)
   %6 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 0
   %7 = extractvalue { i64, i64 } %call, 0
   store i64 %7, ptr %6, align 8
@@ -11271,7 +11395,7 @@ lor.lhs.false30:                                  ; preds = %land.lhs.true26
   br i1 %cmp32, label %if.then33, label %if.end
 
 if.then33:                                        ; preds = %lor.lhs.false30, %land.lhs.true26
-  call void @fault(ptr noundef @.str.6, ptr noundef @.str.190)
+  call void @fault(ptr noundef @.str.6, ptr noundef @.str.195)
   unreachable
 
 if.end:                                           ; preds = %lor.lhs.false30, %if.else24
@@ -11281,7 +11405,7 @@ if.end:                                           ; preds = %lor.lhs.false30, %i
   %65 = load i32, ptr %overflow36, align 8
   %tobool37 = icmp ne i32 %65, 0
   %66 = zext i1 %tobool37 to i64
-  %cond = select i1 %tobool37, ptr @.str.191, ptr @.str.192
+  %cond = select i1 %tobool37, ptr @.str.196, ptr @.str.197
   %call38 = call { i64, i64 } @error(ptr noundef %cond)
   %67 = getelementptr inbounds { i64, i64 }, ptr %tmp34, i32 0, i32 0
   %68 = extractvalue { i64, i64 } %call38, 0
@@ -11363,7 +11487,7 @@ if.then:                                          ; preds = %entry
   br i1 %cmp, label %if.then1, label %if.end
 
 if.then1:                                         ; preds = %if.then
-  call void @fault(ptr noundef @.str.6, ptr noundef @.str.265)
+  call void @fault(ptr noundef @.str.6, ptr noundef @.str.270)
   unreachable
 
 if.end:                                           ; preds = %if.then
@@ -11458,7 +11582,7 @@ land.end:                                         ; preds = %land.rhs, %entry
   br i1 %cmp, label %if.then, label %if.end
 
 if.then:                                          ; preds = %land.end
-  call void @fault(ptr noundef @.str.6, ptr noundef @.str.266)
+  call void @fault(ptr noundef @.str.6, ptr noundef @.str.271)
   unreachable
 
 if.end:                                           ; preds = %land.end
@@ -11579,7 +11703,7 @@ entry:
   br i1 %tobool, label %if.end, label %if.then
 
 if.then:                                          ; preds = %entry
-  call void @fault(ptr noundef @.str.6, ptr noundef @.str.267)
+  call void @fault(ptr noundef @.str.6, ptr noundef @.str.272)
   unreachable
 
 if.end:                                           ; preds = %entry
@@ -11745,7 +11869,7 @@ entry:
   br i1 %tobool, label %if.then, label %if.end
 
 if.then:                                          ; preds = %entry
-  call void @fault(ptr noundef @.str, ptr noundef @.str.268)
+  call void @fault(ptr noundef @.str, ptr noundef @.str.273)
   unreachable
 
 if.end:                                           ; preds = %entry
@@ -11829,7 +11953,7 @@ while.body:                                       ; preds = %while.cond
   br i1 %tobool15, label %if.then16, label %if.end17
 
 if.then16:                                        ; preds = %while.body
-  call void @fault(ptr noundef @.str, ptr noundef @.str.268)
+  call void @fault(ptr noundef @.str, ptr noundef @.str.273)
   unreachable
 
 if.end17:                                         ; preds = %while.body
@@ -11888,7 +12012,7 @@ entry:
   br i1 %tobool, label %if.end, label %if.then
 
 if.then:                                          ; preds = %entry
-  call void @fault(ptr noundef @.str, ptr noundef @.str.269)
+  call void @fault(ptr noundef @.str, ptr noundef @.str.274)
   unreachable
 
 if.end:                                           ; preds = %entry
@@ -11987,7 +12111,7 @@ entry:
 
 define internal void @impl_overflow_error() {
 entry:
-  call void @fault(ptr noundef @.str.153, ptr noundef @.str.157)
+  call void @fault(ptr noundef @.str.163, ptr noundef @.str.167)
   unreachable
 }
 
@@ -11999,7 +12123,7 @@ entry:
 
 define internal void @impl_zero_error() {
 entry:
-  call void @fault(ptr noundef @.str.153, ptr noundef @.str.154)
+  call void @fault(ptr noundef @.str.163, ptr noundef @.str.164)
   unreachable
 }
 
@@ -12011,7 +12135,7 @@ entry:
 
 define internal void @impl_depth_error() {
 entry:
-  call void @fault(ptr noundef @.str.6, ptr noundef @.str.270)
+  call void @fault(ptr noundef @.str.6, ptr noundef @.str.275)
   unreachable
 }
 
@@ -12035,7 +12159,7 @@ entry:
 
 define internal void @impl_exit_error() {
 entry:
-  call void @fault(ptr noundef @.str, ptr noundef @.str.271)
+  call void @fault(ptr noundef @.str, ptr noundef @.str.276)
   unreachable
 }
 
@@ -12104,8 +12228,8 @@ entry:
   br i1 %tobool, label %if.end, label %if.then
 
 if.then:                                          ; preds = %entry
-  call void @start_diagnostic(ptr noundef %d, ptr noundef @.str.272)
-  call void @note(ptr noundef %d, ptr noundef @.str.273)
+  call void @start_diagnostic(ptr noundef %d, ptr noundef @.str.277)
+  call void @note(ptr noundef %d, ptr noundef @.str.278)
   store i64 0, ptr %i, align 8
   br label %for.cond
 
@@ -12280,7 +12404,7 @@ entry:
   br i1 %tobool, label %if.end, label %if.then
 
 if.then:                                          ; preds = %entry
-  %call4 = call { i64, i64 } @name_of(ptr noundef @.str.274)
+  %call4 = call { i64, i64 } @name_of(ptr noundef @.str.279)
   %33 = getelementptr inbounds { i64, i64 }, ptr %detail, i32 0, i32 0
   %34 = extractvalue { i64, i64 } %call4, 0
   store i64 %34, ptr %33, align 8
@@ -12375,7 +12499,7 @@ entry:
   br i1 %cmp, label %cond.true, label %cond.false
 
 cond.true:                                        ; preds = %entry
-  %call1 = call { i64, i64 } @error(ptr noundef @.str.275)
+  %call1 = call { i64, i64 } @error(ptr noundef @.str.280)
   %1 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %2 = extractvalue { i64, i64 } %call1, 0
   store i64 %2, ptr %1, align 8
@@ -12440,7 +12564,7 @@ entry:
   br i1 %cmp, label %cond.true, label %cond.false
 
 cond.true:                                        ; preds = %entry
-  %call1 = call { i64, i64 } @error(ptr noundef @.str.275)
+  %call1 = call { i64, i64 } @error(ptr noundef @.str.280)
   %1 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %2 = extractvalue { i64, i64 } %call1, 0
   store i64 %2, ptr %1, align 8
@@ -12526,7 +12650,7 @@ lor.lhs.false:                                    ; preds = %entry
   br i1 %cmp1, label %if.then, label %if.end
 
 if.then:                                          ; preds = %lor.lhs.false, %entry
-  %call2 = call { i64, i64 } @error(ptr noundef @.str.276)
+  %call2 = call { i64, i64 } @error(ptr noundef @.str.281)
   %8 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %9 = extractvalue { i64, i64 } %call2, 0
   store i64 %9, ptr %8, align 8
@@ -12561,7 +12685,7 @@ cond.true:                                        ; preds = %if.end
   br label %cond.end
 
 cond.false:                                       ; preds = %if.end
-  %call5 = call { i64, i64 } @error(ptr noundef @.str.277)
+  %call5 = call { i64, i64 } @error(ptr noundef @.str.282)
   %21 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %22 = extractvalue { i64, i64 } %call5, 0
   store i64 %22, ptr %21, align 8
@@ -12629,7 +12753,7 @@ entry:
   br i1 %cmp, label %cond.true, label %cond.false
 
 cond.true:                                        ; preds = %entry
-  %call2 = call { i64, i64 } @error(ptr noundef @.str.278)
+  %call2 = call { i64, i64 } @error(ptr noundef @.str.283)
   %11 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %12 = extractvalue { i64, i64 } %call2, 0
   store i64 %12, ptr %11, align 8
@@ -12725,7 +12849,7 @@ lor.lhs.false:                                    ; preds = %entry
   br i1 %cmp2, label %if.then, label %if.end
 
 if.then:                                          ; preds = %lor.lhs.false, %entry
-  %call3 = call { i64, i64 } @error(ptr noundef @.str.279)
+  %call3 = call { i64, i64 } @error(ptr noundef @.str.284)
   %8 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %9 = extractvalue { i64, i64 } %call3, 0
   store i64 %9, ptr %8, align 8
@@ -13062,7 +13186,7 @@ if.then:                                          ; preds = %entry
   %12 = getelementptr inbounds { i64, i64 }, ptr %b, i32 0, i32 1
   %13 = load i64, ptr %12, align 8
   call void @impl_drop(i64 %11, i64 %13)
-  %call = call { i64, i64 } @error(ptr noundef @.str.280)
+  %call = call { i64, i64 } @error(ptr noundef @.str.285)
   %14 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %15 = extractvalue { i64, i64 } %call, 0
   store i64 %15, ptr %14, align 8
@@ -13174,7 +13298,7 @@ if.then:                                          ; preds = %entry
   %12 = getelementptr inbounds { i64, i64 }, ptr %b, i32 0, i32 1
   %13 = load i64, ptr %12, align 8
   call void @impl_drop(i64 %11, i64 %13)
-  %call = call { i64, i64 } @error(ptr noundef @.str.280)
+  %call = call { i64, i64 } @error(ptr noundef @.str.285)
   %14 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %15 = extractvalue { i64, i64 } %call, 0
   store i64 %15, ptr %14, align 8
@@ -13315,7 +13439,7 @@ if.then:                                          ; preds = %lor.lhs.false, %ent
   %20 = getelementptr inbounds { i64, i64 }, ptr %high, i32 0, i32 1
   %21 = load i64, ptr %20, align 8
   call void @impl_drop(i64 %19, i64 %21)
-  %call = call { i64, i64 } @error(ptr noundef @.str.280)
+  %call = call { i64, i64 } @error(ptr noundef @.str.285)
   %22 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %23 = extractvalue { i64, i64 } %call, 0
   store i64 %23, ptr %22, align 8
@@ -13355,7 +13479,7 @@ if.then7:                                         ; preds = %if.end
   br i1 %cmp11, label %if.then12, label %if.end14
 
 if.then12:                                        ; preds = %if.then7
-  %call13 = call { i64, i64 } @error(ptr noundef @.str.281)
+  %call13 = call { i64, i64 } @error(ptr noundef @.str.286)
   %41 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %42 = extractvalue { i64, i64 } %call13, 0
   store i64 %42, ptr %41, align 8
@@ -13419,7 +13543,7 @@ if.end21:                                         ; preds = %if.end
   br i1 %tobool, label %if.then23, label %if.end25
 
 if.then23:                                        ; preds = %if.end21
-  %call24 = call { i64, i64 } @error(ptr noundef @.str.281)
+  %call24 = call { i64, i64 } @error(ptr noundef @.str.286)
   %65 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %66 = extractvalue { i64, i64 } %call24, 0
   store i64 %66, ptr %65, align 8
@@ -13533,7 +13657,7 @@ entry:
   br i1 %cmp, label %if.then, label %if.end
 
 if.then:                                          ; preds = %entry
-  %call1 = call { i64, i64 } @error(ptr noundef @.str.282)
+  %call1 = call { i64, i64 } @error(ptr noundef @.str.287)
   %7 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %8 = extractvalue { i64, i64 } %call1, 0
   store i64 %8, ptr %7, align 8
@@ -13962,7 +14086,7 @@ entry:
   br i1 %cmp, label %if.then, label %if.end
 
 if.then:                                          ; preds = %entry
-  %call1 = call { i64, i64 } @error(ptr noundef @.str.283)
+  %call1 = call { i64, i64 } @error(ptr noundef @.str.288)
   %7 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %8 = extractvalue { i64, i64 } %call1, 0
   store i64 %8, ptr %7, align 8
@@ -14045,7 +14169,7 @@ for.inc:                                          ; preds = %if.end12
   br label %for.cond
 
 for.end:                                          ; preds = %for.cond
-  %call13 = call { i64, i64 } @error(ptr noundef @.str.284)
+  %call13 = call { i64, i64 } @error(ptr noundef @.str.289)
   %38 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %39 = extractvalue { i64, i64 } %call13, 0
   store i64 %39, ptr %38, align 8
@@ -14275,7 +14399,7 @@ entry:
   %9 = load i64, ptr %8, align 8
   %10 = getelementptr inbounds { i64, i64 }, ptr %detail, i32 0, i32 1
   %11 = load i64, ptr %10, align 8
-  %call = call { i64, i64 } @event_log(i64 %5, i64 %7, i64 %9, i64 %11, ptr noundef @.str.288, i32 noundef 0)
+  %call = call { i64, i64 } @event_log(i64 %5, i64 %7, i64 %9, i64 %11, ptr noundef @.str.293, i32 noundef 0)
   %12 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %13 = extractvalue { i64, i64 } %call, 0
   store i64 %13, ptr %12, align 8
@@ -14338,7 +14462,7 @@ entry:
   %9 = load i64, ptr %8, align 8
   %10 = getelementptr inbounds { i64, i64 }, ptr %detail, i32 0, i32 1
   %11 = load i64, ptr %10, align 8
-  %call = call { i64, i64 } @event_log(i64 %5, i64 %7, i64 %9, i64 %11, ptr noundef @.str.303, i32 noundef 0)
+  %call = call { i64, i64 } @event_log(i64 %5, i64 %7, i64 %9, i64 %11, ptr noundef @.str.308, i32 noundef 0)
   %12 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %13 = extractvalue { i64, i64 } %call, 0
   store i64 %13, ptr %12, align 8
@@ -14401,7 +14525,7 @@ entry:
   %9 = load i64, ptr %8, align 8
   %10 = getelementptr inbounds { i64, i64 }, ptr %detail, i32 0, i32 1
   %11 = load i64, ptr %10, align 8
-  %call = call { i64, i64 } @event_log(i64 %5, i64 %7, i64 %9, i64 %11, ptr noundef @.str.304, i32 noundef 0)
+  %call = call { i64, i64 } @event_log(i64 %5, i64 %7, i64 %9, i64 %11, ptr noundef @.str.121, i32 noundef 0)
   %12 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %13 = extractvalue { i64, i64 } %call, 0
   store i64 %13, ptr %12, align 8
@@ -14464,7 +14588,7 @@ entry:
   %9 = load i64, ptr %8, align 8
   %10 = getelementptr inbounds { i64, i64 }, ptr %status, i32 0, i32 1
   %11 = load i64, ptr %10, align 8
-  %call = call { i64, i64 } @event_log(i64 %5, i64 %7, i64 %9, i64 %11, ptr noundef @.str.305, i32 noundef 1)
+  %call = call { i64, i64 } @event_log(i64 %5, i64 %7, i64 %9, i64 %11, ptr noundef @.str.309, i32 noundef 1)
   %12 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %13 = extractvalue { i64, i64 } %call, 0
   store i64 %13, ptr %12, align 8
@@ -14719,7 +14843,7 @@ entry:
   br i1 %cmp, label %if.then, label %if.else
 
 if.then:                                          ; preds = %entry
-  store ptr @.str.308, ptr %why, align 8
+  store ptr @.str.312, ptr %why, align 8
   br label %if.end13
 
 if.else:                                          ; preds = %entry
@@ -14729,7 +14853,7 @@ if.else:                                          ; preds = %entry
   br i1 %cmp2, label %if.then3, label %if.else4
 
 if.then3:                                         ; preds = %if.else
-  store ptr @.str.309, ptr %why, align 8
+  store ptr @.str.313, ptr %why, align 8
   br label %if.end12
 
 if.else4:                                         ; preds = %if.else
@@ -14750,7 +14874,7 @@ if.else4:                                         ; preds = %if.else
   br i1 %cmp7, label %if.then8, label %if.else9
 
 if.then8:                                         ; preds = %if.else4
-  store ptr @.str.310, ptr %why, align 8
+  store ptr @.str.314, ptr %why, align 8
   br label %if.end
 
 if.else9:                                         ; preds = %if.else4
@@ -14883,7 +15007,7 @@ entry:
   br i1 %cmp, label %if.then, label %if.else
 
 if.then:                                          ; preds = %entry
-  store ptr @.str.311, ptr %why, align 8
+  store ptr @.str.315, ptr %why, align 8
   br label %if.end12
 
 if.else:                                          ; preds = %entry
@@ -14912,7 +15036,7 @@ lor.lhs.false4:                                   ; preds = %lor.lhs.false
   br i1 %cmp6, label %if.then7, label %if.else8
 
 if.then7:                                         ; preds = %lor.lhs.false4, %lor.lhs.false, %if.else
-  store ptr @.str.312, ptr %why, align 8
+  store ptr @.str.316, ptr %why, align 8
   br label %if.end
 
 if.else8:                                         ; preds = %lor.lhs.false4
@@ -15024,7 +15148,7 @@ entry:
   %3 = load i64, ptr %2, align 8
   %4 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
   %5 = load i64, ptr %4, align 8
-  %call = call { i64, i64 } @json_as(i64 %3, i64 %5, i64 noundef 3, ptr noundef @.str.313)
+  %call = call { i64, i64 } @json_as(i64 %3, i64 %5, i64 noundef 3, ptr noundef @.str.317)
   %6 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %7 = extractvalue { i64, i64 } %call, 0
   store i64 %7, ptr %6, align 8
@@ -15071,7 +15195,7 @@ entry:
   %3 = load i64, ptr %2, align 8
   %4 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
   %5 = load i64, ptr %4, align 8
-  %call = call { i64, i64 } @json_as(i64 %3, i64 %5, i64 noundef 2, ptr noundef @.str.314)
+  %call = call { i64, i64 } @json_as(i64 %3, i64 %5, i64 noundef 2, ptr noundef @.str.318)
   %6 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %7 = extractvalue { i64, i64 } %call, 0
   store i64 %7, ptr %6, align 8
@@ -15142,7 +15266,7 @@ if.end:                                           ; preds = %entry
   %15 = load i64, ptr %14, align 8
   %16 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
   %17 = load i64, ptr %16, align 8
-  %call2 = call { i64, i64 } @json_as(i64 %15, i64 %17, i64 noundef 1, ptr noundef @.str.315)
+  %call2 = call { i64, i64 } @json_as(i64 %15, i64 %17, i64 noundef 1, ptr noundef @.str.319)
   %18 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %19 = extractvalue { i64, i64 } %call2, 0
   store i64 %19, ptr %18, align 8
@@ -15258,7 +15382,7 @@ if.end10:                                         ; preds = %if.end4
   %33 = load i64, ptr %32, align 8
   %34 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
   %35 = load i64, ptr %34, align 8
-  %call11 = call { i64, i64 } @json_as(i64 %33, i64 %35, i64 noundef 15, ptr noundef @.str.316)
+  %call11 = call { i64, i64 } @json_as(i64 %33, i64 %35, i64 noundef 15, ptr noundef @.str.320)
   %36 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %37 = extractvalue { i64, i64 } %call11, 0
   store i64 %37, ptr %36, align 8
@@ -15929,7 +16053,7 @@ entry:
   %42 = load ptr, ptr %body, align 8
   %len9 = getelementptr inbounds %struct.Node, ptr %42, i32 0, i32 3
   %43 = load i64, ptr %len9, align 8
-  call void @response(i32 noundef %conv8, ptr noundef @.str.319, ptr noundef %41, i64 noundef %43)
+  call void @response(i32 noundef %conv8, ptr noundef @.str.323, ptr noundef %41, i64 noundef %43)
   ret void
 }
 
@@ -25774,6 +25898,411 @@ return:                                           ; preds = %if.end8, %if.then
   ret ptr %21
 }
 
+define internal i32 @editor_ready(ptr noundef %poll, i64 noundef %count) {
+entry:
+  %poll.addr = alloca ptr, align 8
+  %count.addr = alloca i64, align 8
+  %tmp = alloca %struct.V, align 8
+  %bad = alloca ptr, align 8
+  %ready = alloca i32, align 4
+  store ptr %poll, ptr %poll.addr, align 8
+  store i64 %count, ptr %count.addr, align 8
+  %0 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @capture)
+  %1 = load ptr, ptr %0, align 8
+  %tobool = icmp ne ptr %1, null
+  br i1 %tobool, label %land.end, label %land.lhs.true
+
+land.lhs.true:                                    ; preds = %entry
+  %2 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @shared)
+  %3 = load ptr, ptr %2, align 8
+  %tobool1 = icmp ne ptr %3, null
+  br i1 %tobool1, label %land.end, label %land.lhs.true2
+
+land.lhs.true2:                                   ; preds = %land.lhs.true
+  %4 = load i64, ptr %count.addr, align 8
+  %cmp = icmp sge i64 %4, -1
+  br i1 %cmp, label %land.rhs, label %land.end
+
+land.rhs:                                         ; preds = %land.lhs.true2
+  %5 = load i64, ptr %count.addr, align 8
+  %cmp3 = icmp sle i64 %5, 16777216
+  br label %land.end
+
+land.end:                                         ; preds = %land.rhs, %land.lhs.true2, %land.lhs.true, %entry
+  %6 = phi i1 [ false, %land.lhs.true2 ], [ false, %land.lhs.true ], [ false, %entry ], [ %cmp3, %land.rhs ]
+  %land.ext = zext i1 %6 to i32
+  call void @check(i32 noundef %land.ext)
+  %7 = load i64, ptr @pending_input, align 8
+  %tobool4 = icmp ne i64 %7, 0
+  br i1 %tobool4, label %if.end, label %if.then
+
+if.then:                                          ; preds = %land.end
+  %call = call { i64, i64 } @fresh(i64 noundef 3)
+  %8 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 0
+  %9 = extractvalue { i64, i64 } %call, 0
+  store i64 %9, ptr %8, align 8
+  %10 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 1
+  %11 = extractvalue { i64, i64 } %call, 1
+  store i64 %11, ptr %10, align 8
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 @pending_input, ptr align 8 %tmp, i64 16, i1 false)
+  br label %if.end
+
+if.end:                                           ; preds = %if.then, %land.end
+  store ptr null, ptr %bad, align 8
+  %12 = load i64, ptr @pending_input, align 8
+  %13 = load i64, ptr getelementptr inbounds (i8, ptr @pending_input, i64 8), align 8
+  %call5 = call ptr @node(i64 %12, i64 %13)
+  %14 = load i64, ptr %count.addr, align 8
+  %15 = load i64, ptr %count.addr, align 8
+  %cmp6 = icmp slt i64 %15, 0
+  %conv = zext i1 %cmp6 to i32
+  %16 = load ptr, ptr %poll.addr, align 8
+  %call7 = call i32 @fill_input(ptr noundef %call5, i64 noundef %14, i32 noundef %conv, ptr noundef %16, ptr noundef %bad)
+  store i32 %call7, ptr %ready, align 4
+  %17 = load ptr, ptr %bad, align 8
+  %tobool8 = icmp ne ptr %17, null
+  br i1 %tobool8, label %cond.true, label %cond.false
+
+cond.true:                                        ; preds = %if.end
+  br label %cond.end
+
+cond.false:                                       ; preds = %if.end
+  %18 = load i32, ptr %ready, align 4
+  br label %cond.end
+
+cond.end:                                         ; preds = %cond.false, %cond.true
+  %cond = phi i32 [ -1, %cond.true ], [ %18, %cond.false ]
+  ret i32 %cond
+}
+
+
+define internal i32 @fill_input(ptr noundef %p, i64 noundef %count, i32 noundef %line_mode, ptr noundef %poll, ptr noundef %bad) {
+entry:
+  %retval = alloca i32, align 4
+  %p.addr = alloca ptr, align 8
+  %count.addr = alloca i64, align 8
+  %line_mode.addr = alloca i32, align 4
+  %poll.addr = alloca ptr, align 8
+  %bad.addr = alloca ptr, align 8
+  %n = alloca i32, align 4
+  %start = alloca i32, align 4
+  %available = alloca i32, align 4
+  %chunk = alloca i32, align 4
+  store ptr %p, ptr %p.addr, align 8
+  store i64 %count, ptr %count.addr, align 8
+  store i32 %line_mode, ptr %line_mode.addr, align 4
+  store ptr %poll, ptr %poll.addr, align 8
+  store ptr %bad, ptr %bad.addr, align 8
+  br label %while.cond
+
+while.cond:                                       ; preds = %if.end79, %entry
+  %0 = load i32, ptr %line_mode.addr, align 4
+  %tobool = icmp ne i32 %0, 0
+  br i1 %tobool, label %lor.end, label %lor.rhs
+
+lor.rhs:                                          ; preds = %while.cond
+  %1 = load ptr, ptr %p.addr, align 8
+  %len = getelementptr inbounds %struct.Node, ptr %1, i32 0, i32 3
+  %2 = load i64, ptr %len, align 8
+  %3 = load i64, ptr %count.addr, align 8
+  %cmp = icmp slt i64 %2, %3
+  br label %lor.end
+
+lor.end:                                          ; preds = %lor.rhs, %while.cond
+  %4 = phi i1 [ true, %while.cond ], [ %cmp, %lor.rhs ]
+  br i1 %4, label %while.body, label %while.end80
+
+while.body:                                       ; preds = %lor.end
+  %5 = load ptr, ptr %poll.addr, align 8
+  %tobool1 = icmp ne ptr %5, null
+  br i1 %tobool1, label %land.lhs.true, label %if.end
+
+land.lhs.true:                                    ; preds = %while.body
+  %6 = load i32, ptr @input_pos, align 4
+  %7 = load i32, ptr @input_end, align 4
+  %cmp2 = icmp sge i32 %6, %7
+  br i1 %cmp2, label %land.lhs.true3, label %if.end
+
+land.lhs.true3:                                   ; preds = %land.lhs.true
+  %8 = load ptr, ptr %poll.addr, align 8
+  %call = call ptr %8(ptr noundef @.str.126, ptr noundef null, i64 noundef 0)
+  %9 = load i8, ptr %call, align 1
+  %tobool4 = icmp ne i8 %9, 0
+  br i1 %tobool4, label %if.end, label %if.then
+
+if.then:                                          ; preds = %land.lhs.true3
+  store i32 0, ptr %retval, align 4
+  br label %return
+
+if.end:                                           ; preds = %land.lhs.true3, %land.lhs.true, %while.body
+  %call5 = call i32 @refill_input()
+  store i32 %call5, ptr %n, align 4
+  %10 = load i32, ptr %n, align 4
+  %cmp6 = icmp sle i32 %10, 0
+  br i1 %cmp6, label %if.then7, label %if.end16
+
+if.then7:                                         ; preds = %if.end
+  %11 = load i32, ptr %n, align 4
+  %cmp8 = icmp slt i32 %11, 0
+  br i1 %cmp8, label %if.then9, label %if.else
+
+if.then9:                                         ; preds = %if.then7
+  %12 = load ptr, ptr %bad.addr, align 8
+  store ptr @.str.127, ptr %12, align 8
+  br label %if.end15
+
+if.else:                                          ; preds = %if.then7
+  %13 = load i32, ptr %line_mode.addr, align 4
+  %tobool10 = icmp ne i32 %13, 0
+  br i1 %tobool10, label %lor.lhs.false, label %if.then13
+
+lor.lhs.false:                                    ; preds = %if.else
+  %14 = load ptr, ptr %p.addr, align 8
+  %len11 = getelementptr inbounds %struct.Node, ptr %14, i32 0, i32 3
+  %15 = load i64, ptr %len11, align 8
+  %tobool12 = icmp ne i64 %15, 0
+  br i1 %tobool12, label %if.end14, label %if.then13
+
+if.then13:                                        ; preds = %lor.lhs.false, %if.else
+  %16 = load ptr, ptr %bad.addr, align 8
+  store ptr @.str.128, ptr %16, align 8
+  br label %if.end14
+
+if.end14:                                         ; preds = %if.then13, %lor.lhs.false
+  br label %if.end15
+
+if.end15:                                         ; preds = %if.end14, %if.then9
+  br label %while.end80
+
+if.end16:                                         ; preds = %if.end
+  %17 = load i32, ptr @input_pos, align 4
+  store i32 %17, ptr %start, align 4
+  %18 = load i32, ptr %line_mode.addr, align 4
+  %tobool17 = icmp ne i32 %18, 0
+  br i1 %tobool17, label %if.then18, label %if.else24
+
+if.then18:                                        ; preds = %if.end16
+  br label %while.cond19
+
+while.cond19:                                     ; preds = %while.body23, %if.then18
+  %19 = load i32, ptr @input_pos, align 4
+  %20 = load i32, ptr @input_end, align 4
+  %cmp20 = icmp slt i32 %19, %20
+  br i1 %cmp20, label %land.rhs, label %land.end
+
+land.rhs:                                         ; preds = %while.cond19
+  %21 = load i32, ptr @input_pos, align 4
+  %idxprom = sext i32 %21 to i64
+  %arrayidx = getelementptr inbounds [8192 x i8], ptr @input_buffer, i64 0, i64 %idxprom
+  %22 = load i8, ptr %arrayidx, align 1
+  %conv = zext i8 %22 to i32
+  %cmp21 = icmp ne i32 %conv, 10
+  br label %land.end
+
+land.end:                                         ; preds = %land.rhs, %while.cond19
+  %23 = phi i1 [ false, %while.cond19 ], [ %cmp21, %land.rhs ]
+  br i1 %23, label %while.body23, label %while.end
+
+while.body23:                                     ; preds = %land.end
+  %24 = load i32, ptr @input_pos, align 4
+  %inc = add nsw i32 %24, 1
+  store i32 %inc, ptr @input_pos, align 4
+  br label %while.cond19
+
+while.end:                                        ; preds = %land.end
+  br label %if.end33
+
+if.else24:                                        ; preds = %if.end16
+  %25 = load i32, ptr @input_end, align 4
+  %26 = load i32, ptr @input_pos, align 4
+  %sub = sub nsw i32 %25, %26
+  store i32 %sub, ptr %available, align 4
+  %27 = load i64, ptr %count.addr, align 8
+  %28 = load ptr, ptr %p.addr, align 8
+  %len25 = getelementptr inbounds %struct.Node, ptr %28, i32 0, i32 3
+  %29 = load i64, ptr %len25, align 8
+  %sub26 = sub nsw i64 %27, %29
+  %30 = load i32, ptr %available, align 4
+  %conv27 = sext i32 %30 to i64
+  %cmp28 = icmp slt i64 %sub26, %conv27
+  br i1 %cmp28, label %cond.true, label %cond.false
+
+cond.true:                                        ; preds = %if.else24
+  %31 = load i64, ptr %count.addr, align 8
+  %32 = load ptr, ptr %p.addr, align 8
+  %len30 = getelementptr inbounds %struct.Node, ptr %32, i32 0, i32 3
+  %33 = load i64, ptr %len30, align 8
+  %sub31 = sub nsw i64 %31, %33
+  %conv32 = trunc i64 %sub31 to i32
+  br label %cond.end
+
+cond.false:                                       ; preds = %if.else24
+  %34 = load i32, ptr %available, align 4
+  br label %cond.end
+
+cond.end:                                         ; preds = %cond.false, %cond.true
+  %cond = phi i32 [ %conv32, %cond.true ], [ %34, %cond.false ]
+  store i32 %cond, ptr %chunk, align 4
+  %35 = load i32, ptr %chunk, align 4
+  %36 = load i32, ptr @input_pos, align 4
+  %add = add nsw i32 %36, %35
+  store i32 %add, ptr @input_pos, align 4
+  br label %if.end33
+
+if.end33:                                         ; preds = %cond.end, %while.end
+  %37 = load i32, ptr @input_pos, align 4
+  %38 = load i32, ptr %start, align 4
+  %sub34 = sub nsw i32 %37, %38
+  %conv35 = sext i32 %sub34 to i64
+  %39 = load ptr, ptr %p.addr, align 8
+  %len36 = getelementptr inbounds %struct.Node, ptr %39, i32 0, i32 3
+  %40 = load i64, ptr %len36, align 8
+  %sub37 = sub nsw i64 16777216, %40
+  %cmp38 = icmp sgt i64 %conv35, %sub37
+  br i1 %cmp38, label %if.then40, label %if.end41
+
+if.then40:                                        ; preds = %if.end33
+  %41 = load ptr, ptr %bad.addr, align 8
+  store ptr @.str.129, ptr %41, align 8
+  br label %if.end41
+
+if.end41:                                         ; preds = %if.then40, %if.end33
+  %42 = load ptr, ptr %bad.addr, align 8
+  %43 = load ptr, ptr %42, align 8
+  %tobool42 = icmp ne ptr %43, null
+  br i1 %tobool42, label %if.end46, label %if.then43
+
+if.then43:                                        ; preds = %if.end41
+  %44 = load ptr, ptr %p.addr, align 8
+  %45 = load i32, ptr %start, align 4
+  %idx.ext = sext i32 %45 to i64
+  %add.ptr = getelementptr inbounds i8, ptr @input_buffer, i64 %idx.ext
+  %46 = load i32, ptr @input_pos, align 4
+  %47 = load i32, ptr %start, align 4
+  %sub44 = sub nsw i32 %46, %47
+  %conv45 = sext i32 %sub44 to i64
+  call void @add(ptr noundef %44, ptr noundef %add.ptr, i64 noundef %conv45)
+  br label %if.end46
+
+if.end46:                                         ; preds = %if.then43, %if.end41
+  %48 = load i32, ptr %line_mode.addr, align 4
+  %tobool47 = icmp ne i32 %48, 0
+  br i1 %tobool47, label %land.lhs.true48, label %if.end68
+
+land.lhs.true48:                                  ; preds = %if.end46
+  %49 = load i32, ptr @input_pos, align 4
+  %50 = load i32, ptr @input_end, align 4
+  %cmp49 = icmp slt i32 %49, %50
+  br i1 %cmp49, label %if.then51, label %if.end68
+
+if.then51:                                        ; preds = %land.lhs.true48
+  %51 = load ptr, ptr %poll.addr, align 8
+  %tobool52 = icmp ne ptr %51, null
+  br i1 %tobool52, label %if.end67, label %if.then53
+
+if.then53:                                        ; preds = %if.then51
+  %52 = load i32, ptr @input_pos, align 4
+  %inc54 = add nsw i32 %52, 1
+  store i32 %inc54, ptr @input_pos, align 4
+  %53 = load ptr, ptr %p.addr, align 8
+  %len55 = getelementptr inbounds %struct.Node, ptr %53, i32 0, i32 3
+  %54 = load i64, ptr %len55, align 8
+  %tobool56 = icmp ne i64 %54, 0
+  br i1 %tobool56, label %land.lhs.true57, label %if.end66
+
+land.lhs.true57:                                  ; preds = %if.then53
+  %55 = load ptr, ptr %p.addr, align 8
+  %bytes = getelementptr inbounds %struct.Node, ptr %55, i32 0, i32 5
+  %56 = load ptr, ptr %bytes, align 8
+  %57 = load ptr, ptr %p.addr, align 8
+  %len58 = getelementptr inbounds %struct.Node, ptr %57, i32 0, i32 3
+  %58 = load i64, ptr %len58, align 8
+  %sub59 = sub nsw i64 %58, 1
+  %arrayidx60 = getelementptr inbounds i8, ptr %56, i64 %sub59
+  %59 = load i8, ptr %arrayidx60, align 1
+  %conv61 = zext i8 %59 to i32
+  %cmp62 = icmp eq i32 %conv61, 13
+  br i1 %cmp62, label %if.then64, label %if.end66
+
+if.then64:                                        ; preds = %land.lhs.true57
+  %60 = load ptr, ptr %p.addr, align 8
+  %len65 = getelementptr inbounds %struct.Node, ptr %60, i32 0, i32 3
+  %61 = load i64, ptr %len65, align 8
+  %dec = add nsw i64 %61, -1
+  store i64 %dec, ptr %len65, align 8
+  br label %if.end66
+
+if.end66:                                         ; preds = %if.then64, %land.lhs.true57, %if.then53
+  br label %if.end67
+
+if.end67:                                         ; preds = %if.end66, %if.then51
+  br label %while.end80
+
+if.end68:                                         ; preds = %land.lhs.true48, %if.end46
+  %62 = load ptr, ptr %poll.addr, align 8
+  %tobool69 = icmp ne ptr %62, null
+  br i1 %tobool69, label %land.lhs.true70, label %if.end79
+
+land.lhs.true70:                                  ; preds = %if.end68
+  %63 = load ptr, ptr %bad.addr, align 8
+  %64 = load ptr, ptr %63, align 8
+  %tobool71 = icmp ne ptr %64, null
+  br i1 %tobool71, label %if.then78, label %lor.lhs.false72
+
+lor.lhs.false72:                                  ; preds = %land.lhs.true70
+  %65 = load i32, ptr %line_mode.addr, align 4
+  %tobool73 = icmp ne i32 %65, 0
+  br i1 %tobool73, label %land.lhs.true74, label %if.end79
+
+land.lhs.true74:                                  ; preds = %lor.lhs.false72
+  %66 = load ptr, ptr %p.addr, align 8
+  %len75 = getelementptr inbounds %struct.Node, ptr %66, i32 0, i32 3
+  %67 = load i64, ptr %len75, align 8
+  %cmp76 = icmp sgt i64 %67, 8193
+  br i1 %cmp76, label %if.then78, label %if.end79
+
+if.then78:                                        ; preds = %land.lhs.true74, %land.lhs.true70
+  store i32 -1, ptr %retval, align 4
+  br label %return
+
+if.end79:                                         ; preds = %land.lhs.true74, %lor.lhs.false72, %if.end68
+  br label %while.cond
+
+while.end80:                                      ; preds = %if.end67, %if.end15, %lor.end
+  store i32 1, ptr %retval, align 4
+  br label %return
+
+return:                                           ; preds = %while.end80, %if.then78, %if.then
+  %68 = load i32, ptr %retval, align 4
+  ret i32 %68
+}
+
+define internal i32 @refill_input() {
+entry:
+  %retval = alloca i32, align 4
+  %0 = load i32, ptr @input_pos, align 4
+  %1 = load i32, ptr @input_end, align 4
+  %cmp = icmp slt i32 %0, %1
+  br i1 %cmp, label %if.then, label %if.end
+
+if.then:                                          ; preds = %entry
+  store i32 1, ptr %retval, align 4
+  br label %return
+
+if.end:                                           ; preds = %entry
+  store i32 0, ptr @input_pos, align 4
+  %call = call i32 @os_stdin(ptr noundef @input_buffer, i32 noundef 8192)
+  store i32 %call, ptr @input_end, align 4
+  %2 = load i32, ptr @input_end, align 4
+  store i32 %2, ptr %retval, align 4
+  br label %return
+
+return:                                           ; preds = %if.end, %if.then
+  %3 = load i32, ptr %retval, align 4
+  ret i32 %3
+}
+
+
 define internal { i64, i64 } @read_as(i64 %path.coerce0, i64 %path.coerce1, i64 noundef %tag) {
 entry:
   %retval = alloca %struct.V, align 8
@@ -25823,7 +26352,7 @@ cond.true5:                                       ; preds = %cond.end
   br label %cond.end9
 
 cond.false7:                                      ; preds = %cond.end
-  %call8 = call { i64, i64 } @error(ptr noundef @.str.120)
+  %call8 = call { i64, i64 } @error(ptr noundef @.str.130)
   %14 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %15 = extractvalue { i64, i64 } %call8, 0
   store i64 %15, ptr %14, align 8
@@ -25864,7 +26393,7 @@ lor.lhs.false:                                    ; preds = %entry
   br i1 %cmp, label %if.then, label %if.end
 
 if.then:                                          ; preds = %lor.lhs.false, %entry
-  %call1 = call { i64, i64 } @error(ptr noundef @.str.121)
+  %call1 = call { i64, i64 } @error(ptr noundef @.str.131)
   %2 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %3 = extractvalue { i64, i64 } %call1, 0
   store i64 %3, ptr %2, align 8
@@ -25910,7 +26439,7 @@ land.lhs.true7:                                   ; preds = %land.lhs.true
   br i1 %tobool10, label %if.end12, label %if.then11
 
 if.then11:                                        ; preds = %land.lhs.true7
-  store ptr @.str.122, ptr %reason, align 8
+  store ptr @.str.132, ptr %reason, align 8
   br label %if.end12
 
 if.end12:                                         ; preds = %if.then11, %land.lhs.true7, %land.lhs.true, %if.end
@@ -25952,7 +26481,6 @@ return:                                           ; preds = %if.end16, %if.then1
   %40 = load { i64, i64 }, ptr %retval, align 8
   ret { i64, i64 } %40
 }
-
 
 define internal ptr @read_bytes(ptr noundef %name, ptr noundef %data, i64 noundef %limit) {
 entry:
@@ -26007,7 +26535,7 @@ cond.false:                                       ; preds = %if.then
   br label %cond.end
 
 cond.end:                                         ; preds = %cond.false, %cond.true
-  %cond = phi ptr [ %3, %cond.true ], [ @.str.123, %cond.false ]
+  %cond = phi ptr [ %3, %cond.true ], [ @.str.133, %cond.false ]
   store ptr %cond, ptr %retval, align 8
   br label %return
 
@@ -26054,7 +26582,7 @@ if.end9:                                          ; preds = %cond.end4
   br i1 %cmp10, label %if.then12, label %if.end13
 
 if.then12:                                        ; preds = %if.end9
-  store ptr @.str.124, ptr %reason, align 8
+  store ptr @.str.134, ptr %reason, align 8
   br label %for.end
 
 if.end13:                                         ; preds = %if.end9
@@ -26069,7 +26597,7 @@ if.end13:                                         ; preds = %if.end9
   br i1 %cmp17, label %if.then19, label %if.end20
 
 if.then19:                                        ; preds = %if.end13
-  store ptr @.str.125, ptr %reason, align 8
+  store ptr @.str.135, ptr %reason, align 8
   br label %for.end
 
 if.end20:                                         ; preds = %if.end13
@@ -26133,7 +26661,7 @@ if.then:                                          ; preds = %lor.lhs.false, %ent
   %7 = load i64, ptr %tag.addr, align 8
   %cmp4 = icmp eq i64 %7, 14
   %8 = zext i1 %cmp4 to i64
-  %cond = select i1 %cmp4, ptr @.str.127, ptr @.str.128
+  %cond = select i1 %cmp4, ptr @.str.137, ptr @.str.138
   %call = call { i64, i64 } @error(ptr noundef %cond)
   %9 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 0
   %10 = extractvalue { i64, i64 } %call, 0
@@ -26217,11 +26745,11 @@ cond.false21:                                     ; preds = %cond.false16
   %38 = load i32, ptr %rc, align 4
   %cmp22 = icmp eq i32 %38, 2
   %39 = zext i1 %cmp22 to i64
-  %cond24 = select i1 %cmp22, ptr @.str.129, ptr @.str.130
+  %cond24 = select i1 %cmp22, ptr @.str.139, ptr @.str.140
   br label %cond.end25
 
 cond.end25:                                       ; preds = %cond.false21, %cond.true20
-  %cond26 = phi ptr [ @.str.121, %cond.true20 ], [ %cond24, %cond.false21 ]
+  %cond26 = phi ptr [ @.str.131, %cond.true20 ], [ %cond24, %cond.false21 ]
   %call27 = call { i64, i64 } @error(ptr noundef %cond26)
   %40 = getelementptr inbounds { i64, i64 }, ptr %tmp17, i32 0, i32 0
   %41 = extractvalue { i64, i64 } %call27, 0
@@ -26794,7 +27322,7 @@ entry:
   %20 = load i64, ptr %19, align 8
   call void @insert(ptr noundef %12, i64 %18, i64 %20)
   store i64 16777216, ptr %left, align 8
-  %call4 = call { i64, i64 } @name_of(ptr noundef @.str.136)
+  %call4 = call { i64, i64 } @name_of(ptr noundef @.str.146)
   %21 = getelementptr inbounds { i64, i64 }, ptr %reason, i32 0, i32 0
   %22 = extractvalue { i64, i64 } %call4, 0
   store i64 %22, ptr %21, align 8
@@ -26927,7 +27455,7 @@ if.then27:                                        ; preds = %land.lhs.true
   %66 = getelementptr inbounds { i64, i64 }, ptr %reason, i32 0, i32 1
   %67 = load i64, ptr %66, align 8
   call void @impl_drop(i64 %65, i64 %67)
-  %call29 = call { i64, i64 } @name_of(ptr noundef @.str.137)
+  %call29 = call { i64, i64 } @name_of(ptr noundef @.str.147)
   %68 = getelementptr inbounds { i64, i64 }, ptr %agg.tmp28, i32 0, i32 0
   %69 = extractvalue { i64, i64 } %call29, 0
   store i64 %69, ptr %68, align 8
@@ -27016,7 +27544,7 @@ cond.false42:                                     ; preds = %if.then36
   br label %cond.end45
 
 cond.end45:                                       ; preds = %cond.false42, %cond.true41
-  %cond46 = phi ptr [ @.str.125, %cond.true41 ], [ %call44, %cond.false42 ]
+  %cond46 = phi ptr [ @.str.135, %cond.true41 ], [ %call44, %cond.false42 ]
   store ptr %cond46, ptr %err, align 8
   %112 = load ptr, ptr %err, align 8
   %tobool47 = icmp ne ptr %112, null
@@ -27024,7 +27552,7 @@ cond.end45:                                       ; preds = %cond.false42, %cond
 
 if.then48:                                        ; preds = %cond.end45
   %113 = load ptr, ptr %err, align 8
-  %call49 = call i32 @same(ptr noundef %113, ptr noundef @.str.125)
+  %call49 = call i32 @same(ptr noundef %113, ptr noundef @.str.135)
   %tobool50 = icmp ne i32 %call49, 0
   br i1 %tobool50, label %if.then51, label %if.end54
 
@@ -27034,7 +27562,7 @@ if.then51:                                        ; preds = %if.then48
   %116 = getelementptr inbounds { i64, i64 }, ptr %reason, i32 0, i32 1
   %117 = load i64, ptr %116, align 8
   call void @impl_drop(i64 %115, i64 %117)
-  %call53 = call { i64, i64 } @name_of(ptr noundef @.str.138)
+  %call53 = call { i64, i64 } @name_of(ptr noundef @.str.148)
   %118 = getelementptr inbounds { i64, i64 }, ptr %tmp52, i32 0, i32 0
   %119 = extractvalue { i64, i64 } %call53, 0
   store i64 %119, ptr %118, align 8
@@ -27687,7 +28215,7 @@ entry:
   %.compoundliteral = alloca %struct.V, align 8
   store ptr %s, ptr %s.addr, align 8
   store ptr %out, ptr %out.addr, align 8
-  store ptr @.str.145, ptr %invalid, align 8
+  store ptr @.str.155, ptr %invalid, align 8
   %0 = load ptr, ptr %s.addr, align 8
   %bytes = getelementptr inbounds %struct.Node, ptr %0, i32 0, i32 5
   %1 = load ptr, ptr %bytes, align 8
@@ -28090,7 +28618,7 @@ if.then136:                                       ; preds = %if.end134
   br i1 %cmp138, label %if.then140, label %if.end141
 
 if.then140:                                       ; preds = %if.then136
-  store ptr @.str.146, ptr %retval, align 8
+  store ptr @.str.156, ptr %retval, align 8
   br label %return
 
 if.end141:                                        ; preds = %if.then136
@@ -28101,7 +28629,7 @@ if.end141:                                        ; preds = %if.then136
   br i1 %cmp143, label %if.then145, label %if.end146
 
 if.then145:                                       ; preds = %if.end141
-  store ptr @.str.147, ptr %retval, align 8
+  store ptr @.str.157, ptr %retval, align 8
   br label %return
 
 if.end146:                                        ; preds = %if.end141
@@ -28114,7 +28642,7 @@ if.end146:                                        ; preds = %if.end141
   br i1 %cmp148, label %if.then150, label %if.end151
 
 if.then150:                                       ; preds = %if.end146
-  store ptr @.str.146, ptr %retval, align 8
+  store ptr @.str.156, ptr %retval, align 8
   br label %return
 
 if.end151:                                        ; preds = %if.end146
@@ -28123,7 +28651,7 @@ if.end151:                                        ; preds = %if.end146
   br i1 %tobool152, label %if.end154, label %if.then153
 
 if.then153:                                       ; preds = %if.end151
-  store ptr @.str.147, ptr %retval, align 8
+  store ptr @.str.157, ptr %retval, align 8
   br label %return
 
 if.end154:                                        ; preds = %if.end151
@@ -28718,7 +29246,7 @@ land.lhs.true:                                    ; preds = %entry
   br i1 %cmp2, label %if.then, label %if.end
 
 if.then:                                          ; preds = %land.lhs.true
-  store ptr @.str.151, ptr %retval, align 8
+  store ptr @.str.161, ptr %retval, align 8
   br label %return
 
 if.end:                                           ; preds = %land.lhs.true, %entry
@@ -28863,7 +29391,7 @@ sw.bb27:                                          ; preds = %if.end
   br label %return
 
 sw.default:                                       ; preds = %if.end
-  store ptr @.str.152, ptr %retval, align 8
+  store ptr @.str.162, ptr %retval, align 8
   br label %return
 
 sw.epilog:                                        ; preds = %sw.bb10, %sw.bb7, %sw.bb4, %sw.bb
@@ -28877,7 +29405,7 @@ sw.epilog:                                        ; preds = %sw.bb10, %sw.bb7, %
   br i1 %cmp32, label %if.then34, label %if.end35
 
 if.then34:                                        ; preds = %sw.epilog
-  store ptr @.str.146, ptr %retval, align 8
+  store ptr @.str.156, ptr %retval, align 8
   br label %return
 
 if.end35:                                         ; preds = %sw.epilog
@@ -28906,7 +29434,7 @@ land.lhs.true44:                                  ; preds = %land.lhs.true41
   br i1 %cmp45, label %if.then47, label %if.end48
 
 if.then47:                                        ; preds = %land.lhs.true44
-  store ptr @.str.147, ptr %retval, align 8
+  store ptr @.str.157, ptr %retval, align 8
   br label %return
 
 if.end48:                                         ; preds = %land.lhs.true44, %land.lhs.true41, %lor.lhs.false, %if.end35
@@ -28924,316 +29452,99 @@ entry:
   %count.addr = alloca i64, align 8
   %line_mode.addr = alloca i32, align 4
   %v = alloca %struct.V, align 8
+  %.compoundliteral = alloca %struct.V, align 8
   %p = alloca ptr, align 8
   %bad = alloca ptr, align 8
-  %n = alloca i32, align 4
-  %start = alloca i32, align 4
-  %available = alloca i32, align 4
-  %chunk = alloca i32, align 4
   store i64 %count, ptr %count.addr, align 8
   store i32 %line_mode, ptr %line_mode.addr, align 4
-  %call = call { i64, i64 } @fresh(i64 noundef 3)
-  %0 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
-  %1 = extractvalue { i64, i64 } %call, 0
-  store i64 %1, ptr %0, align 8
-  %2 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
-  %3 = extractvalue { i64, i64 } %call, 1
-  store i64 %3, ptr %2, align 8
-  %4 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
-  %5 = load i64, ptr %4, align 8
-  %6 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
-  %7 = load i64, ptr %6, align 8
-  %call1 = call ptr @node(i64 %5, i64 %7)
-  store ptr %call1, ptr %p, align 8
-  store ptr null, ptr %bad, align 8
-  br label %while.cond
+  %0 = load i64, ptr @pending_input, align 8
+  %tobool = icmp ne i64 %0, 0
+  br i1 %tobool, label %cond.true, label %cond.false
 
-while.cond:                                       ; preds = %if.end56, %entry
-  %8 = load i32, ptr %line_mode.addr, align 4
-  %tobool = icmp ne i32 %8, 0
-  br i1 %tobool, label %lor.end, label %lor.rhs
-
-lor.rhs:                                          ; preds = %while.cond
-  %9 = load i64, ptr %count.addr, align 8
-  %tobool2 = icmp ne i64 %9, 0
-  br label %lor.end
-
-lor.end:                                          ; preds = %lor.rhs, %while.cond
-  %10 = phi i1 [ true, %while.cond ], [ %tobool2, %lor.rhs ]
-  br i1 %10, label %while.body, label %while.end57
-
-while.body:                                       ; preds = %lor.end
-  %call3 = call i32 @refill_input()
-  store i32 %call3, ptr %n, align 4
-  %11 = load i32, ptr %n, align 4
-  %cmp = icmp sle i32 %11, 0
-  br i1 %cmp, label %if.then, label %if.end10
-
-if.then:                                          ; preds = %while.body
-  %12 = load i32, ptr %n, align 4
-  %cmp4 = icmp slt i32 %12, 0
-  br i1 %cmp4, label %if.then5, label %if.else
-
-if.then5:                                         ; preds = %if.then
-  store ptr @.str.158, ptr %bad, align 8
-  br label %if.end9
-
-if.else:                                          ; preds = %if.then
-  %13 = load i32, ptr %line_mode.addr, align 4
-  %tobool6 = icmp ne i32 %13, 0
-  br i1 %tobool6, label %lor.lhs.false, label %if.then8
-
-lor.lhs.false:                                    ; preds = %if.else
-  %14 = load ptr, ptr %p, align 8
-  %len = getelementptr inbounds %struct.Node, ptr %14, i32 0, i32 3
-  %15 = load i64, ptr %len, align 8
-  %tobool7 = icmp ne i64 %15, 0
-  br i1 %tobool7, label %if.end, label %if.then8
-
-if.then8:                                         ; preds = %lor.lhs.false, %if.else
-  store ptr @.str.159, ptr %bad, align 8
-  br label %if.end
-
-if.end:                                           ; preds = %if.then8, %lor.lhs.false
-  br label %if.end9
-
-if.end9:                                          ; preds = %if.end, %if.then5
-  br label %while.end57
-
-if.end10:                                         ; preds = %while.body
-  %16 = load i32, ptr @input_pos, align 4
-  store i32 %16, ptr %start, align 4
-  %17 = load i32, ptr %line_mode.addr, align 4
-  %tobool11 = icmp ne i32 %17, 0
-  br i1 %tobool11, label %if.then12, label %if.else18
-
-if.then12:                                        ; preds = %if.end10
-  br label %while.cond13
-
-while.cond13:                                     ; preds = %while.body17, %if.then12
-  %18 = load i32, ptr @input_pos, align 4
-  %19 = load i32, ptr @input_end, align 4
-  %cmp14 = icmp slt i32 %18, %19
-  br i1 %cmp14, label %land.rhs, label %land.end
-
-land.rhs:                                         ; preds = %while.cond13
-  %20 = load i32, ptr @input_pos, align 4
-  %idxprom = sext i32 %20 to i64
-  %arrayidx = getelementptr inbounds [8192 x i8], ptr @input_buffer, i64 0, i64 %idxprom
-  %21 = load i8, ptr %arrayidx, align 1
-  %conv = zext i8 %21 to i32
-  %cmp15 = icmp ne i32 %conv, 10
-  br label %land.end
-
-land.end:                                         ; preds = %land.rhs, %while.cond13
-  %22 = phi i1 [ false, %while.cond13 ], [ %cmp15, %land.rhs ]
-  br i1 %22, label %while.body17, label %while.end
-
-while.body17:                                     ; preds = %land.end
-  %23 = load i32, ptr @input_pos, align 4
-  %inc = add nsw i32 %23, 1
-  store i32 %inc, ptr @input_pos, align 4
-  br label %while.cond13
-
-while.end:                                        ; preds = %land.end
-  br label %if.end25
-
-if.else18:                                        ; preds = %if.end10
-  %24 = load i32, ptr @input_end, align 4
-  %25 = load i32, ptr @input_pos, align 4
-  %sub = sub nsw i32 %24, %25
-  store i32 %sub, ptr %available, align 4
-  %26 = load i64, ptr %count.addr, align 8
-  %27 = load i32, ptr %available, align 4
-  %conv19 = sext i32 %27 to i64
-  %cmp20 = icmp slt i64 %26, %conv19
-  br i1 %cmp20, label %cond.true, label %cond.false
-
-cond.true:                                        ; preds = %if.else18
-  %28 = load i64, ptr %count.addr, align 8
-  %conv22 = trunc i64 %28 to i32
+cond.true:                                        ; preds = %entry
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %v, ptr align 8 @pending_input, i64 16, i1 false)
   br label %cond.end
 
-cond.false:                                       ; preds = %if.else18
-  %29 = load i32, ptr %available, align 4
+cond.false:                                       ; preds = %entry
+  %call = call { i64, i64 } @fresh(i64 noundef 3)
+  %1 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
+  %2 = extractvalue { i64, i64 } %call, 0
+  store i64 %2, ptr %1, align 8
+  %3 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
+  %4 = extractvalue { i64, i64 } %call, 1
+  store i64 %4, ptr %3, align 8
   br label %cond.end
 
 cond.end:                                         ; preds = %cond.false, %cond.true
-  %cond = phi i32 [ %conv22, %cond.true ], [ %29, %cond.false ]
-  store i32 %cond, ptr %chunk, align 4
-  %30 = load i32, ptr %chunk, align 4
-  %31 = load i32, ptr @input_pos, align 4
-  %add = add nsw i32 %31, %30
-  store i32 %add, ptr @input_pos, align 4
-  %32 = load i32, ptr %chunk, align 4
-  %conv23 = sext i32 %32 to i64
-  %33 = load i64, ptr %count.addr, align 8
-  %sub24 = sub nsw i64 %33, %conv23
-  store i64 %sub24, ptr %count.addr, align 8
-  br label %if.end25
+  %tag = getelementptr inbounds %struct.V, ptr %.compoundliteral, i32 0, i32 0
+  store i64 0, ptr %tag, align 8
+  %bits = getelementptr inbounds %struct.V, ptr %.compoundliteral, i32 0, i32 1
+  store i64 0, ptr %bits, align 8
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 @pending_input, ptr align 8 %.compoundliteral, i64 16, i1 false)
+  %5 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
+  %6 = load i64, ptr %5, align 8
+  %7 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
+  %8 = load i64, ptr %7, align 8
+  %call1 = call ptr @node(i64 %6, i64 %8)
+  store ptr %call1, ptr %p, align 8
+  store ptr null, ptr %bad, align 8
+  %9 = load ptr, ptr %p, align 8
+  %10 = load i64, ptr %count.addr, align 8
+  %11 = load i32, ptr %line_mode.addr, align 4
+  %call2 = call i32 @fill_input(ptr noundef %9, i64 noundef %10, i32 noundef %11, ptr noundef null, ptr noundef %bad)
+  %12 = load ptr, ptr %bad, align 8
+  %tobool3 = icmp ne ptr %12, null
+  br i1 %tobool3, label %if.end, label %land.lhs.true
 
-if.end25:                                         ; preds = %cond.end, %while.end
-  %34 = load i32, ptr @input_pos, align 4
-  %35 = load i32, ptr %start, align 4
-  %sub26 = sub nsw i32 %34, %35
-  %conv27 = sext i32 %sub26 to i64
-  %36 = load ptr, ptr %p, align 8
-  %len28 = getelementptr inbounds %struct.Node, ptr %36, i32 0, i32 3
-  %37 = load i64, ptr %len28, align 8
-  %sub29 = sub nsw i64 16777216, %37
-  %cmp30 = icmp sgt i64 %conv27, %sub29
-  br i1 %cmp30, label %if.then32, label %if.end33
+land.lhs.true:                                    ; preds = %cond.end
+  %13 = load ptr, ptr %p, align 8
+  %call4 = call i32 @valid(ptr noundef %13)
+  %tobool5 = icmp ne i32 %call4, 0
+  br i1 %tobool5, label %if.end, label %if.then
 
-if.then32:                                        ; preds = %if.end25
-  store ptr @.str.160, ptr %bad, align 8
-  br label %if.end33
+if.then:                                          ; preds = %land.lhs.true
+  store ptr @.str.132, ptr %bad, align 8
+  br label %if.end
 
-if.end33:                                         ; preds = %if.then32, %if.end25
-  %38 = load ptr, ptr %bad, align 8
-  %tobool34 = icmp ne ptr %38, null
-  br i1 %tobool34, label %if.end38, label %if.then35
+if.end:                                           ; preds = %if.then, %land.lhs.true, %cond.end
+  %14 = load ptr, ptr %bad, align 8
+  %tobool6 = icmp ne ptr %14, null
+  br i1 %tobool6, label %if.end9, label %if.then7
 
-if.then35:                                        ; preds = %if.end33
-  %39 = load ptr, ptr %p, align 8
-  %40 = load i32, ptr %start, align 4
-  %idx.ext = sext i32 %40 to i64
-  %add.ptr = getelementptr inbounds i8, ptr @input_buffer, i64 %idx.ext
-  %41 = load i32, ptr @input_pos, align 4
-  %42 = load i32, ptr %start, align 4
-  %sub36 = sub nsw i32 %41, %42
-  %conv37 = sext i32 %sub36 to i64
-  call void @add(ptr noundef %39, ptr noundef %add.ptr, i64 noundef %conv37)
-  br label %if.end38
-
-if.end38:                                         ; preds = %if.then35, %if.end33
-  %43 = load i32, ptr %line_mode.addr, align 4
-  %tobool39 = icmp ne i32 %43, 0
-  br i1 %tobool39, label %land.lhs.true, label %if.end56
-
-land.lhs.true:                                    ; preds = %if.end38
-  %44 = load i32, ptr @input_pos, align 4
-  %45 = load i32, ptr @input_end, align 4
-  %cmp40 = icmp slt i32 %44, %45
-  br i1 %cmp40, label %if.then42, label %if.end56
-
-if.then42:                                        ; preds = %land.lhs.true
-  %46 = load i32, ptr @input_pos, align 4
-  %inc43 = add nsw i32 %46, 1
-  store i32 %inc43, ptr @input_pos, align 4
-  %47 = load ptr, ptr %p, align 8
-  %len44 = getelementptr inbounds %struct.Node, ptr %47, i32 0, i32 3
-  %48 = load i64, ptr %len44, align 8
-  %tobool45 = icmp ne i64 %48, 0
-  br i1 %tobool45, label %land.lhs.true46, label %if.end55
-
-land.lhs.true46:                                  ; preds = %if.then42
-  %49 = load ptr, ptr %p, align 8
-  %bytes = getelementptr inbounds %struct.Node, ptr %49, i32 0, i32 5
-  %50 = load ptr, ptr %bytes, align 8
-  %51 = load ptr, ptr %p, align 8
-  %len47 = getelementptr inbounds %struct.Node, ptr %51, i32 0, i32 3
-  %52 = load i64, ptr %len47, align 8
-  %sub48 = sub nsw i64 %52, 1
-  %arrayidx49 = getelementptr inbounds i8, ptr %50, i64 %sub48
-  %53 = load i8, ptr %arrayidx49, align 1
-  %conv50 = zext i8 %53 to i32
-  %cmp51 = icmp eq i32 %conv50, 13
-  br i1 %cmp51, label %if.then53, label %if.end55
-
-if.then53:                                        ; preds = %land.lhs.true46
-  %54 = load ptr, ptr %p, align 8
-  %len54 = getelementptr inbounds %struct.Node, ptr %54, i32 0, i32 3
-  %55 = load i64, ptr %len54, align 8
-  %dec = add nsw i64 %55, -1
-  store i64 %dec, ptr %len54, align 8
-  br label %if.end55
-
-if.end55:                                         ; preds = %if.then53, %land.lhs.true46, %if.then42
-  br label %while.end57
-
-if.end56:                                         ; preds = %land.lhs.true, %if.end38
-  br label %while.cond
-
-while.end57:                                      ; preds = %if.end55, %if.end9, %lor.end
-  %56 = load ptr, ptr %bad, align 8
-  %tobool58 = icmp ne ptr %56, null
-  br i1 %tobool58, label %if.end63, label %land.lhs.true59
-
-land.lhs.true59:                                  ; preds = %while.end57
-  %57 = load ptr, ptr %p, align 8
-  %call60 = call i32 @valid(ptr noundef %57)
-  %tobool61 = icmp ne i32 %call60, 0
-  br i1 %tobool61, label %if.end63, label %if.then62
-
-if.then62:                                        ; preds = %land.lhs.true59
-  store ptr @.str.122, ptr %bad, align 8
-  br label %if.end63
-
-if.end63:                                         ; preds = %if.then62, %land.lhs.true59, %while.end57
-  %58 = load ptr, ptr %bad, align 8
-  %tobool64 = icmp ne ptr %58, null
-  br i1 %tobool64, label %if.end67, label %if.then65
-
-if.then65:                                        ; preds = %if.end63
-  %59 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
-  %60 = load i64, ptr %59, align 8
-  %61 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
-  %62 = load i64, ptr %61, align 8
-  %call66 = call { i64, i64 } @ok(i64 %60, i64 %62)
-  %63 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
-  %64 = extractvalue { i64, i64 } %call66, 0
-  store i64 %64, ptr %63, align 8
-  %65 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
-  %66 = extractvalue { i64, i64 } %call66, 1
-  store i64 %66, ptr %65, align 8
+if.then7:                                         ; preds = %if.end
+  %15 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
+  %16 = load i64, ptr %15, align 8
+  %17 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
+  %18 = load i64, ptr %17, align 8
+  %call8 = call { i64, i64 } @ok(i64 %16, i64 %18)
+  %19 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %20 = extractvalue { i64, i64 } %call8, 0
+  store i64 %20, ptr %19, align 8
+  %21 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %22 = extractvalue { i64, i64 } %call8, 1
+  store i64 %22, ptr %21, align 8
   br label %return
 
-if.end67:                                         ; preds = %if.end63
-  %67 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
-  %68 = load i64, ptr %67, align 8
-  %69 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
-  %70 = load i64, ptr %69, align 8
-  call void @impl_drop(i64 %68, i64 %70)
-  %71 = load ptr, ptr %bad, align 8
-  %call68 = call { i64, i64 } @error(ptr noundef %71)
-  %72 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
-  %73 = extractvalue { i64, i64 } %call68, 0
-  store i64 %73, ptr %72, align 8
-  %74 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
-  %75 = extractvalue { i64, i64 } %call68, 1
-  store i64 %75, ptr %74, align 8
+if.end9:                                          ; preds = %if.end
+  %23 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
+  %24 = load i64, ptr %23, align 8
+  %25 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
+  %26 = load i64, ptr %25, align 8
+  call void @impl_drop(i64 %24, i64 %26)
+  %27 = load ptr, ptr %bad, align 8
+  %call10 = call { i64, i64 } @error(ptr noundef %27)
+  %28 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %29 = extractvalue { i64, i64 } %call10, 0
+  store i64 %29, ptr %28, align 8
+  %30 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %31 = extractvalue { i64, i64 } %call10, 1
+  store i64 %31, ptr %30, align 8
   br label %return
 
-return:                                           ; preds = %if.end67, %if.then65
-  %76 = load { i64, i64 }, ptr %retval, align 8
-  ret { i64, i64 } %76
+return:                                           ; preds = %if.end9, %if.then7
+  %32 = load { i64, i64 }, ptr %retval, align 8
+  ret { i64, i64 } %32
 }
-
-define internal i32 @refill_input() {
-entry:
-  %retval = alloca i32, align 4
-  %0 = load i32, ptr @input_pos, align 4
-  %1 = load i32, ptr @input_end, align 4
-  %cmp = icmp slt i32 %0, %1
-  br i1 %cmp, label %if.then, label %if.end
-
-if.then:                                          ; preds = %entry
-  store i32 1, ptr %retval, align 4
-  br label %return
-
-if.end:                                           ; preds = %entry
-  store i32 0, ptr @input_pos, align 4
-  %call = call i32 @os_stdin(ptr noundef @input_buffer, i32 noundef 8192)
-  store i32 %call, ptr @input_end, align 4
-  %2 = load i32, ptr @input_end, align 4
-  store i32 %2, ptr %retval, align 4
-  br label %return
-
-return:                                           ; preds = %if.end, %if.then
-  %3 = load i32, ptr %retval, align 4
-  ret i32 %3
-}
-
 
 define internal i32 @drive(ptr noundef %p) {
 entry:
@@ -29502,7 +29813,7 @@ lor.lhs.false:                                    ; preds = %entry
   br i1 %tobool, label %if.else, label %if.then
 
 if.then:                                          ; preds = %lor.lhs.false, %entry
-  store ptr @.str.174, ptr %why, align 8
+  store ptr @.str.181, ptr %why, align 8
   br label %if.end21
 
 if.else:                                          ; preds = %lor.lhs.false
@@ -29519,7 +29830,7 @@ if.else:                                          ; preds = %lor.lhs.false
   br i1 %cmp3, label %if.then4, label %if.end
 
 if.then4:                                         ; preds = %if.else
-  store ptr @.str.175, ptr %why, align 8
+  store ptr @.str.182, ptr %why, align 8
   br label %if.end
 
 if.end:                                           ; preds = %if.then4, %if.else
@@ -29565,7 +29876,7 @@ lor.lhs.false9:                                   ; preds = %for.body
   br i1 %cmp12, label %if.then14, label %if.end15
 
 if.then14:                                        ; preds = %lor.lhs.false9, %for.body
-  store ptr @.str.174, ptr %why, align 8
+  store ptr @.str.181, ptr %why, align 8
   br label %if.end15
 
 if.end15:                                         ; preds = %if.then14, %lor.lhs.false9
@@ -29649,7 +29960,7 @@ cond.true:                                        ; preds = %if.then27
   br label %cond.end
 
 cond.false:                                       ; preds = %if.then27
-  %call31 = call { i64, i64 } @error(ptr noundef @.str.176)
+  %call31 = call { i64, i64 } @error(ptr noundef @.str.183)
   %56 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %57 = extractvalue { i64, i64 } %call31, 0
   store i64 %57, ptr %56, align 8
@@ -29687,7 +29998,7 @@ if.end32:                                         ; preds = %if.end25
   br i1 %cmp37, label %if.then39, label %if.else40
 
 if.then39:                                        ; preds = %if.end32
-  store ptr @.str.177, ptr %why, align 8
+  store ptr @.str.184, ptr %why, align 8
   br label %if.end45
 
 if.else40:                                        ; preds = %if.end32
@@ -29696,7 +30007,7 @@ if.else40:                                        ; preds = %if.end32
   br i1 %tobool42, label %if.end44, label %if.then43
 
 if.then43:                                        ; preds = %if.else40
-  store ptr @.str.122, ptr %why, align 8
+  store ptr @.str.132, ptr %why, align 8
   br label %if.end44
 
 if.end44:                                         ; preds = %if.then43, %if.else40
@@ -29854,7 +30165,7 @@ land.lhs.true6:                                   ; preds = %if.then
   br i1 %tobool7, label %if.then8, label %if.end
 
 if.then8:                                         ; preds = %land.lhs.true6
-  store ptr @.str.178, ptr %why, align 8
+  store ptr @.str.185, ptr %why, align 8
   br label %if.end
 
 if.end:                                           ; preds = %if.then8, %land.lhs.true6, %if.then
@@ -29960,7 +30271,7 @@ if.end30:                                         ; preds = %if.then29, %if.end2
   br i1 %cmp33, label %if.then34, label %if.else35
 
 if.then34:                                        ; preds = %if.end30
-  store ptr @.str.179, ptr %why, align 8
+  store ptr @.str.186, ptr %why, align 8
   br label %if.end84
 
 if.else35:                                        ; preds = %if.end30
@@ -30239,7 +30550,7 @@ cond.false:                                       ; preds = %if.then
   br label %cond.end
 
 cond.end:                                         ; preds = %cond.false, %cond.true
-  %cond = phi ptr [ %call6, %cond.true ], [ @.str.122, %cond.false ]
+  %cond = phi ptr [ %call6, %cond.true ], [ @.str.132, %cond.false ]
   store ptr %cond, ptr %why, align 8
   br label %if.end
 
@@ -30270,7 +30581,7 @@ entry:
   br i1 %cmp, label %if.then, label %if.end
 
 if.then:                                          ; preds = %entry
-  store ptr @.str.120, ptr %retval, align 8
+  store ptr @.str.130, ptr %retval, align 8
   br label %return
 
 if.end:                                           ; preds = %entry
@@ -30287,7 +30598,7 @@ if.end:                                           ; preds = %entry
   br i1 %cmp1, label %if.then2, label %if.end3
 
 if.then2:                                         ; preds = %if.end
-  store ptr @.str.179, ptr %retval, align 8
+  store ptr @.str.186, ptr %retval, align 8
   br label %return
 
 if.end3:                                          ; preds = %if.end
@@ -30461,7 +30772,7 @@ land.lhs.true33:                                  ; preds = %land.lhs.true28
   %37 = load ptr, ptr %bytes34, align 8
   %38 = load i64, ptr %prev, align 8
   %add.ptr35 = getelementptr inbounds i8, ptr %37, i64 %38
-  %call36 = call i32 @memcmp(ptr noundef %add.ptr35, ptr noundef @.str.172, i64 noundef 2)
+  %call36 = call i32 @memcmp(ptr noundef %add.ptr35, ptr noundef @.str.179, i64 noundef 2)
   %tobool37 = icmp ne i32 %call36, 0
   br i1 %tobool37, label %if.then38, label %if.end41
 
@@ -30627,7 +30938,7 @@ entry:
   br i1 %tobool, label %if.end, label %if.then
 
 if.then:                                          ; preds = %entry
-  store ptr @.str.180, ptr %retval, align 8
+  store ptr @.str.187, ptr %retval, align 8
   br label %return
 
 if.end:                                           ; preds = %entry
@@ -30636,7 +30947,7 @@ if.end:                                           ; preds = %entry
   br i1 %cmp, label %if.then1, label %if.end2
 
 if.then1:                                         ; preds = %if.end
-  store ptr @.str.179, ptr %retval, align 8
+  store ptr @.str.186, ptr %retval, align 8
   br label %return
 
 if.end2:                                          ; preds = %if.end
@@ -30663,7 +30974,7 @@ for.body:                                         ; preds = %for.cond
   br i1 %tobool4, label %if.end6, label %if.then5
 
 if.then5:                                         ; preds = %for.body
-  store ptr @.str.132, ptr %retval, align 8
+  store ptr @.str.142, ptr %retval, align 8
   br label %return
 
 if.end6:                                          ; preds = %for.body
@@ -30732,7 +31043,7 @@ land.lhs.true:                                    ; preds = %lor.lhs.false34
   br i1 %cmp37, label %if.then39, label %if.end40
 
 if.then39:                                        ; preds = %land.lhs.true, %lor.lhs.false31, %lor.lhs.false28, %lor.lhs.false25, %lor.lhs.false22, %lor.lhs.false19, %lor.lhs.false, %if.end14
-  store ptr @.str.132, ptr %retval, align 8
+  store ptr @.str.142, ptr %retval, align 8
   br label %return
 
 if.end40:                                         ; preds = %land.lhs.true, %lor.lhs.false34
@@ -30787,7 +31098,7 @@ land.lhs.true54:                                  ; preds = %if.else
   br i1 %cmp57, label %if.then59, label %if.else60
 
 if.then59:                                        ; preds = %land.lhs.true54
-  store ptr @.str.132, ptr %retval, align 8
+  store ptr @.str.142, ptr %retval, align 8
   br label %return
 
 if.else60:                                        ; preds = %land.lhs.true54, %if.else
@@ -30812,7 +31123,7 @@ lor.lhs.false68:                                  ; preds = %if.then65
   br i1 %cmp71, label %if.then73, label %if.end74
 
 if.then73:                                        ; preds = %lor.lhs.false68, %if.then65
-  store ptr @.str.132, ptr %retval, align 8
+  store ptr @.str.142, ptr %retval, align 8
   br label %return
 
 if.end74:                                         ; preds = %lor.lhs.false68
@@ -30832,7 +31143,7 @@ for.body79:                                       ; preds = %for.cond76
   br i1 %cmp80, label %if.then82, label %if.end83
 
 if.then82:                                        ; preds = %for.body79
-  store ptr @.str.132, ptr %retval, align 8
+  store ptr @.str.142, ptr %retval, align 8
   br label %return
 
 if.end83:                                         ; preds = %for.body79
@@ -30877,7 +31188,7 @@ while.end:                                        ; preds = %land.end
   br i1 %tobool92, label %if.end94, label %if.then93
 
 if.then93:                                        ; preds = %while.end
-  store ptr @.str.132, ptr %retval, align 8
+  store ptr @.str.142, ptr %retval, align 8
   br label %return
 
 if.end94:                                         ; preds = %while.end
@@ -31002,7 +31313,7 @@ land.lhs.true143:                                 ; preds = %land.lhs.true138, %
   br i1 %tobool146, label %if.end148, label %if.then147
 
 if.then147:                                       ; preds = %land.lhs.true143
-  store ptr @.str.132, ptr %retval, align 8
+  store ptr @.str.142, ptr %retval, align 8
   br label %return
 
 if.end148:                                        ; preds = %land.lhs.true143, %land.lhs.true138, %land.lhs.true125, %while.end119
@@ -31351,7 +31662,7 @@ if.then:                                          ; preds = %land.lhs.true
   br i1 %cmp4, label %if.then5, label %if.else
 
 if.then5:                                         ; preds = %if.then
-  store ptr @.str.181, ptr %why, align 8
+  store ptr @.str.188, ptr %why, align 8
   br label %if.end
 
 if.else:                                          ; preds = %if.then
@@ -31398,7 +31709,7 @@ if.then15:                                        ; preds = %if.then11
 
 land.lhs.true17:                                  ; preds = %if.then15
   %31 = load ptr, ptr %why, align 8
-  %call18 = call i32 @same(ptr noundef %31, ptr noundef @.str.182)
+  %call18 = call i32 @same(ptr noundef %31, ptr noundef @.str.189)
   %tobool19 = icmp ne i32 %call18, 0
   br i1 %tobool19, label %if.then20, label %if.end21
 
@@ -31442,11 +31753,11 @@ cond.false35:                                     ; preds = %if.then30
   %40 = load i32, ptr %k, align 4
   %cmp36 = icmp eq i32 %40, 2
   %41 = zext i1 %cmp36 to i64
-  %cond38 = select i1 %cmp36, ptr @.str.184, ptr @.str.185
+  %cond38 = select i1 %cmp36, ptr @.str.124, ptr @.str.190
   br label %cond.end39
 
 cond.end39:                                       ; preds = %cond.false35, %cond.true34
-  %cond40 = phi ptr [ @.str.183, %cond.true34 ], [ %cond38, %cond.false35 ]
+  %cond40 = phi ptr [ @.str.125, %cond.true34 ], [ %cond38, %cond.false35 ]
   %call41 = call { i64, i64 } @name_of(ptr noundef %cond40)
   %42 = getelementptr inbounds { i64, i64 }, ptr %tmp31, i32 0, i32 0
   %43 = extractvalue { i64, i64 } %call41, 0
@@ -31468,7 +31779,7 @@ land.lhs.true44:                                  ; preds = %if.else42
   br i1 %cmp45, label %if.then47, label %if.else48
 
 if.then47:                                        ; preds = %land.lhs.true44
-  store ptr @.str.121, ptr %why, align 8
+  store ptr @.str.131, ptr %why, align 8
   br label %if.end82
 
 if.else48:                                        ; preds = %land.lhs.true44, %if.else42
@@ -31500,7 +31811,7 @@ if.then56:                                        ; preds = %if.then53
   br i1 %cmp58, label %if.then60, label %if.else61
 
 if.then60:                                        ; preds = %if.then56
-  store ptr @.str.186, ptr %why, align 8
+  store ptr @.str.191, ptr %why, align 8
   br label %if.end64
 
 if.else61:                                        ; preds = %if.then56
@@ -31560,7 +31871,7 @@ land.lhs.true74:                                  ; preds = %if.then68
   br i1 %tobool77, label %if.end79, label %if.then78
 
 if.then78:                                        ; preds = %land.lhs.true74
-  store ptr @.str.122, ptr %why, align 8
+  store ptr @.str.132, ptr %why, align 8
   br label %if.end79
 
 if.end79:                                         ; preds = %if.then78, %land.lhs.true74, %if.then68
@@ -32283,7 +32594,7 @@ if.end76:                                         ; preds = %while.end69
 land.lhs.true88:                                  ; preds = %if.end76
   %p89 = getelementptr inbounds %struct.Span, ptr %expr, i32 0, i32 0
   %88 = load ptr, ptr %p89, align 8
-  %call90 = call i32 @memcmp(ptr noundef %88, ptr noundef @.str.193, i64 noundef 4)
+  %call90 = call i32 @memcmp(ptr noundef %88, ptr noundef @.str.198, i64 noundef 4)
   %tobool91 = icmp ne i32 %call90, 0
   br i1 %tobool91, label %if.end93, label %if.then92
 
@@ -32300,7 +32611,7 @@ if.end93:                                         ; preds = %land.lhs.true88, %i
 land.lhs.true97:                                  ; preds = %if.end93
   %p98 = getelementptr inbounds %struct.Span, ptr %expr, i32 0, i32 0
   %90 = load ptr, ptr %p98, align 8
-  %call99 = call i32 @memcmp(ptr noundef %90, ptr noundef @.str.194, i64 noundef 3)
+  %call99 = call i32 @memcmp(ptr noundef %90, ptr noundef @.str.199, i64 noundef 3)
   %tobool100 = icmp ne i32 %call99, 0
   br i1 %tobool100, label %if.end102, label %if.then101
 
@@ -32317,7 +32628,7 @@ if.end102:                                        ; preds = %land.lhs.true97, %i
 land.rhs106:                                      ; preds = %if.end102
   %p107 = getelementptr inbounds %struct.Span, ptr %expr, i32 0, i32 0
   %92 = load ptr, ptr %p107, align 8
-  %call108 = call i32 @memcmp(ptr noundef %92, ptr noundef @.str.195, i64 noundef 6)
+  %call108 = call i32 @memcmp(ptr noundef %92, ptr noundef @.str.200, i64 noundef 6)
   %tobool109 = icmp ne i32 %call108, 0
   %lnot110 = xor i1 %tobool109, true
   br label %land.end111
@@ -32334,7 +32645,7 @@ land.end111:                                      ; preds = %land.rhs106, %if.en
 land.rhs116:                                      ; preds = %land.end111
   %p117 = getelementptr inbounds %struct.Span, ptr %expr, i32 0, i32 0
   %95 = load ptr, ptr %p117, align 8
-  %call118 = call i32 @memcmp(ptr noundef %95, ptr noundef @.str.196, i64 noundef 3)
+  %call118 = call i32 @memcmp(ptr noundef %95, ptr noundef @.str.201, i64 noundef 3)
   %tobool119 = icmp ne i32 %call118, 0
   %lnot120 = xor i1 %tobool119, true
   br label %land.end121
@@ -32976,7 +33287,7 @@ if.then:                                          ; preds = %for.body
   %19 = load ptr, ptr %18, align 8
   %20 = getelementptr inbounds { ptr, i64 }, ptr %t, i32 0, i32 1
   %21 = load i64, ptr %20, align 8
-  %call3 = call i32 @prefix(ptr %19, i64 %21, ptr noundef @.str.201)
+  %call3 = call i32 @prefix(ptr %19, i64 %21, ptr noundef @.str.206)
   %tobool = icmp ne i32 %call3, 0
   br i1 %tobool, label %if.then4, label %if.else
 
@@ -33010,7 +33321,7 @@ land.lhs.true:                                    ; preds = %if.end6
   %28 = load ptr, ptr %27, align 8
   %29 = getelementptr inbounds { ptr, i64 }, ptr %t, i32 0, i32 1
   %30 = load i64, ptr %29, align 8
-  %call10 = call i32 @prefix(ptr %28, i64 %30, ptr noundef @.str.202)
+  %call10 = call i32 @prefix(ptr %28, i64 %30, ptr noundef @.str.207)
   %tobool11 = icmp ne i32 %call10, 0
   br i1 %tobool11, label %if.then12, label %if.end46
 
@@ -33071,7 +33382,7 @@ lor.lhs.false:                                    ; preds = %land.lhs.true24
   %arrayidx31 = getelementptr inbounds i8, ptr %53, i64 %54
   %55 = load i8, ptr %arrayidx31, align 1
   %conv32 = zext i8 %55 to i32
-  %call33 = call i32 @member(i32 noundef %conv32, ptr noundef @.str.203)
+  %call33 = call i32 @member(i32 noundef %conv32, ptr noundef @.str.208)
   %tobool34 = icmp ne i32 %call33, 0
   br i1 %tobool34, label %if.then35, label %if.end45
 
@@ -33151,7 +33462,7 @@ land.lhs.true65:                                  ; preds = %if.then61
   %71 = load ptr, ptr %70, align 8
   %72 = getelementptr inbounds { ptr, i64 }, ptr %t, i32 0, i32 1
   %73 = load i64, ptr %72, align 8
-  %call66 = call i32 @prefix(ptr %71, i64 %73, ptr noundef @.str.204)
+  %call66 = call i32 @prefix(ptr %71, i64 %73, ptr noundef @.str.209)
   %tobool67 = icmp ne i32 %call66, 0
   br i1 %tobool67, label %if.then68, label %if.end71
 
@@ -33169,7 +33480,7 @@ if.end71:                                         ; preds = %land.lhs.true65, %i
   %77 = load ptr, ptr %76, align 8
   %78 = getelementptr inbounds { ptr, i64 }, ptr %t, i32 0, i32 1
   %79 = load i64, ptr %78, align 8
-  %call72 = call i32 @prefix(ptr %77, i64 %79, ptr noundef @.str.202)
+  %call72 = call i32 @prefix(ptr %77, i64 %79, ptr noundef @.str.207)
   store i32 %call72, ptr %closing, align 4
   %80 = load i64, ptr %i, align 8
   %add73 = add nsw i64 %80, 1
@@ -33232,7 +33543,7 @@ lor.rhs:                                          ; preds = %land.rhs
   %arrayidx100 = getelementptr inbounds i8, ptr %95, i64 %96
   %97 = load i8, ptr %arrayidx100, align 1
   %conv101 = zext i8 %97 to i32
-  %call102 = call i32 @member(i32 noundef %conv101, ptr noundef @.str.205)
+  %call102 = call i32 @member(i32 noundef %conv101, ptr noundef @.str.210)
   %tobool103 = icmp ne i32 %call102, 0
   br label %lor.end
 
@@ -33337,7 +33648,7 @@ if.end131:                                        ; preds = %land.lhs.true83, %l
   %125 = load ptr, ptr %124, align 8
   %126 = getelementptr inbounds { ptr, i64 }, ptr %t, i32 0, i32 1
   %127 = load i64, ptr %126, align 8
-  %call132 = call i32 @prefix(ptr %125, i64 %127, ptr noundef @.str.206)
+  %call132 = call i32 @prefix(ptr %125, i64 %127, ptr noundef @.str.211)
   %tobool133 = icmp ne i32 %call132, 0
   br i1 %tobool133, label %if.end139, label %if.then134
 
@@ -33348,7 +33659,7 @@ if.then134:                                       ; preds = %if.end131
 
 if.then136:                                       ; preds = %if.then134
   %129 = load ptr, ptr %out.addr, align 8
-  call void @write_text(ptr noundef %129, ptr noundef @.str.207)
+  call void @write_text(ptr noundef %129, ptr noundef @.str.212)
   br label %if.end137
 
 if.end137:                                        ; preds = %if.then136, %if.then134
@@ -33499,7 +33810,7 @@ land.rhs206:                                      ; preds = %land.lhs.true200
   %arrayidx208 = getelementptr inbounds i8, ptr %159, i64 %160
   %161 = load i8, ptr %arrayidx208, align 1
   %conv209 = zext i8 %161 to i32
-  %call210 = call i32 @member(i32 noundef %conv209, ptr noundef @.str.208)
+  %call210 = call i32 @member(i32 noundef %conv209, ptr noundef @.str.213)
   %tobool211 = icmp ne i32 %call210, 0
   %lnot = xor i1 %tobool211, true
   br label %land.end212
@@ -33599,7 +33910,7 @@ if.then245:                                       ; preds = %if.then242
   %attr247 = getelementptr inbounds %struct.Context, ptr %188, i32 0, i32 2
   %189 = load i32, ptr %attr247, align 4
   %190 = load i32, ptr %c, align 4
-  %call248 = call i32 @member(i32 noundef %190, ptr noundef @.str.209)
+  %call248 = call i32 @member(i32 noundef %190, ptr noundef @.str.214)
   %tobool249 = icmp ne i32 %call248, 0
   br i1 %tobool249, label %cond.true250, label %cond.false251
 
@@ -33753,7 +34064,7 @@ land.lhs.true318:                                 ; preds = %if.else314
   %226 = load ptr, ptr %225, align 8
   %227 = getelementptr inbounds { ptr, i64 }, ptr %t, i32 0, i32 1
   %228 = load i64, ptr %227, align 8
-  %call319 = call i32 @prefix(ptr %226, i64 %228, ptr noundef @.str.210)
+  %call319 = call i32 @prefix(ptr %226, i64 %228, ptr noundef @.str.215)
   %tobool320 = icmp ne i32 %call319, 0
   br i1 %tobool320, label %if.then321, label %if.else327
 
@@ -33918,7 +34229,7 @@ if.else385:                                       ; preds = %if.else335
   %265 = load ptr, ptr %264, align 8
   %266 = getelementptr inbounds { ptr, i64 }, ptr %t, i32 0, i32 1
   %267 = load i64, ptr %266, align 8
-  %call386 = call i32 @prefix(ptr %265, i64 %267, ptr noundef @.str.211)
+  %call386 = call i32 @prefix(ptr %265, i64 %267, ptr noundef @.str.216)
   %tobool387 = icmp ne i32 %call386, 0
   br i1 %tobool387, label %if.then391, label %lor.lhs.false388
 
@@ -33927,7 +34238,7 @@ lor.lhs.false388:                                 ; preds = %if.else385
   %269 = load ptr, ptr %268, align 8
   %270 = getelementptr inbounds { ptr, i64 }, ptr %t, i32 0, i32 1
   %271 = load i64, ptr %270, align 8
-  %call389 = call i32 @prefix(ptr %269, i64 %271, ptr noundef @.str.212)
+  %call389 = call i32 @prefix(ptr %269, i64 %271, ptr noundef @.str.217)
   %tobool390 = icmp ne i32 %call389, 0
   br i1 %tobool390, label %if.then391, label %if.else400
 
@@ -33960,7 +34271,7 @@ land.lhs.true404:                                 ; preds = %if.else400
   %280 = load ptr, ptr %279, align 8
   %281 = getelementptr inbounds { ptr, i64 }, ptr %t, i32 0, i32 1
   %282 = load i64, ptr %281, align 8
-  %call405 = call i32 @prefix(ptr %280, i64 %282, ptr noundef @.str.213)
+  %call405 = call i32 @prefix(ptr %280, i64 %282, ptr noundef @.str.218)
   %tobool406 = icmp ne i32 %call405, 0
   br i1 %tobool406, label %if.then407, label %if.else448
 
@@ -34017,7 +34328,7 @@ land.lhs.true428:                                 ; preds = %while.end423
   %arrayidx430 = getelementptr inbounds i8, ptr %295, i64 %296
   %297 = load i8, ptr %arrayidx430, align 1
   %conv431 = zext i8 %297 to i32
-  %call432 = call i32 @member(i32 noundef %conv431, ptr noundef @.str.214)
+  %call432 = call i32 @member(i32 noundef %conv431, ptr noundef @.str.219)
   %tobool433 = icmp ne i32 %call432, 0
   br i1 %tobool433, label %if.then434, label %if.end440
 
@@ -34060,7 +34371,7 @@ if.end446:                                        ; preds = %if.then442, %if.end
 
 if.else448:                                       ; preds = %land.lhs.true404, %if.else400
   %309 = load i32, ptr %c, align 4
-  %call449 = call i32 @member(i32 noundef %309, ptr noundef @.str.214)
+  %call449 = call i32 @member(i32 noundef %309, ptr noundef @.str.219)
   %tobool450 = icmp ne i32 %call449, 0
   br i1 %tobool450, label %if.then464, label %lor.lhs.false451
 
@@ -34136,7 +34447,7 @@ if.else483:                                       ; preds = %land.lhs.true461, %
 
 if.then486:                                       ; preds = %if.else483
   %325 = load i32, ptr %c, align 4
-  %call487 = call i32 @member(i32 noundef %325, ptr noundef @.str.215)
+  %call487 = call i32 @member(i32 noundef %325, ptr noundef @.str.220)
   %326 = load ptr, ptr %ctx.addr, align 8
   %regexp488 = getelementptr inbounds %struct.Context, ptr %326, i32 0, i32 8
   store i32 %call487, ptr %regexp488, align 4
@@ -34460,7 +34771,7 @@ land.rhs:                                         ; preds = %land.lhs.true
   %40 = load ptr, ptr %39, align 8
   %41 = getelementptr inbounds { ptr, i64 }, ptr %s, i32 0, i32 1
   %42 = load i64, ptr %41, align 8
-  %call11 = call i32 @equals(ptr %40, i64 %42, ptr noundef @.str.239)
+  %call11 = call i32 @equals(ptr %40, i64 %42, ptr noundef @.str.244)
   %tobool12 = icmp ne i32 %call11, 0
   %lnot = xor i1 %tobool12, true
   br label %land.end
@@ -34553,7 +34864,7 @@ for.end43:                                        ; preds = %for.cond31
 
 if.else:                                          ; preds = %for.end
   %61 = load ptr, ptr %dest, align 8
-  call void @write_text(ptr noundef %61, ptr noundef @.str.240)
+  call void @write_text(ptr noundef %61, ptr noundef @.str.245)
   br label %if.end44
 
 if.end44:                                         ; preds = %if.else, %for.end43
@@ -34711,7 +35022,7 @@ entry:
   %c.addr = alloca i32, align 4
   store i32 %c, ptr %c.addr, align 4
   %0 = load i32, ptr %c.addr, align 4
-  %call = call i32 @member(i32 noundef %0, ptr noundef @.str.216)
+  %call = call i32 @member(i32 noundef %0, ptr noundef @.str.221)
   ret i32 %call
 }
 
@@ -34770,7 +35081,7 @@ entry:
   %3 = load ptr, ptr %2, align 8
   %4 = getelementptr inbounds { ptr, i64 }, ptr %s, i32 0, i32 1
   %5 = load i64, ptr %4, align 8
-  %call = call i32 @prefix(ptr %3, i64 %5, ptr noundef @.str.217)
+  %call = call i32 @prefix(ptr %3, i64 %5, ptr noundef @.str.222)
   %tobool = icmp ne i32 %call, 0
   br i1 %tobool, label %if.then, label %if.else
 
@@ -34820,7 +35131,7 @@ land.lhs.true:                                    ; preds = %if.then4
   %21 = load ptr, ptr %20, align 8
   %22 = getelementptr inbounds { ptr, i64 }, ptr %s, i32 0, i32 1
   %23 = load i64, ptr %22, align 8
-  %call7 = call i32 @prefix(ptr %21, i64 %23, ptr noundef @.str.218)
+  %call7 = call i32 @prefix(ptr %21, i64 %23, ptr noundef @.str.223)
   %tobool8 = icmp ne i32 %call7, 0
   br i1 %tobool8, label %if.then9, label %if.end
 
@@ -34862,7 +35173,7 @@ if.end13:                                         ; preds = %for.end, %if.then
   %35 = load ptr, ptr %34, align 8
   %36 = getelementptr inbounds { ptr, i64 }, ptr %s, i32 0, i32 1
   %37 = load i64, ptr %36, align 8
-  %call14 = call i32 @prefix(ptr %35, i64 %37, ptr noundef @.str.219)
+  %call14 = call i32 @prefix(ptr %35, i64 %37, ptr noundef @.str.224)
   %tobool15 = icmp ne i32 %call14, 0
   br i1 %tobool15, label %if.then16, label %if.end17
 
@@ -34875,7 +35186,7 @@ if.end17:                                         ; preds = %if.end13
   %39 = load ptr, ptr %38, align 8
   %40 = getelementptr inbounds { ptr, i64 }, ptr %s, i32 0, i32 1
   %41 = load i64, ptr %40, align 8
-  %call18 = call i32 @equals(ptr %39, i64 %41, ptr noundef @.str.198)
+  %call18 = call i32 @equals(ptr %39, i64 %41, ptr noundef @.str.203)
   %tobool19 = icmp ne i32 %call18, 0
   br i1 %tobool19, label %if.then20, label %if.end21
 
@@ -34888,7 +35199,7 @@ if.end21:                                         ; preds = %if.end17
   %43 = load ptr, ptr %42, align 8
   %44 = getelementptr inbounds { ptr, i64 }, ptr %s, i32 0, i32 1
   %45 = load i64, ptr %44, align 8
-  %call22 = call i32 @equals(ptr %43, i64 %45, ptr noundef @.str.220)
+  %call22 = call i32 @equals(ptr %43, i64 %45, ptr noundef @.str.225)
   %tobool23 = icmp ne i32 %call22, 0
   br i1 %tobool23, label %if.then24, label %if.end25
 
@@ -34962,7 +35273,7 @@ for.body45:                                       ; preds = %for.cond41
   %67 = load ptr, ptr %66, align 8
   %68 = getelementptr inbounds { ptr, i64 }, ptr %t, i32 0, i32 1
   %69 = load i64, ptr %68, align 8
-  %call47 = call i32 @prefix(ptr %67, i64 %69, ptr noundef @.str.236)
+  %call47 = call i32 @prefix(ptr %67, i64 %69, ptr noundef @.str.241)
   %tobool48 = icmp ne i32 %call47, 0
   br i1 %tobool48, label %if.then54, label %lor.lhs.false
 
@@ -34971,7 +35282,7 @@ lor.lhs.false:                                    ; preds = %for.body45
   %71 = load ptr, ptr %70, align 8
   %72 = getelementptr inbounds { ptr, i64 }, ptr %t, i32 0, i32 1
   %73 = load i64, ptr %72, align 8
-  %call49 = call i32 @prefix(ptr %71, i64 %73, ptr noundef @.str.237)
+  %call49 = call i32 @prefix(ptr %71, i64 %73, ptr noundef @.str.242)
   %tobool50 = icmp ne i32 %call49, 0
   br i1 %tobool50, label %if.then54, label %lor.lhs.false51
 
@@ -34980,7 +35291,7 @@ lor.lhs.false51:                                  ; preds = %lor.lhs.false
   %75 = load ptr, ptr %74, align 8
   %76 = getelementptr inbounds { ptr, i64 }, ptr %t, i32 0, i32 1
   %77 = load i64, ptr %76, align 8
-  %call52 = call i32 @prefix(ptr %75, i64 %77, ptr noundef @.str.238)
+  %call52 = call i32 @prefix(ptr %75, i64 %77, ptr noundef @.str.243)
   %tobool53 = icmp ne i32 %call52, 0
   br i1 %tobool53, label %if.then54, label %if.end55
 
@@ -35095,7 +35406,7 @@ land.lhs.true:                                    ; preds = %entry
 
 if.then:                                          ; preds = %land.lhs.true
   %4 = load ptr, ptr %out.addr, align 8
-  call void @write_text(ptr noundef %4, ptr noundef @.str.241)
+  call void @write_text(ptr noundef %4, ptr noundef @.str.246)
   br label %if.end
 
 if.end:                                           ; preds = %if.then, %land.lhs.true, %entry
@@ -35173,7 +35484,7 @@ if.then29:                                        ; preds = %lor.lhs.false, %lan
   %conv33 = zext i8 %25 to i32
   %cmp34 = icmp eq i32 %conv33, 168
   %26 = zext i1 %cmp34 to i64
-  %cond = select i1 %cmp34, ptr @.str.242, ptr @.str.243
+  %cond = select i1 %cmp34, ptr @.str.247, ptr @.str.248
   call void @write_text(ptr noundef %22, ptr noundef %cond)
   %27 = load i64, ptr %i, align 8
   %add36 = add nsw i64 %27, 2
@@ -35247,7 +35558,7 @@ lor.lhs.false62:                                  ; preds = %lor.lhs.false59
 
 land.lhs.true65:                                  ; preds = %lor.lhs.false62
   %41 = load i32, ptr %c, align 4
-  %call = call i32 @member(i32 noundef %41, ptr noundef @.str.244)
+  %call = call i32 @member(i32 noundef %41, ptr noundef @.str.249)
   %tobool66 = icmp ne i32 %call, 0
   br i1 %tobool66, label %if.then67, label %if.else69
 
@@ -35267,7 +35578,7 @@ if.else69:                                        ; preds = %land.lhs.true65, %l
 
 lor.lhs.false72:                                  ; preds = %if.else69
   %46 = load i32, ptr %c, align 4
-  %call73 = call i32 @member(i32 noundef %46, ptr noundef @.str.245)
+  %call73 = call i32 @member(i32 noundef %46, ptr noundef @.str.250)
   %tobool74 = icmp ne i32 %call73, 0
   br i1 %tobool74, label %if.then87, label %lor.lhs.false75
 
@@ -35288,13 +35599,13 @@ lor.lhs.false81:                                  ; preds = %land.lhs.true78, %l
 
 land.lhs.true84:                                  ; preds = %lor.lhs.false81
   %50 = load i32, ptr %c, align 4
-  %call85 = call i32 @member(i32 noundef %50, ptr noundef @.str.246)
+  %call85 = call i32 @member(i32 noundef %50, ptr noundef @.str.251)
   %tobool86 = icmp ne i32 %call85, 0
   br i1 %tobool86, label %if.then87, label %if.else91
 
 if.then87:                                        ; preds = %land.lhs.true84, %land.lhs.true78, %lor.lhs.false72, %if.else69
   %51 = load ptr, ptr %out.addr, align 8
-  call void @write_text(ptr noundef %51, ptr noundef @.str.247)
+  call void @write_text(ptr noundef %51, ptr noundef @.str.252)
   %52 = load ptr, ptr %out.addr, align 8
   %53 = load i32, ptr %c, align 4
   %shr = ashr i32 %53, 4
@@ -35404,7 +35715,7 @@ for.body:                                         ; preds = %for.cond
   %conv = zext i8 %11 to i32
   store i32 %conv, ptr %c, align 4
   %12 = load i32, ptr %c, align 4
-  %call1 = call i32 @member(i32 noundef %12, ptr noundef @.str.248)
+  %call1 = call i32 @member(i32 noundef %12, ptr noundef @.str.253)
   %tobool2 = icmp ne i32 %call1, 0
   br i1 %tobool2, label %if.then3, label %if.end
 
@@ -35489,7 +35800,7 @@ for.body21:                                       ; preds = %for.cond17
   %43 = load ptr, ptr %42, align 8
   %44 = getelementptr inbounds { ptr, i64 }, ptr %t, i32 0, i32 1
   %45 = load i64, ptr %44, align 8
-  %call23 = call i32 @prefix(ptr %43, i64 %45, ptr noundef @.str.249)
+  %call23 = call i32 @prefix(ptr %43, i64 %45, ptr noundef @.str.254)
   %tobool24 = icmp ne i32 %call23, 0
   br i1 %tobool24, label %if.then31, label %lor.lhs.false25
 
@@ -35498,7 +35809,7 @@ lor.lhs.false25:                                  ; preds = %for.body21
   %47 = load ptr, ptr %46, align 8
   %48 = getelementptr inbounds { ptr, i64 }, ptr %t, i32 0, i32 1
   %49 = load i64, ptr %48, align 8
-  %call26 = call i32 @prefix(ptr %47, i64 %49, ptr noundef @.str.250)
+  %call26 = call i32 @prefix(ptr %47, i64 %49, ptr noundef @.str.255)
   %tobool27 = icmp ne i32 %call26, 0
   br i1 %tobool27, label %if.then31, label %lor.lhs.false28
 
@@ -35507,7 +35818,7 @@ lor.lhs.false28:                                  ; preds = %lor.lhs.false25
   %51 = load ptr, ptr %50, align 8
   %52 = getelementptr inbounds { ptr, i64 }, ptr %t, i32 0, i32 1
   %53 = load i64, ptr %52, align 8
-  %call29 = call i32 @prefix(ptr %51, i64 %53, ptr noundef @.str.251)
+  %call29 = call i32 @prefix(ptr %51, i64 %53, ptr noundef @.str.256)
   %tobool30 = icmp ne i32 %call29, 0
   br i1 %tobool30, label %if.then31, label %if.end32
 
@@ -35545,7 +35856,7 @@ if.then37:                                        ; preds = %for.end35
 
 if.else:                                          ; preds = %for.end35
   %63 = load ptr, ptr %out.addr, align 8
-  call void @write_text(ptr noundef %63, ptr noundef @.str.240)
+  call void @write_text(ptr noundef %63, ptr noundef @.str.245)
   br label %if.end40
 
 if.end40:                                         ; preds = %if.else, %if.then37
@@ -35562,7 +35873,7 @@ if.end41:                                         ; preds = %entry
 
 if.then44:                                        ; preds = %if.end41
   %68 = load ptr, ptr %out.addr, align 8
-  call void @write_text(ptr noundef %68, ptr noundef @.str.252)
+  call void @write_text(ptr noundef %68, ptr noundef @.str.257)
   br label %for.end99
 
 if.end45:                                         ; preds = %if.end41
@@ -35600,7 +35911,7 @@ if.else59:                                        ; preds = %for.body51
 
 lor.lhs.false62:                                  ; preds = %if.else59
   %77 = load i32, ptr %c52, align 4
-  %call63 = call i32 @member(i32 noundef %77, ptr noundef @.str.253)
+  %call63 = call i32 @member(i32 noundef %77, ptr noundef @.str.258)
   %tobool64 = icmp ne i32 %call63, 0
   br i1 %tobool64, label %if.then65, label %if.else93
 
@@ -35719,7 +36030,7 @@ land.lhs.true:                                    ; preds = %entry
 
 if.then:                                          ; preds = %land.lhs.true
   %7 = load ptr, ptr %out.addr, align 8
-  call void @write_text(ptr noundef %7, ptr noundef @.str.252)
+  call void @write_text(ptr noundef %7, ptr noundef @.str.257)
   br label %for.end
 
 if.end:                                           ; preds = %land.lhs.true, %entry
@@ -35748,7 +36059,7 @@ for.body:                                         ; preds = %for.cond
 
 lor.lhs.false:                                    ; preds = %for.body
   %14 = load i32, ptr %c, align 4
-  %call4 = call i32 @member(i32 noundef %14, ptr noundef @.str.257)
+  %call4 = call i32 @member(i32 noundef %14, ptr noundef @.str.262)
   %tobool5 = icmp ne i32 %call4, 0
   br i1 %tobool5, label %if.then35, label %lor.lhs.false6
 
@@ -35759,7 +36070,7 @@ lor.lhs.false6:                                   ; preds = %lor.lhs.false
 
 land.lhs.true9:                                   ; preds = %lor.lhs.false6
   %16 = load i32, ptr %c, align 4
-  %call10 = call i32 @member(i32 noundef %16, ptr noundef @.str.258)
+  %call10 = call i32 @member(i32 noundef %16, ptr noundef @.str.263)
   %tobool11 = icmp ne i32 %call10, 0
   br i1 %tobool11, label %if.then35, label %lor.lhs.false12
 
@@ -36069,7 +36380,7 @@ if.then54:                                        ; preds = %for.end
 
 if.else:                                          ; preds = %for.end
   %65 = load ptr, ptr %out.addr, align 8
-  call void @write_text(ptr noundef %65, ptr noundef @.str.252)
+  call void @write_text(ptr noundef %65, ptr noundef @.str.257)
   br label %if.end61
 
 if.end61:                                         ; preds = %if.else, %if.then54
@@ -36118,7 +36429,7 @@ land.lhs.true:                                    ; preds = %entry
 
 if.then:                                          ; preds = %land.lhs.true
   %3 = load ptr, ptr %out.addr, align 8
-  call void @write_text(ptr noundef %3, ptr noundef @.str.240)
+  call void @write_text(ptr noundef %3, ptr noundef @.str.245)
   br label %if.end
 
 if.end:                                           ; preds = %if.then, %land.lhs.true, %entry
@@ -36155,32 +36466,32 @@ for.body:                                         ; preds = %for.cond
 
 sw.bb:                                            ; preds = %for.body
   %12 = load ptr, ptr %out.addr, align 8
-  call void @write_text(ptr noundef %12, ptr noundef @.str.207)
+  call void @write_text(ptr noundef %12, ptr noundef @.str.212)
   br label %sw.epilog
 
 sw.bb3:                                           ; preds = %for.body
   %13 = load ptr, ptr %out.addr, align 8
-  call void @write_text(ptr noundef %13, ptr noundef @.str.259)
+  call void @write_text(ptr noundef %13, ptr noundef @.str.264)
   br label %sw.epilog
 
 sw.bb4:                                           ; preds = %for.body
   %14 = load ptr, ptr %out.addr, align 8
-  call void @write_text(ptr noundef %14, ptr noundef @.str.260)
+  call void @write_text(ptr noundef %14, ptr noundef @.str.265)
   br label %sw.epilog
 
 sw.bb5:                                           ; preds = %for.body
   %15 = load ptr, ptr %out.addr, align 8
-  call void @write_text(ptr noundef %15, ptr noundef @.str.261)
+  call void @write_text(ptr noundef %15, ptr noundef @.str.266)
   br label %sw.epilog
 
 sw.bb6:                                           ; preds = %for.body
   %16 = load ptr, ptr %out.addr, align 8
-  call void @write_text(ptr noundef %16, ptr noundef @.str.262)
+  call void @write_text(ptr noundef %16, ptr noundef @.str.267)
   br label %sw.epilog
 
 sw.bb7:                                           ; preds = %for.body
   %17 = load ptr, ptr %out.addr, align 8
-  call void @write_text(ptr noundef %17, ptr noundef @.str.263)
+  call void @write_text(ptr noundef %17, ptr noundef @.str.268)
   br label %sw.epilog
 
 sw.bb8:                                           ; preds = %for.body
@@ -36216,7 +36527,7 @@ lor.lhs.false17:                                  ; preds = %lor.lhs.false14
 
 if.then20:                                        ; preds = %lor.lhs.false17, %lor.lhs.false14, %lor.lhs.false, %land.lhs.true10
   %24 = load ptr, ptr %out.addr, align 8
-  call void @write_text(ptr noundef %24, ptr noundef @.str.264)
+  call void @write_text(ptr noundef %24, ptr noundef @.str.269)
   %25 = load ptr, ptr %out.addr, align 8
   %26 = load i32, ptr %c, align 4
   %conv21 = sext i32 %26 to i64
@@ -36310,7 +36621,7 @@ if.then:                                          ; preds = %for.body
   %13 = load ptr, ptr %12, align 8
   %14 = getelementptr inbounds { ptr, i64 }, ptr %s, i32 0, i32 1
   %15 = load i64, ptr %14, align 8
-  %call = call i32 @equals(ptr %13, i64 %15, ptr noundef @.str.254)
+  %call = call i32 @equals(ptr %13, i64 %15, ptr noundef @.str.259)
   %tobool = icmp ne i32 %call, 0
   br i1 %tobool, label %lor.end, label %lor.lhs.false
 
@@ -36319,7 +36630,7 @@ lor.lhs.false:                                    ; preds = %if.then
   %17 = load ptr, ptr %16, align 8
   %18 = getelementptr inbounds { ptr, i64 }, ptr %s, i32 0, i32 1
   %19 = load i64, ptr %18, align 8
-  %call9 = call i32 @equals(ptr %17, i64 %19, ptr noundef @.str.255)
+  %call9 = call i32 @equals(ptr %17, i64 %19, ptr noundef @.str.260)
   %tobool10 = icmp ne i32 %call9, 0
   br i1 %tobool10, label %lor.end, label %lor.rhs
 
@@ -36328,7 +36639,7 @@ lor.rhs:                                          ; preds = %lor.lhs.false
   %21 = load ptr, ptr %20, align 8
   %22 = getelementptr inbounds { ptr, i64 }, ptr %s, i32 0, i32 1
   %23 = load i64, ptr %22, align 8
-  %call11 = call i32 @equals(ptr %21, i64 %23, ptr noundef @.str.256)
+  %call11 = call i32 @equals(ptr %21, i64 %23, ptr noundef @.str.261)
   %tobool12 = icmp ne i32 %call11, 0
   br label %lor.end
 
@@ -37100,7 +37411,7 @@ if.then:                                          ; preds = %entry
   br i1 %cmp, label %if.then1, label %if.end
 
 if.then1:                                         ; preds = %if.then
-  store ptr @.str.285, ptr %retval, align 8
+  store ptr @.str.290, ptr %retval, align 8
   br label %return
 
 if.end:                                           ; preds = %if.then
@@ -37119,7 +37430,7 @@ if.end3:                                          ; preds = %if.end, %entry
   %call = call i32 @os_entropy(ptr noundef %10, i32 noundef %11)
   %tobool4 = icmp ne i32 %call, 0
   %12 = zext i1 %tobool4 to i64
-  %cond = select i1 %tobool4, ptr null, ptr @.str.286
+  %cond = select i1 %tobool4, ptr null, ptr @.str.291
   store ptr %cond, ptr %retval, align 8
   br label %return
 
@@ -37161,7 +37472,7 @@ lor.lhs.false:                                    ; preds = %entry
   br i1 %cmp1, label %if.then, label %if.end
 
 if.then:                                          ; preds = %lor.lhs.false, %entry
-  %call2 = call { i64, i64 } @error(ptr noundef @.str.287)
+  %call2 = call { i64, i64 } @error(ptr noundef @.str.292)
   %8 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %9 = extractvalue { i64, i64 } %call2, 0
   store i64 %9, ptr %8, align 8
@@ -37236,7 +37547,7 @@ if.then13:                                        ; preds = %cond.end
   br label %if.end29
 
 if.else:                                          ; preds = %cond.end
-  store ptr @.str.187, ptr %digits, align 8
+  store ptr @.str.192, ptr %digits, align 8
   store i32 0, ptr %i, align 4
   br label %for.cond
 
@@ -37346,7 +37657,7 @@ entry:
   br i1 %tobool, label %if.else, label %if.then
 
 if.then:                                          ; preds = %entry
-  store ptr @.str.289, ptr %why, align 8
+  store ptr @.str.294, ptr %why, align 8
   br label %if.end14
 
 if.else:                                          ; preds = %entry
@@ -37361,7 +37672,7 @@ land.lhs.true:                                    ; preds = %if.else
   br i1 %tobool3, label %if.else5, label %if.then4
 
 if.then4:                                         ; preds = %land.lhs.true
-  store ptr @.str.290, ptr %why, align 8
+  store ptr @.str.295, ptr %why, align 8
   br label %if.end13
 
 if.else5:                                         ; preds = %land.lhs.true, %if.else
@@ -37388,7 +37699,7 @@ lor.lhs.false9:                                   ; preds = %lor.lhs.false
   br i1 %cmp11, label %if.then12, label %if.end
 
 if.then12:                                        ; preds = %lor.lhs.false9, %lor.lhs.false, %land.lhs.true7
-  store ptr @.str.291, ptr %why, align 8
+  store ptr @.str.296, ptr %why, align 8
   br label %if.end
 
 if.end:                                           ; preds = %if.then12, %lor.lhs.false9, %if.else5
@@ -37410,7 +37721,7 @@ land.lhs.true17:                                  ; preds = %if.end14
   br i1 %cmp18, label %if.then19, label %if.end20
 
 if.then19:                                        ; preds = %land.lhs.true17
-  store ptr @.str.275, ptr %why, align 8
+  store ptr @.str.280, ptr %why, align 8
   br label %if.end20
 
 if.end20:                                         ; preds = %if.then19, %land.lhs.true17, %if.end14
@@ -37421,7 +37732,7 @@ if.end20:                                         ; preds = %if.then19, %land.lh
 if.then22:                                        ; preds = %if.end20
   %n = getelementptr inbounds %struct.Diagnostic, ptr %d, i32 0, i32 1
   store i32 0, ptr %n, align 4
-  call void @note(ptr noundef %d, ptr noundef @.str.292)
+  call void @note(ptr noundef %d, ptr noundef @.str.297)
   store i32 0, ptr %i, align 4
   br label %for.cond
 
@@ -37459,10 +37770,10 @@ for.inc:                                          ; preds = %for.body
   br label %for.cond
 
 for.end:                                          ; preds = %for.cond
-  call void @note(ptr noundef %d, ptr noundef @.str.293)
+  call void @note(ptr noundef %d, ptr noundef @.str.298)
   %28 = load ptr, ptr %level.addr, align 8
   call void @note(ptr noundef %d, ptr noundef %28)
-  call void @note(ptr noundef %d, ptr noundef @.str.294)
+  call void @note(ptr noundef %d, ptr noundef @.str.299)
   %29 = load i64, ptr %now, align 8
   call void @note_number(ptr noundef %d, i64 noundef %29)
   %30 = load i32, ptr %access.addr, align 4
@@ -37470,11 +37781,11 @@ for.end:                                          ; preds = %for.cond
   br i1 %tobool30, label %if.then31, label %if.else34
 
 if.then31:                                        ; preds = %for.end
-  call void @note(ptr noundef %d, ptr noundef @.str.295)
+  call void @note(ptr noundef %d, ptr noundef @.str.300)
   %bits32 = getelementptr inbounds %struct.V, ptr %detail, i32 0, i32 1
   %31 = load i64, ptr %bits32, align 8
   call void @note_number(ptr noundef %d, i64 noundef %31)
-  call void @note(ptr noundef %d, ptr noundef @.str.296)
+  call void @note(ptr noundef %d, ptr noundef @.str.301)
   %call33 = call i64 @os_time()
   %32 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @current)
   %33 = load ptr, ptr %32, align 8
@@ -37491,14 +37802,14 @@ if.else34:                                        ; preds = %for.end
   br i1 %cmp36, label %if.then38, label %if.end39
 
 if.then38:                                        ; preds = %if.else34
-  call void @note(ptr noundef %d, ptr noundef @.str.297)
+  call void @note(ptr noundef %d, ptr noundef @.str.302)
   br label %if.end39
 
 if.end39:                                         ; preds = %if.then38, %if.else34
   br label %if.end40
 
 if.end40:                                         ; preds = %if.end39, %if.then31
-  call void @note(ptr noundef %d, ptr noundef @.str.298)
+  call void @note(ptr noundef %d, ptr noundef @.str.303)
   %call41 = call ptr @send_log(ptr noundef %d)
   store ptr %call41, ptr %why, align 8
   br label %if.end42
@@ -37693,7 +38004,7 @@ if.then:                                          ; preds = %entry
   %call = call i32 @stream(i32 noundef 2, ptr noundef %arraydecay, i32 noundef %7)
   %tobool3 = icmp ne i32 %call, 0
   %8 = zext i1 %tobool3 to i64
-  %cond = select i1 %tobool3, ptr null, ptr @.str.299
+  %cond = select i1 %tobool3, ptr null, ptr @.str.304
   store ptr %cond, ptr %retval, align 8
   br label %return
 
@@ -37706,7 +38017,7 @@ if.end:                                           ; preds = %entry
   br i1 %cmp, label %if.then4, label %if.end5
 
 if.then4:                                         ; preds = %if.end
-  store ptr @.str.300, ptr %retval, align 8
+  store ptr @.str.305, ptr %retval, align 8
   br label %return
 
 if.end5:                                          ; preds = %if.end
@@ -37755,7 +38066,7 @@ if.end16:                                         ; preds = %if.end15, %if.end5
   br i1 %tobool17, label %if.end19, label %if.then18
 
 if.then18:                                        ; preds = %if.end16
-  store ptr @.str.301, ptr %retval, align 8
+  store ptr @.str.306, ptr %retval, align 8
   br label %return
 
 if.end19:                                         ; preds = %if.end16
@@ -37767,7 +38078,7 @@ if.end19:                                         ; preds = %if.end16
   br i1 %tobool20, label %if.then21, label %if.else
 
 if.then21:                                        ; preds = %if.end19
-  store ptr @.str.299, ptr %why, align 8
+  store ptr @.str.304, ptr %why, align 8
   br label %if.end40
 
 if.else:                                          ; preds = %if.end19
@@ -37776,7 +38087,7 @@ if.else:                                          ; preds = %if.end19
   br i1 %cmp22, label %if.then23, label %if.else24
 
 if.then23:                                        ; preds = %if.else
-  store ptr @.str.302, ptr %why, align 8
+  store ptr @.str.307, ptr %why, align 8
   br label %if.end39
 
 if.else24:                                        ; preds = %if.else
@@ -37944,7 +38255,7 @@ if.then:                                          ; preds = %land.lhs.true
   %6 = getelementptr inbounds { i64, i64 }, ptr %raw, i32 0, i32 1
   %7 = load i64, ptr %6, align 8
   call void @impl_drop(i64 %5, i64 %7)
-  %call = call { i64, i64 } @error(ptr noundef @.str.306)
+  %call = call { i64, i64 } @error(ptr noundef @.str.310)
   %8 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %9 = extractvalue { i64, i64 } %call, 0
   store i64 %9, ptr %8, align 8
@@ -37972,7 +38283,7 @@ if.then3:                                         ; preds = %if.end
   %20 = getelementptr inbounds { i64, i64 }, ptr %raw, i32 0, i32 1
   %21 = load i64, ptr %20, align 8
   call void @impl_drop(i64 %19, i64 %21)
-  %call4 = call { i64, i64 } @error(ptr noundef @.str.307)
+  %call4 = call { i64, i64 } @error(ptr noundef @.str.311)
   %22 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %23 = extractvalue { i64, i64 } %call4, 0
   store i64 %23, ptr %22, align 8
@@ -38078,7 +38389,7 @@ cond.false:                                       ; preds = %if.end18
   %61 = load i64, ptr %left22, align 8
   %cmp23 = icmp slt i64 %61, 0
   %62 = zext i1 %cmp23 to i64
-  %cond = select i1 %cmp23, ptr @.str.141, ptr @.str.307
+  %cond = select i1 %cmp23, ptr @.str.151, ptr @.str.311
   br label %cond.end
 
 cond.end:                                         ; preds = %cond.false, %cond.true
@@ -38259,13 +38570,13 @@ entry:
   %3 = extractvalue { i64, i64 } %call, 1
   store i64 %3, ptr %2, align 8
   %4 = load ptr, ptr %s.addr, align 8
-  %call1 = call i32 @same(ptr noundef %4, ptr noundef @.str.317)
+  %call1 = call i32 @same(ptr noundef %4, ptr noundef @.str.321)
   %tobool = icmp ne i32 %call1, 0
   br i1 %tobool, label %if.then, label %lor.lhs.false
 
 lor.lhs.false:                                    ; preds = %entry
   %5 = load ptr, ptr %s.addr, align 8
-  %call2 = call i32 @same(ptr noundef %5, ptr noundef @.str.318)
+  %call2 = call i32 @same(ptr noundef %5, ptr noundef @.str.322)
   %tobool3 = icmp ne i32 %call2, 0
   br i1 %tobool3, label %land.lhs.true, label %if.end
 
@@ -38470,9 +38781,9 @@ entry:
   store i64 %port, ptr %port.addr, align 8
   store i32 %local, ptr %local.addr, align 4
   call void @impl_locate(ptr noundef null, i64 noundef 0, i64 noundef 0)
-  %call = call i32 @setting(ptr noundef @.str.320, i32 noundef 12, i32 noundef 32, ptr noundef @.str.321)
+  %call = call i32 @setting(ptr noundef @.str.324, i32 noundef 12, i32 noundef 32, ptr noundef @.str.325)
   store i32 %call, ptr %limit, align 4
-  %call1 = call i32 @setting(ptr noundef @.str.322, i32 noundef 5000, i32 noundef 30000, ptr noundef @.str.323)
+  %call1 = call i32 @setting(ptr noundef @.str.326, i32 noundef 5000, i32 noundef 30000, ptr noundef @.str.327)
   store i32 %call1, ptr %grace, align 4
   %call2 = call i32 @stats_enabled()
   store i32 %call2, ptr %observe, align 4
@@ -38515,7 +38826,7 @@ if.then9:                                         ; preds = %if.end
 
 land.rhs:                                         ; preds = %if.then9
   %8 = load ptr, ptr %ready, align 8
-  %call12 = call i32 @os_replace(ptr noundef %8, ptr noundef @.str.324, i32 noundef 5)
+  %call12 = call i32 @os_replace(ptr noundef %8, ptr noundef @.str.328, i32 noundef 5)
   %tobool13 = icmp ne i32 %call12, 0
   %lnot = xor i1 %tobool13, true
   br label %land.end
@@ -38821,7 +39132,7 @@ define internal i32 @stats_enabled() {
 entry:
   %retval = alloca i32, align 4
   %s = alloca ptr, align 8
-  %call = call ptr @getenv(ptr noundef @.str.325)
+  %call = call ptr @getenv(ptr noundef @.str.329)
   store ptr %call, ptr %s, align 8
   %0 = load ptr, ptr %s, align 8
   %tobool = icmp ne ptr %0, null
@@ -38829,7 +39140,7 @@ entry:
 
 lor.lhs.false:                                    ; preds = %entry
   %1 = load ptr, ptr %s, align 8
-  %call1 = call i32 @same(ptr noundef %1, ptr noundef @.str.326)
+  %call1 = call i32 @same(ptr noundef %1, ptr noundef @.str.330)
   %tobool2 = icmp ne i32 %call1, 0
   br i1 %tobool2, label %if.then, label %if.end
 
@@ -38839,7 +39150,7 @@ if.then:                                          ; preds = %lor.lhs.false, %ent
 
 if.end:                                           ; preds = %lor.lhs.false
   %2 = load ptr, ptr %s, align 8
-  %call3 = call i32 @same(ptr noundef %2, ptr noundef @.str.327)
+  %call3 = call i32 @same(ptr noundef %2, ptr noundef @.str.331)
   %tobool4 = icmp ne i32 %call3, 0
   br i1 %tobool4, label %if.then5, label %if.end6
 
@@ -38848,7 +39159,7 @@ if.then5:                                         ; preds = %if.end
   br label %return
 
 if.end6:                                          ; preds = %if.end
-  call void @fault(ptr noundef @.str, ptr noundef @.str.328)
+  call void @fault(ptr noundef @.str, ptr noundef @.str.332)
   unreachable
 
 return:                                           ; preds = %if.then5, %if.then
@@ -38878,7 +39189,7 @@ lor.lhs.false:                                    ; preds = %entry
   br i1 %tobool3, label %if.end, label %if.then
 
 if.then:                                          ; preds = %lor.lhs.false, %entry
-  call void @fault(ptr noundef @.str.6, ptr noundef @.str.329)
+  call void @fault(ptr noundef @.str.6, ptr noundef @.str.333)
   unreachable
 
 if.end:                                           ; preds = %lor.lhs.false
@@ -39326,73 +39637,73 @@ entry:
   %d = alloca %struct.Diagnostic, align 4
   %n = getelementptr inbounds %struct.Diagnostic, ptr %d, i32 0, i32 1
   store i32 0, ptr %n, align 4
-  call void @note(ptr noundef %d, ptr noundef @.str.334)
+  call void @note(ptr noundef %d, ptr noundef @.str.338)
   %state = getelementptr inbounds %struct.HttpStats, ptr %s, i32 0, i32 14
   %0 = load i32, ptr %state, align 8
   %idxprom = sext i32 %0 to i64
   %arrayidx = getelementptr inbounds [4 x ptr], ptr @write_stats.states, i64 0, i64 %idxprom
   %1 = load ptr, ptr %arrayidx, align 8
   call void @note(ptr noundef %d, ptr noundef %1)
-  call void @note(ptr noundef %d, ptr noundef @.str.335)
+  call void @note(ptr noundef %d, ptr noundef @.str.339)
   %call = call i64 @os_pid()
   call void @note_number(ptr noundef %d, i64 noundef %call)
-  call void @note(ptr noundef %d, ptr noundef @.str.336)
+  call void @note(ptr noundef %d, ptr noundef @.str.340)
   %uptime_ms = getelementptr inbounds %struct.HttpStats, ptr %s, i32 0, i32 12
   %2 = load i64, ptr %uptime_ms, align 8
   call void @note_number(ptr noundef %d, i64 noundef %2)
-  call void @note(ptr noundef %d, ptr noundef @.str.337)
+  call void @note(ptr noundef %d, ptr noundef @.str.341)
   %limit = getelementptr inbounds %struct.HttpStats, ptr %s, i32 0, i32 9
   %3 = load i64, ptr %limit, align 8
   call void @note_number(ptr noundef %d, i64 noundef %3)
-  call void @note(ptr noundef %d, ptr noundef @.str.338)
+  call void @note(ptr noundef %d, ptr noundef @.str.342)
   %active = getelementptr inbounds %struct.HttpStats, ptr %s, i32 0, i32 10
   %4 = load i64, ptr %active, align 8
   call void @note_number(ptr noundef %d, i64 noundef %4)
-  call void @note(ptr noundef %d, ptr noundef @.str.339)
+  call void @note(ptr noundef %d, ptr noundef @.str.343)
   %peak = getelementptr inbounds %struct.HttpStats, ptr %s, i32 0, i32 2
   %5 = load i64, ptr %peak, align 8
   call void @note_number(ptr noundef %d, i64 noundef %5)
-  call void @note(ptr noundef %d, ptr noundef @.str.340)
+  call void @note(ptr noundef %d, ptr noundef @.str.344)
   %admitted = getelementptr inbounds %struct.HttpStats, ptr %s, i32 0, i32 0
   %6 = load i64, ptr %admitted, align 8
   call void @note_number(ptr noundef %d, i64 noundef %6)
-  call void @note(ptr noundef %d, ptr noundef @.str.341)
+  call void @note(ptr noundef %d, ptr noundef @.str.345)
   %completed = getelementptr inbounds %struct.HttpStats, ptr %s, i32 0, i32 1
   %7 = load i64, ptr %completed, align 8
   call void @note_number(ptr noundef %d, i64 noundef %7)
-  call void @note(ptr noundef %d, ptr noundef @.str.342)
+  call void @note(ptr noundef %d, ptr noundef @.str.346)
   %overload_rejected = getelementptr inbounds %struct.HttpStats, ptr %s, i32 0, i32 3
   %8 = load i64, ptr %overload_rejected, align 8
   call void @note_number(ptr noundef %d, i64 noundef %8)
-  call void @note(ptr noundef %d, ptr noundef @.str.343)
+  call void @note(ptr noundef %d, ptr noundef @.str.347)
   %start_failures = getelementptr inbounds %struct.HttpStats, ptr %s, i32 0, i32 4
   %9 = load i64, ptr %start_failures, align 8
   call void @note_number(ptr noundef %d, i64 noundef %9)
-  call void @note(ptr noundef %d, ptr noundef @.str.344)
+  call void @note(ptr noundef %d, ptr noundef @.str.348)
   %shutdown_rejected = getelementptr inbounds %struct.HttpStats, ptr %s, i32 0, i32 5
   %10 = load i64, ptr %shutdown_rejected, align 8
   call void @note_number(ptr noundef %d, i64 noundef %10)
-  call void @note(ptr noundef %d, ptr noundef @.str.345)
+  call void @note(ptr noundef %d, ptr noundef @.str.349)
   %read_timeouts = getelementptr inbounds %struct.HttpStats, ptr %s, i32 0, i32 6
   %11 = load i64, ptr %read_timeouts, align 8
   call void @note_number(ptr noundef %d, i64 noundef %11)
-  call void @note(ptr noundef %d, ptr noundef @.str.346)
+  call void @note(ptr noundef %d, ptr noundef @.str.350)
   %write_timeouts = getelementptr inbounds %struct.HttpStats, ptr %s, i32 0, i32 7
   %12 = load i64, ptr %write_timeouts, align 8
   call void @note_number(ptr noundef %d, i64 noundef %12)
-  call void @note(ptr noundef %d, ptr noundef @.str.347)
+  call void @note(ptr noundef %d, ptr noundef @.str.351)
   %request_timeouts = getelementptr inbounds %struct.HttpStats, ptr %s, i32 0, i32 8
   %13 = load i64, ptr %request_timeouts, align 8
   call void @note_number(ptr noundef %d, i64 noundef %13)
-  call void @note(ptr noundef %d, ptr noundef @.str.348)
+  call void @note(ptr noundef %d, ptr noundef @.str.352)
   %drain_active = getelementptr inbounds %struct.HttpStats, ptr %s, i32 0, i32 11
   %14 = load i64, ptr %drain_active, align 8
   call void @note_number(ptr noundef %d, i64 noundef %14)
-  call void @note(ptr noundef %d, ptr noundef @.str.349)
+  call void @note(ptr noundef %d, ptr noundef @.str.353)
   %drain_ms = getelementptr inbounds %struct.HttpStats, ptr %s, i32 0, i32 13
   %15 = load i64, ptr %drain_ms, align 8
   call void @note_number(ptr noundef %d, i64 noundef %15)
-  call void @note(ptr noundef %d, ptr noundef @.str.298)
+  call void @note(ptr noundef %d, ptr noundef @.str.303)
   call void @write_diagnostic(ptr noundef %d)
   ret void
 }
@@ -39662,7 +39973,7 @@ for.inc:                                          ; preds = %land.end27
 
 for.end:                                          ; preds = %for.cond
   %30 = load ptr, ptr %version, align 8
-  %call29 = call i32 @same(ptr noundef %30, ptr noundef @.str.350)
+  %call29 = call i32 @same(ptr noundef %30, ptr noundef @.str.354)
   store i32 %call29, ptr %http11, align 4
   %31 = load i32, ptr %http11, align 4
   %tobool30 = icmp ne i32 %31, 0
@@ -39670,7 +39981,7 @@ for.end:                                          ; preds = %for.cond
 
 land.lhs.true31:                                  ; preds = %for.end
   %32 = load ptr, ptr %version, align 8
-  %call32 = call i32 @same(ptr noundef %32, ptr noundef @.str.351)
+  %call32 = call i32 @same(ptr noundef %32, ptr noundef @.str.355)
   %tobool33 = icmp ne i32 %call32, 0
   br i1 %tobool33, label %if.end, label %if.then
 
@@ -39757,7 +40068,7 @@ land.rhs51:                                       ; preds = %land.lhs.true49
   %58 = load ptr, ptr %h, align 8
   %encoding52 = getelementptr inbounds %struct.Headers, ptr %58, i32 0, i32 2
   %59 = load ptr, ptr %encoding52, align 8
-  %call53 = call i32 @insensitive(ptr noundef %59, ptr noundef @.str.352)
+  %call53 = call i32 @insensitive(ptr noundef %59, ptr noundef @.str.356)
   %tobool54 = icmp ne i32 %call53, 0
   br label %land.end55
 
@@ -39803,7 +40114,7 @@ lor.lhs.false:                                    ; preds = %if.then65
   %70 = load ptr, ptr %h, align 8
   %expect67 = getelementptr inbounds %struct.Headers, ptr %70, i32 0, i32 3
   %71 = load ptr, ptr %expect67, align 8
-  %call68 = call i32 @insensitive(ptr noundef %71, ptr noundef @.str.353)
+  %call68 = call i32 @insensitive(ptr noundef %71, ptr noundef @.str.357)
   %tobool69 = icmp ne i32 %call68, 0
   br i1 %tobool69, label %if.end71, label %if.then70
 
@@ -39916,7 +40227,7 @@ if.end15:                                         ; preds = %if.end11
   br i1 %tobool16, label %if.end23, label %if.then17
 
 if.then17:                                        ; preds = %if.end15
-  call void @extra(ptr noundef @.str.354)
+  call void @extra(ptr noundef @.str.358)
   %16 = load i32, ptr %allow, align 4
   %tobool18 = icmp ne i32 %16, 0
   br i1 %tobool18, label %if.end20, label %if.then19
@@ -39926,7 +40237,7 @@ if.then19:                                        ; preds = %if.then17
   br label %return
 
 if.end20:                                         ; preds = %if.then17
-  call void @extra(ptr noundef @.str.355)
+  call void @extra(ptr noundef @.str.359)
   %17 = load i32, ptr %allow, align 4
   %cmp = icmp eq i32 %17, 3
   br i1 %cmp, label %cond.true, label %cond.false
@@ -39938,14 +40249,14 @@ cond.false:                                       ; preds = %if.end20
   %18 = load i32, ptr %allow, align 4
   %cmp21 = icmp eq i32 %18, 1
   %19 = zext i1 %cmp21 to i64
-  %cond = select i1 %cmp21, ptr @.str.357, ptr @.str.358
+  %cond = select i1 %cmp21, ptr @.str.361, ptr @.str.362
   br label %cond.end
 
 cond.end:                                         ; preds = %cond.false, %cond.true
-  %cond22 = phi ptr [ @.str.356, %cond.true ], [ %cond, %cond.false ]
+  %cond22 = phi ptr [ @.str.360, %cond.true ], [ %cond, %cond.false ]
   call void @extra(ptr noundef %cond22)
   call void @extra(ptr noundef @.str.72)
-  call void @plain(i32 noundef 405, ptr noundef @.str.359)
+  call void @plain(i32 noundef 405, ptr noundef @.str.363)
   br label %return
 
 if.end23:                                         ; preds = %if.end15
@@ -40368,7 +40679,7 @@ entry:
   %0 = load ptr, ptr %r.addr, align 8
   %headers = getelementptr inbounds %struct.Request, ptr %0, i32 0, i32 20
   store ptr %headers, ptr %h, align 8
-  call void @extra(ptr noundef @.str.360)
+  call void @extra(ptr noundef @.str.364)
   %1 = load ptr, ptr %h, align 8
   %origin = getelementptr inbounds %struct.Headers, ptr %1, i32 0, i32 4
   %2 = load ptr, ptr %origin, align 8
@@ -40403,12 +40714,12 @@ land.end:                                         ; preds = %land.rhs, %entry
   %15 = load ptr, ptr %r.addr, align 8
   %method = getelementptr inbounds %struct.Request, ptr %15, i32 0, i32 21
   %16 = load ptr, ptr %method, align 8
-  %call4 = call i32 @same(ptr noundef %16, ptr noundef @.str.361)
+  %call4 = call i32 @same(ptr noundef %16, ptr noundef @.str.365)
   %tobool5 = icmp ne i32 %call4, 0
   br i1 %tobool5, label %if.then, label %if.end31
 
 if.then:                                          ; preds = %land.end
-  call void @extra(ptr noundef @.str.362)
+  call void @extra(ptr noundef @.str.366)
   %17 = load ptr, ptr %h, align 8
   %origin6 = getelementptr inbounds %struct.Headers, ptr %17, i32 0, i32 4
   %18 = load ptr, ptr %origin6, align 8
@@ -40466,12 +40777,12 @@ if.then23:                                        ; preds = %lor.lhs.false19, %l
   br label %return
 
 if.end:                                           ; preds = %lor.lhs.false19
-  call void @extra(ptr noundef @.str.363)
+  call void @extra(ptr noundef @.str.367)
   %32 = load ptr, ptr %h, align 8
   %origin24 = getelementptr inbounds %struct.Headers, ptr %32, i32 0, i32 4
   %33 = load ptr, ptr %origin24, align 8
   call void @extra(ptr noundef %33)
-  call void @extra(ptr noundef @.str.364)
+  call void @extra(ptr noundef @.str.368)
   %34 = load ptr, ptr %h, align 8
   %method25 = getelementptr inbounds %struct.Headers, ptr %34, i32 0, i32 5
   %35 = load ptr, ptr %method25, align 8
@@ -40484,7 +40795,7 @@ if.end:                                           ; preds = %lor.lhs.false19
   br i1 %tobool27, label %if.then28, label %if.end29
 
 if.then28:                                        ; preds = %if.end
-  call void @extra(ptr noundef @.str.365)
+  call void @extra(ptr noundef @.str.369)
   br label %if.end29
 
 if.end29:                                         ; preds = %if.then28, %if.end
@@ -40501,7 +40812,7 @@ if.end31:                                         ; preds = %if.end30, %land.end
   br i1 %tobool32, label %if.then33, label %if.end35
 
 if.then33:                                        ; preds = %if.end31
-  call void @extra(ptr noundef @.str.363)
+  call void @extra(ptr noundef @.str.367)
   %39 = load ptr, ptr %h, align 8
   %origin34 = getelementptr inbounds %struct.Headers, ptr %39, i32 0, i32 4
   %40 = load ptr, ptr %origin34, align 8
@@ -40538,7 +40849,7 @@ entry:
   store ptr %allow, ptr %allow.addr, align 8
   store ptr %slash, ptr %slash.addr, align 8
   %0 = load ptr, ptr %method.addr, align 8
-  %call = call i32 @same(ptr noundef %0, ptr noundef @.str.366)
+  %call = call i32 @same(ptr noundef %0, ptr noundef @.str.370)
   %tobool = icmp ne i32 %call, 0
   br i1 %tobool, label %lor.end, label %lor.rhs
 
@@ -40553,7 +40864,7 @@ lor.end:                                          ; preds = %lor.rhs, %entry
   %lor.ext = zext i1 %2 to i32
   store i32 %lor.ext, ptr %get, align 4
   %3 = load ptr, ptr %method.addr, align 8
-  %call3 = call i32 @same(ptr noundef %3, ptr noundef @.str.358)
+  %call3 = call i32 @same(ptr noundef %3, ptr noundef @.str.362)
   store i32 %call3, ptr %post, align 4
   %4 = load ptr, ptr %r.addr, align 8
   %path4 = getelementptr inbounds %struct.Request, ptr %4, i32 0, i32 24
@@ -40789,7 +41100,7 @@ entry:
   %agg.tmp = alloca %struct.V, align 8
   %p = alloca ptr, align 8
   store ptr %r, ptr %r.addr, align 8
-  %call = call { i64, i64 } @name_of(ptr noundef @.str.367)
+  %call = call { i64, i64 } @name_of(ptr noundef @.str.371)
   %0 = getelementptr inbounds { i64, i64 }, ptr %agg.tmp, i32 0, i32 0
   %1 = extractvalue { i64, i64 } %call, 0
   store i64 %1, ptr %0, align 8
@@ -40802,7 +41113,7 @@ entry:
   %7 = load i64, ptr %6, align 8
   %call1 = call ptr @node(i64 %5, i64 %7)
   store ptr %call1, ptr %out, align 8
-  call void @extra(ptr noundef @.str.368)
+  call void @extra(ptr noundef @.str.372)
   %8 = load ptr, ptr %r.addr, align 8
   %redirect = getelementptr inbounds %struct.Request, ptr %8, i32 0, i32 23
   %9 = load ptr, ptr %redirect, align 8
@@ -40874,27 +41185,27 @@ if.end:                                           ; preds = %if.else, %if.then
 
 sw.bb:                                            ; preds = %if.end
   %32 = load ptr, ptr %out, align 8
-  call void @write_text(ptr noundef %32, ptr noundef @.str.262)
+  call void @write_text(ptr noundef %32, ptr noundef @.str.267)
   br label %sw.epilog
 
 sw.bb11:                                          ; preds = %if.end
   %33 = load ptr, ptr %out, align 8
-  call void @write_text(ptr noundef %33, ptr noundef @.str.207)
+  call void @write_text(ptr noundef %33, ptr noundef @.str.212)
   br label %sw.epilog
 
 sw.bb12:                                          ; preds = %if.end
   %34 = load ptr, ptr %out, align 8
-  call void @write_text(ptr noundef %34, ptr noundef @.str.259)
+  call void @write_text(ptr noundef %34, ptr noundef @.str.264)
   br label %sw.epilog
 
 sw.bb13:                                          ; preds = %if.end
   %35 = load ptr, ptr %out, align 8
-  call void @write_text(ptr noundef %35, ptr noundef @.str.260)
+  call void @write_text(ptr noundef %35, ptr noundef @.str.265)
   br label %sw.epilog
 
 sw.bb14:                                          ; preds = %if.end
   %36 = load ptr, ptr %out, align 8
-  call void @write_text(ptr noundef %36, ptr noundef @.str.261)
+  call void @write_text(ptr noundef %36, ptr noundef @.str.266)
   br label %sw.epilog
 
 sw.default:                                       ; preds = %if.end
@@ -40916,11 +41227,11 @@ for.inc:                                          ; preds = %sw.epilog
 for.end:                                          ; preds = %for.cond
   call void @extra(ptr noundef @.str.72)
   %41 = load ptr, ptr %out, align 8
-  call void @write_text(ptr noundef %41, ptr noundef @.str.369)
+  call void @write_text(ptr noundef %41, ptr noundef @.str.373)
   %42 = load ptr, ptr %r.addr, align 8
   %method = getelementptr inbounds %struct.Request, ptr %42, i32 0, i32 21
   %43 = load ptr, ptr %method, align 8
-  %call15 = call i32 @same(ptr noundef %43, ptr noundef @.str.366)
+  %call15 = call i32 @same(ptr noundef %43, ptr noundef @.str.370)
   %tobool16 = icmp ne i32 %call15, 0
   br i1 %tobool16, label %if.then20, label %lor.lhs.false
 
@@ -40939,7 +41250,7 @@ if.then20:                                        ; preds = %lor.lhs.false, %for
   %48 = load ptr, ptr %out, align 8
   %len = getelementptr inbounds %struct.Node, ptr %48, i32 0, i32 3
   %49 = load i64, ptr %len, align 8
-  call void @response(i32 noundef 307, ptr noundef @.str.319, ptr noundef %47, i64 noundef %49)
+  call void @response(i32 noundef 307, ptr noundef @.str.323, ptr noundef %47, i64 noundef %49)
   br label %if.end22
 
 if.else21:                                        ; preds = %lor.lhs.false
@@ -40965,7 +41276,7 @@ entry:
 
 define internal void @missing() {
 entry:
-  call void @plain(i32 noundef 404, ptr noundef @.str.370)
+  call void @plain(i32 noundef 404, ptr noundef @.str.374)
   ret void
 }
 
@@ -41010,7 +41321,7 @@ entry:
   %agg.tmp70 = alloca %struct.V, align 8
   %i73 = alloca i32, align 4
   store ptr %mount, ptr %mount.addr, align 8
-  call void @extra(ptr noundef @.str.354)
+  call void @extra(ptr noundef @.str.358)
   %0 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @current)
   %1 = load ptr, ptr %0, align 8
   %path1 = getelementptr inbounds %struct.Request, ptr %1, i32 0, i32 24
@@ -41185,7 +41496,7 @@ cond.end:                                         ; preds = %cond.false, %cond.t
   br i1 %cmp29, label %if.then31, label %if.end33
 
 if.then31:                                        ; preds = %cond.end
-  call void @extra(ptr noundef @.str.371)
+  call void @extra(ptr noundef @.str.375)
   %72 = call align 8 ptr @llvm.threadlocal.address.p0(ptr align 8 @current)
   %73 = load ptr, ptr %72, align 8
   %extra = getelementptr inbounds %struct.Request, ptr %73, i32 0, i32 27
@@ -41195,11 +41506,11 @@ if.then31:                                        ; preds = %cond.end
   %76 = load i64, ptr %len32, align 8
   call void @decimal(ptr noundef %74, i64 noundef %76)
   call void @extra(ptr noundef @.str.72)
-  call void @plain(i32 noundef 416, ptr noundef @.str.372)
+  call void @plain(i32 noundef 416, ptr noundef @.str.376)
   br label %if.end101
 
 if.end33:                                         ; preds = %cond.end
-  call void @extra(ptr noundef @.str.373)
+  call void @extra(ptr noundef @.str.377)
   %77 = load ptr, ptr %type, align 8
   %78 = load ptr, ptr %data, align 8
   %bytes34 = getelementptr inbounds %struct.Node, ptr %78, i32 0, i32 5
@@ -41252,7 +41563,7 @@ if.then41:                                        ; preds = %if.end38
   br label %if.end101
 
 if.end47:                                         ; preds = %if.end38
-  %call49 = call { i64, i64 } @name_of(ptr noundef @.str.374)
+  %call49 = call { i64, i64 } @name_of(ptr noundef @.str.378)
   %99 = getelementptr inbounds { i64, i64 }, ptr %agg.tmp48, i32 0, i32 0
   %100 = extractvalue { i64, i64 } %call49, 0
   store i64 %100, ptr %99, align 8
@@ -41299,7 +41610,7 @@ for.inc63:                                        ; preds = %if.end60
   br label %for.cond52
 
 for.end65:                                        ; preds = %for.cond52
-  %call67 = call { i64, i64 } @name_of(ptr noundef @.str.375)
+  %call67 = call { i64, i64 } @name_of(ptr noundef @.str.379)
   %113 = getelementptr inbounds { i64, i64 }, ptr %agg.tmp66, i32 0, i32 0
   %114 = extractvalue { i64, i64 } %call67, 0
   store i64 %114, ptr %113, align 8
@@ -41345,7 +41656,7 @@ for.cond74:                                       ; preds = %for.inc93, %for.end
 
 for.body77:                                       ; preds = %for.cond74
   %135 = load ptr, ptr %body, align 8
-  call void @write_text(ptr noundef %135, ptr noundef @.str.249)
+  call void @write_text(ptr noundef %135, ptr noundef @.str.254)
   %136 = load ptr, ptr %body, align 8
   %137 = load ptr, ptr %mark, align 8
   call void @write_text(ptr noundef %136, ptr noundef %137)
@@ -41369,7 +41680,7 @@ for.body77:                                       ; preds = %for.cond74
   %149 = load ptr, ptr %type, align 8
   call void @write_text(ptr noundef %148, ptr noundef %149)
   %150 = load ptr, ptr %body, align 8
-  call void @write_text(ptr noundef %150, ptr noundef @.str.376)
+  call void @write_text(ptr noundef %150, ptr noundef @.str.380)
   %151 = load ptr, ptr %body, align 8
   %152 = load ptr, ptr %data, align 8
   %bytes80 = getelementptr inbounds %struct.Node, ptr %152, i32 0, i32 5
@@ -41405,12 +41716,12 @@ for.inc93:                                        ; preds = %for.body77
 
 for.end95:                                        ; preds = %for.cond74
   %162 = load ptr, ptr %body, align 8
-  call void @write_text(ptr noundef %162, ptr noundef @.str.249)
+  call void @write_text(ptr noundef %162, ptr noundef @.str.254)
   %163 = load ptr, ptr %body, align 8
   %164 = load ptr, ptr %mark, align 8
   call void @write_text(ptr noundef %163, ptr noundef %164)
   %165 = load ptr, ptr %body, align 8
-  call void @write_text(ptr noundef %165, ptr noundef @.str.377)
+  call void @write_text(ptr noundef %165, ptr noundef @.str.381)
   %166 = load ptr, ptr %body, align 8
   %overflow = getelementptr inbounds %struct.Node, ptr %166, i32 0, i32 12
   %167 = load i32, ptr %overflow, align 8
@@ -41536,7 +41847,7 @@ for.end:                                          ; preds = %for.cond
   br label %if.end14
 
 if.end14:                                         ; preds = %for.end, %while.end
-  store ptr @.str.438, ptr %retval, align 8
+  store ptr @.str.442, ptr %retval, align 8
   br label %return
 
 return:                                           ; preds = %if.end14, %if.then11
@@ -41568,7 +41879,7 @@ entry:
 
 lor.lhs.false:                                    ; preds = %entry
   %1 = load ptr, ptr %s.addr, align 8
-  %call1 = call i32 @memcmp(ptr noundef %1, ptr noundef @.str.439, i64 noundef 6)
+  %call1 = call i32 @memcmp(ptr noundef %1, ptr noundef @.str.443, i64 noundef 6)
   %tobool = icmp ne i32 %call1, 0
   br i1 %tobool, label %if.then, label %if.end
 
@@ -41790,7 +42101,7 @@ entry:
   store ptr %out, ptr %out.addr, align 8
   store i64 %total, ptr %total.addr, align 8
   %2 = load ptr, ptr %out.addr, align 8
-  call void @write_text(ptr noundef %2, ptr noundef @.str.440)
+  call void @write_text(ptr noundef %2, ptr noundef @.str.444)
   %3 = load ptr, ptr %out.addr, align 8
   %lo = getelementptr inbounds %struct.Interval, ptr %span, i32 0, i32 0
   %4 = load i64, ptr %lo, align 8

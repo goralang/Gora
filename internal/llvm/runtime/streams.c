@@ -9,15 +9,17 @@ static int refill_input(void) {
     input_end=os_stdin(input_buffer,sizeof(input_buffer));
     return input_end;
 }
-static V read_input(I count,int line_mode) {
-    V v=fresh(STRING);
-    Node *p=node(v);
-    const char *bad=0;
-    while (line_mode || count) {
+// A search can yield between a header and its body, or in the middle of
+// a UTF-8 sequence. Keep partial bytes private until a complete read.
+// Only the editor driver polls, on the outer CLI heap.
+static V pending_input;
+static int fill_input(Node *p,I count,int line_mode,HostCall poll,const char **bad) {
+    while (line_mode || p->len<count) {
+        if (poll && input_pos>=input_end && !*poll("stdin-ready",0,0)) return 0;
         int n=refill_input();
         if (n<=0) {
-            if (n<0) bad="cannot read input";
-            else if (!line_mode || !p->len) bad="end of input";
+            if (n<0) *bad="cannot read input";
+            else if (!line_mode || !p->len) *bad="end of input";
             break;
         }
         int start=input_pos;
@@ -25,18 +27,36 @@ static V read_input(I count,int line_mode) {
             while (input_pos<input_end && input_buffer[input_pos]!='\n') ++input_pos;
         } else {
             int available=input_end-input_pos;
-            int chunk=count<available ? (int)count : available;
+            int chunk=count-p->len<available ? (int)(count-p->len) : available;
             input_pos+=chunk;
-            count-=chunk;
         }
-        if (input_pos-start>LIMIT-p->len) bad="input too large";
-        if (!bad) add(p,input_buffer+start,input_pos-start);
+        if (input_pos-start>LIMIT-p->len) *bad="input too large";
+        if (!*bad) add(p,input_buffer+start,input_pos-start);
+        // Leave the delimiter for the normal read, even on a successful poll.
         if (line_mode && input_pos<input_end) {
-            ++input_pos;
-            if (p->len && p->bytes[p->len-1]=='\r') --p->len;
+            if (!poll) {
+                ++input_pos;
+                if (p->len && p->bytes[p->len-1]=='\r') --p->len;
+            }
             break;
         }
+        if (poll && (*bad || (line_mode && p->len>8193))) return -1;
     }
+    return 1;
+}
+static int editor_ready(HostCall poll,I count) {
+    check(!capture && !shared && count>=-1 && count<=LIMIT);
+    if (!pending_input.tag) pending_input=fresh(STRING);
+    const char *bad=0;
+    int ready=fill_input(node(pending_input),count,count<0,poll,&bad);
+    return bad ? -1 : ready;
+}
+static V read_input(I count,int line_mode) {
+    V v=pending_input.tag ? pending_input : fresh(STRING);
+    pending_input=(V){0};
+    Node *p=node(v);
+    const char *bad=0;
+    fill_input(p,count,line_mode,0,&bad);
     if (!bad && !valid(p)) bad="invalid UTF-8";
     if (!bad) return ok(v);
     drop(v);

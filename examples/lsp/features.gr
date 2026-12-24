@@ -259,28 +259,6 @@ formatting(doc) => {
 }
 
 // Search the open-document index only. Never crawl client-supplied roots.
-pub workspace(docs, id, query) => {
-    if data.kind(query) != "string" {
-        ret w.error(id, -32602, "Expected a workspace symbol query")
-    }
-    let needle = lower(query)
-    let~ matches = []
-    loop path in dict.keys(docs) {
-        let doc = docs[path]
-        let names = doc["names"]
-        loop name in dict.keys(names) {
-            let symbol = names[name]
-            if symbol.kind != 2 && symbol.index >= 0 && (needle == "" || contains(lower(name), needle)) {
-                matches[] = w.object(["name", name, "kind", symbol.kind, "location", idx.location(doc, symbol.index)])
-                if len(matches) >= 256 {
-                    ret w.reply(id, matches)
-                }
-            }
-        }
-    }
-    ret w.reply(id, matches)
-}
-
 pub request(docs, doc, id, method, params) => {
     if method == "formatting" {
         ret w.reply(id, formatting(doc))

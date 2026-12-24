@@ -340,6 +340,8 @@ def check_streams(program, work):
 def regression(root, work, env):
     from check_lsp import check_lsp
     from check_lsp_session import check_session
+    from check_lsp_search import check_search
+    from check_deep_workspace import check_deep
     from check_projects import check_projects
     from runtime_cases import check_files, check_tools, tools_probe
     work.mkdir()
@@ -349,6 +351,9 @@ def regression(root, work, env):
     print("Verified two workspaces and incremental editor traffic", session, flush=True)
     check_projects(root / ("gorac" + SUFFIX), work / "projects", env)
     exe = root / ("gorac" + SUFFIX)
+    search = check_search(exe, work / "symbols", env)
+    deep = check_deep(exe, work / "deep", env)
+    print("Verified disk symbols, cancellation and deep workspace invalidation", flush=True)
     fixtures = json.loads((ROOT / "toolchain/fixtures.json").read_bytes())
     entries = sorted([*root.glob("examples/*.gr"), *root.glob("examples/*/main.gr"),
                       root / "examples/gorafmt/tokens.gr"])
@@ -453,4 +458,6 @@ def regression(root, work, env):
     return dict(examples=len(entries), services=len(ports), responses=sum(map(len, SERVICES.values())),
                 sources=len(sources), diagnostics=len(cases), limits=limits, failures=len(FAILURES),
                 type_warnings=type_cases, binary64=float_cases, settings=settings, service_api=service_api, flow=flow, streams=True, projects=True, coverage=True,
-                dependencies=True, workspace=True, branches=True, links=True, solver=True, incremental=True, batch=True, lsp=True, edits=session["edits"], dev=True, recovery=True)
+                dependencies=True, workspace=True, branches=True, links=True, solver=True, incremental=True, batch=True,
+                lsp=True, edits=session["edits"], search_files=search["files"], deep_steps=len(deep),
+                dev=True, recovery=True)

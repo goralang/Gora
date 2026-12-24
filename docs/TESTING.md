@@ -11,6 +11,8 @@
 | 文档、版本与发布规则 | `python3 scripts/check_repo.py` 和 `python3 scripts/test_release.py -v` |
 | 编译器或运行时 | `sh toolchain/build.sh`（Windows 用 `.\toolchain\build.ps1`），再运行 `python3 scripts/check_compat.py dist/sdk/gorac` |
 | 工作区增量编译 | `python3 scripts/check_batch.py dist/sdk/gorac`，另见[批量性能复测](benchmarks/workspace.md#复测) |
+| 多根符号搜索与取消 | `python3 scripts/check_lsp_search.py dist/sdk/gorac`，见[磁盘搜索](benchmarks/editor.md#未打开文件与取消) |
+| 深层依赖与增量构建 | `python3 scripts/check_deep_workspace.py dist/sdk/gorac --rounds 3`，见[失效范围](benchmarks/workspace.md#深层依赖变更) |
 | 编辑器长会话 | `python3 scripts/check_lsp_session.py dist/sdk/gorac`，见[双工作区复测](benchmarks/editor.md) |
 | 编译、服务与交付 | `python3 scripts/standalone.py` |
 | Linux 服务负载 | 构建后执行 `python3 scripts/test_bench_http.py -v` 与 `python3 scripts/bench_http.py > dist/http.json`，见[方法与对照数据](benchmarks/http.md#复现) |
@@ -40,8 +42,9 @@ Release 工作流还在一次性托管主机运行 `scripts/check_install.py`。
 - **工作区**　[跨项目回归](../scripts/check_workspace.py)随项目测试执行，核对成员隔离、同来源的不同相对路径、标签改指、兼容与冲突锁定、跨项目未导入模块及分支门槛。固定预期包含同一行的三个判断、循环和错误传播。
 - **依赖求解**　[成员与 Git 回归](../scripts/check_solver.py)使用临时仓库，将测试 HTTPS 地址映射到本机。验证成员间连续引用、未保存的库修改、覆盖率合并、跨项目统一提交、菱形传递依赖回溯、循环拒绝、标签改指和失败时的锁文件保护。
 - **并行与增量**　[四成员对照](../scripts/check_batch.py)比较串行禁用缓存、并行冷启动和重跑时的输出、用例数与 LCOV。检查同时间戳改动、本地库传播、外部测试输入、损坏缓存、静态资源新增、无效锁和多成员失败。六平台按工作量和正确性验收，不设置墙钟阈值。
+- **工作区搜索**　[协议回归](../scripts/check_lsp_search.py)覆盖未打开的文件、同名库、根目录增删、快照优先、取消、分帧和后续响应。[深层依赖回归](../scripts/check_deep_workspace.py)核对无变化、叶节点与中间节点修改后的命中数、实际替换的程序及全量构建结果。SDK 每平台执行 64 个辅助源码文件和 12 个检查或构建步骤，汇总时复核计数。
 - **增量求解**　32 个成员共享临时 Git 库，核对下载次数、跨成员修复、离线恢复、篡改拒绝、远端标签更新及延迟回溯。CI 校验实际工作量，耗时另用[依赖求解基准](benchmarks/solver.md)在同一台机器交替测量。
-- **工具**　运行 25 个示例，核对 79 份源码的词法与语法树摘要、格式化及幂等性。`toolchain/fixtures.json` 固定参考输出，初始预期取自 1.8 的 LLVM 前端与服务，变更源码时逐项复核摘要，测试时不调用历史编译器。
+- **工具**　运行 25 个示例，核对 80 份源码的词法与语法树摘要、格式化及幂等性。`toolchain/fixtures.json` 固定参考输出，初始预期取自 1.8 的 LLVM 前端与服务，变更源码时逐项复核摘要，测试时不调用历史编译器。
 - **教程**　直接提取语言介绍与语法教程中的源码，核对命令行输出和退出码、跨模块调用、空名单错误、HTTP 状态码和 JSON 响应。
 - **语言**　核心程序、静态求值、98 组中英文首错、39 项资源边界、24 个运行时反例和额外的整数、容器、UTF-8 与文件失败输入。
 - **配置工具**　[对照用例](../scripts/check_config.py)将 33 个表达式分别放入静态路由和原生命令行程序，按独立预期核对两边的结果。另测 15 个双语诊断、运行时布尔检查、右侧副作用、命名错误跨模块传播和配置文件的退出码。

@@ -122,20 +122,31 @@ static char *path_name(Node *s) {
     name[s->len]=0;
     return name;
 }
+typedef const char *(*HostCall)(const char *,char **,I);
+static int editor_ready(HostCall,I);
 // Only the CLI driver imports this ABI. Application modules have no
 // reference to the host object. Strings are borrowed for one synchronous call.
 API V driver_call(void *callback,V op,V arguments) {
     Node *a=get(arguments,ARRAY);
+    HostCall call=callback;
+    char *method=path_name(text(op));
+    check(method!=0);
+    if (same(method,"editor-ready") && a->len==1) {
+        int ready=editor_ready(call,number(a->items[0]));
+        free(method); drop(op); drop(arguments);
+        return name_of(ready<0 ? "error" : ready ? "yes" : "");
+    }
     char **argv=resize(0,(a->len+1)*sizeof(char *));
     for (I i=0;i<a->len;++i) {
         argv[i]=path_name(text(a->items[i]));
         check(argv[i]!=0);
     }
     argv[a->len]=0;
-    char *method=path_name(text(op));
-    check(method!=0);
-    const char *(*call)(const char *,char **,I)=callback;
-    V reply=name_of(call(method,argv,a->len));
+    V reply;
+    if (same(method,"editor-kind") && a->len==1) {
+        int k=os_kind(argv[0],0,0);
+        reply=name_of(k==2 ? "directory" : k==1 ? "file" : "");
+    } else reply=name_of(call(method,argv,a->len));
     for (I i=0;i<a->len;++i) free(argv[i]);
     free(method); free(argv);
     drop(op); drop(arguments);
