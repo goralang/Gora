@@ -4,17 +4,32 @@
 
 ## 连接 VS Code
 
-推荐 VS Code 1.99 或更高版本，搭配 Gora 2.2 或 2.3 及 [Gora for VS Code v0.2.0](https://github.com/goralang/gora-vscode/releases/tag/v0.2.0)。扩展单独在 GitHub 发布，未上架插件市场，也不包含编译器。
+推荐 VS Code 1.99 或更高版本，搭配 Gora 2.2 或 2.3 及 [Gora for VS Code v0.3.0](https://github.com/goralang/gora-vscode/releases/tag/v0.3.0)。扩展单独在 GitHub 发布，未上架插件市场，也不包含编译器。
 
 1. 安装 [Gora SDK](llvm.md#系统安装包)，重启终端和 VS Code，运行 `gorac version`。命令找不到时检查 [PATH](llvm.md#设置环境变量)。使用 WSL、SSH 或开发容器时，在工作区所在的环境安装 SDK 和扩展。
-2. 下载 [gora-vscode-0.2.0.vsix](https://github.com/goralang/gora-vscode/releases/download/v0.2.0/gora-vscode-0.2.0.vsix) 与插件专用的 [SHA256SUMS](https://github.com/goralang/gora-vscode/releases/download/v0.2.0/SHA256SUMS)。在下载目录用 Linux 的 `sha256sum -c SHA256SUMS` 或 macOS 的 `shasum -a 256 -c SHA256SUMS` 校验。Windows 用 `Get-FileHash .\gora-vscode-0.2.0.vsix -Algorithm SHA256` 比对摘要。SDK 的校验清单与插件同名，请分开存放。
+2. 下载 [gora-vscode-0.3.0.vsix](https://github.com/goralang/gora-vscode/releases/download/v0.3.0/gora-vscode-0.3.0.vsix) 与插件专用的 [SHA256SUMS](https://github.com/goralang/gora-vscode/releases/download/v0.3.0/SHA256SUMS)。在下载目录用 Linux 的 `sha256sum -c SHA256SUMS` 或 macOS 的 `shasum -a 256 -c SHA256SUMS` 校验。Windows 用 `Get-FileHash .\gora-vscode-0.3.0.vsix -Algorithm SHA256` 比对摘要。SDK 的校验清单与插件同名，请分开存放。
+
+   v0.3.0 的 VSIX 文件 SHA-256 为 `462b9937f2b763d11bb619775ae8043f06bb716e2761181559483f8486dca290`。
+
 3. 在扩展视图的“…”菜单选择“从 VSIX 安装”，选中刚校验的文件。也可以在下载目录执行以下命令。
 
 ```sh
-code --install-extension ./gora-vscode-0.2.0.vsix
+code --install-extension ./gora-vscode-0.3.0.vsix
 ```
 
 打开可信文件夹中的 `.gr` 文件。语言状态显示 `Gora: Native LSP` 时，扩展已自动启动 `gorac lsp --stdio`。无需配置 `gora.serverPath`。用下文的[模块示例](#验证和限制)检查诊断和跳转。
+
+### 代码片段
+
+插件 v0.3.0 支持浮点数、函数类型标注和循环控制语句的语法着色。使用 2.3 SDK 时，在 `.gr` 文件中输入以下前缀并选中对应的补全项，按 Tab 切换占位符。也可以执行“插入代码片段”，搜索 `Gora 2.3`。
+
+| 前缀 | 插入位置 | 默认行为 |
+| --- | --- | --- |
+| `grfn` | 文件顶层 | 定义带参数和返回类型的 `twice`，调用 `twice(21)` 得到 `42` |
+| `grloop` | 函数体 | 遍历整数，跳过负数并在遇到零时退出 |
+| `grjson` | 文件开头 | 导入 `std/json` 并定义 `readPort`，返回 `result[int, string]` |
+
+使用 2.2 SDK 时仍可运行旧项目，以上片段需要 2.3。查找未打开的文件请参阅[工作区符号搜索](#工作区符号搜索)。
 
 ### 配置与切换
 

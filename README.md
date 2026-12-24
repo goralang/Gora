@@ -67,9 +67,9 @@ Linux 预编译包需要 glibc 2.38 或更高版本，macOS 最低部署目标�
 
 ### VS Code 插件
 
-[下载 Gora for VS Code v0.2.0（VSIX）](https://github.com/goralang/gora-vscode/releases/download/v0.2.0/gora-vscode-0.2.0.vsix) · [插件校验文件](https://github.com/goralang/gora-vscode/releases/download/v0.2.0/SHA256SUMS) · [安装与使用](docs/guides/lsp.md#连接-vs-code)
+[下载 Gora for VS Code v0.3.0（VSIX）](https://github.com/goralang/gora-vscode/releases/download/v0.3.0/gora-vscode-0.3.0.vsix) · [插件校验文件](https://github.com/goralang/gora-vscode/releases/download/v0.3.0/SHA256SUMS) · [安装与使用](docs/guides/lsp.md#连接-vs-code)
 
-安装 SDK 后，在 VS Code 扩展视图选择“从 VSIX 安装”。打开可信文件夹中的 `.gr` 文件即可使用原生诊断、跳转、格式化、运行和项目测试。插件独立发布，未上架插件市场。
+安装 SDK 后，在 VS Code 扩展视图选择“从 VSIX 安装”。打开可信文件夹中的 `.gr` 文件即可使用原生诊断、跳转、格式化、运行和项目测试。搭配 Gora 2.3，可用 `grfn`、`grloop` 和 `grjson` 插入[代码片段](docs/guides/lsp.md#代码片段)。插件独立发布，未上架插件市场。
 
 ## 快速开始
 
