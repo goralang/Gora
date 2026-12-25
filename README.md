@@ -51,29 +51,25 @@ app 8080 {
 
 继续查阅[内置与标准库 API](docs/spec/03-api.md)、[语法速查](docs/spec/01-language.md#语法速查)、[命令与退出码](docs/spec/02-compiler.md)和[编辑器配置](docs/guides/lsp.md)。
 
-## 试用 2.4 候选版
-
-2.4 新增可选的 `[int]`、`[string]` 参数与返回标注，以及严格读取请求体的 `json.request(req)`。[严格评分示例](docs/EXAMPLES.md#严格批量评分)展示了 CLI 和 HTTP 如何共用校验函数、定位错误元素。请从[候选验收工作流](docs/RELEASING.md#2-按需验收候选包)取得候选包，在独立目录按[升级与回退说明](docs/spec/04-compatibility.md#从-23-升级到-24)试用。完整范围见[变更记录](CHANGELOG.md)。
-
 ## 下载稳定版
 
-[Gora v2.3.0](https://github.com/goralang/Gora/releases/tag/v2.3.0) 新增[可选函数类型标注](docs/spec/01-language.md#可选函数类型标注)、循环控制、浮点数和字节缓冲区。可运行[配置工具](docs/guides/cli.md#读取-json-配置)和[采样服务](docs/guides/http.md#采样服务与日志脱敏)体验新增的标准库接口。[语言服务](docs/guides/lsp.md#工作区符号搜索)支持按需搜索未打开的源码和取消请求。
+[Gora v2.4.0](https://github.com/goralang/Gora/releases/tag/v2.4.0) 支持可选的[一维数组标注](docs/spec/01-language.md#一维数组标注) `[int]` 和 `[string]`。HTTP 服务可以用 [`json.request(req)`](docs/guides/http.md#严格读取请求体) 严格解码请求体。[严格评分示例](docs/EXAMPLES.md#严格批量评分)展示了命令行工具与 HTTP 服务如何共用校验函数，定位第一个出错的元素。完整范围见[变更记录](CHANGELOG.md)。
 
-Linux 预编译包需要 glibc 2.38 或更高版本，macOS 最低部署目标为 15.0。从 2.2 升级前请看[升级与回退说明](docs/spec/04-compatibility.md#从-22-升级到-23)。
+Linux 预编译包需要 glibc 2.38 或更高版本，macOS 最低部署目标为 15.0。从 2.3 升级前请看[升级与回退说明](docs/spec/04-compatibility.md#从-23-升级到-24)。
 
 | 系统 | amd64 | arm64 |
 | --- | --- | --- |
-| Linux | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.3.0/gorac_v2.3.0_linux_amd64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.3.0/gorac_v2.3.0_linux_amd64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.3.0/gorac_v2.3.0_linux_amd64.rpm) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.3.0/gorac_v2.3.0_linux_arm64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.3.0/gorac_v2.3.0_linux_arm64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.3.0/gorac_v2.3.0_linux_arm64.rpm) |
-| macOS | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.3.0/gorac_v2.3.0_darwin_amd64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.3.0/gorac_v2.3.0_darwin_amd64.pkg) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.3.0/gorac_v2.3.0_darwin_arm64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.3.0/gorac_v2.3.0_darwin_arm64.pkg) |
-| Windows | [zip](https://github.com/goralang/Gora/releases/download/v2.3.0/gorac_v2.3.0_windows_amd64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.3.0/gorac_v2.3.0_windows_amd64.exe) | [zip](https://github.com/goralang/Gora/releases/download/v2.3.0/gorac_v2.3.0_windows_arm64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.3.0/gorac_v2.3.0_windows_arm64.exe) |
+| Linux | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.4.0/gorac_v2.4.0_linux_amd64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.4.0/gorac_v2.4.0_linux_amd64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.4.0/gorac_v2.4.0_linux_amd64.rpm) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.4.0/gorac_v2.4.0_linux_arm64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.4.0/gorac_v2.4.0_linux_arm64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.4.0/gorac_v2.4.0_linux_arm64.rpm) |
+| macOS | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.4.0/gorac_v2.4.0_darwin_amd64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.4.0/gorac_v2.4.0_darwin_amd64.pkg) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.4.0/gorac_v2.4.0_darwin_arm64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.4.0/gorac_v2.4.0_darwin_arm64.pkg) |
+| Windows | [zip](https://github.com/goralang/Gora/releases/download/v2.4.0/gorac_v2.4.0_windows_amd64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.4.0/gorac_v2.4.0_windows_amd64.exe) | [zip](https://github.com/goralang/Gora/releases/download/v2.4.0/gorac_v2.4.0_windows_arm64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.4.0/gorac_v2.4.0_windows_arm64.exe) |
 
-按系统和架构选择一个文件，核对 [SHA256SUMS](https://github.com/goralang/Gora/releases/download/v2.3.0/SHA256SUMS)。便携包请完整解压到空目录并保留 `internal/llvm`。系统安装包未做系统代码签名或 macOS 公证。编译应用需要 Clang、系统链接器和开发文件，详见[安装与离线恢复](docs/guides/llvm.md)。
+按系统和架构选择一个文件，核对 [SHA256SUMS](https://github.com/goralang/Gora/releases/download/v2.4.0/SHA256SUMS)。便携包请完整解压到空目录并保留 `internal/llvm`。系统安装包未做系统代码签名或 macOS 公证。编译应用需要 Clang、系统链接器和开发文件，详见[安装与离线恢复](docs/guides/llvm.md)。
 
 ### VS Code 插件
 
 [下载 Gora for VS Code v0.3.0（VSIX）](https://github.com/goralang/gora-vscode/releases/download/v0.3.0/gora-vscode-0.3.0.vsix) · [插件校验文件](https://github.com/goralang/gora-vscode/releases/download/v0.3.0/SHA256SUMS) · [安装与使用](docs/guides/lsp.md#连接-vs-code)
 
-安装 SDK 后，在 VS Code 扩展视图选择“从 VSIX 安装”。打开可信文件夹中的 `.gr` 文件即可使用原生诊断、跳转、格式化、运行和项目测试。搭配 Gora 2.3，可用 `grfn`、`grloop` 和 `grjson` 插入[代码片段](docs/guides/lsp.md#代码片段)。插件独立发布，未上架插件市场。
+安装 SDK 后，在 VS Code 扩展视图选择“从 VSIX 安装”。打开可信文件夹中的 `.gr` 文件即可使用原生诊断、跳转、格式化、运行和项目测试。搭配 Gora 2.3 或 2.4，可用 `grfn`、`grloop` 和 `grjson` 插入[代码片段](docs/guides/lsp.md#代码片段)。插件独立发布，未上架插件市场。
 
 ## 快速开始
 

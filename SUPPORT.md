@@ -4,7 +4,7 @@
 
 ## 维护范围
 
-- **当前稳定版**　[Gora v2.3.0](https://github.com/goralang/Gora/releases/tag/v2.3.0) 使用独立 LLVM 工具链。请用稳定版复现问题，并附系统、架构及 Clang 版本。
+- **当前稳定版**　[Gora v2.4.0](https://github.com/goralang/Gora/releases/tag/v2.4.0) 使用独立 LLVM 工具链。请用稳定版复现问题，并附系统、架构及 Clang 版本。
 - **已停止维护**　所有早于 v2.0.0 的版本均已退役，不再接受旧版专属缺陷、功能、兼容适配、安全回移和补丁请求。仍能在受支持版本复现的问题请按下表报告。
 - **历史源码**　旧版 Release 和附件已移除。所有 [Git 标签](https://github.com/goralang/Gora/tags)及原始指向保留。升级请阅读[迁移指南](docs/MIGRATING.md)。
 

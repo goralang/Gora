@@ -1,8 +1,8 @@
 # Gora 开发路线图
 
-当前稳定版为 [v2.3.0](https://github.com/goralang/Gora/releases/tag/v2.3.0)。[六平台验收](https://github.com/goralang/Gora/actions/runs/51538388472)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
+当前稳定版为 [v2.4.0](https://github.com/goralang/Gora/releases/tag/v2.4.0)。[六平台验收](https://github.com/goralang/Gora/actions/runs/51702759295)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
 
-## 2.4 候选验收
+## 2.4 已交付
 
 [第一阶段](docs/PLAN-2.4.md)已用 2.3 SDK 跑通[批量评分](docs/EXAMPLES.md#批量评分)。命令行与 HTTP 共用分数校验，32 组输入记录了两种解码方式的差异。已有[性能基线](docs/benchmarks/scores.md)。
 
@@ -12,13 +12,13 @@
 
 [第四阶段](docs/PLAN-2.4.md#第四阶段的诊断与编辑器)改进了可选 W001、数组切片错误定位和编辑器中的类型签名，已用 VS Code 插件 v0.3.0 复验未保存的跨模块编辑。
 
-[第五阶段](docs/PLAN-2.4.md#第五阶段的应用与性能)完成了 [2.3 与开发版的本机性能对照](docs/benchmarks/phase5-2.4.md)。严格评分降低了大批量整数请求的尾延迟，深层工作区构建的内存占用有所增加。
+[第五阶段](docs/PLAN-2.4.md#第五阶段的应用与性能)完成了 [2.3 与开发版的本机性能对照](docs/benchmarks/phase5-2.4.md)。严格评分降低了大批量整数请求的尾延迟，深层工作区构建的内存占用在不同复测中有波动。
 
-[第六阶段](docs/PLAN-2.4.md#第六阶段的候选验收)按[候选范围](CHANGELOG.md)复核[升级与回退](docs/spec/04-compatibility.md#从-23-升级到-24)、工作区内存和六平台原生构建，验收便携归档、安装与卸载。
+[第六阶段](docs/PLAN-2.4.md#第六阶段的候选验收)完成了[升级与回退](docs/spec/04-compatibility.md#从-23-升级到-24)、工作区内存复测以及六平台原生构建和安装卸载验证。[v2.4.0](https://github.com/goralang/Gora/releases/tag/v2.4.0) 提供六份便携归档、八个安装包和校验清单。
 
 ## 2.3 已交付
 
-[六批开发与验收](docs/PLAN-2.3.md)均已完成。已实现循环控制、可选函数类型契约、数值、字节、标准库及[工作区符号搜索与取消](docs/guides/lsp.md#工作区符号搜索)。已测量[八层依赖的增量构建](docs/benchmarks/workspace.md#深层依赖变更)。本轮范围见[变更记录](CHANGELOG.md)。正式构建覆盖六平台自举、离线恢复、项目与服务回归、安装和卸载。
+[六批开发与验收](docs/PLAN-2.3.md)均已完成。已实现循环控制、可选函数类型契约、数值、字节、标准库及[工作区符号搜索与取消](docs/guides/lsp.md#工作区符号搜索)。已测量[八层依赖的增量构建](docs/benchmarks/workspace.md#深层依赖变更)。本轮范围见[变更记录](CHANGELOG.md)。[v2.3.0](https://github.com/goralang/Gora/releases/tag/v2.3.0) 的[正式构建](https://github.com/goralang/Gora/actions/runs/51538388472)覆盖六平台自举、离线恢复、项目与服务回归、安装和卸载。
 
 ## 2.2 已交付
 

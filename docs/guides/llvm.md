@@ -16,9 +16,9 @@
 
 仅支持 amd64、arm64。Linux 需要 [statx](https://man7.org/linux/man-pages/man2/statx.2.html)（内核 4.11、glibc 2.28 开始提供），预编译程序还受链接时使用的 glibc 版本约束。用 `ldd --version` 核对本机。上游 [LLVM 15 起默认使用不透明指针](https://llvm.org/docs/OpaquePointers.html)，这是 IR 语法要求，不能据此保证某个旧版 Clang 能链接整套 SDK。从 2.2.0 起，SDK 已内置 [LSP](lsp.md)，离线重建也无需 Python。旧版 2.1.1 包在这两种场景仍需要 Python 3.10+。
 
-核对 [2.3.0 正式包](https://github.com/goralang/Gora/releases/tag/v2.3.0)中的 gorac 可执行文件，两种 Linux 架构用到的最高 glibc 符号版本均为 2.38，两种 macOS 架构的最低部署目标均为 15.0。低于这些要求的主机请在兼容环境重建。Windows 只列实际验收环境，未对更早系统逐版测试。
+核对 [2.4.0 正式包](https://github.com/goralang/Gora/releases/tag/v2.4.0)中的 gorac 可执行文件，两种 Linux 架构用到的最高 glibc 符号版本均为 2.38，两种 macOS 架构的最低部署目标均为 15.0。低于这些要求的主机请在兼容环境重建。Windows 只列实际验收环境，未对更早系统逐版测试。
 
-下表给出 [2.3.0 六平台实际验证环境](https://github.com/goralang/Gora/actions/runs/51538388472)，两列依次为 amd64 和 arm64。安装后可在 SDK 根目录[运行模块示例](#第一个程序)，预期输出 `42`。
+下表给出 [2.4.0 六平台实际验证环境](https://github.com/goralang/Gora/actions/runs/51702759295)，两列依次为 amd64 和 arm64。安装后可在 SDK 根目录[运行模块示例](#第一个程序)，预期输出 `42`。
 
 | 平台 | amd64 | arm64 |
 | --- | --- | --- |
@@ -26,18 +26,16 @@
 | macOS | 15、Apple Clang 17 | 15、Apple Clang 17 |
 | Windows | Server 2025、Clang 20 | Windows 11、Clang 22 |
 
-从[正式发布页](https://github.com/goralang/Gora/releases/latest)下载并校验后，在下载目录执行相应的一行。以下以 2.3.0 和常见架构为例，文件名按实际下载替换。macOS 缺少开发工具时先运行 `xcode-select --install`，Windows 需单独准备 LLVM 和带目标架构工具的 MSVC 开发环境。
+从[正式发布页](https://github.com/goralang/Gora/releases/latest)下载并校验后，在下载目录执行相应的一行。以下以 2.4.0 和常见架构为例，文件名按实际下载替换。macOS 缺少开发工具时先运行 `xcode-select --install`，Windows 需单独准备 LLVM 和带目标架构工具的 MSVC 开发环境。
 
 | 系统 | 命令 |
 | --- | --- |
-| Debian / Ubuntu | `sudo apt install clang binutils libc6-dev ./gorac_v2.3.0_linux_amd64.deb` |
-| Fedora | `sudo dnf install clang binutils glibc-devel ./gorac_v2.3.0_linux_amd64.rpm` |
-| macOS | `sudo installer -pkg ./gorac_v2.3.0_darwin_arm64.pkg -target /` |
-| Windows PowerShell | `Start-Process -Wait -FilePath .\gorac_v2.3.0_windows_amd64.exe` |
+| Debian / Ubuntu | `sudo apt install clang binutils libc6-dev ./gorac_v2.4.0_linux_amd64.deb` |
+| Fedora | `sudo dnf install clang binutils glibc-devel ./gorac_v2.4.0_linux_amd64.rpm` |
+| macOS | `sudo installer -pkg ./gorac_v2.4.0_darwin_arm64.pkg -target /` |
+| Windows PowerShell | `Start-Process -Wait -FilePath .\gorac_v2.4.0_windows_amd64.exe` |
 
-从 2.2 升级时，建议先将便携版解压到独立目录，按[升级与回退说明](../spec/04-compatibility.md#从-22-升级到-23)验证现有项目。
-
-试用 2.4 候选包时，先用同批次的 `SHA256SUMS` 校验下载文件，文件名中的版本包含候选序号，例如 `gorac_v2.4.0-rc.1_linux_amd64.tar.gz`。建议先解压便携包到独立目录，按[升级与回退说明](../spec/04-compatibility.md#从-23-升级到-24)验证项目。
+从 2.3 升级时，先将 2.4 便携包解压到独立目录，按[升级与回退说明](../spec/04-compatibility.md#从-23-升级到-24)验证现有项目。仍使用 2.2 的项目请同时核对 [2.3 的兼容性变化](../spec/04-compatibility.md#从-22-升级到-23)。
 
 ## 系统安装包
 
@@ -155,9 +153,9 @@ gorac run
 
 ## 自举编译器
 
-`examples/gorac.gr` 是当前编译器的源码入口。用 `./gorac build examples/gorac.gr -o local` 构建一份编译器，放在安装目录下供它找到运行时。Windows 用 `-o local.exe`。
+`examples/gorac.gr` 是当前编译器的源码入口。在可写的完整 SDK 副本根目录运行 `./gorac build examples/gorac.gr -o local`。保留同目录下的 `internal/llvm`，供新编译器找到运行时。Windows 用 `-o local.exe`。
 
-**2.2 工具链。** 先用可信的 `SHA256SUMS` 核对归档，再在可写的空目录解压。使用包内 `bootstrap/host.c` 和 `bootstrap/seed.ll` 冷启动，只需上述平台开发工具。无需预装 gorac、Git 或 Python。请勿在系统安装目录直接操作。2.1.1 正式包请按该包自带的说明操作。
+从 2.2 起，可以从便携包离线重建编译器。先用可信的 `SHA256SUMS` 核对归档，再在可写的空目录解压。使用包内 `bootstrap/host.c` 和 `bootstrap/seed.ll` 冷启动，只需上述平台开发工具。无需预装 gorac、Git 或 Python。请勿在系统安装目录直接操作。2.1.1 正式包请按该包自带的说明操作。
 
 下面的命令直接调用 `clang`。如果只设置了 `CLANG`，请将命令开头的 `clang` 换为 `"$CLANG"`，在 PowerShell 中换为 `& $env:CLANG`。Linux 或 macOS 在解压目录执行以下命令。
 

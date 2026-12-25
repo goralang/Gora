@@ -1,6 +1,6 @@
 # Gora 能力评估与验证计划
 
-**当前稳定版为 [v2.3.0](https://github.com/goralang/Gora/releases/tag/v2.3.0)。** 下文保留 v2.0.0 的初始评估和后续各版的验证结果。本文用可复现的程序和项目任务判断 Gora 能承担哪些工作。语言行为以[语言规范](spec/01-language.md)和[兼容规则](spec/04-compatibility.md)为准。下文的改进建议仍需设计、实现和验收。
+**当前稳定版为 [v2.4.0](https://github.com/goralang/Gora/releases/tag/v2.4.0)。** 下文保留 v2.0.0 的初始评估和后续各版的验证结果。本文用可复现的程序和项目任务判断 Gora 能承担哪些工作。语言行为以[语言规范](spec/01-language.md)和[兼容规则](spec/04-compatibility.md)为准。下文的改进建议仍需设计、实现和验收。
 
 ## 现在适合用在哪里
 
