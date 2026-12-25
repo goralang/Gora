@@ -205,15 +205,17 @@ static void read_bytes_http(Request *r,Node *raw,I n) {
         r->pos+=k;
     }
 }
-static V read_body(void) {
-    Request *r=current;
-    check(!actor);
-    if (r->body.tag) return retain(r->body);
+// Borrow the request's original bytes. Both JSON views are lazy, but the
+// framing, 100 Continue handshake and UTF-8 check run only once.
+static V body_bytes(Request *r) {
+    check(r && !actor);
+    if (r->raw_body.tag) return r->raw_body;
     r->reading=1;
     if (r->content>1<<20) reject(413);
     if (r->continued && !write_all(r,"HTTP/1.1 100 Continue\r\n\r\n",25,r->start+10000))
         reject(-1);
-    Node *raw=node(fresh(STRING));
+    r->raw_body=fresh(BYTES);
+    Node *raw=node(r->raw_body);
     if (!r->chunked) read_bytes_http(r,raw,r->content);
     else {
         for (;;) {
@@ -228,11 +230,32 @@ static V read_body(void) {
         }
         headers(r,1);
     }
-    expect(raw->len && valid(raw));
     shared->input_size=raw->len;
+    if (valid(raw)) r->raw_body.tag=STRING;
+    return r->raw_body;
+}
+static V read_body(void) {
+    Request *r=current;
+    V bytes=body_bytes(r);
+    if (r->body.tag) return retain(r->body);
+    Node *raw=node(bytes);
+    expect(raw->len && bytes.tag==STRING);
     Decoder d={raw->bytes,raw->bytes+raw->len};
     r->body=json_value(&d,0);
     spaces(&d);
     expect(!d.bad && r->body.tag==INPUT && d.p==d.end);
     return retain(r->body);
+}
+
+// A strict result (including err or ok(none)) is independent of the legacy
+// object, which has already discarded duplicate keys and retained raw numbers.
+API V json_request(V req) {
+    Request *r=current;
+    require_tag(req,REQUEST);
+    check(r && req.bits==r->params.bits);
+    drop(req);
+    V bytes=body_bytes(r);
+    if (!r->strict_body.tag)
+        r->strict_body=bytes.tag==STRING ? json_decode(retain(bytes)) : error("invalid UTF-8");
+    return retain(r->strict_body);
 }

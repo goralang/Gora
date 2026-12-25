@@ -1,0 +1,1893 @@
+{
+  "suite": "workspace",
+  "started_utc": "2026-12-24T14:14:41+00:00",
+  "inputs": {
+    "sdk": {
+      "baseline": {
+        "version": "gorac v2.3.0-dev+gfb8faf44d6f1.dirty (fb8faf44d6f1e3b3db12b422f7a8e3728770c969, LLVM, linux/amd64)",
+        "sha256": {
+          "gorac": "0e56b4b6324df2f12fb7f89a2eff4eae225825bcaf93b2ee641c0c9ac0c3f6db",
+          "runtime.ll": "d74b5d8af7969ad3321ad7b7e5c9e5aa1e896046e0193baee17b9549177e56c8",
+          "values.ll": "c965aa52fd562ea24d0c2c2b954ee0b5ba6e1ee24f768ad6789061ec28216f5d",
+          "posix.ll": "e81db37d742bdd3324935432d377837628b1c79ddc18ed0005142c9f1cd6fe68",
+          "host.o": "51f655eb5fde33e57769bda0a1bdbd7443abfcd1a0ab32e3da0807c983baf9a6"
+        }
+      },
+      "candidate": {
+        "version": "gorac v2.3.0-dev+gfb8faf44d6f1.dirty (fb8faf44d6f1e3b3db12b422f7a8e3728770c969, LLVM, linux/amd64)",
+        "sha256": {
+          "gorac": "b17187145732720e07628cbbda4affbb4f9f034a78adb61143019529ceab3ba4",
+          "runtime.ll": "d74b5d8af7969ad3321ad7b7e5c9e5aa1e896046e0193baee17b9549177e56c8",
+          "values.ll": "aa2cab98186d1a26992c2e181fabdab8836826cecb49c9200e506091d7d194d1",
+          "posix.ll": "e81db37d742bdd3324935432d377837628b1c79ddc18ed0005142c9f1cd6fe68",
+          "host.o": "51f655eb5fde33e57769bda0a1bdbd7443abfcd1a0ab32e3da0807c983baf9a6"
+        }
+      }
+    },
+    "source_sha256": "3f2c5f098a0e8114ef6f395501a1b9b8ef9ff28c4541a00d8f7a05a773d514e2",
+    "source_files": 94,
+    "scripts_sha256": "91da7f4e4825cfe9135281895a32c7d6d74080690c68c8139d948561865e288b",
+    "body": "2f8dbe191c8a340f6f60bcca8859b7db535b577794a52b6513d179f7c24674ba",
+    "platform": "Linux-7.3.9-300.fc45.x86_64-x86_64-with-glibc2.44",
+    "python": "3.15.3",
+    "cpu": "Intel(R) Core(TM) Ultra 5 225H",
+    "affinity": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "clang": "clang version 23.1.8 (Fedora 23.1.8-2.fc45)",
+    "clang_sha256": "57eba63613b2a4dcf1278f88ccc8be535b1c4e3505fbebe7fb338dd5192c9ea1"
+  },
+  "rounds": [
+    {
+      "baseline": {
+        "batch": {
+          "members": 32,
+          "cases": 8,
+          "jobs": 4,
+          "sources": "5fca708dd67db76e4589890db83bc56280477aae0cd0d790efe6d2536e30c989",
+          "rows": {
+            "check_cold": {
+              "ms": 30.66,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "check_warm": {
+              "ms": 12.14,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "check_edit": {
+              "ms": 13.34,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "build_cold": {
+              "ms": 1467.23,
+              "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "build_warm": {
+              "ms": 215.79,
+              "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "build_edit": {
+              "ms": 362.97,
+              "output": "13cedcf0a6e3d5c541c44a1aafe924c6a5597f0ed56c132230d8f8c2452919b0",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "test_cold": {
+              "ms": 1899.07,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "test_warm": {
+              "ms": 281.22,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "test_edit": {
+              "ms": 499.62,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "cover_cold": {
+              "ms": 1963.48,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "cover_warm": {
+              "ms": 290.65,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "cover_edit": {
+              "ms": 485.82,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            }
+          }
+        },
+        "apps": {
+          "members": 2,
+          "cases": 2,
+          "jobs": 4,
+          "sources": "a3282c2c72e8a4f1c011961318cfe2d9c7ebf2048308a92add14b27c293253d2",
+          "rows": {
+            "check_cold": {
+              "ms": 19.41,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 0,
+              "jobs": 2,
+              "misses": 2
+            },
+            "check_warm": {
+              "ms": 2.83,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 2,
+              "jobs": 2,
+              "misses": 0
+            },
+            "check_edit": {
+              "ms": 18.34,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 1,
+              "jobs": 2,
+              "misses": 1
+            },
+            "build_cold": {
+              "ms": 397.69,
+              "output": "d065c23886cefaf1d73e8f89e45b87a3e5663f5ab8a0ddc1d96760c2bb976d0a",
+              "hits": 0,
+              "jobs": 2,
+              "misses": 2
+            },
+            "build_warm": {
+              "ms": 74.12,
+              "output": "d065c23886cefaf1d73e8f89e45b87a3e5663f5ab8a0ddc1d96760c2bb976d0a",
+              "hits": 2,
+              "jobs": 2,
+              "misses": 0
+            },
+            "build_edit": {
+              "ms": 408.46,
+              "output": "181638ab33d899682641f7d9db761b27368f7f1a7e137869236c15e856ef6332",
+              "hits": 1,
+              "jobs": 2,
+              "misses": 1
+            }
+          }
+        },
+        "deep": {
+          "check_cold": {
+            "ms": 20.85,
+            "peak_kib": 21432,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "build_cold": {
+            "ms": 547.31,
+            "peak_kib": 539100,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "check_warm": {
+            "ms": 6.09,
+            "peak_kib": 14784,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "build_warm": {
+            "ms": 85.03,
+            "peak_kib": 43432,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "check_leaf": {
+            "ms": 11.67,
+            "peak_kib": 21048,
+            "hits": 1,
+            "jobs": 4,
+            "misses": 9
+          },
+          "build_leaf": {
+            "ms": 567.49,
+            "peak_kib": 541852,
+            "hits": 1,
+            "jobs": 4,
+            "misses": 9
+          },
+          "check_repeat": {
+            "ms": 11.15,
+            "peak_kib": 18424,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "build_repeat": {
+            "ms": 92.56,
+            "peak_kib": 44916,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "check_middle": {
+            "ms": 8.34,
+            "peak_kib": 20976,
+            "hits": 5,
+            "jobs": 4,
+            "misses": 5
+          },
+          "build_middle": {
+            "ms": 385.0,
+            "peak_kib": 539940,
+            "hits": 5,
+            "jobs": 4,
+            "misses": 5
+          },
+          "check_clean": {
+            "ms": 19.5,
+            "peak_kib": 21684,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "build_clean": {
+            "ms": 559.59,
+            "peak_kib": 536296,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          }
+        }
+      },
+      "candidate": {
+        "batch": {
+          "members": 32,
+          "cases": 8,
+          "jobs": 4,
+          "sources": "5fca708dd67db76e4589890db83bc56280477aae0cd0d790efe6d2536e30c989",
+          "rows": {
+            "check_cold": {
+              "ms": 28.71,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "check_warm": {
+              "ms": 12.16,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "check_edit": {
+              "ms": 13.07,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "build_cold": {
+              "ms": 1634.48,
+              "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "build_warm": {
+              "ms": 214.22,
+              "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "build_edit": {
+              "ms": 380.33,
+              "output": "13cedcf0a6e3d5c541c44a1aafe924c6a5597f0ed56c132230d8f8c2452919b0",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "test_cold": {
+              "ms": 2494.48,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "test_warm": {
+              "ms": 281.58,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "test_edit": {
+              "ms": 476.95,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "cover_cold": {
+              "ms": 1971.4,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "cover_warm": {
+              "ms": 294.35,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "cover_edit": {
+              "ms": 485.03,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            }
+          }
+        },
+        "apps": {
+          "members": 2,
+          "cases": 2,
+          "jobs": 4,
+          "sources": "a3282c2c72e8a4f1c011961318cfe2d9c7ebf2048308a92add14b27c293253d2",
+          "rows": {
+            "check_cold": {
+              "ms": 20.61,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 0,
+              "jobs": 2,
+              "misses": 2
+            },
+            "check_warm": {
+              "ms": 3.53,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 2,
+              "jobs": 2,
+              "misses": 0
+            },
+            "check_edit": {
+              "ms": 12.77,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 1,
+              "jobs": 2,
+              "misses": 1
+            },
+            "build_cold": {
+              "ms": 405.82,
+              "output": "d065c23886cefaf1d73e8f89e45b87a3e5663f5ab8a0ddc1d96760c2bb976d0a",
+              "hits": 0,
+              "jobs": 2,
+              "misses": 2
+            },
+            "build_warm": {
+              "ms": 66.66,
+              "output": "d065c23886cefaf1d73e8f89e45b87a3e5663f5ab8a0ddc1d96760c2bb976d0a",
+              "hits": 2,
+              "jobs": 2,
+              "misses": 0
+            },
+            "build_edit": {
+              "ms": 404.26,
+              "output": "181638ab33d899682641f7d9db761b27368f7f1a7e137869236c15e856ef6332",
+              "hits": 1,
+              "jobs": 2,
+              "misses": 1
+            }
+          }
+        },
+        "deep": {
+          "check_cold": {
+            "ms": 20.01,
+            "peak_kib": 27708,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "build_cold": {
+            "ms": 571.93,
+            "peak_kib": 544572,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "check_warm": {
+            "ms": 7.97,
+            "peak_kib": 22976,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "build_warm": {
+            "ms": 89.08,
+            "peak_kib": 47876,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "check_leaf": {
+            "ms": 12.94,
+            "peak_kib": 27376,
+            "hits": 1,
+            "jobs": 4,
+            "misses": 9
+          },
+          "build_leaf": {
+            "ms": 562.57,
+            "peak_kib": 544176,
+            "hits": 1,
+            "jobs": 4,
+            "misses": 9
+          },
+          "check_repeat": {
+            "ms": 11.28,
+            "peak_kib": 26728,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "build_repeat": {
+            "ms": 93.4,
+            "peak_kib": 52668,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "check_middle": {
+            "ms": 9.31,
+            "peak_kib": 27380,
+            "hits": 5,
+            "jobs": 4,
+            "misses": 5
+          },
+          "build_middle": {
+            "ms": 382.85,
+            "peak_kib": 550692,
+            "hits": 5,
+            "jobs": 4,
+            "misses": 5
+          },
+          "check_clean": {
+            "ms": 19.57,
+            "peak_kib": 27700,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "build_clean": {
+            "ms": 543.75,
+            "peak_kib": 544424,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          }
+        }
+      }
+    },
+    {
+      "candidate": {
+        "batch": {
+          "members": 32,
+          "cases": 8,
+          "jobs": 4,
+          "sources": "5fca708dd67db76e4589890db83bc56280477aae0cd0d790efe6d2536e30c989",
+          "rows": {
+            "check_cold": {
+              "ms": 27.38,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "check_warm": {
+              "ms": 12.37,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "check_edit": {
+              "ms": 13.55,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "build_cold": {
+              "ms": 1497.72,
+              "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "build_warm": {
+              "ms": 222.26,
+              "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "build_edit": {
+              "ms": 362.14,
+              "output": "13cedcf0a6e3d5c541c44a1aafe924c6a5597f0ed56c132230d8f8c2452919b0",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "test_cold": {
+              "ms": 1966.25,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "test_warm": {
+              "ms": 303.55,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "test_edit": {
+              "ms": 478.35,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "cover_cold": {
+              "ms": 1944.26,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "cover_warm": {
+              "ms": 284.31,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "cover_edit": {
+              "ms": 495.4,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            }
+          }
+        },
+        "apps": {
+          "members": 2,
+          "cases": 2,
+          "jobs": 4,
+          "sources": "a3282c2c72e8a4f1c011961318cfe2d9c7ebf2048308a92add14b27c293253d2",
+          "rows": {
+            "check_cold": {
+              "ms": 20.75,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 0,
+              "jobs": 2,
+              "misses": 2
+            },
+            "check_warm": {
+              "ms": 3.58,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 2,
+              "jobs": 2,
+              "misses": 0
+            },
+            "check_edit": {
+              "ms": 20.11,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 1,
+              "jobs": 2,
+              "misses": 1
+            },
+            "build_cold": {
+              "ms": 404.9,
+              "output": "d065c23886cefaf1d73e8f89e45b87a3e5663f5ab8a0ddc1d96760c2bb976d0a",
+              "hits": 0,
+              "jobs": 2,
+              "misses": 2
+            },
+            "build_warm": {
+              "ms": 72.95,
+              "output": "d065c23886cefaf1d73e8f89e45b87a3e5663f5ab8a0ddc1d96760c2bb976d0a",
+              "hits": 2,
+              "jobs": 2,
+              "misses": 0
+            },
+            "build_edit": {
+              "ms": 388.98,
+              "output": "181638ab33d899682641f7d9db761b27368f7f1a7e137869236c15e856ef6332",
+              "hits": 1,
+              "jobs": 2,
+              "misses": 1
+            }
+          }
+        },
+        "deep": {
+          "check_cold": {
+            "ms": 21.37,
+            "peak_kib": 27580,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "build_cold": {
+            "ms": 568.11,
+            "peak_kib": 543824,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "check_warm": {
+            "ms": 10.66,
+            "peak_kib": 21308,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "build_warm": {
+            "ms": 91.86,
+            "peak_kib": 52216,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "check_leaf": {
+            "ms": 12.03,
+            "peak_kib": 27604,
+            "hits": 1,
+            "jobs": 4,
+            "misses": 9
+          },
+          "build_leaf": {
+            "ms": 558.05,
+            "peak_kib": 544012,
+            "hits": 1,
+            "jobs": 4,
+            "misses": 9
+          },
+          "check_repeat": {
+            "ms": 10.79,
+            "peak_kib": 26572,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "build_repeat": {
+            "ms": 88.65,
+            "peak_kib": 46352,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "check_middle": {
+            "ms": 8.57,
+            "peak_kib": 27484,
+            "hits": 5,
+            "jobs": 4,
+            "misses": 5
+          },
+          "build_middle": {
+            "ms": 388.41,
+            "peak_kib": 548680,
+            "hits": 5,
+            "jobs": 4,
+            "misses": 5
+          },
+          "check_clean": {
+            "ms": 19.72,
+            "peak_kib": 27684,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "build_clean": {
+            "ms": 549.93,
+            "peak_kib": 545524,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          }
+        }
+      },
+      "baseline": {
+        "batch": {
+          "members": 32,
+          "cases": 8,
+          "jobs": 4,
+          "sources": "5fca708dd67db76e4589890db83bc56280477aae0cd0d790efe6d2536e30c989",
+          "rows": {
+            "check_cold": {
+              "ms": 27.84,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "check_warm": {
+              "ms": 12.1,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "check_edit": {
+              "ms": 13.12,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "build_cold": {
+              "ms": 1482.82,
+              "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "build_warm": {
+              "ms": 215.71,
+              "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "build_edit": {
+              "ms": 374.64,
+              "output": "13cedcf0a6e3d5c541c44a1aafe924c6a5597f0ed56c132230d8f8c2452919b0",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "test_cold": {
+              "ms": 1910.41,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "test_warm": {
+              "ms": 292.83,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "test_edit": {
+              "ms": 481.04,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "cover_cold": {
+              "ms": 2214.71,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "cover_warm": {
+              "ms": 317.2,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "cover_edit": {
+              "ms": 538.53,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            }
+          }
+        },
+        "apps": {
+          "members": 2,
+          "cases": 2,
+          "jobs": 4,
+          "sources": "a3282c2c72e8a4f1c011961318cfe2d9c7ebf2048308a92add14b27c293253d2",
+          "rows": {
+            "check_cold": {
+              "ms": 19.2,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 0,
+              "jobs": 2,
+              "misses": 2
+            },
+            "check_warm": {
+              "ms": 3.6,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 2,
+              "jobs": 2,
+              "misses": 0
+            },
+            "check_edit": {
+              "ms": 11.97,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 1,
+              "jobs": 2,
+              "misses": 1
+            },
+            "build_cold": {
+              "ms": 401.34,
+              "output": "d065c23886cefaf1d73e8f89e45b87a3e5663f5ab8a0ddc1d96760c2bb976d0a",
+              "hits": 0,
+              "jobs": 2,
+              "misses": 2
+            },
+            "build_warm": {
+              "ms": 65.87,
+              "output": "d065c23886cefaf1d73e8f89e45b87a3e5663f5ab8a0ddc1d96760c2bb976d0a",
+              "hits": 2,
+              "jobs": 2,
+              "misses": 0
+            },
+            "build_edit": {
+              "ms": 383.12,
+              "output": "181638ab33d899682641f7d9db761b27368f7f1a7e137869236c15e856ef6332",
+              "hits": 1,
+              "jobs": 2,
+              "misses": 1
+            }
+          }
+        },
+        "deep": {
+          "check_cold": {
+            "ms": 21.27,
+            "peak_kib": 22188,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "build_cold": {
+            "ms": 569.69,
+            "peak_kib": 535480,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "check_warm": {
+            "ms": 10.52,
+            "peak_kib": 18416,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "build_warm": {
+            "ms": 88.05,
+            "peak_kib": 41308,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "check_leaf": {
+            "ms": 11.7,
+            "peak_kib": 21096,
+            "hits": 1,
+            "jobs": 4,
+            "misses": 9
+          },
+          "build_leaf": {
+            "ms": 575.76,
+            "peak_kib": 542544,
+            "hits": 1,
+            "jobs": 4,
+            "misses": 9
+          },
+          "check_repeat": {
+            "ms": 10.29,
+            "peak_kib": 18408,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "build_repeat": {
+            "ms": 92.23,
+            "peak_kib": 44776,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "check_middle": {
+            "ms": 9.37,
+            "peak_kib": 22184,
+            "hits": 5,
+            "jobs": 4,
+            "misses": 5
+          },
+          "build_middle": {
+            "ms": 400.45,
+            "peak_kib": 535744,
+            "hits": 5,
+            "jobs": 4,
+            "misses": 5
+          },
+          "check_clean": {
+            "ms": 19.5,
+            "peak_kib": 21692,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "build_clean": {
+            "ms": 605.38,
+            "peak_kib": 543060,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          }
+        }
+      }
+    },
+    {
+      "baseline": {
+        "batch": {
+          "members": 32,
+          "cases": 8,
+          "jobs": 4,
+          "sources": "5fca708dd67db76e4589890db83bc56280477aae0cd0d790efe6d2536e30c989",
+          "rows": {
+            "check_cold": {
+              "ms": 29.4,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "check_warm": {
+              "ms": 12.31,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "check_edit": {
+              "ms": 13.03,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "build_cold": {
+              "ms": 2050.59,
+              "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "build_warm": {
+              "ms": 209.5,
+              "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "build_edit": {
+              "ms": 363.46,
+              "output": "13cedcf0a6e3d5c541c44a1aafe924c6a5597f0ed56c132230d8f8c2452919b0",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "test_cold": {
+              "ms": 2111.08,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "test_warm": {
+              "ms": 321.0,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "test_edit": {
+              "ms": 509.22,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "cover_cold": {
+              "ms": 2859.18,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "cover_warm": {
+              "ms": 294.99,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "cover_edit": {
+              "ms": 495.87,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            }
+          }
+        },
+        "apps": {
+          "members": 2,
+          "cases": 2,
+          "jobs": 4,
+          "sources": "a3282c2c72e8a4f1c011961318cfe2d9c7ebf2048308a92add14b27c293253d2",
+          "rows": {
+            "check_cold": {
+              "ms": 20.45,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 0,
+              "jobs": 2,
+              "misses": 2
+            },
+            "check_warm": {
+              "ms": 3.45,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 2,
+              "jobs": 2,
+              "misses": 0
+            },
+            "check_edit": {
+              "ms": 12.86,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 1,
+              "jobs": 2,
+              "misses": 1
+            },
+            "build_cold": {
+              "ms": 402.33,
+              "output": "d065c23886cefaf1d73e8f89e45b87a3e5663f5ab8a0ddc1d96760c2bb976d0a",
+              "hits": 0,
+              "jobs": 2,
+              "misses": 2
+            },
+            "build_warm": {
+              "ms": 73.72,
+              "output": "d065c23886cefaf1d73e8f89e45b87a3e5663f5ab8a0ddc1d96760c2bb976d0a",
+              "hits": 2,
+              "jobs": 2,
+              "misses": 0
+            },
+            "build_edit": {
+              "ms": 403.49,
+              "output": "181638ab33d899682641f7d9db761b27368f7f1a7e137869236c15e856ef6332",
+              "hits": 1,
+              "jobs": 2,
+              "misses": 1
+            }
+          }
+        },
+        "deep": {
+          "check_cold": {
+            "ms": 19.65,
+            "peak_kib": 21440,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "build_cold": {
+            "ms": 565.02,
+            "peak_kib": 537616,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "check_warm": {
+            "ms": 9.19,
+            "peak_kib": 18492,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "build_warm": {
+            "ms": 87.93,
+            "peak_kib": 42104,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "check_leaf": {
+            "ms": 11.05,
+            "peak_kib": 21032,
+            "hits": 1,
+            "jobs": 4,
+            "misses": 9
+          },
+          "build_leaf": {
+            "ms": 552.55,
+            "peak_kib": 535992,
+            "hits": 1,
+            "jobs": 4,
+            "misses": 9
+          },
+          "check_repeat": {
+            "ms": 9.91,
+            "peak_kib": 16432,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "build_repeat": {
+            "ms": 91.09,
+            "peak_kib": 42552,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "check_middle": {
+            "ms": 8.12,
+            "peak_kib": 21116,
+            "hits": 5,
+            "jobs": 4,
+            "misses": 5
+          },
+          "build_middle": {
+            "ms": 379.85,
+            "peak_kib": 535116,
+            "hits": 5,
+            "jobs": 4,
+            "misses": 5
+          },
+          "check_clean": {
+            "ms": 18.29,
+            "peak_kib": 21508,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "build_clean": {
+            "ms": 546.2,
+            "peak_kib": 540816,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          }
+        }
+      },
+      "candidate": {
+        "batch": {
+          "members": 32,
+          "cases": 8,
+          "jobs": 4,
+          "sources": "5fca708dd67db76e4589890db83bc56280477aae0cd0d790efe6d2536e30c989",
+          "rows": {
+            "check_cold": {
+              "ms": 29.12,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "check_warm": {
+              "ms": 12.88,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "check_edit": {
+              "ms": 14.96,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "build_cold": {
+              "ms": 1707.98,
+              "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "build_warm": {
+              "ms": 218.48,
+              "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "build_edit": {
+              "ms": 375.45,
+              "output": "13cedcf0a6e3d5c541c44a1aafe924c6a5597f0ed56c132230d8f8c2452919b0",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "test_cold": {
+              "ms": 2781.78,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "test_warm": {
+              "ms": 296.22,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "test_edit": {
+              "ms": 481.2,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "cover_cold": {
+              "ms": 2199.11,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "cover_warm": {
+              "ms": 315.48,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "cover_edit": {
+              "ms": 539.18,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            }
+          }
+        },
+        "apps": {
+          "members": 2,
+          "cases": 2,
+          "jobs": 4,
+          "sources": "a3282c2c72e8a4f1c011961318cfe2d9c7ebf2048308a92add14b27c293253d2",
+          "rows": {
+            "check_cold": {
+              "ms": 20.59,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 0,
+              "jobs": 2,
+              "misses": 2
+            },
+            "check_warm": {
+              "ms": 3.82,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 2,
+              "jobs": 2,
+              "misses": 0
+            },
+            "check_edit": {
+              "ms": 12.93,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 1,
+              "jobs": 2,
+              "misses": 1
+            },
+            "build_cold": {
+              "ms": 406.88,
+              "output": "d065c23886cefaf1d73e8f89e45b87a3e5663f5ab8a0ddc1d96760c2bb976d0a",
+              "hits": 0,
+              "jobs": 2,
+              "misses": 2
+            },
+            "build_warm": {
+              "ms": 74.64,
+              "output": "d065c23886cefaf1d73e8f89e45b87a3e5663f5ab8a0ddc1d96760c2bb976d0a",
+              "hits": 2,
+              "jobs": 2,
+              "misses": 0
+            },
+            "build_edit": {
+              "ms": 409.52,
+              "output": "181638ab33d899682641f7d9db761b27368f7f1a7e137869236c15e856ef6332",
+              "hits": 1,
+              "jobs": 2,
+              "misses": 1
+            }
+          }
+        },
+        "deep": {
+          "check_cold": {
+            "ms": 20.22,
+            "peak_kib": 27824,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "build_cold": {
+            "ms": 574.52,
+            "peak_kib": 544660,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "check_warm": {
+            "ms": 10.26,
+            "peak_kib": 21280,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "build_warm": {
+            "ms": 88.93,
+            "peak_kib": 47912,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "check_leaf": {
+            "ms": 11.08,
+            "peak_kib": 27484,
+            "hits": 1,
+            "jobs": 4,
+            "misses": 9
+          },
+          "build_leaf": {
+            "ms": 564.62,
+            "peak_kib": 547848,
+            "hits": 1,
+            "jobs": 4,
+            "misses": 9
+          },
+          "check_repeat": {
+            "ms": 10.72,
+            "peak_kib": 26580,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "build_repeat": {
+            "ms": 92.73,
+            "peak_kib": 46328,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "check_middle": {
+            "ms": 8.65,
+            "peak_kib": 27404,
+            "hits": 5,
+            "jobs": 4,
+            "misses": 5
+          },
+          "build_middle": {
+            "ms": 376.3,
+            "peak_kib": 545724,
+            "hits": 5,
+            "jobs": 4,
+            "misses": 5
+          },
+          "check_clean": {
+            "ms": 19.37,
+            "peak_kib": 27716,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "build_clean": {
+            "ms": 583.92,
+            "peak_kib": 540300,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          }
+        }
+      }
+    },
+    {
+      "candidate": {
+        "batch": {
+          "members": 32,
+          "cases": 8,
+          "jobs": 4,
+          "sources": "5fca708dd67db76e4589890db83bc56280477aae0cd0d790efe6d2536e30c989",
+          "rows": {
+            "check_cold": {
+              "ms": 29.2,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "check_warm": {
+              "ms": 11.69,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "check_edit": {
+              "ms": 13.32,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "build_cold": {
+              "ms": 1840.86,
+              "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "build_warm": {
+              "ms": 210.85,
+              "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "build_edit": {
+              "ms": 385.02,
+              "output": "13cedcf0a6e3d5c541c44a1aafe924c6a5597f0ed56c132230d8f8c2452919b0",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "test_cold": {
+              "ms": 2272.88,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "test_warm": {
+              "ms": 318.77,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "test_edit": {
+              "ms": 540.22,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "cover_cold": {
+              "ms": 2441.69,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "cover_warm": {
+              "ms": 327.2,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "cover_edit": {
+              "ms": 549.9,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            }
+          }
+        },
+        "apps": {
+          "members": 2,
+          "cases": 2,
+          "jobs": 4,
+          "sources": "a3282c2c72e8a4f1c011961318cfe2d9c7ebf2048308a92add14b27c293253d2",
+          "rows": {
+            "check_cold": {
+              "ms": 19.13,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 0,
+              "jobs": 2,
+              "misses": 2
+            },
+            "check_warm": {
+              "ms": 3.92,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 2,
+              "jobs": 2,
+              "misses": 0
+            },
+            "check_edit": {
+              "ms": 18.98,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 1,
+              "jobs": 2,
+              "misses": 1
+            },
+            "build_cold": {
+              "ms": 396.34,
+              "output": "d065c23886cefaf1d73e8f89e45b87a3e5663f5ab8a0ddc1d96760c2bb976d0a",
+              "hits": 0,
+              "jobs": 2,
+              "misses": 2
+            },
+            "build_warm": {
+              "ms": 73.91,
+              "output": "d065c23886cefaf1d73e8f89e45b87a3e5663f5ab8a0ddc1d96760c2bb976d0a",
+              "hits": 2,
+              "jobs": 2,
+              "misses": 0
+            },
+            "build_edit": {
+              "ms": 409.6,
+              "output": "181638ab33d899682641f7d9db761b27368f7f1a7e137869236c15e856ef6332",
+              "hits": 1,
+              "jobs": 2,
+              "misses": 1
+            }
+          }
+        },
+        "deep": {
+          "check_cold": {
+            "ms": 19.21,
+            "peak_kib": 27664,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "build_cold": {
+            "ms": 559.17,
+            "peak_kib": 545860,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "check_warm": {
+            "ms": 8.53,
+            "peak_kib": 16024,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "build_warm": {
+            "ms": 87.22,
+            "peak_kib": 46428,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "check_leaf": {
+            "ms": 12.37,
+            "peak_kib": 27380,
+            "hits": 1,
+            "jobs": 4,
+            "misses": 9
+          },
+          "build_leaf": {
+            "ms": 557.13,
+            "peak_kib": 549332,
+            "hits": 1,
+            "jobs": 4,
+            "misses": 9
+          },
+          "check_repeat": {
+            "ms": 10.24,
+            "peak_kib": 26580,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "build_repeat": {
+            "ms": 94.01,
+            "peak_kib": 54236,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "check_middle": {
+            "ms": 8.2,
+            "peak_kib": 27428,
+            "hits": 5,
+            "jobs": 4,
+            "misses": 5
+          },
+          "build_middle": {
+            "ms": 375.83,
+            "peak_kib": 542052,
+            "hits": 5,
+            "jobs": 4,
+            "misses": 5
+          },
+          "check_clean": {
+            "ms": 18.18,
+            "peak_kib": 27680,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "build_clean": {
+            "ms": 623.72,
+            "peak_kib": 544332,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          }
+        }
+      },
+      "baseline": {
+        "batch": {
+          "members": 32,
+          "cases": 8,
+          "jobs": 4,
+          "sources": "5fca708dd67db76e4589890db83bc56280477aae0cd0d790efe6d2536e30c989",
+          "rows": {
+            "check_cold": {
+              "ms": 28.89,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "check_warm": {
+              "ms": 14.28,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "check_edit": {
+              "ms": 13.31,
+              "output": "ecf06268ee29f546ec25c8ea6327966573ed942903816e65381b85f76be1f540",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "build_cold": {
+              "ms": 1713.16,
+              "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "build_warm": {
+              "ms": 230.59,
+              "output": "1523bc962c21918d0b5f3456740c36ec8d16b4474aed0e3e23370a5fbc03c8b1",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "build_edit": {
+              "ms": 389.15,
+              "output": "13cedcf0a6e3d5c541c44a1aafe924c6a5597f0ed56c132230d8f8c2452919b0",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "test_cold": {
+              "ms": 2859.39,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "test_warm": {
+              "ms": 290.18,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "test_edit": {
+              "ms": 490.78,
+              "output": "3f4c53670f599266afb4a2a56d601672692556adc2a5fa87f68650448167dc2b",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            },
+            "cover_cold": {
+              "ms": 2361.32,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 0,
+              "jobs": 4,
+              "misses": 32
+            },
+            "cover_warm": {
+              "ms": 299.78,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 32,
+              "jobs": 4,
+              "misses": 0
+            },
+            "cover_edit": {
+              "ms": 541.44,
+              "output": "1ee15adaf4c44e3e5cc085875121b0ed3e07dfe64f24466dadc22defcdfe6d25",
+              "hits": 31,
+              "jobs": 4,
+              "misses": 1
+            }
+          }
+        },
+        "apps": {
+          "members": 2,
+          "cases": 2,
+          "jobs": 4,
+          "sources": "a3282c2c72e8a4f1c011961318cfe2d9c7ebf2048308a92add14b27c293253d2",
+          "rows": {
+            "check_cold": {
+              "ms": 19.57,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 0,
+              "jobs": 2,
+              "misses": 2
+            },
+            "check_warm": {
+              "ms": 3.92,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 2,
+              "jobs": 2,
+              "misses": 0
+            },
+            "check_edit": {
+              "ms": 11.85,
+              "output": "ef1a12b37d7f2fa59dfb16b9bdd6bd10fbaff74d13d2b3f21edd39eafd7808b9",
+              "hits": 1,
+              "jobs": 2,
+              "misses": 1
+            },
+            "build_cold": {
+              "ms": 394.19,
+              "output": "d065c23886cefaf1d73e8f89e45b87a3e5663f5ab8a0ddc1d96760c2bb976d0a",
+              "hits": 0,
+              "jobs": 2,
+              "misses": 2
+            },
+            "build_warm": {
+              "ms": 70.6,
+              "output": "d065c23886cefaf1d73e8f89e45b87a3e5663f5ab8a0ddc1d96760c2bb976d0a",
+              "hits": 2,
+              "jobs": 2,
+              "misses": 0
+            },
+            "build_edit": {
+              "ms": 384.78,
+              "output": "181638ab33d899682641f7d9db761b27368f7f1a7e137869236c15e856ef6332",
+              "hits": 1,
+              "jobs": 2,
+              "misses": 1
+            }
+          }
+        },
+        "deep": {
+          "check_cold": {
+            "ms": 19.5,
+            "peak_kib": 21516,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "build_cold": {
+            "ms": 566.05,
+            "peak_kib": 534436,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "check_warm": {
+            "ms": 10.02,
+            "peak_kib": 18432,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "build_warm": {
+            "ms": 90.33,
+            "peak_kib": 42416,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "check_leaf": {
+            "ms": 10.91,
+            "peak_kib": 21048,
+            "hits": 1,
+            "jobs": 4,
+            "misses": 9
+          },
+          "build_leaf": {
+            "ms": 544.38,
+            "peak_kib": 543928,
+            "hits": 1,
+            "jobs": 4,
+            "misses": 9
+          },
+          "check_repeat": {
+            "ms": 10.45,
+            "peak_kib": 14792,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "build_repeat": {
+            "ms": 91.75,
+            "peak_kib": 41320,
+            "hits": 10,
+            "jobs": 4,
+            "misses": 0
+          },
+          "check_middle": {
+            "ms": 9.31,
+            "peak_kib": 20940,
+            "hits": 5,
+            "jobs": 4,
+            "misses": 5
+          },
+          "build_middle": {
+            "ms": 379.75,
+            "peak_kib": 532764,
+            "hits": 5,
+            "jobs": 4,
+            "misses": 5
+          },
+          "check_clean": {
+            "ms": 19.37,
+            "peak_kib": 21232,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          },
+          "build_clean": {
+            "ms": 594.67,
+            "peak_kib": 533964,
+            "hits": 0,
+            "jobs": 4,
+            "misses": 10
+          }
+        }
+      }
+    }
+  ]
+}

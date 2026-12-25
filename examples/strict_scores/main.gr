@@ -1,0 +1,41 @@
+import fs "std/fs"
+import json "std/json"
+import scores "library.gr"
+
+load(file: string): result[int, scores.Issue] => {
+    fs.read_limit(file, 1048576) ? {
+        ok(raw) => {
+            json.decode(raw) ? {
+                ok(document) => ret scores.validate(document)
+                err(reason) => ret err(scores.Issue("$", reason))
+            }
+        }
+        err(reason) => ret err(scores.Issue("$", reason))
+    }
+}
+
+encode(value): string => {
+    json.encode(value) ? {
+        ok(text) => ret text
+        err(reason) => {
+            exit(1)
+        }
+    }
+}
+
+main() => {
+    let paths = args()
+    if len(paths) != 1 {
+        print("usage: scores FILE")
+        exit(2)
+    }
+    load(paths[0]) ? {
+        ok(sum) => {
+            print(encode({ sum: sum }))
+        }
+        err(issue) => {
+            print(encode(issue))
+            exit(1)
+        }
+    }
+}

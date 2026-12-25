@@ -28,6 +28,20 @@ Linux 和 macOS 使用 [build.sh](../../toolchain/build.sh)，Windows 使用 [bu
 
 使用 [04ca6cd](https://github.com/goralang/Gora/commit/04ca6cd2cd48478d55dbb7a86894007a2c1bdb50) 构建的编译器对第五批源码执行 `gorac emit examples/gorac.gr`。该编译器已经识别所用的驱动调用。旧编译器输出使用旧运行时前缀，新编译器输出使用含输入轮询的新前缀。分别核对并剥离各自的前缀后，旧编译器生成的主体与新构建的 L1、L2、L3 和重放主体相同。清单的 `base` 和 `producer` 记录旧编译器来源。
 
+### 引入一维数组标注时的引导
+
+2.4 第二阶段的编译器源码仍可用 2.3 语法解析。在 Linux amd64 上先以旧种子执行 `sh toolchain/build.sh`，验证 L1、L2、L3 和重放 IR 逐字节相同。再用 [v2.3.0 正式 SDK](https://github.com/goralang/Gora/releases/tag/v2.3.0) 对同一份开发源码执行 `gorac emit examples/gorac.gr`。分别核对并移除各自的运行时前缀后，两条路径生成的主体完全相同，SHA-256 为 `2c071e003b70cdb2756a8aef03b834f3bdb233c90f50bc4dcd0eb6bf78423676`。
+
+清单的 `base` 和 `producer` 记录正式编译器来源，`compiler_sha256` 对应该 SDK 中的 Linux amd64 可执行文件。更新的主体配合当前运行时提供数组检查。
+
+### 引入严格请求读取时的引导
+
+第三阶段的编译器在静态求值时只使用 2.3 已有的 JSON 访问器。以第二阶段种子和新的运行时前缀重建，L1、L2、L3 与重放 IR 一致。用 Linux amd64 的 v2.3.0 正式 SDK 再次对第三阶段源码执行 `gorac emit examples/gorac.gr`，核对并剥离相应的运行时前缀，得到相同的主体。当时的主体 SHA-256 为 `470f5ff7be6b11dbb03c314a338397d02a3d1e98b5a163f41f626c48732cd598`。
+
+### 改进诊断和编辑器时的引导
+
+第四阶段沿用第三阶段的运行时，用第三阶段种子重建编译器。Linux amd64 的 L1、L2、L3 与重放 IR 完全一致。再次用清单中固定的 v2.3.0 正式编译器输出同一份源码的 IR，分别核对并剥离运行时前缀，得到相同的主体。当前主体 SHA-256 为 `2f8dbe191c8a340f6f60bcca8859b7db535b577794a52b6513d179f7c24674ba`。
+
 ## 独立构建验收
 
 1. `bootstrap/manifest.json` 记录归档输入、目标、版本和提交。先在包外核对可信 `SHA256SUMS`，再校验包内清单及种子。

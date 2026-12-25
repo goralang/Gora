@@ -14,6 +14,8 @@
 
 | 指南 | 可以验证什么 |
 | --- | --- |
+| [严格批量评分](#严格批量评分) | 2.4 版。CLI 与 HTTP 共用校验，区分字段缺失、空值、重复键和非法元素 |
+| [批量评分](#批量评分) | 同一套校验和求和规则，分别处理 JSON 文件和 HTTP 请求，观察 2.3 的解码差异 |
 | [采样服务与日志脱敏](guides/http.md#采样服务与日志脱敏) | 2.3 版。用时间、随机数与数学函数处理请求，用固定事件名记录状态与耗时 |
 | [检查端口配置](guides/cli.md#检查端口配置) | 文本配置、错误传播。2.3 版可用 [`--json`](guides/cli.md#读取-json-配置) 验证环境变量、限量读取与字段类型 |
 | [命令行与文件](guides/cli.md) | 构造记录、定位 UTF-8 错误、传递参数与复制文件 |
@@ -25,3 +27,47 @@
 | [编译器自举](guides/llvm.md#自举编译器) | 检查多文件程序、生成目标代码与连续重建 |
 
 服务示例使用 8080 端口。`dev` 只监听本机，`run` 默认监听所有网络接口。切换示例前按 Ctrl+C 停止。
+
+## 严格批量评分
+
+**服务需要 2.4 SDK，命令行入口也可用 2.3 SDK。** [命令行](../examples/strict_scores/main.gr)用 `json.decode` 读取文件，[服务](../examples/strict_scores/server.gr)用 [`json.request`](guides/http.md#严格读取请求体) 读取请求。两端将解码结果交给[同一个校验函数](../examples/strict_scores/library.gr)。每项须为 0 至 100 的整数，空数组总分为 0。
+
+```sh
+printf '%s' '{"scores":[80,90,100]}' > scores.json
+./gorac run examples/strict_scores/main.gr -- scores.json
+./gorac dev examples/strict_scores/server.gr
+```
+
+另开终端测试服务。第一条返回 200 和 `{"sum":270}`。第二条返回 400 和 `{"error":"expected integer","field":"scores[1]"}`。第三条返回 400 和 `{"error":"duplicate JSON key","field":"$"}`，因为转义后的键同名。
+
+```sh
+url=http://127.0.0.1:8080/scores
+curl -i -H 'Content-Type: application/json' --data-binary @scores.json "$url"
+curl -i -H 'Content-Type: application/json' --data-binary '{"scores":[80,90.0,100]}' "$url"
+curl -i -H 'Content-Type: application/json' --data-binary '{"scores":[1],"sc\u006fres":[2]}' "$url"
+```
+
+错误的 `field` 指出文档根 `$`、字段 `scores` 或从 0 开始的元素位置。缺少字段、字段为 `null`、字段值不是数组时，原因分别为 `missing field`、`null field`、`expected array`。输入上限为 1 MiB，超限文件报 `file too large`，超限请求返回 413。CLI 成功退出 0，读取或校验失败退出 1，参数数量不对退出 2。按 Ctrl+C 停止服务。
+
+## 批量评分
+
+本例随 2.4 SDK 提供，可用 2.3.0 正式 SDK 编译。若旧版解压目录中没有 `examples/scores`，请在包含本例的源码仓库根目录操作，将下面的 `./gorac` 换成 SDK 可执行文件的绝对路径。
+
+在同一目录准备 [main.gr](../examples/scores/main.gr)、[server.gr](../examples/scores/server.gr) 和 [library.gr](../examples/scores/library.gr)。成绩应是 0 到 100 的整数，空数组合计为 0。输入文件和请求体均限制为 1 MiB。先从文件读取，再启动仅供本机调试的服务。
+
+```sh
+printf '%s' '{"scores":[80,90,100]}' > scores.json
+./gorac run examples/scores/main.gr -- scores.json
+./gorac dev examples/scores/server.gr
+```
+
+在另一个终端提交相同的数据，再把第二个整数改成字符串。
+
+```sh
+curl -i -H 'Content-Type: application/json' --data-binary @scores.json http://127.0.0.1:8080/scores
+curl -i -H 'Content-Type: application/json' --data-binary '{"scores":[80,"90",100]}' http://127.0.0.1:8080/scores
+```
+
+第一条请求返回 200 和 `{"sum":270}`，与命令行结果一致。第二条返回 400 和 `{"error":"expected integer","field":"scores[1]"}`，下标从 0 开始。将同样的错误数据交给命令行会输出同样的 JSON 并退出 1。缺少文件参数或传入多个路径时退出 2。按 Ctrl+C 停止服务。
+
+**2.3 的限制**　命令行使用[严格 JSON](spec/03-api.md#严格-json)。服务仍用[旧版请求字段读取](spec/01-language.md#请求参数与响应)，缺失和空值无法区分，重复键只保留末值。非数组输入可能返回 500，空字符串会得到总分 0。此例用于本地对照，请勿直接用于接收外部数据。

@@ -3,6 +3,7 @@ import num "std/num"
 import math "std/math"
 import time "std/time"
 import data "std/data"
+import json "std/json"
 import text "std/text"
 import tree "../frontend/tree.gr"
 import src "source.gr"
@@ -20,7 +21,7 @@ pub wrap(tag, value) => {
 
 // Store literal arrays in a flat arena. Copying an interpreter frame must
 // not add to the nesting depth of the program being evaluated.
-pub type ArrayRef { index: int, depth: int, bytes: int }
+pub type ArrayRef { index: int, depth: int, bytes: int, element: string }
 
 pub unpack(v, arena) => {
     if data.kind(v) == "record" {
@@ -31,12 +32,19 @@ pub unpack(v, arena) => {
 
 pub array(file, at, index, items) => {
     let~ depth = 1
+    let~ element = ""
     loop item in items {
-        if data.kind(item) == "record" {
+        let tag = data.kind(item)
+        if element == "" {
+            element = tag
+        } else if element != tag {
+            element = "mixed"
+        }
+        if tag == "record" {
             if item.depth >= depth {
                 depth = item.depth + 1
             }
-        } else if data.kind(item) == "array" {
+        } else if tag == "array" {
             if depth < 2 {
                 depth = 2
             }
@@ -45,7 +53,7 @@ pub array(file, at, index, items) => {
     if depth > 64 {
         ret src.reject(file, at, "E018", "[]")
     }
-    ret ArrayRef(index, depth, cost(items))
+    ret ArrayRef(index, depth, cost(items), element)
 }
 
 pub kind(v) => {
@@ -92,6 +100,28 @@ pub checked(file, at, want, v, code) => {
         ret src.reject(file, at, code, want + " != " + got)
     }
     ret v
+}
+
+// Literal arrays keep their proof in the immutable arena reference. For
+// other snapshots charge each inspected item to the evaluator's step limit.
+pub contract(file, at, want, value, code, arena, steps) => {
+    let item = expr.itemKind(want)
+    if item == "" || kind(value) != "array" {
+        let valid = checked(file, at, want, value, code)
+        ret steps
+    }
+    if data.kind(value) == "record" && value.element == item {
+        ret steps
+    }
+    let~ left = steps
+    loop v in unpack(value, arena) {
+        left = left - 1
+        if left < 0 {
+            ret src.reject(file, at, "E018", "steps")
+        }
+        let valid = checked(file, at, item, v, code)
+    }
+    ret left
 }
 
 pub binary(file, at, op, a, b) => {
@@ -270,11 +300,46 @@ pub update(file, at, base, key, append, v) => {
     ret items
 }
 
-numericResult(resultValue) => {
+wrapResult(resultValue) => {
     resultValue ? {
         ok(n) => ret wrap("ok", n)
         err(reason) => ret wrap("err", reason)
     }
+}
+
+// Interpreted dictionaries and records both use tagged wrappers. Only
+// unwrap a real dictionary for get. Preserve arena references in its values.
+jsonRead(op, args, arena) => {
+    let v = unpack(args[0], arena)
+    let tag = kind(v)
+    if op == "std/json.kind" {
+        if starts_with(tag, "m") {
+            ret "record"
+        }
+        if tree.one(tag, "ok err") {
+            ret "result"
+        }
+        ret tag
+    }
+    if op == "std/json.get" {
+        if tag != "dict" {
+            ret wrap("err", "expected JSON object")
+        }
+        ret wrapResult(json.get(fields(v), args[1]))
+    }
+    if op == "std/json.at" {
+        ret wrapResult(json.at(v, args[1]))
+    }
+    if op == "std/json.as_int" {
+        ret wrapResult(json.as_int(v))
+    }
+    if op == "std/json.as_float" {
+        ret wrapResult(json.as_float(v))
+    }
+    if op == "std/json.as_bool" {
+        ret wrapResult(json.as_bool(v))
+    }
+    ret wrapResult(json.as_string(v))
 }
 
 pub apply(file, at, op, args, arena) => {
@@ -283,6 +348,12 @@ pub apply(file, at, op, args, arena) => {
     }
     if op == "std/dict.new" {
         ret wrap("dict", dict.new())
+    }
+    if starts_with(op, "std/json.") {
+        if tree.one(op, "std/json.decode std/json.encode std/json.request") {
+            ret src.reject(file, at, "E044", op)
+        }
+        ret jsonRead(op, args, arena)
     }
     if expr.runtimeOnly(op) || tree.one(op, "print read_file write_file args exit chan") {
         ret src.reject(file, at, "E044", op)
@@ -296,52 +367,52 @@ pub apply(file, at, op, args, arena) => {
     }
     let a = unpack(args[0], arena)
     if op == "std/math.abs" {
-        ret numericResult(math.abs(a))
+        ret wrapResult(math.abs(a))
     }
     if op == "std/math.sqrt" {
-        ret numericResult(math.sqrt(a))
+        ret wrapResult(math.sqrt(a))
     }
     if op == "std/math.floor" {
-        ret numericResult(math.floor(a))
+        ret wrapResult(math.floor(a))
     }
     if op == "std/math.ceil" {
-        ret numericResult(math.ceil(a))
+        ret wrapResult(math.ceil(a))
     }
     if op == "std/math.round" {
-        ret numericResult(math.round(a))
+        ret wrapResult(math.round(a))
     }
     if op == "std/math.min" {
-        ret numericResult(math.min(a, args[1]))
+        ret wrapResult(math.min(a, args[1]))
     }
     if op == "std/math.max" {
-        ret numericResult(math.max(a, args[1]))
+        ret wrapResult(math.max(a, args[1]))
     }
     if op == "std/math.clamp" {
-        ret numericResult(math.clamp(a, args[1], args[2]))
+        ret wrapResult(math.clamp(a, args[1], args[2]))
     }
     if op == "std/math.powi" {
-        ret numericResult(math.powi(a, args[1]))
+        ret wrapResult(math.powi(a, args[1]))
     }
     if op == "std/time.format_utc" {
-        ret numericResult(time.format_utc(a))
+        ret wrapResult(time.format_utc(a))
     }
     if op == "std/time.parse_utc" {
-        ret numericResult(time.parse_utc(a))
+        ret wrapResult(time.parse_utc(a))
     }
     if op == "std/num.parse_int" {
-        ret numericResult(num.parse_int(a))
+        ret wrapResult(num.parse_int(a))
     }
     if op == "std/num.parse_float" {
-        ret numericResult(num.parse_float(a))
+        ret wrapResult(num.parse_float(a))
     }
     if op == "std/num.to_int" {
-        ret numericResult(num.to_int(a))
+        ret wrapResult(num.to_int(a))
     }
     if op == "std/num.to_float" {
-        ret numericResult(num.to_float(a))
+        ret wrapResult(num.to_float(a))
     }
     if op == "std/num.checked_float" {
-        ret numericResult(num.checked_float(a, args[1], args[2]))
+        ret wrapResult(num.checked_float(a, args[1], args[2]))
     }
     if op == "std/num.format_float" {
         ret num.format_float(a)

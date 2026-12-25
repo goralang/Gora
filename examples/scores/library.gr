@@ -1,0 +1,25 @@
+import num "std/num"
+import math "std/math"
+
+pub type Issue { field: string, error: string }
+
+at(index: int, reason: string): Issue => Issue("scores[" + num.format_int(index) + "]", reason)
+
+pub total(items): result[int, Issue] => {
+    let~ sum = 0
+    let~ index = 0
+    loop score in items {
+        // Keep the original score. A changed value is out of range.
+        math.clamp(score, 0, 100) ? {
+            ok(bounded) => {
+                if bounded != score {
+                    ret err(at(index, "expected 0..100"))
+                }
+                sum = sum + score
+            }
+            err(reason) => ret err(at(index, "expected integer"))
+        }
+        index = index + 1
+    }
+    ret ok(sum)
+}

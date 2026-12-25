@@ -1,0 +1,20 @@
+import json "std/json"
+import scores "library.gr"
+
+app 8080 {
+    GET "/" => {
+        ret 200 { ready: true }
+    }
+
+    POST "/scores" (req) => {
+        json.request(req) ? {
+            ok(document) => {
+                scores.validate(document) ? {
+                    ok(sum) => ret 200 { sum: sum }
+                    err(issue) => ret 400 issue
+                }
+            }
+            err(reason) => ret 400 scores.Issue("$", reason)
+        }
+    }
+}

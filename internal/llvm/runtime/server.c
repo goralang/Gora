@@ -297,7 +297,18 @@ static void listen_http(I port,int local) {
         free(ready);
     }
     // All globals and their children become read-only before publication.
-    for (Node *p=live;p;p=p->next) p->refs=-1;
+    for (Node *p=live;p;p=p->next) {
+        // Only indexed writes to a nonempty array leave its tag unknown.
+        // Resolve those once, while the startup thread still owns the heap.
+        if (p->element_tag<0) {
+            I tag=p->items[0].tag;
+            for (I i=1;i<p->len;++i) {
+                if (p->items[i].tag!=tag) { tag=0; break; }
+            }
+            p->element_tag=tag;
+        }
+        p->refs=-1;
+    }
     while (!os_stopping()) {
         I fd=os_accept(listener);
         if (fd==-2) continue;

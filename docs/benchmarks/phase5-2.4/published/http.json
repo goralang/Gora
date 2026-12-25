@@ -1,0 +1,2677 @@
+{
+  "suite": "http",
+  "started_utc": "2026-12-24T14:08:58+00:00",
+  "inputs": {
+    "sdk": {
+      "baseline": {
+        "version": "gorac v2.3.0 (6f959b76dedd6926bee3b7449e16696bec7e17af, LLVM, linux/amd64)",
+        "sha256": {
+          "gorac": "2b444e206784cf00b4e50860646614cdfe0cb4a4b36f72fad200712f479ee882",
+          "runtime.ll": "d74b5d8af7969ad3321ad7b7e5c9e5aa1e896046e0193baee17b9549177e56c8",
+          "values.ll": "c965aa52fd562ea24d0c2c2b954ee0b5ba6e1ee24f768ad6789061ec28216f5d",
+          "posix.ll": "e81db37d742bdd3324935432d377837628b1c79ddc18ed0005142c9f1cd6fe68",
+          "host.o": "ffbd11e73ad314c010ab6ffea712126371389ec3d10fb03fb8123c030f54d512"
+        }
+      },
+      "candidate": {
+        "version": "gorac v2.3.0-dev+gfb8faf44d6f1.dirty (fb8faf44d6f1e3b3db12b422f7a8e3728770c969, LLVM, linux/amd64)",
+        "sha256": {
+          "gorac": "b17187145732720e07628cbbda4affbb4f9f034a78adb61143019529ceab3ba4",
+          "runtime.ll": "d74b5d8af7969ad3321ad7b7e5c9e5aa1e896046e0193baee17b9549177e56c8",
+          "values.ll": "aa2cab98186d1a26992c2e181fabdab8836826cecb49c9200e506091d7d194d1",
+          "posix.ll": "e81db37d742bdd3324935432d377837628b1c79ddc18ed0005142c9f1cd6fe68",
+          "host.o": "51f655eb5fde33e57769bda0a1bdbd7443abfcd1a0ab32e3da0807c983baf9a6"
+        }
+      }
+    },
+    "source_sha256": "3f2c5f098a0e8114ef6f395501a1b9b8ef9ff28c4541a00d8f7a05a773d514e2",
+    "source_files": 94,
+    "scripts_sha256": "0b1ab6ad3ba95b4fd342e7bcfd834601e70b107418544f76f84584644c2fa06f",
+    "body": "2f8dbe191c8a340f6f60bcca8859b7db535b577794a52b6513d179f7c24674ba",
+    "platform": "Linux-7.3.9-300.fc45.x86_64-x86_64-with-glibc2.44",
+    "python": "3.15.3",
+    "cpu": "Intel(R) Core(TM) Ultra 5 225H",
+    "affinity": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "clang": "clang version 23.1.8 (Fedora 23.1.8-2.fc45)",
+    "clang_sha256": "57eba63613b2a4dcf1278f88ccc8be535b1c4e3505fbebe7fb338dd5192c9ea1"
+  },
+  "rounds": [
+    {
+      "baseline": {
+        "compiler": "gorac v2.3.0 (6f959b76dedd6926bee3b7449e16696bec7e17af, LLVM, linux/amd64)",
+        "clang": "clang version 23.1.8 (Fedora 23.1.8-2.fc45)",
+        "platform": "Linux-7.3.9-300.fc45.x86_64-x86_64-with-glibc2.44",
+        "python": "3.15.3",
+        "baseline": {
+          "rss_kib": 2028,
+          "threads": 2,
+          "fds": 4
+        },
+        "seconds": 3,
+        "cycles": [
+          {
+            "steady": {
+              "attempts": 30098,
+              "outcomes": {
+                "ok": 30098
+              },
+              "elapsed_s": 3.0019,
+              "success_rps": 10026.3,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "ok": {
+                  "p50": 1.51,
+                  "p95": 2.72,
+                  "p99": 3.389
+                }
+              },
+              "windows": [
+                {
+                  "attempts": 9977,
+                  "outcomes": {
+                    "ok": 9977
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9977.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.522,
+                      "p95": 2.748,
+                      "p99": 3.438
+                    }
+                  },
+                  "rss_kib": 3016
+                },
+                {
+                  "attempts": 10047,
+                  "outcomes": {
+                    "ok": 10047
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10047.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.501,
+                      "p95": 2.738,
+                      "p99": 3.355
+                    }
+                  },
+                  "rss_kib": 3020
+                },
+                {
+                  "attempts": 10074,
+                  "outcomes": {
+                    "ok": 10074
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10074.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.507,
+                      "p95": 2.692,
+                      "p99": 3.362
+                    }
+                  },
+                  "rss_kib": 2972
+                }
+              ],
+              "peak": {
+                "rss_kib": 3072,
+                "threads": 18,
+                "fds": 17
+              },
+              "samples": 431
+            },
+            "full": {
+              "attempts": 32,
+              "outcomes": {
+                "busy": 32
+              },
+              "elapsed_s": 0.2583,
+              "success_rps": 0.0,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "busy": {
+                  "p50": 3.803,
+                  "p95": 253.925,
+                  "p99": 254.04
+                }
+              },
+              "stalled": 12,
+              "held": {
+                "rss_kib": 2940,
+                "threads": 14,
+                "fds": 16
+              },
+              "wave_ms": [
+                254.278,
+                4.013
+              ],
+              "recovery_ms": 1.621
+            },
+            "recovery": {
+              "clients": 16,
+              "attempts": 512,
+              "successes": 512,
+              "errors": {},
+              "first_error": null,
+              "error_rate": 0.0,
+              "elapsed_s": 0.088032,
+              "success_rps": 5816.0,
+              "latency_ms": {
+                "p50": 2.386,
+                "p95": 5.323,
+                "p99": 7.097,
+                "p100": 9.919
+              }
+            },
+            "idle": {
+              "rss_kib": 2880,
+              "threads": 2,
+              "fds": 4
+            },
+            "elapsed_s": 4.579,
+            "stats": {
+              "event": "gora.http",
+              "state": "running",
+              "pid": 1089790,
+              "uptime_ms": 4000,
+              "limit": 12,
+              "active": 0,
+              "peak": 12,
+              "admitted": 30750,
+              "completed": 30750,
+              "overload_rejected": 32,
+              "start_failures": 0,
+              "shutdown_rejected": 0,
+              "read_timeouts": 0,
+              "write_timeouts": 0,
+              "request_timeouts": 0,
+              "drain_active": 0,
+              "drain_ms": 0
+            }
+          },
+          {
+            "steady": {
+              "attempts": 29757,
+              "outcomes": {
+                "ok": 29757
+              },
+              "elapsed_s": 3.0018,
+              "success_rps": 9912.9,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "ok": {
+                  "p50": 1.513,
+                  "p95": 2.784,
+                  "p99": 3.597
+                }
+              },
+              "windows": [
+                {
+                  "attempts": 9591,
+                  "outcomes": {
+                    "ok": 9591
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9591.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.534,
+                      "p95": 2.952,
+                      "p99": 4.38
+                    }
+                  },
+                  "rss_kib": 2996
+                },
+                {
+                  "attempts": 10059,
+                  "outcomes": {
+                    "ok": 10059
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10059.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.513,
+                      "p95": 2.721,
+                      "p99": 3.356
+                    }
+                  },
+                  "rss_kib": 3060
+                },
+                {
+                  "attempts": 10107,
+                  "outcomes": {
+                    "ok": 10107
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10107.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.497,
+                      "p95": 2.7,
+                      "p99": 3.297
+                    }
+                  },
+                  "rss_kib": 3024
+                }
+              ],
+              "peak": {
+                "rss_kib": 3108,
+                "threads": 17,
+                "fds": 17
+              },
+              "samples": 430
+            },
+            "full": {
+              "attempts": 32,
+              "outcomes": {
+                "busy": 32
+              },
+              "elapsed_s": 0.2568,
+              "success_rps": 0.0,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "busy": {
+                  "p50": 3.206,
+                  "p95": 253.052,
+                  "p99": 253.103
+                }
+              },
+              "stalled": 12,
+              "held": {
+                "rss_kib": 2952,
+                "threads": 14,
+                "fds": 16
+              },
+              "wave_ms": [
+                253.127,
+                3.715
+              ],
+              "recovery_ms": 1.534
+            },
+            "recovery": {
+              "clients": 16,
+              "attempts": 512,
+              "successes": 512,
+              "errors": {},
+              "first_error": null,
+              "error_rate": 0.0,
+              "elapsed_s": 0.08758,
+              "success_rps": 5846.1,
+              "latency_ms": {
+                "p50": 2.374,
+                "p95": 5.54,
+                "p99": 7.038,
+                "p100": 9.799
+              }
+            },
+            "idle": {
+              "rss_kib": 2888,
+              "threads": 2,
+              "fds": 4
+            },
+            "elapsed_s": 9.157,
+            "stats": {
+              "event": "gora.http",
+              "state": "running",
+              "pid": 1089790,
+              "uptime_ms": 8000,
+              "limit": 12,
+              "active": 0,
+              "peak": 12,
+              "admitted": 61031,
+              "completed": 61031,
+              "overload_rejected": 64,
+              "start_failures": 0,
+              "shutdown_rejected": 0,
+              "read_timeouts": 0,
+              "write_timeouts": 0,
+              "request_timeouts": 0,
+              "drain_active": 0,
+              "drain_ms": 0
+            }
+          }
+        ],
+        "snapshots": 10,
+        "final": {
+          "event": "gora.http",
+          "state": "graceful",
+          "pid": 1089790,
+          "uptime_ms": 9199,
+          "limit": 12,
+          "active": 0,
+          "peak": 12,
+          "admitted": 61031,
+          "completed": 61031,
+          "overload_rejected": 64,
+          "start_failures": 0,
+          "shutdown_rejected": 0,
+          "read_timeouts": 0,
+          "write_timeouts": 0,
+          "request_timeouts": 0,
+          "drain_active": 0,
+          "drain_ms": 0
+        },
+        "source_sha256": "6d43494cef72cd62f3f68f758ca8750c4f613e9cc247be69523d181be2ea2e0f",
+        "warmup": 128,
+        "lanes": 16,
+        "sample_interval_ms": 2.0
+      },
+      "candidate": {
+        "compiler": "gorac v2.3.0-dev+gfb8faf44d6f1.dirty (fb8faf44d6f1e3b3db12b422f7a8e3728770c969, LLVM, linux/amd64)",
+        "clang": "clang version 23.1.8 (Fedora 23.1.8-2.fc45)",
+        "platform": "Linux-7.3.9-300.fc45.x86_64-x86_64-with-glibc2.44",
+        "python": "3.15.3",
+        "baseline": {
+          "rss_kib": 2036,
+          "threads": 2,
+          "fds": 4
+        },
+        "seconds": 3,
+        "cycles": [
+          {
+            "steady": {
+              "attempts": 30248,
+              "outcomes": {
+                "ok": 30248
+              },
+              "elapsed_s": 3.0017,
+              "success_rps": 10076.9,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "ok": {
+                  "p50": 1.505,
+                  "p95": 2.703,
+                  "p99": 3.343
+                }
+              },
+              "windows": [
+                {
+                  "attempts": 10031,
+                  "outcomes": {
+                    "ok": 10031
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10031.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.506,
+                      "p95": 2.729,
+                      "p99": 3.439
+                    }
+                  },
+                  "rss_kib": 3016
+                },
+                {
+                  "attempts": 10129,
+                  "outcomes": {
+                    "ok": 10129
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10129.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.496,
+                      "p95": 2.686,
+                      "p99": 3.282
+                    }
+                  },
+                  "rss_kib": 3024
+                },
+                {
+                  "attempts": 10088,
+                  "outcomes": {
+                    "ok": 10088
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10088.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.512,
+                      "p95": 2.694,
+                      "p99": 3.329
+                    }
+                  },
+                  "rss_kib": 2940
+                }
+              ],
+              "peak": {
+                "rss_kib": 3108,
+                "threads": 19,
+                "fds": 17
+              },
+              "samples": 429
+            },
+            "full": {
+              "attempts": 32,
+              "outcomes": {
+                "busy": 32
+              },
+              "elapsed_s": 0.2571,
+              "success_rps": 0.0,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "busy": {
+                  "p50": 3.232,
+                  "p95": 252.935,
+                  "p99": 252.942
+                }
+              },
+              "stalled": 12,
+              "held": {
+                "rss_kib": 2964,
+                "threads": 14,
+                "fds": 16
+              },
+              "wave_ms": [
+                253.426,
+                3.648
+              ],
+              "recovery_ms": 1.565
+            },
+            "recovery": {
+              "clients": 16,
+              "attempts": 512,
+              "successes": 512,
+              "errors": {},
+              "first_error": null,
+              "error_rate": 0.0,
+              "elapsed_s": 0.085175,
+              "success_rps": 6011.1,
+              "latency_ms": {
+                "p50": 2.26,
+                "p95": 5.122,
+                "p99": 6.56,
+                "p100": 10.592
+              }
+            },
+            "idle": {
+              "rss_kib": 2904,
+              "threads": 2,
+              "fds": 4
+            },
+            "elapsed_s": 4.572,
+            "stats": {
+              "event": "gora.http",
+              "state": "running",
+              "pid": 1211487,
+              "uptime_ms": 4000,
+              "limit": 12,
+              "active": 0,
+              "peak": 12,
+              "admitted": 30900,
+              "completed": 30900,
+              "overload_rejected": 32,
+              "start_failures": 0,
+              "shutdown_rejected": 0,
+              "read_timeouts": 0,
+              "write_timeouts": 0,
+              "request_timeouts": 0,
+              "drain_active": 0,
+              "drain_ms": 0
+            }
+          },
+          {
+            "steady": {
+              "attempts": 29821,
+              "outcomes": {
+                "ok": 29821
+              },
+              "elapsed_s": 3.0018,
+              "success_rps": 9934.4,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "ok": {
+                  "p50": 1.508,
+                  "p95": 2.764,
+                  "p99": 3.642
+                }
+              },
+              "windows": [
+                {
+                  "attempts": 9631,
+                  "outcomes": {
+                    "ok": 9631
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9631.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.536,
+                      "p95": 2.924,
+                      "p99": 4.352
+                    }
+                  },
+                  "rss_kib": 3076
+                },
+                {
+                  "attempts": 10113,
+                  "outcomes": {
+                    "ok": 10113
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10113.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.5,
+                      "p95": 2.695,
+                      "p99": 3.332
+                    }
+                  },
+                  "rss_kib": 3068
+                },
+                {
+                  "attempts": 10077,
+                  "outcomes": {
+                    "ok": 10077
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10077.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.494,
+                      "p95": 2.694,
+                      "p99": 3.413
+                    }
+                  },
+                  "rss_kib": 3012
+                }
+              ],
+              "peak": {
+                "rss_kib": 3136,
+                "threads": 18,
+                "fds": 17
+              },
+              "samples": 422
+            },
+            "full": {
+              "attempts": 32,
+              "outcomes": {
+                "busy": 32
+              },
+              "elapsed_s": 0.2578,
+              "success_rps": 0.0,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "busy": {
+                  "p50": 3.535,
+                  "p95": 253.703,
+                  "p99": 253.751
+                }
+              },
+              "stalled": 12,
+              "held": {
+                "rss_kib": 2980,
+                "threads": 14,
+                "fds": 16
+              },
+              "wave_ms": [
+                254.113,
+                3.679
+              ],
+              "recovery_ms": 1.585
+            },
+            "recovery": {
+              "clients": 16,
+              "attempts": 512,
+              "successes": 512,
+              "errors": {},
+              "first_error": null,
+              "error_rate": 0.0,
+              "elapsed_s": 0.087831,
+              "success_rps": 5829.4,
+              "latency_ms": {
+                "p50": 2.414,
+                "p95": 5.446,
+                "p99": 6.374,
+                "p100": 8.609
+              }
+            },
+            "idle": {
+              "rss_kib": 2916,
+              "threads": 2,
+              "fds": 4
+            },
+            "elapsed_s": 9.148,
+            "stats": {
+              "event": "gora.http",
+              "state": "running",
+              "pid": 1211487,
+              "uptime_ms": 8001,
+              "limit": 12,
+              "active": 0,
+              "peak": 12,
+              "admitted": 61245,
+              "completed": 61245,
+              "overload_rejected": 64,
+              "start_failures": 0,
+              "shutdown_rejected": 0,
+              "read_timeouts": 0,
+              "write_timeouts": 0,
+              "request_timeouts": 0,
+              "drain_active": 0,
+              "drain_ms": 0
+            }
+          }
+        ],
+        "snapshots": 10,
+        "final": {
+          "event": "gora.http",
+          "state": "graceful",
+          "pid": 1211487,
+          "uptime_ms": 9193,
+          "limit": 12,
+          "active": 0,
+          "peak": 12,
+          "admitted": 61245,
+          "completed": 61245,
+          "overload_rejected": 64,
+          "start_failures": 0,
+          "shutdown_rejected": 0,
+          "read_timeouts": 0,
+          "write_timeouts": 0,
+          "request_timeouts": 0,
+          "drain_active": 0,
+          "drain_ms": 0
+        },
+        "source_sha256": "6d43494cef72cd62f3f68f758ca8750c4f613e9cc247be69523d181be2ea2e0f",
+        "warmup": 128,
+        "lanes": 16,
+        "sample_interval_ms": 2.0
+      }
+    },
+    {
+      "candidate": {
+        "compiler": "gorac v2.3.0-dev+gfb8faf44d6f1.dirty (fb8faf44d6f1e3b3db12b422f7a8e3728770c969, LLVM, linux/amd64)",
+        "clang": "clang version 23.1.8 (Fedora 23.1.8-2.fc45)",
+        "platform": "Linux-7.3.9-300.fc45.x86_64-x86_64-with-glibc2.44",
+        "python": "3.15.3",
+        "baseline": {
+          "rss_kib": 2032,
+          "threads": 2,
+          "fds": 4
+        },
+        "seconds": 3,
+        "cycles": [
+          {
+            "steady": {
+              "attempts": 30175,
+              "outcomes": {
+                "ok": 30175
+              },
+              "elapsed_s": 3.0021,
+              "success_rps": 10051.4,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "ok": {
+                  "p50": 1.501,
+                  "p95": 2.74,
+                  "p99": 3.418
+                }
+              },
+              "windows": [
+                {
+                  "attempts": 10037,
+                  "outcomes": {
+                    "ok": 10037
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10037.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.498,
+                      "p95": 2.772,
+                      "p99": 3.515
+                    }
+                  },
+                  "rss_kib": 2996
+                },
+                {
+                  "attempts": 10053,
+                  "outcomes": {
+                    "ok": 10053
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10053.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.507,
+                      "p95": 2.727,
+                      "p99": 3.391
+                    }
+                  },
+                  "rss_kib": 2984
+                },
+                {
+                  "attempts": 10085,
+                  "outcomes": {
+                    "ok": 10085
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10085.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.497,
+                      "p95": 2.721,
+                      "p99": 3.388
+                    }
+                  },
+                  "rss_kib": 2984
+                }
+              ],
+              "peak": {
+                "rss_kib": 3144,
+                "threads": 17,
+                "fds": 17
+              },
+              "samples": 429
+            },
+            "full": {
+              "attempts": 32,
+              "outcomes": {
+                "busy": 32
+              },
+              "elapsed_s": 0.2581,
+              "success_rps": 0.0,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "busy": {
+                  "p50": 3.182,
+                  "p95": 253.954,
+                  "p99": 254.061
+                }
+              },
+              "stalled": 12,
+              "held": {
+                "rss_kib": 2988,
+                "threads": 14,
+                "fds": 16
+              },
+              "wave_ms": [
+                254.385,
+                3.72
+              ],
+              "recovery_ms": 1.56
+            },
+            "recovery": {
+              "clients": 16,
+              "attempts": 512,
+              "successes": 512,
+              "errors": {},
+              "first_error": null,
+              "error_rate": 0.0,
+              "elapsed_s": 0.087467,
+              "success_rps": 5853.7,
+              "latency_ms": {
+                "p50": 2.439,
+                "p95": 5.313,
+                "p99": 6.849,
+                "p100": 8.855
+              }
+            },
+            "idle": {
+              "rss_kib": 2932,
+              "threads": 2,
+              "fds": 4
+            },
+            "elapsed_s": 4.574,
+            "stats": {
+              "event": "gora.http",
+              "state": "running",
+              "pid": 1333645,
+              "uptime_ms": 4001,
+              "limit": 12,
+              "active": 0,
+              "peak": 12,
+              "admitted": 30827,
+              "completed": 30827,
+              "overload_rejected": 32,
+              "start_failures": 0,
+              "shutdown_rejected": 0,
+              "read_timeouts": 0,
+              "write_timeouts": 0,
+              "request_timeouts": 0,
+              "drain_active": 0,
+              "drain_ms": 0
+            }
+          },
+          {
+            "steady": {
+              "attempts": 29860,
+              "outcomes": {
+                "ok": 29860
+              },
+              "elapsed_s": 3.0021,
+              "success_rps": 9946.5,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "ok": {
+                  "p50": 1.517,
+                  "p95": 2.743,
+                  "p99": 3.521
+                }
+              },
+              "windows": [
+                {
+                  "attempts": 9818,
+                  "outcomes": {
+                    "ok": 9818
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9818.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.525,
+                      "p95": 2.803,
+                      "p99": 3.75
+                    }
+                  },
+                  "rss_kib": 3108
+                },
+                {
+                  "attempts": 10137,
+                  "outcomes": {
+                    "ok": 10137
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10137.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.499,
+                      "p95": 2.68,
+                      "p99": 3.259
+                    }
+                  },
+                  "rss_kib": 3048
+                },
+                {
+                  "attempts": 9905,
+                  "outcomes": {
+                    "ok": 9905
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9905.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.529,
+                      "p95": 2.748,
+                      "p99": 3.546
+                    }
+                  },
+                  "rss_kib": 3008
+                }
+              ],
+              "peak": {
+                "rss_kib": 3152,
+                "threads": 20,
+                "fds": 17
+              },
+              "samples": 428
+            },
+            "full": {
+              "attempts": 32,
+              "outcomes": {
+                "busy": 32
+              },
+              "elapsed_s": 0.2574,
+              "success_rps": 0.0,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "busy": {
+                  "p50": 3.036,
+                  "p95": 253.65,
+                  "p99": 253.674
+                }
+              },
+              "stalled": 12,
+              "held": {
+                "rss_kib": 3004,
+                "threads": 14,
+                "fds": 16
+              },
+              "wave_ms": [
+                253.898,
+                3.532
+              ],
+              "recovery_ms": 1.578
+            },
+            "recovery": {
+              "clients": 16,
+              "attempts": 512,
+              "successes": 512,
+              "errors": {},
+              "first_error": null,
+              "error_rate": 0.0,
+              "elapsed_s": 0.08686,
+              "success_rps": 5894.5,
+              "latency_ms": {
+                "p50": 2.322,
+                "p95": 5.604,
+                "p99": 6.926,
+                "p100": 8.951
+              }
+            },
+            "idle": {
+              "rss_kib": 2940,
+              "threads": 2,
+              "fds": 4
+            },
+            "elapsed_s": 9.149,
+            "stats": {
+              "event": "gora.http",
+              "state": "running",
+              "pid": 1333645,
+              "uptime_ms": 8001,
+              "limit": 12,
+              "active": 0,
+              "peak": 12,
+              "admitted": 61211,
+              "completed": 61211,
+              "overload_rejected": 64,
+              "start_failures": 0,
+              "shutdown_rejected": 0,
+              "read_timeouts": 0,
+              "write_timeouts": 0,
+              "request_timeouts": 0,
+              "drain_active": 0,
+              "drain_ms": 0
+            }
+          }
+        ],
+        "snapshots": 10,
+        "final": {
+          "event": "gora.http",
+          "state": "graceful",
+          "pid": 1333645,
+          "uptime_ms": 9189,
+          "limit": 12,
+          "active": 0,
+          "peak": 12,
+          "admitted": 61211,
+          "completed": 61211,
+          "overload_rejected": 64,
+          "start_failures": 0,
+          "shutdown_rejected": 0,
+          "read_timeouts": 0,
+          "write_timeouts": 0,
+          "request_timeouts": 0,
+          "drain_active": 0,
+          "drain_ms": 0
+        },
+        "source_sha256": "6d43494cef72cd62f3f68f758ca8750c4f613e9cc247be69523d181be2ea2e0f",
+        "warmup": 128,
+        "lanes": 16,
+        "sample_interval_ms": 2.0
+      },
+      "baseline": {
+        "compiler": "gorac v2.3.0 (6f959b76dedd6926bee3b7449e16696bec7e17af, LLVM, linux/amd64)",
+        "clang": "clang version 23.1.8 (Fedora 23.1.8-2.fc45)",
+        "platform": "Linux-7.3.9-300.fc45.x86_64-x86_64-with-glibc2.44",
+        "python": "3.15.3",
+        "baseline": {
+          "rss_kib": 2028,
+          "threads": 2,
+          "fds": 4
+        },
+        "seconds": 3,
+        "cycles": [
+          {
+            "steady": {
+              "attempts": 29706,
+              "outcomes": {
+                "ok": 29706
+              },
+              "elapsed_s": 3.0024,
+              "success_rps": 9894.2,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "ok": {
+                  "p50": 1.527,
+                  "p95": 2.782,
+                  "p99": 3.465
+                }
+              },
+              "windows": [
+                {
+                  "attempts": 9846,
+                  "outcomes": {
+                    "ok": 9846
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9846.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.528,
+                      "p95": 2.83,
+                      "p99": 3.577
+                    }
+                  },
+                  "rss_kib": 3052
+                },
+                {
+                  "attempts": 9873,
+                  "outcomes": {
+                    "ok": 9873
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9873.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.534,
+                      "p95": 2.766,
+                      "p99": 3.411
+                    }
+                  },
+                  "rss_kib": 3076
+                },
+                {
+                  "attempts": 9987,
+                  "outcomes": {
+                    "ok": 9987
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9987.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.52,
+                      "p95": 2.738,
+                      "p99": 3.428
+                    }
+                  },
+                  "rss_kib": 3068
+                }
+              ],
+              "peak": {
+                "rss_kib": 3132,
+                "threads": 18,
+                "fds": 17
+              },
+              "samples": 428
+            },
+            "full": {
+              "attempts": 32,
+              "outcomes": {
+                "busy": 32
+              },
+              "elapsed_s": 0.2567,
+              "success_rps": 0.0,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "busy": {
+                  "p50": 3.263,
+                  "p95": 252.435,
+                  "p99": 252.663
+                }
+              },
+              "stalled": 12,
+              "held": {
+                "rss_kib": 2976,
+                "threads": 14,
+                "fds": 16
+              },
+              "wave_ms": [
+                253.042,
+                3.7
+              ],
+              "recovery_ms": 1.602
+            },
+            "recovery": {
+              "clients": 16,
+              "attempts": 512,
+              "successes": 512,
+              "errors": {},
+              "first_error": null,
+              "error_rate": 0.0,
+              "elapsed_s": 0.088676,
+              "success_rps": 5773.9,
+              "latency_ms": {
+                "p50": 2.452,
+                "p95": 5.701,
+                "p99": 6.669,
+                "p100": 9.273
+              }
+            },
+            "idle": {
+              "rss_kib": 2924,
+              "threads": 2,
+              "fds": 4
+            },
+            "elapsed_s": 4.576,
+            "stats": {
+              "event": "gora.http",
+              "state": "running",
+              "pid": 1455716,
+              "uptime_ms": 4001,
+              "limit": 12,
+              "active": 0,
+              "peak": 12,
+              "admitted": 30358,
+              "completed": 30358,
+              "overload_rejected": 32,
+              "start_failures": 0,
+              "shutdown_rejected": 0,
+              "read_timeouts": 0,
+              "write_timeouts": 0,
+              "request_timeouts": 0,
+              "drain_active": 0,
+              "drain_ms": 0
+            }
+          },
+          {
+            "steady": {
+              "attempts": 29563,
+              "outcomes": {
+                "ok": 29563
+              },
+              "elapsed_s": 3.0023,
+              "success_rps": 9846.9,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "ok": {
+                  "p50": 1.528,
+                  "p95": 2.798,
+                  "p99": 3.641
+                }
+              },
+              "windows": [
+                {
+                  "attempts": 9645,
+                  "outcomes": {
+                    "ok": 9645
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9645.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.536,
+                      "p95": 2.937,
+                      "p99": 4.363
+                    }
+                  },
+                  "rss_kib": 3020
+                },
+                {
+                  "attempts": 10064,
+                  "outcomes": {
+                    "ok": 10064
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10064.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.509,
+                      "p95": 2.694,
+                      "p99": 3.359
+                    }
+                  },
+                  "rss_kib": 3096
+                },
+                {
+                  "attempts": 9854,
+                  "outcomes": {
+                    "ok": 9854
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9854.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.537,
+                      "p95": 2.782,
+                      "p99": 3.498
+                    }
+                  },
+                  "rss_kib": 2964
+                }
+              ],
+              "peak": {
+                "rss_kib": 3148,
+                "threads": 18,
+                "fds": 17
+              },
+              "samples": 424
+            },
+            "full": {
+              "attempts": 32,
+              "outcomes": {
+                "busy": 32
+              },
+              "elapsed_s": 0.2574,
+              "success_rps": 0.0,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "busy": {
+                  "p50": 3.38,
+                  "p95": 253.321,
+                  "p99": 253.478
+                }
+              },
+              "stalled": 12,
+              "held": {
+                "rss_kib": 2988,
+                "threads": 14,
+                "fds": 16
+              },
+              "wave_ms": [
+                253.791,
+                3.614
+              ],
+              "recovery_ms": 1.53
+            },
+            "recovery": {
+              "clients": 16,
+              "attempts": 512,
+              "successes": 512,
+              "errors": {},
+              "first_error": null,
+              "error_rate": 0.0,
+              "elapsed_s": 0.088688,
+              "success_rps": 5773.1,
+              "latency_ms": {
+                "p50": 2.39,
+                "p95": 5.858,
+                "p99": 7.236,
+                "p100": 10.11
+              }
+            },
+            "idle": {
+              "rss_kib": 2928,
+              "threads": 2,
+              "fds": 4
+            },
+            "elapsed_s": 9.156,
+            "stats": {
+              "event": "gora.http",
+              "state": "running",
+              "pid": 1455716,
+              "uptime_ms": 8001,
+              "limit": 12,
+              "active": 0,
+              "peak": 12,
+              "admitted": 60445,
+              "completed": 60445,
+              "overload_rejected": 64,
+              "start_failures": 0,
+              "shutdown_rejected": 0,
+              "read_timeouts": 0,
+              "write_timeouts": 0,
+              "request_timeouts": 0,
+              "drain_active": 0,
+              "drain_ms": 0
+            }
+          }
+        ],
+        "snapshots": 10,
+        "final": {
+          "event": "gora.http",
+          "state": "graceful",
+          "pid": 1455716,
+          "uptime_ms": 9200,
+          "limit": 12,
+          "active": 0,
+          "peak": 12,
+          "admitted": 60445,
+          "completed": 60445,
+          "overload_rejected": 64,
+          "start_failures": 0,
+          "shutdown_rejected": 0,
+          "read_timeouts": 0,
+          "write_timeouts": 0,
+          "request_timeouts": 0,
+          "drain_active": 0,
+          "drain_ms": 0
+        },
+        "source_sha256": "6d43494cef72cd62f3f68f758ca8750c4f613e9cc247be69523d181be2ea2e0f",
+        "warmup": 128,
+        "lanes": 16,
+        "sample_interval_ms": 2.0
+      }
+    },
+    {
+      "baseline": {
+        "compiler": "gorac v2.3.0 (6f959b76dedd6926bee3b7449e16696bec7e17af, LLVM, linux/amd64)",
+        "clang": "clang version 23.1.8 (Fedora 23.1.8-2.fc45)",
+        "platform": "Linux-7.3.9-300.fc45.x86_64-x86_64-with-glibc2.44",
+        "python": "3.15.3",
+        "baseline": {
+          "rss_kib": 2028,
+          "threads": 2,
+          "fds": 4
+        },
+        "seconds": 3,
+        "cycles": [
+          {
+            "steady": {
+              "attempts": 30023,
+              "outcomes": {
+                "ok": 30023
+              },
+              "elapsed_s": 3.0022,
+              "success_rps": 10000.4,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "ok": {
+                  "p50": 1.51,
+                  "p95": 2.738,
+                  "p99": 3.424
+                }
+              },
+              "windows": [
+                {
+                  "attempts": 9942,
+                  "outcomes": {
+                    "ok": 9942
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9942.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.517,
+                      "p95": 2.772,
+                      "p99": 3.559
+                    }
+                  },
+                  "rss_kib": 3064
+                },
+                {
+                  "attempts": 10037,
+                  "outcomes": {
+                    "ok": 10037
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10037.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.506,
+                      "p95": 2.708,
+                      "p99": 3.39
+                    }
+                  },
+                  "rss_kib": 3052
+                },
+                {
+                  "attempts": 10044,
+                  "outcomes": {
+                    "ok": 10044
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10044.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.507,
+                      "p95": 2.738,
+                      "p99": 3.351
+                    }
+                  },
+                  "rss_kib": 3108
+                }
+              ],
+              "peak": {
+                "rss_kib": 3136,
+                "threads": 18,
+                "fds": 17
+              },
+              "samples": 435
+            },
+            "full": {
+              "attempts": 32,
+              "outcomes": {
+                "busy": 32
+              },
+              "elapsed_s": 0.2569,
+              "success_rps": 0.0,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "busy": {
+                  "p50": 3.314,
+                  "p95": 252.661,
+                  "p99": 252.732
+                }
+              },
+              "stalled": 12,
+              "held": {
+                "rss_kib": 2976,
+                "threads": 14,
+                "fds": 16
+              },
+              "wave_ms": [
+                253.208,
+                3.707
+              ],
+              "recovery_ms": 1.585
+            },
+            "recovery": {
+              "clients": 16,
+              "attempts": 512,
+              "successes": 512,
+              "errors": {},
+              "first_error": null,
+              "error_rate": 0.0,
+              "elapsed_s": 0.08907,
+              "success_rps": 5748.3,
+              "latency_ms": {
+                "p50": 2.357,
+                "p95": 5.624,
+                "p99": 7.344,
+                "p100": 8.433
+              }
+            },
+            "idle": {
+              "rss_kib": 2920,
+              "threads": 2,
+              "fds": 4
+            },
+            "elapsed_s": 4.576,
+            "stats": {
+              "event": "gora.http",
+              "state": "running",
+              "pid": 1576272,
+              "uptime_ms": 4000,
+              "limit": 12,
+              "active": 0,
+              "peak": 12,
+              "admitted": 30675,
+              "completed": 30675,
+              "overload_rejected": 32,
+              "start_failures": 0,
+              "shutdown_rejected": 0,
+              "read_timeouts": 0,
+              "write_timeouts": 0,
+              "request_timeouts": 0,
+              "drain_active": 0,
+              "drain_ms": 0
+            }
+          },
+          {
+            "steady": {
+              "attempts": 29752,
+              "outcomes": {
+                "ok": 29752
+              },
+              "elapsed_s": 3.002,
+              "success_rps": 9910.6,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "ok": {
+                  "p50": 1.519,
+                  "p95": 2.776,
+                  "p99": 3.654
+                }
+              },
+              "windows": [
+                {
+                  "attempts": 9625,
+                  "outcomes": {
+                    "ok": 9625
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9625.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.535,
+                      "p95": 2.961,
+                      "p99": 4.404
+                    }
+                  },
+                  "rss_kib": 3020
+                },
+                {
+                  "attempts": 10003,
+                  "outcomes": {
+                    "ok": 10003
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10003.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.523,
+                      "p95": 2.699,
+                      "p99": 3.332
+                    }
+                  },
+                  "rss_kib": 3044
+                },
+                {
+                  "attempts": 10124,
+                  "outcomes": {
+                    "ok": 10124
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10124.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.5,
+                      "p95": 2.689,
+                      "p99": 3.365
+                    }
+                  },
+                  "rss_kib": 3112
+                }
+              ],
+              "peak": {
+                "rss_kib": 3148,
+                "threads": 19,
+                "fds": 17
+              },
+              "samples": 422
+            },
+            "full": {
+              "attempts": 32,
+              "outcomes": {
+                "busy": 32
+              },
+              "elapsed_s": 0.2571,
+              "success_rps": 0.0,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "busy": {
+                  "p50": 2.955,
+                  "p95": 252.958,
+                  "p99": 252.994
+                }
+              },
+              "stalled": 12,
+              "held": {
+                "rss_kib": 3000,
+                "threads": 14,
+                "fds": 16
+              },
+              "wave_ms": [
+                253.347,
+                3.71
+              ],
+              "recovery_ms": 1.509
+            },
+            "recovery": {
+              "clients": 16,
+              "attempts": 512,
+              "successes": 512,
+              "errors": {},
+              "first_error": null,
+              "error_rate": 0.0,
+              "elapsed_s": 0.08544,
+              "success_rps": 5992.5,
+              "latency_ms": {
+                "p50": 2.287,
+                "p95": 5.326,
+                "p99": 6.401,
+                "p100": 8.648
+              }
+            },
+            "idle": {
+              "rss_kib": 2940,
+              "threads": 2,
+              "fds": 4
+            },
+            "elapsed_s": 9.152,
+            "stats": {
+              "event": "gora.http",
+              "state": "running",
+              "pid": 1576272,
+              "uptime_ms": 8001,
+              "limit": 12,
+              "active": 0,
+              "peak": 12,
+              "admitted": 60951,
+              "completed": 60951,
+              "overload_rejected": 64,
+              "start_failures": 0,
+              "shutdown_rejected": 0,
+              "read_timeouts": 0,
+              "write_timeouts": 0,
+              "request_timeouts": 0,
+              "drain_active": 0,
+              "drain_ms": 0
+            }
+          }
+        ],
+        "snapshots": 10,
+        "final": {
+          "event": "gora.http",
+          "state": "graceful",
+          "pid": 1576272,
+          "uptime_ms": 9200,
+          "limit": 12,
+          "active": 0,
+          "peak": 12,
+          "admitted": 60951,
+          "completed": 60951,
+          "overload_rejected": 64,
+          "start_failures": 0,
+          "shutdown_rejected": 0,
+          "read_timeouts": 0,
+          "write_timeouts": 0,
+          "request_timeouts": 0,
+          "drain_active": 0,
+          "drain_ms": 0
+        },
+        "source_sha256": "6d43494cef72cd62f3f68f758ca8750c4f613e9cc247be69523d181be2ea2e0f",
+        "warmup": 128,
+        "lanes": 16,
+        "sample_interval_ms": 2.0
+      },
+      "candidate": {
+        "compiler": "gorac v2.3.0-dev+gfb8faf44d6f1.dirty (fb8faf44d6f1e3b3db12b422f7a8e3728770c969, LLVM, linux/amd64)",
+        "clang": "clang version 23.1.8 (Fedora 23.1.8-2.fc45)",
+        "platform": "Linux-7.3.9-300.fc45.x86_64-x86_64-with-glibc2.44",
+        "python": "3.15.3",
+        "baseline": {
+          "rss_kib": 2032,
+          "threads": 2,
+          "fds": 4
+        },
+        "seconds": 3,
+        "cycles": [
+          {
+            "steady": {
+              "attempts": 30116,
+              "outcomes": {
+                "ok": 30116
+              },
+              "elapsed_s": 3.002,
+              "success_rps": 10031.9,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "ok": {
+                  "p50": 1.508,
+                  "p95": 2.725,
+                  "p99": 3.386
+                }
+              },
+              "windows": [
+                {
+                  "attempts": 9978,
+                  "outcomes": {
+                    "ok": 9978
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9978.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.516,
+                      "p95": 2.752,
+                      "p99": 3.433
+                    }
+                  },
+                  "rss_kib": 3076
+                },
+                {
+                  "attempts": 10038,
+                  "outcomes": {
+                    "ok": 10038
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10038.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.509,
+                      "p95": 2.75,
+                      "p99": 3.411
+                    }
+                  },
+                  "rss_kib": 3012
+                },
+                {
+                  "attempts": 10100,
+                  "outcomes": {
+                    "ok": 10100
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10100.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.498,
+                      "p95": 2.686,
+                      "p99": 3.323
+                    }
+                  },
+                  "rss_kib": 3096
+                }
+              ],
+              "peak": {
+                "rss_kib": 3132,
+                "threads": 18,
+                "fds": 17
+              },
+              "samples": 427
+            },
+            "full": {
+              "attempts": 32,
+              "outcomes": {
+                "busy": 32
+              },
+              "elapsed_s": 0.2578,
+              "success_rps": 0.0,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "busy": {
+                  "p50": 3.289,
+                  "p95": 253.496,
+                  "p99": 253.741
+                }
+              },
+              "stalled": 12,
+              "held": {
+                "rss_kib": 2984,
+                "threads": 14,
+                "fds": 16
+              },
+              "wave_ms": [
+                254.005,
+                3.779
+              ],
+              "recovery_ms": 1.597
+            },
+            "recovery": {
+              "clients": 16,
+              "attempts": 512,
+              "successes": 512,
+              "errors": {},
+              "first_error": null,
+              "error_rate": 0.0,
+              "elapsed_s": 0.084266,
+              "success_rps": 6076.0,
+              "latency_ms": {
+                "p50": 2.239,
+                "p95": 5.272,
+                "p99": 6.81,
+                "p100": 7.929
+              }
+            },
+            "idle": {
+              "rss_kib": 2928,
+              "threads": 2,
+              "fds": 4
+            },
+            "elapsed_s": 4.572,
+            "stats": {
+              "event": "gora.http",
+              "state": "running",
+              "pid": 1697853,
+              "uptime_ms": 4001,
+              "limit": 12,
+              "active": 0,
+              "peak": 12,
+              "admitted": 30768,
+              "completed": 30768,
+              "overload_rejected": 32,
+              "start_failures": 0,
+              "shutdown_rejected": 0,
+              "read_timeouts": 0,
+              "write_timeouts": 0,
+              "request_timeouts": 0,
+              "drain_active": 0,
+              "drain_ms": 0
+            }
+          },
+          {
+            "steady": {
+              "attempts": 29779,
+              "outcomes": {
+                "ok": 29779
+              },
+              "elapsed_s": 3.0023,
+              "success_rps": 9918.7,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "ok": {
+                  "p50": 1.515,
+                  "p95": 2.763,
+                  "p99": 3.616
+                }
+              },
+              "windows": [
+                {
+                  "attempts": 9615,
+                  "outcomes": {
+                    "ok": 9615
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9615.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.532,
+                      "p95": 2.914,
+                      "p99": 4.403
+                    }
+                  },
+                  "rss_kib": 3092
+                },
+                {
+                  "attempts": 10086,
+                  "outcomes": {
+                    "ok": 10086
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10086.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.513,
+                      "p95": 2.686,
+                      "p99": 3.349
+                    }
+                  },
+                  "rss_kib": 3048
+                },
+                {
+                  "attempts": 10078,
+                  "outcomes": {
+                    "ok": 10078
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10078.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.505,
+                      "p95": 2.702,
+                      "p99": 3.334
+                    }
+                  },
+                  "rss_kib": 2996
+                }
+              ],
+              "peak": {
+                "rss_kib": 3144,
+                "threads": 19,
+                "fds": 17
+              },
+              "samples": 427
+            },
+            "full": {
+              "attempts": 32,
+              "outcomes": {
+                "busy": 32
+              },
+              "elapsed_s": 0.2565,
+              "success_rps": 0.0,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "busy": {
+                  "p50": 2.665,
+                  "p95": 252.742,
+                  "p99": 253.027
+                }
+              },
+              "stalled": 12,
+              "held": {
+                "rss_kib": 3004,
+                "threads": 14,
+                "fds": 16
+              },
+              "wave_ms": [
+                253.205,
+                3.322
+              ],
+              "recovery_ms": 1.661
+            },
+            "recovery": {
+              "clients": 16,
+              "attempts": 512,
+              "successes": 512,
+              "errors": {},
+              "first_error": null,
+              "error_rate": 0.0,
+              "elapsed_s": 0.086556,
+              "success_rps": 5915.3,
+              "latency_ms": {
+                "p50": 2.299,
+                "p95": 5.437,
+                "p99": 6.559,
+                "p100": 7.4
+              }
+            },
+            "idle": {
+              "rss_kib": 2940,
+              "threads": 2,
+              "fds": 4
+            },
+            "elapsed_s": 9.149,
+            "stats": {
+              "event": "gora.http",
+              "state": "running",
+              "pid": 1697853,
+              "uptime_ms": 8001,
+              "limit": 12,
+              "active": 0,
+              "peak": 12,
+              "admitted": 61071,
+              "completed": 61071,
+              "overload_rejected": 64,
+              "start_failures": 0,
+              "shutdown_rejected": 0,
+              "read_timeouts": 0,
+              "write_timeouts": 0,
+              "request_timeouts": 0,
+              "drain_active": 0,
+              "drain_ms": 0
+            }
+          }
+        ],
+        "snapshots": 10,
+        "final": {
+          "event": "gora.http",
+          "state": "graceful",
+          "pid": 1697853,
+          "uptime_ms": 9196,
+          "limit": 12,
+          "active": 0,
+          "peak": 12,
+          "admitted": 61071,
+          "completed": 61071,
+          "overload_rejected": 64,
+          "start_failures": 0,
+          "shutdown_rejected": 0,
+          "read_timeouts": 0,
+          "write_timeouts": 0,
+          "request_timeouts": 0,
+          "drain_active": 0,
+          "drain_ms": 0
+        },
+        "source_sha256": "6d43494cef72cd62f3f68f758ca8750c4f613e9cc247be69523d181be2ea2e0f",
+        "warmup": 128,
+        "lanes": 16,
+        "sample_interval_ms": 2.0
+      }
+    },
+    {
+      "candidate": {
+        "compiler": "gorac v2.3.0-dev+gfb8faf44d6f1.dirty (fb8faf44d6f1e3b3db12b422f7a8e3728770c969, LLVM, linux/amd64)",
+        "clang": "clang version 23.1.8 (Fedora 23.1.8-2.fc45)",
+        "platform": "Linux-7.3.9-300.fc45.x86_64-x86_64-with-glibc2.44",
+        "python": "3.15.3",
+        "baseline": {
+          "rss_kib": 2032,
+          "threads": 2,
+          "fds": 4
+        },
+        "seconds": 3,
+        "cycles": [
+          {
+            "steady": {
+              "attempts": 30151,
+              "outcomes": {
+                "ok": 30151
+              },
+              "elapsed_s": 3.0019,
+              "success_rps": 10043.9,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "ok": {
+                  "p50": 1.504,
+                  "p95": 2.732,
+                  "p99": 3.41
+                }
+              },
+              "windows": [
+                {
+                  "attempts": 9969,
+                  "outcomes": {
+                    "ok": 9969
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9969.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.512,
+                      "p95": 2.762,
+                      "p99": 3.558
+                    }
+                  },
+                  "rss_kib": 3060
+                },
+                {
+                  "attempts": 10038,
+                  "outcomes": {
+                    "ok": 10038
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10038.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.506,
+                      "p95": 2.735,
+                      "p99": 3.41
+                    }
+                  },
+                  "rss_kib": 3092
+                },
+                {
+                  "attempts": 10144,
+                  "outcomes": {
+                    "ok": 10144
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10144.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.495,
+                      "p95": 2.696,
+                      "p99": 3.305
+                    }
+                  },
+                  "rss_kib": 2956
+                }
+              ],
+              "peak": {
+                "rss_kib": 3128,
+                "threads": 19,
+                "fds": 17
+              },
+              "samples": 425
+            },
+            "full": {
+              "attempts": 32,
+              "outcomes": {
+                "busy": 32
+              },
+              "elapsed_s": 0.2576,
+              "success_rps": 0.0,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "busy": {
+                  "p50": 3.068,
+                  "p95": 253.476,
+                  "p99": 253.94
+                }
+              },
+              "stalled": 12,
+              "held": {
+                "rss_kib": 2984,
+                "threads": 14,
+                "fds": 16
+              },
+              "wave_ms": [
+                254.104,
+                3.448
+              ],
+              "recovery_ms": 1.595
+            },
+            "recovery": {
+              "clients": 16,
+              "attempts": 512,
+              "successes": 512,
+              "errors": {},
+              "first_error": null,
+              "error_rate": 0.0,
+              "elapsed_s": 0.088539,
+              "success_rps": 5782.7,
+              "latency_ms": {
+                "p50": 2.394,
+                "p95": 5.369,
+                "p99": 6.812,
+                "p100": 8.143
+              }
+            },
+            "idle": {
+              "rss_kib": 2932,
+              "threads": 2,
+              "fds": 4
+            },
+            "elapsed_s": 4.575,
+            "stats": {
+              "event": "gora.http",
+              "state": "running",
+              "pid": 1819643,
+              "uptime_ms": 4001,
+              "limit": 12,
+              "active": 0,
+              "peak": 12,
+              "admitted": 30803,
+              "completed": 30803,
+              "overload_rejected": 32,
+              "start_failures": 0,
+              "shutdown_rejected": 0,
+              "read_timeouts": 0,
+              "write_timeouts": 0,
+              "request_timeouts": 0,
+              "drain_active": 0,
+              "drain_ms": 0
+            }
+          },
+          {
+            "steady": {
+              "attempts": 29422,
+              "outcomes": {
+                "ok": 29422
+              },
+              "elapsed_s": 3.0019,
+              "success_rps": 9801.1,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "ok": {
+                  "p50": 1.524,
+                  "p95": 2.819,
+                  "p99": 3.826
+                }
+              },
+              "windows": [
+                {
+                  "attempts": 9567,
+                  "outcomes": {
+                    "ok": 9567
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9567.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.534,
+                      "p95": 2.985,
+                      "p99": 4.728
+                    }
+                  },
+                  "rss_kib": 3116
+                },
+                {
+                  "attempts": 10046,
+                  "outcomes": {
+                    "ok": 10046
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10046.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.509,
+                      "p95": 2.703,
+                      "p99": 3.398
+                    }
+                  },
+                  "rss_kib": 3088
+                },
+                {
+                  "attempts": 9809,
+                  "outcomes": {
+                    "ok": 9809
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9809.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.531,
+                      "p95": 2.823,
+                      "p99": 3.583
+                    }
+                  },
+                  "rss_kib": 2984
+                }
+              ],
+              "peak": {
+                "rss_kib": 3152,
+                "threads": 21,
+                "fds": 17
+              },
+              "samples": 430
+            },
+            "full": {
+              "attempts": 32,
+              "outcomes": {
+                "busy": 32
+              },
+              "elapsed_s": 0.2578,
+              "success_rps": 0.0,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "busy": {
+                  "p50": 3.562,
+                  "p95": 253.599,
+                  "p99": 253.892
+                }
+              },
+              "stalled": 12,
+              "held": {
+                "rss_kib": 3008,
+                "threads": 14,
+                "fds": 16
+              },
+              "wave_ms": [
+                254.046,
+                3.758
+              ],
+              "recovery_ms": 1.586
+            },
+            "recovery": {
+              "clients": 16,
+              "attempts": 512,
+              "successes": 512,
+              "errors": {},
+              "first_error": null,
+              "error_rate": 0.0,
+              "elapsed_s": 0.086553,
+              "success_rps": 5915.5,
+              "latency_ms": {
+                "p50": 2.339,
+                "p95": 5.75,
+                "p99": 7.314,
+                "p100": 9.498
+              }
+            },
+            "idle": {
+              "rss_kib": 2948,
+              "threads": 2,
+              "fds": 4
+            },
+            "elapsed_s": 9.152,
+            "stats": {
+              "event": "gora.http",
+              "state": "running",
+              "pid": 1819643,
+              "uptime_ms": 8001,
+              "limit": 12,
+              "active": 0,
+              "peak": 12,
+              "admitted": 60749,
+              "completed": 60749,
+              "overload_rejected": 64,
+              "start_failures": 0,
+              "shutdown_rejected": 0,
+              "read_timeouts": 0,
+              "write_timeouts": 0,
+              "request_timeouts": 0,
+              "drain_active": 0,
+              "drain_ms": 0
+            }
+          }
+        ],
+        "snapshots": 10,
+        "final": {
+          "event": "gora.http",
+          "state": "graceful",
+          "pid": 1819643,
+          "uptime_ms": 9194,
+          "limit": 12,
+          "active": 0,
+          "peak": 12,
+          "admitted": 60749,
+          "completed": 60749,
+          "overload_rejected": 64,
+          "start_failures": 0,
+          "shutdown_rejected": 0,
+          "read_timeouts": 0,
+          "write_timeouts": 0,
+          "request_timeouts": 0,
+          "drain_active": 0,
+          "drain_ms": 0
+        },
+        "source_sha256": "6d43494cef72cd62f3f68f758ca8750c4f613e9cc247be69523d181be2ea2e0f",
+        "warmup": 128,
+        "lanes": 16,
+        "sample_interval_ms": 2.0
+      },
+      "baseline": {
+        "compiler": "gorac v2.3.0 (6f959b76dedd6926bee3b7449e16696bec7e17af, LLVM, linux/amd64)",
+        "clang": "clang version 23.1.8 (Fedora 23.1.8-2.fc45)",
+        "platform": "Linux-7.3.9-300.fc45.x86_64-x86_64-with-glibc2.44",
+        "python": "3.15.3",
+        "baseline": {
+          "rss_kib": 2032,
+          "threads": 2,
+          "fds": 4
+        },
+        "seconds": 3,
+        "cycles": [
+          {
+            "steady": {
+              "attempts": 29919,
+              "outcomes": {
+                "ok": 29919
+              },
+              "elapsed_s": 3.0017,
+              "success_rps": 9967.2,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "ok": {
+                  "p50": 1.517,
+                  "p95": 2.755,
+                  "p99": 3.443
+                }
+              },
+              "windows": [
+                {
+                  "attempts": 10013,
+                  "outcomes": {
+                    "ok": 10013
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10013.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.511,
+                      "p95": 2.739,
+                      "p99": 3.392
+                    }
+                  },
+                  "rss_kib": 3076
+                },
+                {
+                  "attempts": 10085,
+                  "outcomes": {
+                    "ok": 10085
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10085.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.503,
+                      "p95": 2.709,
+                      "p99": 3.388
+                    }
+                  },
+                  "rss_kib": 3044
+                },
+                {
+                  "attempts": 9821,
+                  "outcomes": {
+                    "ok": 9821
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9821.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.535,
+                      "p95": 2.823,
+                      "p99": 3.541
+                    }
+                  },
+                  "rss_kib": 2944
+                }
+              ],
+              "peak": {
+                "rss_kib": 3152,
+                "threads": 21,
+                "fds": 17
+              },
+              "samples": 434
+            },
+            "full": {
+              "attempts": 32,
+              "outcomes": {
+                "busy": 32
+              },
+              "elapsed_s": 0.2575,
+              "success_rps": 0.0,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "busy": {
+                  "p50": 3.28,
+                  "p95": 253.442,
+                  "p99": 253.571
+                }
+              },
+              "stalled": 12,
+              "held": {
+                "rss_kib": 2988,
+                "threads": 14,
+                "fds": 16
+              },
+              "wave_ms": [
+                253.623,
+                3.912
+              ],
+              "recovery_ms": 1.55
+            },
+            "recovery": {
+              "clients": 16,
+              "attempts": 512,
+              "successes": 512,
+              "errors": {},
+              "first_error": null,
+              "error_rate": 0.0,
+              "elapsed_s": 0.085776,
+              "success_rps": 5969.0,
+              "latency_ms": {
+                "p50": 2.299,
+                "p95": 5.416,
+                "p99": 6.728,
+                "p100": 9.68
+              }
+            },
+            "idle": {
+              "rss_kib": 2928,
+              "threads": 2,
+              "fds": 4
+            },
+            "elapsed_s": 4.572,
+            "stats": {
+              "event": "gora.http",
+              "state": "running",
+              "pid": 1940808,
+              "uptime_ms": 4001,
+              "limit": 12,
+              "active": 0,
+              "peak": 12,
+              "admitted": 30571,
+              "completed": 30571,
+              "overload_rejected": 32,
+              "start_failures": 0,
+              "shutdown_rejected": 0,
+              "read_timeouts": 0,
+              "write_timeouts": 0,
+              "request_timeouts": 0,
+              "drain_active": 0,
+              "drain_ms": 0
+            }
+          },
+          {
+            "steady": {
+              "attempts": 29785,
+              "outcomes": {
+                "ok": 29785
+              },
+              "elapsed_s": 3.0019,
+              "success_rps": 9921.9,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "ok": {
+                  "p50": 1.515,
+                  "p95": 2.773,
+                  "p99": 3.634
+                }
+              },
+              "windows": [
+                {
+                  "attempts": 9638,
+                  "outcomes": {
+                    "ok": 9638
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 9638.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.529,
+                      "p95": 2.941,
+                      "p99": 4.354
+                    }
+                  },
+                  "rss_kib": 3112
+                },
+                {
+                  "attempts": 10035,
+                  "outcomes": {
+                    "ok": 10035
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10035.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.514,
+                      "p95": 2.73,
+                      "p99": 3.441
+                    }
+                  },
+                  "rss_kib": 3064
+                },
+                {
+                  "attempts": 10112,
+                  "outcomes": {
+                    "ok": 10112
+                  },
+                  "elapsed_s": 1.0,
+                  "success_rps": 10112.0,
+                  "timeout_rate": 0.0,
+                  "latency_ms": {
+                    "ok": {
+                      "p50": 1.501,
+                      "p95": 2.702,
+                      "p99": 3.295
+                    }
+                  },
+                  "rss_kib": 2976
+                }
+              ],
+              "peak": {
+                "rss_kib": 3144,
+                "threads": 19,
+                "fds": 17
+              },
+              "samples": 424
+            },
+            "full": {
+              "attempts": 32,
+              "outcomes": {
+                "busy": 32
+              },
+              "elapsed_s": 0.2561,
+              "success_rps": 0.0,
+              "timeout_rate": 0.0,
+              "latency_ms": {
+                "busy": {
+                  "p50": 2.993,
+                  "p95": 252.0,
+                  "p99": 252.177
+                }
+              },
+              "stalled": 12,
+              "held": {
+                "rss_kib": 3000,
+                "threads": 14,
+                "fds": 16
+              },
+              "wave_ms": [
+                252.47,
+                3.588
+              ],
+              "recovery_ms": 1.548
+            },
+            "recovery": {
+              "clients": 16,
+              "attempts": 512,
+              "successes": 512,
+              "errors": {},
+              "first_error": null,
+              "error_rate": 0.0,
+              "elapsed_s": 0.086297,
+              "success_rps": 5933.0,
+              "latency_ms": {
+                "p50": 2.243,
+                "p95": 5.526,
+                "p99": 6.923,
+                "p100": 11.562
+              }
+            },
+            "idle": {
+              "rss_kib": 2936,
+              "threads": 2,
+              "fds": 4
+            },
+            "elapsed_s": 9.147,
+            "stats": {
+              "event": "gora.http",
+              "state": "running",
+              "pid": 1940808,
+              "uptime_ms": 8001,
+              "limit": 12,
+              "active": 0,
+              "peak": 12,
+              "admitted": 60880,
+              "completed": 60880,
+              "overload_rejected": 64,
+              "start_failures": 0,
+              "shutdown_rejected": 0,
+              "read_timeouts": 0,
+              "write_timeouts": 0,
+              "request_timeouts": 0,
+              "drain_active": 0,
+              "drain_ms": 0
+            }
+          }
+        ],
+        "snapshots": 10,
+        "final": {
+          "event": "gora.http",
+          "state": "graceful",
+          "pid": 1940808,
+          "uptime_ms": 9192,
+          "limit": 12,
+          "active": 0,
+          "peak": 12,
+          "admitted": 60880,
+          "completed": 60880,
+          "overload_rejected": 64,
+          "start_failures": 0,
+          "shutdown_rejected": 0,
+          "read_timeouts": 0,
+          "write_timeouts": 0,
+          "request_timeouts": 0,
+          "drain_active": 0,
+          "drain_ms": 0
+        },
+        "source_sha256": "6d43494cef72cd62f3f68f758ca8750c4f613e9cc247be69523d181be2ea2e0f",
+        "warmup": 128,
+        "lanes": 16,
+        "sample_interval_ms": 2.0
+      }
+    }
+  ]
+}

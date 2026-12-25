@@ -37,6 +37,14 @@ class TestSoak(unittest.TestCase):
                      [a, b, dict(final, read_timeouts=1)]):
             with self.assertRaises(AssertionError):
                 soak.reconcile(cycles, rows)
+        # Warm-up is counted by the server exactly once, before cycle one.
+        warm_a, warm_b = idle(752, 32), idle(1476, 64)
+        warm_final = dict(warm_b, state="graceful")
+        soak.reconcile(cycles, [warm_a, warm_b, warm_final], warmup=128)
+        self.assertEqual([r["stats"] for r in cycles], [warm_a, warm_b])
+        for rows in ([a, b, final], [warm_a, idle(1604, 64), warm_final], [warm_a, warm_b, final]):
+            with self.assertRaises(AssertionError):
+                soak.reconcile(cycles, rows, warmup=128)
 
     def test_idle_boundaries(self):
         idle = dict(threads=2, fds=4, rss_kib=3000)

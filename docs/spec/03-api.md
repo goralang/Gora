@@ -2,7 +2,7 @@
 
 按名称查 [文本与集合](#文本与集合)、[错误与整数](#错误与整数)、[浮点转换](#浮点转换)、[命令行与文件](#命令行与文件)、[环境变量与路径](#环境变量与路径)、[严格 JSON](#严格-json)、[时间、数学与随机数](#时间数学与随机数)、[结构化日志](#结构化日志)、[字节缓冲区](#字节缓冲区)、[数据编码](#数据编码)、[路由](#路由与响应)、[通道](#请求内并发)、[HTML](#html-模板)。完整语法见[语言规范](01-language.md)。
 
-不带前缀的调用可直接使用。`num.parse_int` 需要在文件开头写 `import num "std/num"`，其余模块同理。表中的 `T` 表示值类型，`[T]` 表示数组，`R(T)` 表示成功得到 T、失败得到字符串的结果值。这些简记只用于说明接口。`语句` 表示不能拿返回值继续计算。
+不带前缀的调用可直接使用。`num.parse_int` 需要在文件开头写 `import num "std/num"`，其余模块同理。表中的 `T` 表示值类型，`[T]` 表示数组，`R(T)` 表示成功得到 T、失败得到字符串的结果值。数组简记中，`[int]` 和 `[string]` 从 2.4 起可直接用作[函数参数或普通返回值的标注](01-language.md#一维数组标注)。`语句` 表示不能拿返回值继续计算。
 
 除非另有说明，类型、下标、算术和资源错误不会自动变成 `err`。已知错误在检查或静态求值时报告，动态错误使 CLI 退出 1 或请求返回 500。按[诊断代码](02-compiler.md#运行时诊断)定位。下面的短例可放进 `main() => { … }`，服务片段放进 `app 8080 { … }`。
 
@@ -10,7 +10,7 @@
 
 | 调用 | 返回值与边界 | 示例 |
 | --- | --- | --- |
-| `len(s)`、`len(xs)` | int，字符串码点数、数组元素数或开发版缓冲区字节数 | `len("中😀")` 得 2 |
+| `len(s)`、`len(xs)` | int，字符串码点数、数组元素数或字节缓冲区的字节数 | `len("中😀")` 得 2 |
 | `byte_len(s)`、`text.byte_len(s)` | int，UTF-8 字节数 | `byte_len("中😀")` 得 7 |
 | `text.rune_count(s)` | int，只接收字符串 | `text.rune_count("中")` 得 1 |
 | `text.byte_slice(s, a, b)` | string，半开字节范围，越界或切断码点触发 E034 或 R002 | `text.byte_slice("中😀", 3, 7)` 得 `"😀"` |
@@ -156,10 +156,11 @@ main() => {
 
 ## 严格 JSON
 
-**2.3 版，限命令行**。导入 `import json "std/json"`。完整示例见[读取 JSON 配置](../guides/cli.md#读取-json-配置)。
+导入 `import json "std/json"`。2.3 版仅限命令行，见[读取 JSON 配置](../guides/cli.md#读取-json-配置)。**2.4 版**增加 [`json.request(req)`](../guides/http.md#严格读取请求体)，允许在服务及其导入的库中使用 `kind`、`get`、`at` 和下表中的四种 `as_*` 读取函数。`decode` 和 `encode` 仍限命令行。
 
 | 调用 | 返回值 | 行为 |
 | --- | --- | --- |
+| `json.request(req)` | R(T) | 仅限路由处理块。按 `json.decode` 的规则解析原始请求体，空正文返回 `invalid JSON`，非法编码返回 `invalid UTF-8`。根可以是任意 JSON 值 |
 | `json.decode(raw)` | R(T) | 解码单个 JSON 文档，对象为字典，`null` 为 `none`。拒绝未配对的 UTF-16 代理项、尾随内容和解码后重名的键 |
 | `json.encode(x)`、`json.kind(x)` | R(string)、string | 沿用 `data.encode` 的编码规则和 `data.kind` 的类型名。编码 `none` 得 `"null"`，JSON 数字原文可往返 |
 | `json.get(obj, key)` | R(T) | 字典必须含指定键。缺失返回 `missing JSON field`，已有空值返回 `ok(none)` |
@@ -168,7 +169,7 @@ main() => {
 | `json.as_int(v)` | R(int) | 仅接受 int64 整数。`1.0`、`1e0`、`"1"` 都返回 `expected JSON integer` |
 | `json.as_float(v)` | R(float) | int 走精确转换，小数和指数按 binary64 规则舍入，已有 float 直接返回。两种数值读取遇到超出 int64 的纯整数均报 `integer overflow` |
 
-语法错误返回 `invalid JSON`，重复键返回 `duplicate JSON key`，第 65 层容器返回 `JSON too deep`。解码预算为 16 MiB，包括字符串和键的 UTF-8 字节、保留的数字原文、每个数组元素 16 字节、每个对象成员 48 字节。编码结果也受 16 MiB 限制。超限返回 `data too large`。读取不可信文件时可先用 `fs.read_limit` 限制原始输入。已有 `data.decode` 仍允许重复键，HTTP 请求处理沿用[原有规则](#路由与响应)。
+语法错误返回 `invalid JSON`，重复键返回 `duplicate JSON key`，第 65 层容器返回 `JSON too deep`。解码预算为 16 MiB，包括字符串和键的 UTF-8 字节、保留的数字原文、每个数组元素 16 字节、每个对象成员 48 字节。编码结果也受 16 MiB 限制。超限返回 `data too large`。读取不可信文件时可先用 `fs.read_limit` 限制原始输入。已有 `data.decode` 仍允许重复键，`req.json` 沿用[原有规则](#路由与响应)。
 
 ## 时间、数学与随机数
 
@@ -217,7 +218,7 @@ CLI 同步写入。服务每个请求含所有任务最多尝试记录 16 条，
 
 ## 路由与响应
 
-`GET "/user/:id" (req) => { … }` 把单段路径绑定为字符串 `req.id`。固定路径优先。同一路径可分别接收 GET 和 POST。第一次访问 `req.json` 才解析并缓存 UTF-8 JSON 对象。读取缺失字段、无效 JSON 或顶层非对象返回 400，超过 1 MiB 返回 413。
+`GET "/user/:id" (req) => { … }` 把单段路径绑定为字符串 `req.id`。固定路径优先。同一路径可分别接收 GET 和 POST。第一次访问 `req.json` 时按旧规则解析并缓存 UTF-8 JSON 对象。读取缺失字段、无效 JSON 或顶层非对象返回 400，超过 1 MiB 返回 413。
 
 ```gora
 app 8080 {

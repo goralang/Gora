@@ -40,12 +40,13 @@ typeDecl = "type" name "{" typeField { "," typeField } "}" ;
 typeField = ident [ ":" fieldType ] ;
 typeName = [ name "." ] name ;
 fieldType = "int" | "float" | "string" | "bool" | typeName ;
+valueType = fieldType | "[" ( "int" | "string" ) "]" ;
 resultType = "result" "[" fieldType "," ( "string" | typeName ) "]" ;
 service = "app" (number | name) "{" { cors } (route | mount) { route | mount | cors } "}" ;
 cors    = "cors" string ;
 mount   = "static" string "=>" string ;
-function = name "(" [ parameter { "," parameter } ] ")" [ ":" (fieldType | resultType) ] "=>" (expr | block) ;
-parameter = name [ ":" fieldType ] ;
+function = name "(" [ parameter { "," parameter } ] ")" [ ":" (valueType | resultType) ] "=>" (expr | block) ;
+parameter = name [ ":" valueType ] ;
 route   = ("GET" | "POST") string [ "(" name ")" ] "=>" block ;
 block   = "{" { binding | propagate | indexedWrite | branch | match | return | loop | jump | task | send | close | effect } "}" ;
 indexedWrite = name "[" [ expr ] "]" "=" expr ;
@@ -368,10 +369,36 @@ total(items, factor: int): int => {
 main() => { print(total([2, -1, 4, 0, 8], 2)) }
 ```
 
-- 可标注 `int`、`float`、`string`、`bool`、本地或导入的命名记录。表达式函数可写 `twice(n: int): int => n * 2`。数组、字典和通道仍用无标注参数。`result[T, E]` 只用在返回位置。
+- 可标注 `int`、`float`、`string`、`bool`、本地或导入的命名记录。表达式函数可写 `twice(n: int): int => n * 2`。2.3 中数组、字典和通道使用无标注参数。`result[T, E]` 只用在返回位置。
 - 检查器在函数体内使用参数类型，在调用处使用声明的返回类型。即使形参从未读取，也检查对应实参。跨模块记录按声明身份区分。公开签名不得暴露私有记录。
 - 类型已知时，非法类型、实参冲突、返回冲突分别报 E095、E096、E097。动态值在静态求值或实际执行时校验，运行时不符报 R001，定位到实参或返回表达式。不会自动转换类型。
 - 未标注的参数继续接受动态值，同一个函数仍可处理多种类型。`--warn-types` 只控制可选分析，无法关闭显式约束。普通返回值不能使用 `?` 传播错误。
+
+### 一维数组标注
+
+**2.4 版**在函数参数和普通返回位置支持 `[int]` 与 `[string]`，也可以只标注其中一端。下面的程序输出 `12 a/b`。
+
+```gora
+total(items: [int]): int => {
+    let~ sum = 0
+    loop n in items {
+        sum = sum + n
+    }
+    ret sum
+}
+
+words(line: string): [string] => split(line, ",")
+
+main() => {
+    print(total([5, 7]), join(words("a,b"), "/"))
+}
+```
+
+- 每个元素都须符合声明，`[]` 同时满足两种标注。`[1.0]`、`["1"]` 和 `[none]` 都不满足 `[int]`。标注不约束数组长度或整数范围。嵌套标注、其他元素类型、记录字段和 `result` 分支暂不支持这种写法。
+- 对已标注的数组，索引和遍历得到相应元素类型，切片保留元素类型。直接传入 `total([5, "7"])` 时，E096 指向 `"7"`。已知的普通返回冲突报 E097。对不可变别名，诊断指向当前使用的变量。对 `push` 和数组字面量的常量切片，检查器可直接指出选中的冲突元素。例如 `total(["略过", 5, "7"][1..])` 指向 `"7"`，而 `total(["略过", 5][1..])` 合法。
+- 两种签名之间传递的数组可能为空。无法静态确定时，按实际值校验实参和返回值。静态路由求值失败报 E096 或 E097，额外逐项检查计入求值步数。原生程序报 R001，指出实参或返回位置，元素冲突另列出从 0 开始的首个错误下标，不输出元素内容。
+- `let~ copy = items` 创建的局部数组仍可改写、追加不同类型的值。再次传给有标注的函数时检查当前内容，先前的快照不受影响。未标注的函数仍可接收混合数组。
+- 对 HTTP 请求等外部数据，先校验输入并用 `result` 处理预期错误。违反函数约束属于程序错误，HTTP 仍返回 500。
 
 ### 结果值和匹配
 
@@ -434,8 +461,9 @@ POST "/hello/:name" (req) => {
 ```
 
 - 路径参数名使用 ident，单条路由内不能重复。`json` 留给请求体。每个参数匹配单段，在请求对象上读作字符串。静态路径优先于可匹配它的通用模式。相同路径可以分别声明 GET 和 POST。
-- 请求对象绑定不可变，名称由路由指定，作用域限于该处理块。请求体直到第一次读取 `req.json` 才解析，同一请求内重复读取使用缓存。未执行到的 JSON 读取不会触发校验。
-- 请求体须为 UTF-8 编码的单个 JSON 对象，允许空对象和尾部空白。上限为 1 MiB（含空白）。超出返回 413，格式错误、顶层非对象或无法读取指定的 JSON 字段返回 400。
+- 请求对象绑定不可变，名称由路由指定，作用域限于该处理块。第一次执行 `req.json` 或 2.4 版的 [`json.request(req)`](03-api.md#严格-json) 才读取请求体。两者共用原始字节，各自按需解析和缓存，同一请求最多读取一次网络正文。未执行的读取不会触发校验。
+- 两种读取方式均限制请求体为 1 MiB（含空白），超限直接返回 413。`req.json` 要求 UTF-8 编码的单个 JSON 对象，允许空对象和尾部空白。格式错误、顶层非对象或无法读取指定的 JSON 字段返回 400。
+- `json.request(req)` 接受任意单个 JSON 值，返回 `ok(value)` 或 `err(reason)`。调用限于路由处理块，传入请求绑定或类型已知的别名。在路由中匹配结果后，可把值传给普通函数或请求内任务。见[严格读取请求体](../guides/http.md#严格读取请求体)。
 - 可以直接 `ret 200 req.json`，也可将请求 JSON 对象作为响应字段，例如 `ret 201 { received: req.json }`。原样转发支持嵌套数组和对象。逐字段读取支持字符串、布尔值、int64 整数、这些标量组成的一维数组及子对象。null 和非整数数字不能单独取出参与运算。
 - 动态类型或算术错误等未能在检查阶段判定的程序错误返回 500。每次请求独立限制函数调用深度 128 层、总调用次数 10 万次，迭代器调用 100 万次，以及数组、字典写入、字符串拼接和构造响应字段的累计预算 16 MiB。
 
@@ -504,6 +532,8 @@ let item = Item("abc", true, none)
 
 2.3 版允许路由和请求内任务调用[时间、数学与随机数](03-api.md#时间数学与随机数)及[结构化日志](03-api.md#结构化日志)。UTC 转换与数学运算只依赖参数。读时钟、取随机数与写日志必须在运行时执行，不能用于服务的文件级初始化。服务不允许休眠或获取原始随机字节。入口和导入模块受相同限制，随机字节与日志额度按请求共享。
 
+2.4 版支持在路由处理块中调用 [`json.request(req)`](03-api.md#严格-json)。服务及其依赖可用 `json.kind`、`json.get`、`json.at` 和 `json.as_*` 读取已解码的值。`json.decode` 和 `json.encode` 仍限命令行。
+
 ### 命令行与文件 I/O
 
 ```gora
@@ -555,7 +585,7 @@ main() => {
 
 ### 工具程序的文件和数据接口
 
-2.3 版新增 [`std/env`、`std/path` 与 `std/fs` 限量读取](03-api.md#环境变量与路径)和 [`std/json`](03-api.md#严格-json)，仅用于命令行程序。环境变量缺失与空字符串、对象字段缺失与 `null` 分别处理。读取失败时可用 `?` 传播错误，见[配置工具](../guides/cli.md#读取-json-配置)。
+2.3 版新增 [`std/env`、`std/path` 与 `std/fs` 限量读取](03-api.md#环境变量与路径)和 [`std/json`](03-api.md#严格-json)，在该版本中仅用于命令行程序。2.4 版支持在服务中严格读取 JSON 请求体并提取字段。环境变量缺失与空字符串、对象字段缺失与 `null` 分别处理。读取失败时可用 `?` 传播错误，见[配置工具](../guides/cli.md#读取-json-配置)。
 
 `import fs "std/fs"` 和 `import data "std/data"` 提供以下命令行接口。HTTP 服务直接或间接调用时报告 E044。除 `kind` 外均返回结果，失败时为 `err(message)`。
 

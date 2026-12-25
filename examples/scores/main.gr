@@ -1,0 +1,59 @@
+import fs "std/fs"
+import json "std/json"
+import scores "library.gr"
+
+validate(document): result[int, scores.Issue] => {
+    if json.kind(document) != "dict" {
+        ret err(scores.Issue("$", "expected object"))
+    }
+    json.get(document, "scores") ? {
+        ok(items) => {
+            if items == none {
+                ret err(scores.Issue("scores", "null field"))
+            }
+            if json.kind(items) != "array" {
+                ret err(scores.Issue("scores", "expected array"))
+            }
+            ret scores.total(items)
+        }
+        err(reason) => ret err(scores.Issue("scores", "missing field"))
+    }
+}
+
+load(file: string): result[int, scores.Issue] => {
+    fs.read_limit(file, 1048576) ? {
+        ok(raw) => {
+            json.decode(raw) ? {
+                ok(document) => ret validate(document)
+                err(reason) => ret err(scores.Issue("$", reason))
+            }
+        }
+        err(reason) => ret err(scores.Issue("$", reason))
+    }
+}
+
+encode(value): string => {
+    json.encode(value) ? {
+        ok(text) => ret text
+        err(reason) => {
+            exit(1)
+        }
+    }
+}
+
+main() => {
+    let paths = args()
+    if len(paths) != 1 {
+        print("usage: scores FILE")
+        exit(2)
+    }
+    load(paths[0]) ? {
+        ok(sum) => {
+            print(encode({ sum: sum }))
+        }
+        err(issue) => {
+            print(encode(issue))
+            exit(1)
+        }
+    }
+}

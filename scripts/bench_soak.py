@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -11,7 +12,7 @@ import sys
 import tempfile
 from time import perf_counter as now, sleep
 
-from bench_http import ROOT, compile_service, load, measure, run_service, wait_for
+from bench_http import INTERVAL, ROOT, compile_service, load, measure, run_service, wait_for
 from bench_overload import LANES, slow, steady
 from check_http import service_source
 from check_http_stats import expect_totals, snapshots
@@ -31,11 +32,11 @@ def check_cycle(row):
         raise AssertionError(("recovery", recovery))
 
 
-def reconcile(cycles, rows):
+def reconcile(cycles, rows, *, warmup=0):
     # The client records one request per connection. Require an independent
     # running snapshot at each idle boundary, even if final totals match.
     running = iter(r for r in rows if r["state"] == "running" and not r["active"])
-    admitted = rejected = 0
+    admitted, rejected = warmup, 0
     for i, cycle in enumerate(cycles, 1):
         admitted += cycle["steady"]["attempts"] + LIMIT + RECOVERY
         rejected += 2 * LANES
@@ -79,7 +80,7 @@ def write_csv(path, cycles):
                              stats["admitted"], stats["completed"], stats["overload_rejected"]])
 
 
-def run(compiler, work, count, seconds):
+def run(compiler, work, count, seconds, *, warmup=0):
     source, port = service_source(work)
     clang = os.getenv("CLANG") or "clang"
     binary = compile_service(compiler, clang, source, port)
@@ -87,6 +88,11 @@ def run(compiler, work, count, seconds):
     cycles = []
     with run_service(binary, None, stats_log=log) as pid:
         idle = wait_for(pid, 2)
+        if warmup:
+            initial = load(port, LANES, warmup)
+            if initial["successes"] != warmup or initial["attempts"] != warmup:
+                raise AssertionError(("warmup", initial))
+            wait_for(pid, idle["threads"], idle["fds"])
         start = now()
         for i in range(1, count + 1):
             normal = measure(pid, lambda: steady(port, pid, seconds))
@@ -104,12 +110,23 @@ def run(compiler, work, count, seconds):
             print(f"{i}/{count} {row['elapsed_s']}s {normal['success_rps']} req/s "
                   f"idle {row['idle']['rss_kib']} KiB", file=sys.stderr, flush=True)
     rows = snapshots(log, pid, LIMIT, "graceful")
-    reconcile(cycles, rows)
+    reconcile(cycles, rows, warmup=warmup)
     check_idle(idle, cycles)
     return dict(compiler=subprocess.check_output([compiler, "version"], text=True).strip(),
                 clang=subprocess.check_output([clang, "--version"], text=True).splitlines()[0],
                 platform=platform.platform(), python=platform.python_version(), baseline=idle,
                 seconds=seconds, cycles=cycles, snapshots=len(rows), final=rows[-1])
+
+
+def trial(compiler, work, *, count=2, seconds=3):
+    """One warmed service for a paired compiler comparison on Linux."""
+    if count < 1 or seconds < 3:
+        raise ValueError("need at least one cycle and three seconds per cycle")
+    warmup = 128
+    report = run(compiler, work, count, seconds, warmup=warmup)
+    template = ROOT / "scripts/testdata/llvm/http.gr"
+    return dict(report, source_sha256=hashlib.sha256(template.read_bytes()).hexdigest(),
+                warmup=warmup, lanes=LANES, sample_interval_ms=INTERVAL * 1000)
 
 
 if __name__ == "__main__":

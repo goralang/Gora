@@ -18,34 +18,42 @@ def library(value):
 """.encode()
 
 
-def fixture(root, count, cases):
+def workspace(root, count):
     names = [f"unit{i}" for i in range(count)]
     for name in names:
         member = root / name
         (member / "src").mkdir(parents=True)
-        (member / "tests").mkdir()
         (member / "gora.toml").write_bytes(f'[package]\nname="{name}"\nversion="0.1.0"\n'.encode())
         (member / "gora.lock").write_bytes(b'{"dependencies":{},"format":1,"packages":{}}\n')
+    (root / "gora.work").write_text(json.dumps(dict(format=1, members=names)), encoding="utf-8")
+    return names
+
+
+def fixture(root, count, cases):
+    names = workspace(root, count)
+    for name in names:
+        member = root / name
+        (member / "tests").mkdir()
         (member / "src/lib.gr").write_bytes(library(1))
         (member / "src/idle.gr").write_bytes(b"pub idle()=>0\n")
         header = f'import m "pkg/{name}"\n'
         (member / "src/main.gr").write_bytes((header + 'main()=>{print(m.value(10))}\n').encode())
         tests = "".join(f"test_{i}()=>m.value({i})>{i} && m.value(-1)==0\n" for i in range(cases))
         (member / "tests/all_test.gr").write_bytes((header + tests).encode())
-    (root / "gora.work").write_text(json.dumps(dict(format=1, members=names)), encoding="utf-8")
     return names
 
 
-def trial(root, exe, members, cases, jobs, cache):
+def trial(root, exe, members, cases, jobs, cache, *, edit=None, verify_app=None):
     env = dict(os.environ, GORA_CACHE_DIR=str(cache))
     rows = {}
-    for command in ("check", "build", "test", "cover"):
+    path, original, edited = edit or (root / members[-1] / "src/lib.gr", library(1), library(2))
+    for command in (("check", "build") if verify_app else ("check", "build", "test", "cover")):
         args = ["test", "--cover-all", "--coverprofile", "result.info"] if command == "cover" else [command]
         if jobs:
             args += ["--jobs", str(jobs), "--stats"]
         for phase in ("cold", "warm", "edit"):
             changed = phase == "edit"
-            (root / members[-1] / "src/lib.gr").write_bytes(library(2 if changed else 1))
+            path.write_bytes(edited if changed else original)
             profile = root / "result.info"
             profile.unlink(missing_ok=True)
             start = time.perf_counter()
@@ -65,12 +73,78 @@ def trial(root, exe, members, cases, jobs, cache):
             if command == "build":
                 binary = "program.exe" if os.name == "nt" else "program"
                 for member in members:
+                    if verify_app:
+                        digest.update(verify_app(root / member / binary, changed and member == members[-1]))
+                        continue
                     result = subprocess.check_output([root / member / binary], cwd=root / member, timeout=15)
                     if result.strip() != (b"12" if changed and member == members[-1] else b"11"):
                         raise RuntimeError("wrong incremental executable")
                     digest.update(result)
             rows[command + "_" + phase] = dict(ms=ms, output=digest.hexdigest(), **stats)
     return rows
+
+
+def sources_hash(work, path, edited):
+    files = {path.relative_to(work).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+             for path in work.rglob("*") if path.is_file()}
+    files[path.relative_to(work).as_posix() + "@edit"] = hashlib.sha256(edited).hexdigest()
+    return hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+
+
+def trial_apps(compiler, work, jobs=4):
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    names = workspace(work, 2)
+    for name, app in zip(names, ("scores", "strict_scores")):
+        for source in ("main.gr", "library.gr"):
+            (work / name / "src" / source).write_bytes((examples / app / source).read_bytes())
+    path = work / names[-1] / "src/library.gr"
+    original = path.read_bytes()
+    edited = original.replace(b"expected 0..100", b"expected 0-100")
+    valid = work / "valid.json"
+    invalid = work / "invalid.json"
+    valid.write_bytes(b'{"scores":[80,90,100]}')
+    invalid.write_bytes(b'{"scores":[80,90,101]}')
+    sources = sources_hash(work, path, edited)
+
+    def verify(binary, changed):
+        error = b"expected 0-100" if changed else b"expected 0..100"
+        output = b""
+        for source, code, expected in ((valid, 0, b'{"sum":270}'),
+                                       (invalid, 1, b'{"error":"' + error + b'","field":"scores[2]"}')):
+            run = subprocess.run([binary, source], cwd=binary.parent, capture_output=True, timeout=15)
+            if run.returncode != code or run.stderr or run.stdout.strip() != expected:
+                raise RuntimeError(f"wrong scores output: {run}")
+            output += run.stdout
+        return output
+
+    rows = trial(work, compiler, names, 0, jobs, work / "cache", edit=(path, original, edited), verify_app=verify)
+    return dict(members=len(names), cases=2, jobs=jobs, sources=sources, rows=rows)
+
+
+def trial24(compiler, work, members=32, cases=8, jobs=4):
+    """One fresh workspace. Both SDKs use the same parallelism and counters."""
+    names = fixture(work, members, cases)
+    sources = sources_hash(work, work / names[-1] / "src/lib.gr", library(2))
+    rows = trial(work, compiler, names, cases, jobs, work / "cache")
+    for command in ("check", "build", "test", "cover"):
+        cold = rows[command + "_cold"]["output"]
+        if rows[command + "_warm"]["output"] != cold:
+            raise RuntimeError(f"{command}: output changed on a cache hit")
+        # Only the last executable's result changes, not test output or LCOV.
+        changed = rows[command + "_edit"]["output"] != cold
+        if changed != (command == "build"):
+            raise RuntimeError(f"{command}: unexpected output after the edit")
+    # The cover digest already includes all LCOV bytes. Independently check
+    # that each tested library and each unimported file has a complete record.
+    profile = (work / "result.info").read_text(encoding="utf-8")
+    for name in names:
+        if (f"SF:{name}/src/idle.gr\nDA:1,0\nLF:1\nLH:0\nend_of_record\n" not in profile
+                or f"SF:{name}/src/lib.gr\nDA:2,1\nDA:3,1\nLF:2\nLH:2\n" not in profile):
+            raise RuntimeError(f"{name}: incorrect LCOV lines")
+    if (profile.count("end_of_record\n") != 2 * members
+            or profile.count("BRF:2\nBRH:2\nend_of_record\n") != members):
+        raise RuntimeError("incorrect LCOV records or branch coverage")
+    return dict(members=members, cases=cases, jobs=jobs, sources=sources, rows=rows)
 
 
 def coverage_cost(root, exe, cases, points, reverse):

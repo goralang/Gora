@@ -1,0 +1,253 @@
+{
+  "suite": "compiler",
+  "started_utc": "2026-12-24T14:10:31+00:00",
+  "inputs": {
+    "sdk": {
+      "baseline": {
+        "version": "gorac v2.3.0-dev+gfb8faf44d6f1.dirty (fb8faf44d6f1e3b3db12b422f7a8e3728770c969, LLVM, linux/amd64)",
+        "sha256": {
+          "gorac": "0e56b4b6324df2f12fb7f89a2eff4eae225825bcaf93b2ee641c0c9ac0c3f6db",
+          "runtime.ll": "d74b5d8af7969ad3321ad7b7e5c9e5aa1e896046e0193baee17b9549177e56c8",
+          "values.ll": "c965aa52fd562ea24d0c2c2b954ee0b5ba6e1ee24f768ad6789061ec28216f5d",
+          "posix.ll": "e81db37d742bdd3324935432d377837628b1c79ddc18ed0005142c9f1cd6fe68",
+          "host.o": "51f655eb5fde33e57769bda0a1bdbd7443abfcd1a0ab32e3da0807c983baf9a6"
+        }
+      },
+      "candidate": {
+        "version": "gorac v2.3.0-dev+gfb8faf44d6f1.dirty (fb8faf44d6f1e3b3db12b422f7a8e3728770c969, LLVM, linux/amd64)",
+        "sha256": {
+          "gorac": "b17187145732720e07628cbbda4affbb4f9f034a78adb61143019529ceab3ba4",
+          "runtime.ll": "d74b5d8af7969ad3321ad7b7e5c9e5aa1e896046e0193baee17b9549177e56c8",
+          "values.ll": "aa2cab98186d1a26992c2e181fabdab8836826cecb49c9200e506091d7d194d1",
+          "posix.ll": "e81db37d742bdd3324935432d377837628b1c79ddc18ed0005142c9f1cd6fe68",
+          "host.o": "51f655eb5fde33e57769bda0a1bdbd7443abfcd1a0ab32e3da0807c983baf9a6"
+        }
+      }
+    },
+    "source_sha256": "3f2c5f098a0e8114ef6f395501a1b9b8ef9ff28c4541a00d8f7a05a773d514e2",
+    "source_files": 94,
+    "scripts_sha256": "8ee93fcd8094d5104a811f89c800e93bec1b7320579b059f9826f9a963a5dbb6",
+    "body": "2f8dbe191c8a340f6f60bcca8859b7db535b577794a52b6513d179f7c24674ba",
+    "platform": "Linux-7.3.9-300.fc45.x86_64-x86_64-with-glibc2.44",
+    "python": "3.15.3",
+    "cpu": "Intel(R) Core(TM) Ultra 5 225H",
+    "affinity": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "clang": "clang version 23.1.8 (Fedora 23.1.8-2.fc45)",
+    "clang_sha256": "57eba63613b2a4dcf1278f88ccc8be535b1c4e3505fbebe7fb338dd5192c9ea1"
+  },
+  "rounds": [
+    {
+      "baseline": {
+        "check": {
+          "ms": 2340.427,
+          "peak_kib": 60800
+        },
+        "warn": {
+          "ms": 1982.125,
+          "peak_kib": 134964
+        },
+        "emit": {
+          "ms": 2688.276,
+          "peak_kib": 92948
+        },
+        "build": {
+          "ms": 16687.841,
+          "peak_kib": 294608
+        },
+        "replay": {
+          "ms": 2567.865,
+          "peak_kib": 94468
+        },
+        "body": "2f8dbe191c8a340f6f60bcca8859b7db535b577794a52b6513d179f7c24674ba",
+        "ir": "46184a07efbe123ab14c5e9b75f8384830a2c4dee3372c3cacf7705d30163368",
+        "binary": "602b4b7cbe129978077827563883579233df927618ffd0088accc8d88380eb10"
+      },
+      "candidate": {
+        "check": {
+          "ms": 1715.749,
+          "peak_kib": 61476
+        },
+        "warn": {
+          "ms": 2974.104,
+          "peak_kib": 134876
+        },
+        "emit": {
+          "ms": 3452.462,
+          "peak_kib": 93664
+        },
+        "build": {
+          "ms": 19166.306,
+          "peak_kib": 293436
+        },
+        "replay": {
+          "ms": 3320.547,
+          "peak_kib": 94360
+        },
+        "body": "2f8dbe191c8a340f6f60bcca8859b7db535b577794a52b6513d179f7c24674ba",
+        "ir": "3f13ada251005bc3ac29d56e02f9d529fd5392df6dfdc25a03dc19a93ad41465",
+        "binary": "b17187145732720e07628cbbda4affbb4f9f034a78adb61143019529ceab3ba4"
+      }
+    },
+    {
+      "candidate": {
+        "check": {
+          "ms": 2565.395,
+          "peak_kib": 61476
+        },
+        "warn": {
+          "ms": 2252.394,
+          "peak_kib": 134876
+        },
+        "emit": {
+          "ms": 3011.296,
+          "peak_kib": 93668
+        },
+        "build": {
+          "ms": 20744.092,
+          "peak_kib": 294000
+        },
+        "replay": {
+          "ms": 3076.953,
+          "peak_kib": 94360
+        },
+        "body": "2f8dbe191c8a340f6f60bcca8859b7db535b577794a52b6513d179f7c24674ba",
+        "ir": "3f13ada251005bc3ac29d56e02f9d529fd5392df6dfdc25a03dc19a93ad41465",
+        "binary": "b17187145732720e07628cbbda4affbb4f9f034a78adb61143019529ceab3ba4"
+      },
+      "baseline": {
+        "check": {
+          "ms": 2745.039,
+          "peak_kib": 60816
+        },
+        "warn": {
+          "ms": 2522.175,
+          "peak_kib": 134840
+        },
+        "emit": {
+          "ms": 2570.803,
+          "peak_kib": 92832
+        },
+        "build": {
+          "ms": 20416.56,
+          "peak_kib": 293312
+        },
+        "replay": {
+          "ms": 3038.017,
+          "peak_kib": 94532
+        },
+        "body": "2f8dbe191c8a340f6f60bcca8859b7db535b577794a52b6513d179f7c24674ba",
+        "ir": "46184a07efbe123ab14c5e9b75f8384830a2c4dee3372c3cacf7705d30163368",
+        "binary": "602b4b7cbe129978077827563883579233df927618ffd0088accc8d88380eb10"
+      }
+    },
+    {
+      "baseline": {
+        "check": {
+          "ms": 2869.384,
+          "peak_kib": 60852
+        },
+        "warn": {
+          "ms": 2644.841,
+          "peak_kib": 134840
+        },
+        "emit": {
+          "ms": 2954.975,
+          "peak_kib": 92828
+        },
+        "build": {
+          "ms": 21711.292,
+          "peak_kib": 294612
+        },
+        "replay": {
+          "ms": 3403.487,
+          "peak_kib": 94472
+        },
+        "body": "2f8dbe191c8a340f6f60bcca8859b7db535b577794a52b6513d179f7c24674ba",
+        "ir": "46184a07efbe123ab14c5e9b75f8384830a2c4dee3372c3cacf7705d30163368",
+        "binary": "602b4b7cbe129978077827563883579233df927618ffd0088accc8d88380eb10"
+      },
+      "candidate": {
+        "check": {
+          "ms": 2846.86,
+          "peak_kib": 61476
+        },
+        "warn": {
+          "ms": 2480.039,
+          "peak_kib": 134876
+        },
+        "emit": {
+          "ms": 3441.532,
+          "peak_kib": 93664
+        },
+        "build": {
+          "ms": 19691.36,
+          "peak_kib": 294676
+        },
+        "replay": {
+          "ms": 2763.546,
+          "peak_kib": 94424
+        },
+        "body": "2f8dbe191c8a340f6f60bcca8859b7db535b577794a52b6513d179f7c24674ba",
+        "ir": "3f13ada251005bc3ac29d56e02f9d529fd5392df6dfdc25a03dc19a93ad41465",
+        "binary": "b17187145732720e07628cbbda4affbb4f9f034a78adb61143019529ceab3ba4"
+      }
+    },
+    {
+      "candidate": {
+        "check": {
+          "ms": 3005.554,
+          "peak_kib": 61472
+        },
+        "warn": {
+          "ms": 2999.391,
+          "peak_kib": 134880
+        },
+        "emit": {
+          "ms": 3215.525,
+          "peak_kib": 93660
+        },
+        "build": {
+          "ms": 19183.491,
+          "peak_kib": 294536
+        },
+        "replay": {
+          "ms": 3204.18,
+          "peak_kib": 94424
+        },
+        "body": "2f8dbe191c8a340f6f60bcca8859b7db535b577794a52b6513d179f7c24674ba",
+        "ir": "3f13ada251005bc3ac29d56e02f9d529fd5392df6dfdc25a03dc19a93ad41465",
+        "binary": "b17187145732720e07628cbbda4affbb4f9f034a78adb61143019529ceab3ba4"
+      },
+      "baseline": {
+        "check": {
+          "ms": 2777.225,
+          "peak_kib": 60852
+        },
+        "warn": {
+          "ms": 2774.212,
+          "peak_kib": 134840
+        },
+        "emit": {
+          "ms": 3279.892,
+          "peak_kib": 92828
+        },
+        "build": {
+          "ms": 21327.327,
+          "peak_kib": 293628
+        },
+        "replay": {
+          "ms": 2460.322,
+          "peak_kib": 94536
+        },
+        "body": "2f8dbe191c8a340f6f60bcca8859b7db535b577794a52b6513d179f7c24674ba",
+        "ir": "46184a07efbe123ab14c5e9b75f8384830a2c4dee3372c3cacf7705d30163368",
+        "binary": "602b4b7cbe129978077827563883579233df927618ffd0088accc8d88380eb10"
+      }
+    }
+  ]
+}

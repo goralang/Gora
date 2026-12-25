@@ -118,7 +118,8 @@ atom(file, n, stack, globals) => {
     ret src.reject(file, at, "E011", name)
 }
 
-bind(file, nodes, n, sym, args) => {
+bind(file, nodes, n, sym, args, arena, steps) => {
+    let~ left = steps
     let~ fields = dict.new()
     let~ i = 0
     loop value in args {
@@ -133,7 +134,7 @@ bind(file, nodes, n, sym, args) => {
         }
         if sym != none {
             if !sym.record && len(sym.kinds) > 0 && sym.kinds[i] != "" {
-                let valid = values.checked(file, offset, sym.kinds[i], value, "E096")
+                left = values.contract(file, offset, sym.kinds[i], value, "E096", arena, left)
             } else if sym.record {
                 let~ j = 0
                 loop param in sym.names {
@@ -149,7 +150,7 @@ bind(file, nodes, n, sym, args) => {
         fields[key] = value
         i = i + 1
     }
-    ret fields
+    ret [fields, left]
 }
 
 operation(unit, n, args, edge, arena) => {
@@ -162,7 +163,7 @@ operation(unit, n, args, edge, arena) => {
         ret values.array(file, at, len(arena), args)
     }
     if name == "{" {
-        ret values.wrap("object", bind(file, nodes, n, none, args))
+        ret values.wrap("object", bind(file, nodes, n, none, args, arena, 0)[0])
     }
     if tree.one(edge, "Args Fields") {
         let op = expr.standard(env, n.properties[5], name)
@@ -232,9 +233,9 @@ response(unit, n, v, arena) => {
     ret [status, "text/html", html, byte_len(html) + size, false]
 }
 
-verifyResult(file, at, sym, v) => {
+verifyResult(file, at, sym, v, arena, steps) => {
     if sym.success != "" && sym.failure == "" {
-        let valid = values.checked(file, at, sym.success, v, "E097")
+        ret values.contract(file, at, sym.success, v, "E097", arena, steps)
     } else if sym.failure != "" {
         let tag = values.kind(v)
         if tree.one(tag, "ok err") == false {
@@ -246,7 +247,7 @@ verifyResult(file, at, sym, v) => {
         }
         let valid = values.checked(file, at, want, v["value"], "E075")
     }
-    ret v
+    ret steps
 }
 
 assign(file, nodes, stmt, stack, args, arena) => {
@@ -381,7 +382,9 @@ run(entry, modules, globals, start, budget) => {
                 }
                 if key != "" {
                     let sym = env[key]
-                    let fields = bind(file, nodes, n, sym, args)
+                    let bound = bind(file, nodes, n, sym, args, arena, steps)
+                    let fields = bound[0]
+                    steps = bound[1]
                     if sym.record {
                         operands[] = values.wrap(sym.id, fields)
                     }
@@ -557,7 +560,8 @@ run(entry, modules, globals, start, budget) => {
                 if n.kind == "Statement" {
                     at = src.get(n, "TryOffset")
                 }
-                operands[] = verifyResult(file, at, frame[4], v)
+                steps = verifyResult(file, at, frame[4], v, arena, steps)
+                operands[] = v
             }
         }
     }

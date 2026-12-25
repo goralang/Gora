@@ -72,6 +72,30 @@ curl -i -H 'Content-Type: application/json' -d '{"numbers":[2,3,5]}' http://127.
 curl -i -H 'Content-Type: application/json' -d '{"text":" "}' http://127.0.0.1:8080/token
 ```
 
+## 严格读取请求体
+
+**2.4 版**可以在路由中选择 `json.request(req)`。下面的路由接受任何合法 JSON 值，包括数组和 `null`。请求体语法错误、编码错误和重复键由路由处理。
+
+```gora
+import json "std/json"
+
+app 8080 {
+    POST "/kind" (req) => {
+        json.request(req) ? {
+            ok(document) => ret 200 { kind: json.kind(document) }
+            err(reason) => ret 400 { error: reason }
+        }
+    }
+}
+```
+
+- 在路由内读取请求，再将解码结果交给共享函数。命令行可用 `json.decode` 提供同样的数据。任务不能直接读取正文。服务及其依赖仍不能调用 `json.decode` 或 `json.encode`。
+- 严格读取把对象解码为字典。用 `json.get(document, "scores")` 区分缺失字段和已有的 `null`。用 `json.as_int` 验证整数，`90.0`、`9e1` 和 `"90"` 都会失败。构造响应时选取需要的字段，直接转发原请求对象仍用 `req.json`。
+- 同一请求内，两种接口按需解析同一份原始字节，分别缓存结果，包括严格读取的失败结果。旧接口对重复键取末值，转发时保留数字拼写。严格读取拒绝解码后重名的键，即使旧接口已经读取过正文。
+- 首次读取才处理 `100 Continue` 和分块正文。正文累计超过 1 MiB 时直接返回 413，协议错误由 HTTP 层处理。严格解码成功的展开成本只计入一次请求预算。两种方式都使用时，仍需为两份结果预留资源。
+
+[严格批量评分](../EXAMPLES.md#严格批量评分)展示了怎样把校验错误定位到 `scores[1]`。对未经校验的值直接调用有数组标注的函数，若违反函数约束仍会触发 R001 和 HTTP 500。
+
 ## 采样服务与日志脱敏
 
 使用 2.3 版运行 `./gorac dev examples/sampling.gr`。在另一个终端执行以下命令。示例只用路径中的整数决定采样率，正文用于观察日志脱敏。

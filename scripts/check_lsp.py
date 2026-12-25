@@ -97,6 +97,10 @@ def check_lsp(exe, work, env):
         notify("didChange", uri, version, f'import c "std/{module}"\nmain()=>{{let x=c.{call}}}')
         ask("hover_config_" + module, 1, 18)
         ask("completion_config_" + module, 1, 17)
+    request = 'app 80{POST "/" (r)=>{let doc=j.request(r) ret 200 {}}}'
+    notify("didChange", uri, 10 + len(library_ops), 'import j "std/json"\n' + request)
+    ask("hover_request", 1, request.index("request") + 1)
+    ask("completion_request", 1, request.index("request"))
     notify("didClose", uri)
     add("shutdown", key="stop")
     add("exit")
@@ -148,8 +152,11 @@ def check_lsp(exe, work, env):
         if (answer("hover_config_" + module)["contents"]["value"] != f"std/{module}.{signature}"
                 or call.split("(")[0] not in {item["label"] for item in answer("completion_config_" + module)}):
             raise SystemExit(f"LSP std/{module} configuration API")
+    if (answer("hover_request")["contents"]["value"] != "std/json.request(req)"
+            or "request" not in {item["label"] for item in answer("completion_request")}):
+        raise SystemExit("LSP strict request API")
     updates = [d for d in diagnostics if d.get("version", 0) >= 5]
-    if ([d["version"] for d in updates] != list(range(5, 10 + len(library_ops)))
+    if ([d["version"] for d in updates] != list(range(5, 11 + len(library_ops)))
             or updates[1]["diagnostics"] or any(d["diagnostics"] for d in updates[3:])
             or updates[2]["diagnostics"][0]["range"]["start"]["character"] != 28):
         raise SystemExit(f"LSP UTF-16 edits: {updates}")

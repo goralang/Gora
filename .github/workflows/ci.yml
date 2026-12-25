@@ -45,8 +45,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Check HTTP load metrics and failure handling
-        run: python scripts/test_bench_http.py
+      - name: Check HTTP metrics and paired benchmark records
+        run: |
+          python scripts/test_bench_http.py
+          python scripts/test_bench_24.py
       - name: Rebuild, package, recover and test the LLVM toolchain
         run: python -u scripts/standalone.py
       - uses: actions/upload-artifact@v7

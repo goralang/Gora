@@ -1,0 +1,405 @@
+{
+  "suite": "editor",
+  "started_utc": "2026-12-24T14:07:14+00:00",
+  "inputs": {
+    "sdk": {
+      "baseline": {
+        "version": "gorac v2.3.0 (6f959b76dedd6926bee3b7449e16696bec7e17af, LLVM, linux/amd64)",
+        "sha256": {
+          "gorac": "2b444e206784cf00b4e50860646614cdfe0cb4a4b36f72fad200712f479ee882",
+          "runtime.ll": "d74b5d8af7969ad3321ad7b7e5c9e5aa1e896046e0193baee17b9549177e56c8",
+          "values.ll": "c965aa52fd562ea24d0c2c2b954ee0b5ba6e1ee24f768ad6789061ec28216f5d",
+          "posix.ll": "e81db37d742bdd3324935432d377837628b1c79ddc18ed0005142c9f1cd6fe68",
+          "host.o": "ffbd11e73ad314c010ab6ffea712126371389ec3d10fb03fb8123c030f54d512"
+        }
+      },
+      "candidate": {
+        "version": "gorac v2.3.0-dev+gfb8faf44d6f1.dirty (fb8faf44d6f1e3b3db12b422f7a8e3728770c969, LLVM, linux/amd64)",
+        "sha256": {
+          "gorac": "b17187145732720e07628cbbda4affbb4f9f034a78adb61143019529ceab3ba4",
+          "runtime.ll": "d74b5d8af7969ad3321ad7b7e5c9e5aa1e896046e0193baee17b9549177e56c8",
+          "values.ll": "aa2cab98186d1a26992c2e181fabdab8836826cecb49c9200e506091d7d194d1",
+          "posix.ll": "e81db37d742bdd3324935432d377837628b1c79ddc18ed0005142c9f1cd6fe68",
+          "host.o": "51f655eb5fde33e57769bda0a1bdbd7443abfcd1a0ab32e3da0807c983baf9a6"
+        }
+      }
+    },
+    "source_sha256": "3f2c5f098a0e8114ef6f395501a1b9b8ef9ff28c4541a00d8f7a05a773d514e2",
+    "source_files": 94,
+    "scripts_sha256": "843810add6d60aae4c41a61b5006f64bf1c2003b7b626a0c5a36c72640055c19",
+    "body": "2f8dbe191c8a340f6f60bcca8859b7db535b577794a52b6513d179f7c24674ba",
+    "platform": "Linux-7.3.9-300.fc45.x86_64-x86_64-with-glibc2.44",
+    "python": "3.15.3",
+    "cpu": "Intel(R) Core(TM) Ultra 5 225H",
+    "affinity": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "clang": "clang version 23.1.8 (Fedora 23.1.8-2.fc45)",
+    "clang_sha256": "57eba63613b2a4dcf1278f88ccc8be535b1c4e3505fbebe7fb338dd5192c9ea1"
+  },
+  "rounds": [
+    {
+      "baseline": {
+        "search": {
+          "files": 320,
+          "peak_kib": 5548,
+          "cold_ms": 63.327,
+          "warm_median_ms": 4.258,
+          "warm_p95_ms": 10.063,
+          "warm_ms": [
+            10.451,
+            10.063,
+            6.655,
+            4.423,
+            4.34,
+            4.289,
+            4.308,
+            4.063,
+            4.002,
+            3.952,
+            3.855,
+            3.824,
+            4.275,
+            4.245,
+            4.271,
+            4.231,
+            4.298,
+            4.228,
+            4.222,
+            4.177
+          ],
+          "examples": {
+            "cancel_ms": 0.269,
+            "first_after_cancel_ms": 1918.487,
+            "warm_median_ms": 7.208,
+            "warm_p95_ms": 9.191,
+            "peak_kib": 57672
+          }
+        },
+        "edits": {
+          "edits": 1000,
+          "publications": 1000,
+          "median_ms": 1.597,
+          "p95_ms": 3.711
+        }
+      },
+      "candidate": {
+        "search": {
+          "files": 320,
+          "peak_kib": 6392,
+          "cold_ms": 54.443,
+          "warm_median_ms": 4.154,
+          "warm_p95_ms": 10.183,
+          "warm_ms": [
+            10.356,
+            9.863,
+            5.795,
+            4.088,
+            3.939,
+            4.202,
+            4.086,
+            4.039,
+            4.21,
+            4.172,
+            3.991,
+            4.262,
+            4.099,
+            4.128,
+            4.136,
+            3.827,
+            4.188,
+            3.998,
+            10.183,
+            9.806
+          ],
+          "examples": {
+            "cancel_ms": 0.253,
+            "first_after_cancel_ms": 1943.046,
+            "warm_median_ms": 3.83,
+            "warm_p95_ms": 9.034,
+            "peak_kib": 58424
+          }
+        },
+        "edits": {
+          "edits": 1000,
+          "publications": 1000,
+          "median_ms": 1.632,
+          "p95_ms": 3.605
+        }
+      }
+    },
+    {
+      "candidate": {
+        "search": {
+          "files": 320,
+          "peak_kib": 6396,
+          "cold_ms": 55.892,
+          "warm_median_ms": 4.124,
+          "warm_p95_ms": 10.33,
+          "warm_ms": [
+            10.369,
+            9.808,
+            5.313,
+            4.04,
+            4.252,
+            4.184,
+            4.221,
+            4.01,
+            3.959,
+            3.916,
+            4.217,
+            4.156,
+            4.342,
+            3.942,
+            3.966,
+            4.093,
+            3.964,
+            3.932,
+            3.9,
+            10.33
+          ],
+          "examples": {
+            "cancel_ms": 4.136,
+            "first_after_cancel_ms": 1773.916,
+            "warm_median_ms": 7.363,
+            "warm_p95_ms": 9.274,
+            "peak_kib": 58448
+          }
+        },
+        "edits": {
+          "edits": 1000,
+          "publications": 1000,
+          "median_ms": 1.5825,
+          "p95_ms": 3.744
+        }
+      },
+      "baseline": {
+        "search": {
+          "files": 320,
+          "peak_kib": 5180,
+          "cold_ms": 67.027,
+          "warm_median_ms": 4.261,
+          "warm_p95_ms": 9.207,
+          "warm_ms": [
+            10.774,
+            9.207,
+            5.291,
+            4.447,
+            4.384,
+            4.28,
+            4.146,
+            4.258,
+            4.195,
+            4.351,
+            4.265,
+            4.395,
+            4.151,
+            4.137,
+            3.929,
+            4.166,
+            4.141,
+            4.314,
+            4.231,
+            4.216
+          ],
+          "examples": {
+            "cancel_ms": 0.365,
+            "first_after_cancel_ms": 1820.479,
+            "warm_median_ms": 6.893,
+            "warm_p95_ms": 9.279,
+            "peak_kib": 57244
+          }
+        },
+        "edits": {
+          "edits": 1000,
+          "publications": 1000,
+          "median_ms": 1.553,
+          "p95_ms": 3.585
+        }
+      }
+    },
+    {
+      "baseline": {
+        "search": {
+          "files": 320,
+          "peak_kib": 5052,
+          "cold_ms": 63.923,
+          "warm_median_ms": 4.182,
+          "warm_p95_ms": 9.911,
+          "warm_ms": [
+            10.639,
+            9.911,
+            6.107,
+            4.231,
+            4.199,
+            4.177,
+            4.188,
+            3.934,
+            3.85,
+            4.124,
+            4.238,
+            4.29,
+            4.156,
+            4.008,
+            4.204,
+            4.206,
+            3.883,
+            3.875,
+            3.922,
+            3.897
+          ],
+          "examples": {
+            "cancel_ms": 0.357,
+            "first_after_cancel_ms": 2167.07,
+            "warm_median_ms": 3.787,
+            "warm_p95_ms": 9.266,
+            "peak_kib": 57188
+          }
+        },
+        "edits": {
+          "edits": 1000,
+          "publications": 1000,
+          "median_ms": 1.524,
+          "p95_ms": 3.509
+        }
+      },
+      "candidate": {
+        "search": {
+          "files": 320,
+          "peak_kib": 6396,
+          "cold_ms": 55.499,
+          "warm_median_ms": 4.15,
+          "warm_p95_ms": 4.402,
+          "warm_ms": [
+            4.427,
+            4.08,
+            4.262,
+            4.236,
+            4.375,
+            4.123,
+            4.056,
+            4.263,
+            4.177,
+            4.217,
+            4.343,
+            4.057,
+            4.402,
+            4.212,
+            4.036,
+            3.983,
+            3.901,
+            3.918,
+            3.982,
+            3.998
+          ],
+          "examples": {
+            "cancel_ms": 0.272,
+            "first_after_cancel_ms": 1610.821,
+            "warm_median_ms": 7.213,
+            "warm_p95_ms": 9.392,
+            "peak_kib": 58488
+          }
+        },
+        "edits": {
+          "edits": 1000,
+          "publications": 1000,
+          "median_ms": 1.5955,
+          "p95_ms": 3.539
+        }
+      }
+    },
+    {
+      "candidate": {
+        "search": {
+          "files": 320,
+          "peak_kib": 6396,
+          "cold_ms": 67.123,
+          "warm_median_ms": 4.159,
+          "warm_p95_ms": 4.282,
+          "warm_ms": [
+            4.407,
+            4.197,
+            4.195,
+            4.264,
+            4.105,
+            3.942,
+            4.262,
+            4.193,
+            4.004,
+            3.961,
+            4.271,
+            3.994,
+            4.054,
+            4.282,
+            4.042,
+            4.218,
+            4.136,
+            3.954,
+            4.081,
+            4.183
+          ],
+          "examples": {
+            "cancel_ms": 3.215,
+            "first_after_cancel_ms": 2237.495,
+            "warm_median_ms": 7.261,
+            "warm_p95_ms": 9.335,
+            "peak_kib": 58468
+          }
+        },
+        "edits": {
+          "edits": 1000,
+          "publications": 1000,
+          "median_ms": 1.542,
+          "p95_ms": 3.646
+        }
+      },
+      "baseline": {
+        "search": {
+          "files": 320,
+          "peak_kib": 5120,
+          "cold_ms": 56.772,
+          "warm_median_ms": 4.226,
+          "warm_p95_ms": 9.691,
+          "warm_ms": [
+            10.509,
+            9.691,
+            6.433,
+            4.337,
+            4.23,
+            4.222,
+            4.189,
+            4.356,
+            4.025,
+            4.015,
+            3.947,
+            4.241,
+            4.215,
+            4.283,
+            4.183,
+            4.35,
+            4.256,
+            4.053,
+            3.968,
+            4.063
+          ],
+          "examples": {
+            "cancel_ms": 0.316,
+            "first_after_cancel_ms": 1321.561,
+            "warm_median_ms": 3.878,
+            "warm_p95_ms": 9.2,
+            "peak_kib": 57192
+          }
+        },
+        "edits": {
+          "edits": 1000,
+          "publications": 1000,
+          "median_ms": 1.533,
+          "p95_ms": 3.108
+        }
+      }
+    }
+  ]
+}

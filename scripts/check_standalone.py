@@ -17,7 +17,10 @@ from check_float import check_float
 from check_config import check_flow
 from check_settings import check_settings
 from check_service_stdlib import check_service_stdlib
+from check_scores import check_scores
+from check_strict_json import check_strict_json
 from check_language import check_language
+from check_arrays import check_arrays
 from check_frontend import frontend_cases
 from check_gorafmt import check_gorafmt
 from check_http import (SERVICES, check_overload, check_service, example_responses, free_port,
@@ -339,6 +342,7 @@ def check_streams(program, work):
 
 def regression(root, work, env):
     from check_lsp import check_lsp
+    from check_lsp_arrays import check_lsp_arrays
     from check_lsp_session import check_session
     from check_lsp_search import check_search
     from check_deep_workspace import check_deep
@@ -347,6 +351,7 @@ def regression(root, work, env):
     work.mkdir()
     tutorials(root, work / "tutorials", env)
     check_lsp(root / ("gorac" + SUFFIX), work / "editor", env)
+    lsp_arrays = check_lsp_arrays(root / ("gorac" + SUFFIX), work / "editor-arrays", env)
     session = check_session(root / ("gorac" + SUFFIX), work / "session", env)
     print("Verified two workspaces and incremental editor traffic", session, flush=True)
     check_projects(root / ("gorac" + SUFFIX), work / "projects", env)
@@ -356,7 +361,8 @@ def regression(root, work, env):
     print("Verified disk symbols, cancellation and deep workspace invalidation", flush=True)
     fixtures = json.loads((ROOT / "toolchain/fixtures.json").read_bytes())
     entries = sorted([*root.glob("examples/*.gr"), *root.glob("examples/*/main.gr"),
-                      root / "examples/gorafmt/tokens.gr"])
+                      root / "examples/gorafmt/tokens.gr", root / "examples/scores/server.gr",
+                      root / "examples/strict_scores/server.gr"])
     sources = sorted(root.glob("examples/**/*.gr"))
     cases = ERRORS + EXTRA
     for i, case in enumerate(cases):
@@ -378,6 +384,8 @@ def regression(root, work, env):
     check_streams(build(("streams", ROOT / "scripts/testdata/llvm/streams.gr")), work)
     flow = check_flow(exe, work / "flow", env)
     check_language(exe, work / "language", env, build)
+    arrays = check_arrays(exe, work / "arrays", env)
+    strict_json = check_strict_json(exe, work / "strict-json", env)
     check_bytes(exe, work / "bytes", build)
     float_cases = check_float(exe, work / "float", env, build)
     type_cases = check_type_warnings(exe, work / "warnings", env)
@@ -391,8 +399,9 @@ def regression(root, work, env):
         name = "-".join(src.relative_to(root / "examples").with_suffix("").parts)
         expect(work, exe, "check", src, env=EMPTY)
         expect(work, exe, "check", "--warn-types", src, env=EMPTY)
-        if name in SERVICES:
-            targets[name], ports[name] = service_entry(staging, name)
+        if name in SERVICES or name in ("scores-server", "strict_scores-server"):
+            entry = src.relative_to(root / "examples").with_suffix("").as_posix()
+            targets[name], ports[name] = service_entry(staging, entry)
         elif name != "gorac":
             targets[name] = src
     targets["service"], port = service_source(staging)
@@ -408,6 +417,10 @@ def regression(root, work, env):
     with ThreadPoolExecutor(max_workers=2) as pool:
         programs = dict(zip(targets, pool.map(build, targets.items())))
     shutil.rmtree(staging)
+    score_cases = check_scores(work / "scores", programs.pop("scores-main"),
+                               programs.pop("scores-server"), ports["scores-server"])
+    strict_cases = check_scores(work / "strict_scores", programs.pop("strict_scores-main"),
+                                programs.pop("strict_scores-server"), ports["strict_scores-server"], strict=True)
     settings = check_settings(exe, work / "settings", programs["config"], build)
     service_api = check_service_stdlib(exe, work / "service-api", env, build,
                                        programs["sampling"], ports["sampling"])
@@ -415,8 +428,8 @@ def regression(root, work, env):
     check_service(service, port, EMPTY)
     listeners = [(programs.pop(name), number) for name, number in variants] or [(service, port)] * 2
     check_overload(*listeners, EMPTY)
-    for name, number in ports.items():
-        replies = example_responses(name, programs.pop(name), number, EMPTY)
+    for name in SERVICES:
+        replies = example_responses(name, programs.pop(name), ports[name], EMPTY)
         if [[status, mime, sha(body)] for status, mime, body in replies] != fixtures["http"][name]:
             raise SystemExit(f"HTTP response differs from baseline: {name}")
     check_program(programs.pop("core"), work, EMPTY)
@@ -455,9 +468,11 @@ def regression(root, work, env):
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         list(pool.map(failure, enumerate(FAILURES)))
-    return dict(examples=len(entries), services=len(ports), responses=sum(map(len, SERVICES.values())),
+    return dict(examples=len(entries), services=len(ports),
+                responses=sum(map(len, SERVICES.values())) + score_cases + strict_cases,
+                scores=score_cases, strict_scores=strict_cases, strict_json=strict_json, arrays=arrays,
                 sources=len(sources), diagnostics=len(cases), limits=limits, failures=len(FAILURES),
                 type_warnings=type_cases, binary64=float_cases, settings=settings, service_api=service_api, flow=flow, streams=True, projects=True, coverage=True,
                 dependencies=True, workspace=True, branches=True, links=True, solver=True, incremental=True, batch=True,
-                lsp=True, edits=session["edits"], search_files=search["files"], deep_steps=len(deep),
+                lsp=True, lsp_arrays=lsp_arrays, edits=session["edits"], search_files=search["files"], deep_steps=len(deep),
                 dev=True, recovery=True)

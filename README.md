@@ -51,6 +51,10 @@ app 8080 {
 
 继续查阅[内置与标准库 API](docs/spec/03-api.md)、[语法速查](docs/spec/01-language.md#语法速查)、[命令与退出码](docs/spec/02-compiler.md)和[编辑器配置](docs/guides/lsp.md)。
 
+## 试用 2.4 候选版
+
+2.4 新增可选的 `[int]`、`[string]` 参数与返回标注，以及严格读取请求体的 `json.request(req)`。[严格评分示例](docs/EXAMPLES.md#严格批量评分)展示了 CLI 和 HTTP 如何共用校验函数、定位错误元素。请从[候选验收工作流](docs/RELEASING.md#2-按需验收候选包)取得候选包，在独立目录按[升级与回退说明](docs/spec/04-compatibility.md#从-23-升级到-24)试用。完整范围见[变更记录](CHANGELOG.md)。
+
 ## 下载稳定版
 
 [Gora v2.3.0](https://github.com/goralang/Gora/releases/tag/v2.3.0) 新增[可选函数类型标注](docs/spec/01-language.md#可选函数类型标注)、循环控制、浮点数和字节缓冲区。可运行[配置工具](docs/guides/cli.md#读取-json-配置)和[采样服务](docs/guides/http.md#采样服务与日志脱敏)体验新增的标准库接口。[语言服务](docs/guides/lsp.md#工作区符号搜索)支持按需搜索未打开的源码和取消请求。

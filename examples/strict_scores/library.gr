@@ -1,0 +1,41 @@
+import json "std/json"
+import num "std/num"
+
+pub type Issue { field: string, error: string }
+
+at(index: int, reason: string): Issue => Issue("scores[" + num.format_int(index) + "]", reason)
+
+sum(items): result[int, Issue] => {
+    if items == none {
+        ret err(Issue("scores", "null field"))
+    }
+    if json.kind(items) != "array" {
+        ret err(Issue("scores", "expected array"))
+    }
+    // Validate and add in one pass, even for a full 1 MiB of small integers.
+    let~ total = 0
+    let~ index = 0
+    loop item in items {
+        json.as_int(item) ? {
+            ok(score) => {
+                if score < 0 || score > 100 {
+                    ret err(at(index, "expected 0..100"))
+                }
+                total = total + score
+            }
+            err(reason) => ret err(at(index, "expected integer"))
+        }
+        index = index + 1
+    }
+    ret ok(total)
+}
+
+pub validate(document): result[int, Issue] => {
+    if json.kind(document) != "dict" {
+        ret err(Issue("$", "expected object"))
+    }
+    json.get(document, "scores") ? {
+        ok(items) => ret sum(items)
+        err(reason) => ret err(Issue("scores", "missing field"))
+    }
+}

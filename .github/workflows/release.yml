@@ -118,6 +118,8 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then channel="--tag=$GITHUB_REF_NAME"; elif [[ "$RC" == dev ]]; then channel=""; fi
           python3 scripts/check_repo.py
           python3 scripts/test_release.py
+          python3 scripts/test_bench_http.py
+          python3 scripts/test_bench_24.py
           python3 scripts/standalone.py ${channel:+"$channel"} --collect dist/packages --evidence dist/evidence
           cd dist/packages
           sha256sum -c SHA256SUMS

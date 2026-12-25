@@ -39,6 +39,10 @@ def frontend_cases(executable):
                                 "Return": {"Status": 200, "Value": {"Text": "{", "Offset": 62, "Qualifier": "",
                                            "QualifierOffset": 0, "Slice": False, "Member": "", "Fields": []}}}]}}]})
         check(["--ast"], b'app 80{GET "/"=>{}GET "/"=>{}}', error=b"[E009] input.gr:1:23 [22, 25)\n")
+        check(["--ast", "--library"], b"pub f(x:[int]):[string]=>{}",
+              {"Functions": [{"Name": "f", "Offset": 4, "Public": True,
+                              "Params": [{"Name": "x", "Offset": 6, "Kind": "[int]", "KindOffset": 8}],
+                              "Return": {"Kind": "[string]", "KindOffset": 15}, "Body": {"End": 26}}]})
         check(["--ast", "--library"], b"pub type T{x}",
               {"Types": [{"Name": "T", "Offset": 9, "Public": True,
                           "Fields": [{"Name": "x", "Offset": 11, "Kind": "", "KindOffset": 0}]}]})

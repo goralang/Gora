@@ -39,7 +39,7 @@ struct Request {
     Byte buf[8192];
     Headers headers;
     char *method,*target,*redirect;
-    V path,params,body;
+    V path,params,raw_body,body,strict_body;
     Node *extra;
     Reply reply;
 };

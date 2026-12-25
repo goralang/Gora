@@ -1,5 +1,5 @@
-// The same grammar serves HTTP bodies and CLI data.decode. HTTP preserves
-// all numeric spelling until field access. CLI converts exact int64 tokens.
+// Legacy HTTP objects preserve numeric spelling until field access.
+// Document decoding (including strict requests) converts exact int64 tokens.
 typedef struct { Byte *p,*end; int cli,bad; I left; int strict; const char *why; } Decoder;
 static int peek(Decoder *d) { return d->p<d->end ? *d->p : -1; }
 static int take(Decoder *d,int c) {
@@ -114,7 +114,12 @@ static V decode_document(V raw,int strict) {
     spaces(&d);
     int complete=!d.bad && d.p==d.end;
     drop(raw);
-    if (complete) return ok(value);
+    if (complete) {
+        // Charge a decoded request once, using the decoder's exact budget.
+        // A CLI has no shared request heap.
+        spend(LIMIT-d.left);
+        return ok(value);
+    }
     drop(value);
     return error(d.why ? d.why : d.left<0 ? "data too large" : "invalid JSON");
 }

@@ -77,7 +77,27 @@ static void wrong_type(const char *expected,const char *actual) {
 static void require_tag(V value,I tag) {
     if (value.tag!=tag) wrong_type(kind_name(tag),kind_name(value.tag));
 }
+static void require_array(Node *p,const char *kind,I tag) {
+    if (p->element_tag==tag || !p->len) return;
+    for (I i=0;i<p->len;++i) {
+        if (p->items[i].tag!=tag) {
+            Diagnostic d;
+            start_diagnostic(&d,"[R001] ");
+            note(&d,"type error: expected "); note(&d,kind);
+            note(&d,", got "); note(&d,kind_name(p->items[i].tag));
+            note(&d," at index "); note_number(&d,i);
+            report_failure(&d);
+        }
+    }
+    // An indexed write can restore homogeneity. Published startup values
+    // are immutable and may be read simultaneously by different handlers.
+    if (p->refs>=0) p->element_tag=tag;
+}
 static void require_kind(V value,const char *kind) {
+    if (value.tag==ARRAY && *kind=='[') {
+        if (same(kind,"[int]")) return require_array(node(value),kind,INT);
+        if (same(kind,"[string]")) return require_array(node(value),kind,STRING);
+    }
     if (!matches(value,kind)) {
         const char *actual=value.tag==RECORD ? node(value)->type : kind_name(value.tag);
         if (value.tag==RECORD && same(actual,"float")) actual="record float";

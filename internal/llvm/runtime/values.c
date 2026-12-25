@@ -42,7 +42,7 @@ struct Node {
     V *items, *keys;
     int *index;
     const char *type;
-    int success, bounded, overflow;
+    int success, bounded, overflow, element_tag;
 };
 // The CLI uses a private heap. A handler and its tasks borrow the same
 // request heap while holding its gate. Published startup nodes are immutable.
@@ -221,6 +221,10 @@ static void reserve(Node *p, I n) {
 }
 static void insert(Node *p, V item) {
     reserve(p, p->len + 1);
+    // A positive tag certifies every element of this snapshot. Construction,
+    // slicing and copy-on-write all pass through this append path.
+    if (!p->len) p->element_tag = item.tag;
+    else if (p->element_tag > 0 && p->element_tag != item.tag) p->element_tag = 0;
     p->items[p->len++] = item;
 }
 API V array(I n) {
@@ -299,6 +303,8 @@ API void store_item(V *slot, V key, V next) {
         require_index(i,p->len);
         spend(LIMIT-charge(left, (p->len+1)*16));
         p = detach(slot);
+        // A changed element can either break or restore homogeneity.
+        if (p->items[i].tag != next.tag) p->element_tag = -1;
         drop(p->items[i]);
         p->items[i] = next;
     } else {

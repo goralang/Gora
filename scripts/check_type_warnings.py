@@ -1,6 +1,9 @@
 """Check W001 against explicit call (|) and constraint (^) markers."""
 
+from pathlib import Path
 import subprocess
+import sys
+import tempfile
 
 from runtime_cases import expect, EMPTY
 
@@ -36,6 +39,32 @@ WARNINGS = [
     ('import m "lib/计算 模块.gr" type Box{n:int} type Outer{x:Box} f(x)=>^Outer(x) '
      'main()=>{print(|f(m.Box(1)))}', "f(x)", "main.gr.Box", "lib/计算 模块.gr.Box", "Outer"),
     ('f(n)=>n ^+ 1 app 80{GET "/:id"(r)=>{ret 200 {n:|f(r.id)}}}', "f(n)", "int", "string", "+"),
+    # The first two were silent on the 2.3 scores baseline. Keep their
+    # original line layout so the R001 comparisons cover the same sites.
+    ('increment(n) => n ^+ 1\nmain() => { print(|increment(args()[0])) }',
+     "increment(n)", "int", "string", "+"),
+    ('total(items) => {\n    let~ sum = 0\n    loop n in items { sum = sum ^+ n }\n    ret sum\n}\n'
+     'main() => { print(|total([80, "90", 100])) }', "total(items)[]", "int", "string", "+"),
+    ('f(n)=>n^+1 main()=>{print(|f(split("a,b",",")[1]))}', "f(n)", "int", "string", "+"),
+    ('import t "std/text" import p "lib/pass.gr" main()=>{\r\n\tlet x=t.split("中😀,3",",") '
+     'print(p.|forward(x[1..][0]))}', "forward(value)", "int", "string", "+"),
+    ('import d "std/dict" f(x)=>x^-1 main()=>{let~ m=d.new() m["a"]=2 print(|f(d.keys(m)[0]))}',
+     "f(x)", "int", "string", "-"),
+    ('read(xs)=>xs[0]^+1 main()=>{let xs=args() print(|read(xs))}', "read(xs)[]", "int", "string", "+"),
+    ('read(xs)=>xs[0]^+1 main()=>{print(|read(["a","b"]))}', "read(xs)[]", "int", "string", "+"),
+    ('id(xs)=>xs f(x)=>x^+"!" main()=>{print(|f(id([1,2])[0]))}', "f(x)", "string", "int", "+"),
+    ('f(x)=>x^+1 main()=>{print(|f(push([],"x")[0]))}', "f(x)", "int", "string", "+"),
+    ('f(x)=>x^+1 main()=>{print(|f(push(args(),"x")[0]))}', "f(x)", "int", "string", "+"),
+    ('words():[string]=>args() f(x)=>x^+1 main()=>{print(|f(words()[0]))}', "f(x)", "int", "string", "+"),
+    ('words()=>split("3",",") main()=>{print(|words()[0]^+1)}', "words()[]", "int", "string", "+"),
+    ('f(xs)=>{let~ copy=xs ret copy^+1} main()=>{print(|f(args()))}', "f(xs)", "int", "array", "+"),
+    # An explicit contract runs before the body or the caller can use
+    # the value. The note must point at the actual R001 site.
+    ('f(x:int)=>x+1 main()=>{print(|f(args()^[0]))}', "f(x)", "int", "string", "f"),
+    ('id(x)=>x f(a,xs:[int])=>xs[0]+1 main()=>{print(|f(1,^id(["x"]))) }',
+     "f(xs)[]", "int", "string", "f"),
+    ('f(x):int=>^x main()=>{print(|f(args()[0]))}', "f()", "int", "string", "ret"),
+    ('f(xs):[string]=>{ret ^xs} main()=>{print(|f(["a",2]))}', "f()[]", "string", "int", "ret"),
 ]
 
 QUIET = [
@@ -50,7 +79,29 @@ QUIET = [
     'f(x)=>{if false {ret x-1} ret x} main()=>{print(f("x"))}',
     'f(x)=>{if true {let x=2 print(x-1)} ret x+"!"} main()=>{print(f("a"))}',
     'import b "std/bytes" f(x)=>len(x) main()=>{print(f("abc"),f([1]),f(b.from_text("abc")))}',
-    'f(n)=>n+1 main()=>{print(f(args()[0]))}',
+    'f(n)=>n+1 main()=>{if false {print(f(args()[0]))}}',
+    'f(n)=>n+1 main()=>{if true {exit(0)} print(f(split("1",",")[0]))}',
+    'f(n)=>n+1 stop()=>{if true {exit(0)} ret 0} main()=>{let x=stop() print(f(args()[0]))}',
+    'f(n)=>n+1 g():result[int,string]=>{let x=err("skip")? ret ok(f(args()[0]))} main()=>{print(g())}',
+    'f(n)=>n+1 g():result[int,string]=>{if true{let x=err("skip")?} ret ok(f(args()[0]))} main()=>{print(g())}',
+    'f(n)=>n+1 main()=>{print(false && f(args()[0])==1)}',
+    'f(n)=>n+1 main()=>{let~ xs=args() xs[0]=1 print(f(xs[0]))}',
+    'f(n)=>n+1 main()=>{let~ xs=["a"] if true {xs=[1]} print(f(xs[0]))}',
+    'f(n)=>n+1 main()=>{print(f(push(["s"],2)[1]),f([1,"s"][0]))}',
+    'f(n)=>n+1 main()=>{print(f([1,args()[0]][0]))}',
+    'f(n)=>n+1 main()=>{let x=["s"] let~ y=x y[0]=1 print(f(y[0]))}',
+    'f(xs)=>xs[0]+xs[1] main()=>{print(f([1,2]),f(split("a,b",",")))}',
+    'f(x)=>x+1 g(xs)=>{loop n in xs {print(f(n))} ret 0} main()=>{print(g([]),g(["x"][..0]))}',
+    'f(xs)=>{loop n in xs {if n==none {continue} print(n+1)} ret 0} main()=>{print(f([1,none]))}',
+    'f(xs)=>{loop n in xs {print(n+1) break} ret 0} main()=>{print(f([1,"s"]))}',
+    'f(xs)=>{loop n in xs {print(n+1)} ret 0} main()=>{print(f(args()))}',
+    'f(x)=>x+1 source(x)=>{if x {ret [2]} ret ["s"]} main()=>{print(f(source(true)[0]))}',
+    'f(n)=>n+1 app 80{POST "/"(r)=>{ret 200 {n:f(r.json.items[0])}}}',
+    'f(n)=>n+1 app 80{POST "/"(r)=>{ret 200 {n:f([r.json.x,1][1])}}}',
+    'f(xs:[int])=>xs[0]+1 main()=>{print(f(args()))}',
+    'f(xs:[int])=>len(xs) main()=>{print(f(args()))}',
+    'f(xs:[int])=>len(xs) g():[string]=>[] main()=>{print(f(g()))}',
+    'f(xs):[int]=>xs main()=>{print(f(args()))}',
     'f(n)=>n+1 app 80{POST "/"(r)=>{ret 200 {n:f(r.json.n)}}}',
     'f(n)=>n+1 pick(x)=>{if x {ret 1} ret "s"} main()=>{print(f(pick(len(args())==0)))}',
     'import m "lib/计算 模块.gr" type Outer{x:m.Box} f(x)=>Outer(x) main()=>{print(f(m.Box(1)))}',
@@ -77,9 +128,16 @@ def check_type_warnings(exe, work, env):
     for program, subject, want, got, op in WARNINGS:
         where = write_sources(work, program)
         expect(work, exe, "check", "main.gr")
-        prefix = f"[W001] {where['|']} {subject}"
-        en = " return value" if subject.endswith("()") else ""
-        zh = " 的返回值" if subject.endswith("()") else ""
+        prefix = f"[W001] {where['|']} "
+        name = subject.removesuffix("[]")
+        en = name + (" return value" if name.endswith("()") else "")
+        zh = name + (" 的返回值" if name.endswith("()") else "")
+        if subject.endswith("()[]"):
+            en = "element returned by " + name
+            zh = name + " 返回的元素"
+        elif subject.endswith("[]"):
+            en = "element of " + en
+            zh += " 的元素"
         for lang, message in (
             ("en", f"{prefix}{en} expects {want}, got {got}\n  type required by {op} at {where['^']}\n"),
             ("zh", f"{prefix}{zh} 需要 {want.replace(' or ', ' 或 ')}，实际为 {got}\n  类型约束来自 {op}，位置 {where['^']}\n"),
@@ -87,7 +145,7 @@ def check_type_warnings(exe, work, env):
             expect(work, exe, "--lang=" + lang, "check", "--warn-types", "main.gr", error=message.encode())
         if "app 80" not in program:
             # A static warning must agree with the actual failing operation.
-            run = subprocess.run([exe, "run", "main.gr"], cwd=work, env=env, capture_output=True, timeout=120)
+            run = subprocess.run([exe, "run", "main.gr", "--", "3"], cwd=work, env=env, capture_output=True, timeout=120)
             location = where["^"].rsplit(" ", 1)[0]
             if run.returncode != 1 or not run.stderr.startswith(f"[R001] {location} ".encode()):
                 raise AssertionError(f"{program}: expected R001 at {location}, got {run.stderr!r}")
@@ -121,3 +179,8 @@ def check_type_warnings(exe, work, env):
             raise AssertionError(f"unexpected flag handling: {result}")
     print(f"Verified {len(WARNINGS)} bilingual type warnings and {len(QUIET)} quiet cases", flush=True)
     return [len(WARNINGS), len(QUIET)]
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        check_type_warnings(Path(sys.argv[1]).resolve(), Path(tmp) / "warnings", None)

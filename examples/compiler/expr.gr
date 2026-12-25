@@ -6,12 +6,46 @@ import src "source.gr"
 import literals "literals.gr"
 import symbols "symbols.gr"
 
+// Array contracts refine the ordinary array tag at function boundaries.
+// An empty value satisfies either element type, including across calls.
+pub tag(kind) => {
+    if starts_with(kind, "[") {
+        ret "array"
+    }
+    ret kind
+}
+
+pub itemKind(kind) => {
+    if kind == "[int]" {
+        ret "int"
+    }
+    if kind == "[string]" {
+        ret "string"
+    }
+    ret ""
+}
+
 pub require(file, at, want, got, code) => {
     if want != "" {
         if got != "" {
-            if want != got {
+            if want != got && tag(want) != tag(got) {
                 ret src.reject(file, at, code, want + " != " + got)
             }
+        }
+    }
+    ret true
+}
+
+pub contract(file, at, want, value, code) => {
+    let valid = require(file, at, want, value.kind, code)
+    let item = itemKind(want)
+    if item != "" && value.kind == "array" {
+        let~ i = 0
+        loop kind in value.kinds {
+            if kind != item {
+                ret src.reject(file, value.keys[i], code, item + " != " + kind)
+            }
+            i = i + 1
         }
     }
     ret true
@@ -50,7 +84,7 @@ builtin(name) => {
     if tree.one(name, "std/env.has std/path.is_abs std/fs.exists std/json.as_bool") {
         ret "result:bool:string"
     }
-    if tree.one(name, "std/json.decode std/json.get std/json.at std/fs.write_text") {
+    if tree.one(name, "std/json.decode std/json.request std/json.get std/json.at std/fs.write_text") {
         ret "result"
     }
     if tree.one(name, "std/bytes.to_text std/env.get std/path.cwd std/path.clean std/path.join std/path.base std/path.dir std/path.ext std/path.abs std/fs.kind std/fs.read_text std/fs.read_limit std/json.as_string std/json.encode") {
@@ -122,7 +156,7 @@ pub element(kind) => {
     if starts_with(kind, "m") {
         ret true
     }
-    ret tree.one(kind, "bool int float string none array dict")
+    ret tree.one(tag(kind), "bool int float string none array dict")
 }
 
 pub parameter(op, i) => {
@@ -143,6 +177,9 @@ pub parameter(op, i) => {
     }
     if op == "std/test.assert" && i == 0 {
         ret "bool"
+    }
+    if op == "std/json.request" {
+        ret "request"
     }
     if i == 0 && starts_with(op, "std/json.") && op != "std/json.decode" {
         ret ""
@@ -208,7 +245,7 @@ pub argument(op, i, kind) => {
     if want == "element" {
         ret element(kind)
     }
-    ret tree.one(kind, want)
+    ret tree.one(tag(kind), want)
 }
 
 pub runtimeOnly(op) => starts_with(op, "std/log.") || starts_with(op, "std/random.") || tree.one(op, "std/time.unix_ms std/time.monotonic_ms std/time.sleep_ms")
@@ -216,6 +253,9 @@ pub runtimeOnly(op) => starts_with(op, "std/log.") || starts_with(op, "std/rando
 httpAllowed(op) => {
     if !starts_with(op, "std/") {
         ret !tree.one(op, "args exit")
+    }
+    if starts_with(op, "std/json.") {
+        ret tree.one(op, "std/json.request std/json.kind std/json.get std/json.at std/json.as_int std/json.as_bool std/json.as_string std/json.as_float")
     }
     if tree.one(op, "std/time.sleep_ms std/random.bytes") {
         ret false
@@ -249,6 +289,14 @@ resolve(file, n, env, locals, shape) => {
     if dict.has(env, "$http") {
         if !httpAllowed(op) {
             ret src.reject(file, at, "E044", op)
+        }
+    }
+    if op == "std/json.request" {
+        if !dict.has(locals, "$route") {
+            ret src.reject(file, at, "E044", op)
+        }
+        if dict.has(locals, "$worker") {
+            ret src.reject(file, at, "E039", op)
         }
     }
     if op == "std/driver.probe" {
@@ -285,7 +333,7 @@ resolve(file, n, env, locals, shape) => {
     ret [op, count, sym, dict.has(env, "$http")]
 }
 
-call(file, nodes, n, shape, expected, target, inputs) => {
+call(file, nodes, n, env, shape, expected, target, inputs) => {
     let op = target[0]
     let count = target[1]
     let sym = target[2]
@@ -312,6 +360,10 @@ call(file, nodes, n, shape, expected, target, inputs) => {
         let value = inputs[i]
         let pos = arg.properties[3]
         if i == 0 {
+            // Only a statically identified request can initiate a body read.
+            if op == "std/json.request" && value.kind != "request" {
+                ret src.reject(file, pos, "E014", op)
+            }
             if starts_with(op, "std/log.") && !logEvent(value) {
                 ret src.reject(file, pos, "E099", op)
             }
@@ -324,7 +376,7 @@ call(file, nodes, n, shape, expected, target, inputs) => {
             }
         }
         if !sym.record && len(sym.kinds) > 0 {
-            let valid = require(file, pos, sym.kinds[i], value.kind, "E096")
+            let valid = contract(file, pos, sym.kinds[i], value, "E096")
             keys[] = pos
         } else {
             let valid = require(file, pos, want, value.kind, "E071")
@@ -372,6 +424,20 @@ call(file, nodes, n, shape, expected, target, inputs) => {
         if tree.one(op, "chan exit print") {
             ret ir.step(op, at, n.count, "", builtin(op))
         }
+        if op == "push" && dict.has(env, "$arrays") {
+            let~ kinds = []
+            let~ positions = []
+            if inputs[0].kind == "array" {
+                kinds = inputs[0].kinds
+                positions = inputs[0].keys
+            }
+            let kind = inputs[1].kind
+            if distinct(kinds, kind) {
+                kinds[] = kind
+                positions[] = inputs[1].at
+            }
+            ret ir.Step("intrinsic", at, 2, op, "array", 0, positions, kinds)
+        }
         ret ir.step("intrinsic", at, n.count, op, builtin(op))
     }
     ret ir.Step("call", at, n.count, sym.id, symbols.returns(sym), 0, keys, sym.kinds)
@@ -409,7 +475,12 @@ leaf(file, name, at, locals) => {
             }
         }
     }
-    ret ir.Step("load", at, 0, name, locals[name].kind, locals[name].depth, [], [])
+    let binding = locals[name]
+    let~ positions = []
+    loop kind in binding.items {
+        positions[] = at
+    }
+    ret ir.Step("load", at, 0, name, binding.kind, binding.depth, positions, binding.items)
 }
 
 pub index(file, at, base, key, slice) => {
@@ -426,7 +497,7 @@ pub index(file, at, base, key, slice) => {
             ret require(file, at, "string", key, "E014")
         }
     }
-    if tree.one(base, "array string bytes") {
+    if tree.one(tag(base), "array string bytes") {
         ret require(file, at, "int", key, "E014")
     }
     ret src.reject(file, at, "E014", "[]")
@@ -450,6 +521,10 @@ pub build(file, nodes, root, env, locals, expected) => {
     let~ todo = [[root, 0, 0, false, []]]
     let~ values = []
     let~ steps = []
+    // A literal followed by constant slice bounds is always the most
+    // recent array in postfix order. Keep its operands out of the IR.
+    let~ literalAt = -1
+    let~ literal = []
     loop tick in nodes {
         loop step in "abc" {
             let i = len(todo) - 1
@@ -468,7 +543,18 @@ pub build(file, nodes, root, env, locals, expected) => {
                     want = expected
                 }
                 let inputs = values[cut..]
-                let value = combine(file, nodes, n, env, locals, edge, want, job[4], inputs)
+                let~ value = combine(file, nodes, n, env, locals, edge, want, job[4], inputs)
+                if value.op == "array" && len(value.kinds) > 0 {
+                    literalAt = value.at
+                    literal = inputs
+                } else if value.op == "slice" && value.kind == "array" {
+                    let base = inputs[0]
+                    if value.n == 1 {
+                        value = ir.Step("slice", value.at, 1, "", "array", 0, base.keys, base.kinds)
+                    } else if base.at == literalAt {
+                        value = literalSlice(value, inputs, literal)
+                    }
+                }
                 steps[] = value
                 values = values[..cut]
                 values[] = value
@@ -524,6 +610,46 @@ pub build(file, nodes, root, env, locals, expected) => {
     ret src.reject(file, src.at(root), "E018", "depth")
 }
 
+// Two distinct known elements are sufficient to locate the first conflict
+// with any homogeneous contract. Unknown elements remain dynamic.
+distinct(kinds, kind) => kind != "" && (len(kinds) == 0 || len(kinds) == 1 && kind != kinds[0])
+
+elements(op, at, count, text, items) => {
+    let~ kinds = []
+    let~ positions = []
+    loop item in items {
+        if distinct(kinds, item.kind) {
+            kinds[] = item.kind
+            positions[] = item.at
+            if len(kinds) == 2 {
+                break
+            }
+        }
+    }
+    ret ir.Step(op, at, count, text, "array", 0, positions, kinds)
+}
+
+literalSlice(s, args, items) => {
+    let~ lo = 0
+    let~ hi = len(items)
+    loop bound in args[1..] {
+        if bound.op != "int" {
+            ret s
+        }
+    }
+    if tree.one(s.text, "lo both") {
+        lo = literals.number(args[1].text)
+    }
+    if tree.one(s.text, "hi both") {
+        hi = literals.number(args[s.n - 1].text)
+    }
+    // Preserve the normal bounds error for invalid slices.
+    if lo < 0 || lo >= hi || hi > len(items) {
+        ret s
+    }
+    ret elements("slice", s.at, s.n, s.text, items[lo..hi])
+}
+
 combine(file, nodes, n, env, locals, edge, expected, callee, inputs) => {
     let name = n.properties[1]
     let at = n.properties[3]
@@ -531,16 +657,16 @@ combine(file, nodes, n, env, locals, edge, expected, callee, inputs) => {
         ret leaf(file, name, at, locals)
     }
     if tree.one(edge, "Fields Args") {
-        ret call(file, nodes, n, edge, expected, callee, inputs)
+        ret call(file, nodes, n, env, edge, expected, callee, inputs)
     }
     if edge == "Elements" {
-        let~ count = 0
-        loop child in src.children(nodes, n) {
-            let item = inputs[count]
+        loop item in inputs {
             if element(item.kind) == false {
-                ret src.reject(file, src.at(child), "E014", "[]")
+                ret src.reject(file, item.at, "E014", "[]")
             }
-            count = count + 1
+        }
+        if dict.has(env, "$arrays") {
+            ret elements("array", at, n.count, "", inputs)
         }
         ret ir.step("array", at, n.count, "", "array")
     }
@@ -580,7 +706,7 @@ combine(file, nodes, n, env, locals, edge, expected, callee, inputs) => {
                 kind = "string"
             }
         }
-        if tree.one(left.kind, "int float bool none string array dict bytes") {
+        if tree.one(tag(left.kind), "int float bool none string array dict bytes") {
             ret src.reject(file, at, "E014", ".")
         }
         if dict.has(env, "#" + left.kind) {
@@ -598,6 +724,8 @@ combine(file, nodes, n, env, locals, edge, expected, callee, inputs) => {
             kind = left.kind
         } else if left.kind == "bytes" {
             kind = "int"
+        } else {
+            kind = itemKind(left.kind)
         }
         let~ i = 0
         loop child in nodes[n.first + 1..n.first + n.count] {

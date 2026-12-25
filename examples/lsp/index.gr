@@ -1,6 +1,5 @@
 import dict "std/dict"
 import data "std/data"
-import text "std/text"
 import num "std/num"
 import m "../project/manifest.gr"
 import store "../project/store.gr"
@@ -72,21 +71,6 @@ parse(ts) => {
     }
 }
 
-signature(ts, i, source) => {
-    let~ j = i
-    loop item in ts {
-        let token = ts[j]
-        if token.text == "=>" {
-            ret trim(text.byte_slice(source, ts[i].span.start, token.span.start))
-        }
-        if token.kind == "eof" {
-            ret ts[i].text
-        }
-        j = j + 1
-    }
-    ret ts[i].text
-}
-
 pub document(path, uri, version, source) => {
     let~ ts = []
     scan.scan(source) ? {
@@ -146,7 +130,6 @@ pub document(path, uri, version, source) => {
             names[name] = Symbol(j, 23, "type " + name, src.get(n, "Public"), 0)
         } else if n.kind == "Function" {
             let name = src.get(n, "Name")
-            names[name] = Symbol(j, 12, signature(ts, j, source), src.get(n, "Public"), 0)
             let~ end = src.get(nodes[n.first + n.count - 1], "End")
             if end == 0 {
                 end = byte_len(source)
@@ -157,17 +140,28 @@ pub document(path, uri, version, source) => {
                     }
                 }
             }
+            // Use parsed types for both parameter and function hovers.
+            // Keep comments and line breaks out of completion details.
+            let~ params = []
+            let~ result = ""
             loop child in src.children(nodes, n) {
                 if child.edge == "Params" {
                     let param = offsets[num.format_int(src.at(child))]
-                    let~ detail = "parameter " + ts[param].text
+                    let~ detail = ts[param].text
                     let kind = src.get(child, "Kind")
                     if kind != none {
                         detail = detail + ": " + kind
                     }
-                    locals[] = Symbol(param, 13, detail, false, end)
+                    params[] = detail
+                    locals[] = Symbol(param, 13, "parameter " + detail, false, end)
+                } else if child.kind == "ReturnType" {
+                    result = ": " + src.get(child, "Kind")
+                } else if child.kind == "ResultType" {
+                    result = ": result[" + src.get(child, "OK") + ", " + src.get(child, "Err") + "]"
                 }
             }
+            let signature = name + "(" + join(params, ", ") + ")" + result
+            names[name] = Symbol(j, 12, signature, src.get(n, "Public"), 0)
         } else if n.kind == "Statement" && src.get(n, "Declare") && src.get(n, "Name") != "" {
             let end = src.get(nodes[n.parent], "End")
             if end != none && end > 0 {

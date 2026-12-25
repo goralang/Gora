@@ -76,6 +76,7 @@ builtins(module) => {
     args["std/path.join"] = "(base, relative)"
     args["std/fs.write_text"] = "(path, text)"
     args["std/fs.read_limit"] = "(path, maxBytes)"
+    args["std/json.request"] = "(req)"
     args["std/json.get"] = "(object, key)"
     args["std/json.at"] = "(array, index)"
     args["std/fs.from_uri"] = "(uri)"
@@ -101,13 +102,17 @@ builtins(module) => {
     loop n in [0, 1, 2, 3] {
         loop op in split(symbols.intrinsics(n), " ") {
             let parts = split(op, ".")
-            if len(parts) == 1 && module == "" {
-                names[op] = idx.Symbol(-1, 12, op + parameters(args, op, n), true, 0)
-            } else if len(parts) == 2 && module == parts[0] {
-                names[parts[1]] = idx.Symbol(-1, 12, op + parameters(args, op, n), true, 0)
-            } else if module == "std/text" && tree.one(op, "split byte_len") {
-                names[op] = idx.Symbol(-1, 12, module + "." + op + parameters(args, op, n), true, 0)
+            let~ qualified = op
+            if module == "std/text" && tree.one(op, "split byte_len") {
+                qualified = module + "." + op
+            } else if len(parts) == 1 && module != "" || len(parts) == 2 && module != parts[0] {
+                continue
             }
+            let~ detail = qualified + parameters(args, op, n)
+            if symbols.stringArray(qualified) {
+                detail = detail + ": [string]"
+            }
+            names[parts[len(parts) - 1]] = idx.Symbol(-1, 12, detail, true, 0)
         }
     }
     ret names

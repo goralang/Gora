@@ -4,7 +4,7 @@
 
 ## 连接 VS Code
 
-推荐 VS Code 1.99 或更高版本，搭配 Gora 2.2 或 2.3 及 [Gora for VS Code v0.3.0](https://github.com/goralang/gora-vscode/releases/tag/v0.3.0)。扩展单独在 GitHub 发布，未上架插件市场，也不包含编译器。
+推荐 VS Code 1.99 或更高版本，搭配 Gora 2.2、2.3 或 2.4 SDK 及 [Gora for VS Code v0.3.0](https://github.com/goralang/gora-vscode/releases/tag/v0.3.0)。扩展单独在 GitHub 发布，未上架插件市场，也不包含编译器。
 
 1. 安装 [Gora SDK](llvm.md#系统安装包)，重启终端和 VS Code，运行 `gorac version`。命令找不到时检查 [PATH](llvm.md#设置环境变量)。使用 WSL、SSH 或开发容器时，在工作区所在的环境安装 SDK 和扩展。
 2. 下载 [gora-vscode-0.3.0.vsix](https://github.com/goralang/gora-vscode/releases/download/v0.3.0/gora-vscode-0.3.0.vsix) 与插件专用的 [SHA256SUMS](https://github.com/goralang/gora-vscode/releases/download/v0.3.0/SHA256SUMS)。在下载目录用 Linux 的 `sha256sum -c SHA256SUMS` 或 macOS 的 `shasum -a 256 -c SHA256SUMS` 校验。Windows 用 `Get-FileHash .\gora-vscode-0.3.0.vsix -Algorithm SHA256` 比对摘要。SDK 的校验清单与插件同名，请分开存放。
@@ -21,7 +21,7 @@ code --install-extension ./gora-vscode-0.3.0.vsix
 
 ### 代码片段
 
-插件 v0.3.0 支持浮点数、函数类型标注和循环控制语句的语法着色。使用 2.3 SDK 时，在 `.gr` 文件中输入以下前缀并选中对应的补全项，按 Tab 切换占位符。也可以执行“插入代码片段”，搜索 `Gora 2.3`。
+插件 v0.3.0 支持浮点数、函数类型标注和循环控制语句的语法着色。使用 2.3 或 2.4 SDK 时，在 `.gr` 文件中输入以下前缀并选中对应的补全项，按 Tab 切换占位符。也可以执行“插入代码片段”，搜索 `Gora 2.3`。
 
 | 前缀 | 插入位置 | 默认行为 |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ code --install-extension ./gora-vscode-0.3.0.vsix
 | `grloop` | 函数体 | 遍历整数，跳过负数并在遇到零时退出 |
 | `grjson` | 文件开头 | 导入 `std/json` 并定义 `readPort`，返回 `result[int, string]` |
 
-使用 2.2 SDK 时仍可运行旧项目，以上片段需要 2.3。查找未打开的文件请参阅[工作区符号搜索](#工作区符号搜索)。
+使用 2.2 SDK 时仍可运行旧项目，以上片段从 2.3 起可用。查找未打开的文件请参阅[工作区符号搜索](#工作区符号搜索)。
 
 ### 配置与切换
 
@@ -81,6 +81,10 @@ code --install-extension ./gora-vscode-0.3.0.vsix
 ## 验证和限制
 
 打开 [modules.gr](../../examples/modules.gr)，把光标放在 `twice` 上查看签名并跳到库。把 `21` 换成 `bad`，未保存时应出现 E011。撤销并格式化，确认错误消失。
+
+使用 **2.4 SDK** 时，在示例副本的 `lib/helper.gr` 末尾添加 `pub keep(xs:[int]):[int]=>xs`，将入口中的 `helper.twice(21)` 换成 `helper.keep([1, 2])`。悬停和补全都显示 `keep(xs: [int]): [int]`。先保存这两个文件，再在库里把两处 `[int]` 改为 `[string]`，无需保存就能在入口的 `1` 看到 E096。撤销改动或关闭并放弃库文件的编辑，诊断消失。悬停在 `args()` 或 `split` 上可查看字符串数组返回类型。要查看[跨调用警告](../spec/02-compiler.md#可选类型警告)，启用 `gora.warnTypes`。
+
+插件 v0.3.0 可使用这些语言服务功能。它的语法着色规则尚未把参数 `xs: [int]`、`xs: [string]` 中的元素名标成类型，片段仍针对 2.3。
 
 | 功能 | 范围 |
 | --- | --- |

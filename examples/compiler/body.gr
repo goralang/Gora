@@ -41,7 +41,7 @@ matching(file, nodes, n, env, locals, depth) => {
             }
         }
         let~ scope = locals
-        scope[name] = symbols.Binding(depth, false, payload)
+        scope[name] = symbols.Binding(depth, false, payload, [])
         arms[] = [nodes[arm.first], scope, ir.action("payload", src.at(test), name, depth, [])]
     }
     ret [ir.action("match", src.at(test), first, 0, [value]), arms[0], arms[1]]
@@ -99,7 +99,7 @@ returned(file, nodes, resultNode, env, locals, expected) => {
     }
     if expected != "" && !starts_with(expected, "result:") {
         let value = expr.build(file, nodes, item, env, locals, "")
-        let valid = expr.require(file, src.at(item), expected, ir.kind(value), "E097")
+        let valid = expr.contract(file, src.at(item), expected, value[len(value) - 1], "E097")
         ret ir.action("return", src.at(item), expected, 0, [value])
     }
     let value = expr.build(file, nodes, item, env, locals, expected)
@@ -136,6 +136,19 @@ propagate(file, at, expected, value) => {
         ret src.reject(file, at, "E026", "?")
     }
     ret push(value, ir.step("try", at, 1, expected, payload))
+}
+
+binding(depth, mutable, steps) => {
+    let last = steps[len(steps) - 1]
+    // Writes can replace elements in any branch. Only immutable aliases
+    // retain the element information of their original snapshot.
+    if mutable {
+        ret symbols.Binding(depth, true, expr.tag(last.kind), [])
+    }
+    if last.kind == "array" {
+        ret symbols.Binding(depth, false, last.kind, last.kinds)
+    }
+    ret symbols.Binding(depth, false, last.kind, [])
 }
 
 // Each iteration consumes a statement or closes one block. A continuation
@@ -220,13 +233,13 @@ block(file, nodes, n, env, outer, expected) => {
             } else if last.edge == "Loop" {
                 let value = expr.build(file, nodes, first, env, locals, "")
                 if ir.kind(value) != "" {
-                    if tree.one(ir.kind(value), "array string bytes channel") == false {
+                    if tree.one(expr.tag(ir.kind(value)), "array string bytes channel") == false {
                         ret src.reject(file, src.at(first), "E033", name)
                     }
                 }
                 let~ inner = locals
                 inner["$loop"] = true
-                inner[name] = symbols.Binding(depth + 1, false, "")
+                inner[name] = symbols.Binding(depth + 1, false, expr.itemKind(ir.kind(value)), [])
                 out[] = ir.action("loop", at, name, depth + 1, [value])
                 stack[] = [pos, end, locals, ir.control("end_loop", at), [], false]
                 locals = inner
@@ -268,7 +281,7 @@ block(file, nodes, n, env, outer, expected) => {
                 if first.edge == "Try" {
                     value = propagate(file, src.get(stmt, "TryOffset"), expected, value)
                 }
-                locals[name] = symbols.Binding(depth, stmt.properties[7], ir.kind(value))
+                locals[name] = binding(depth, stmt.properties[7], value)
                 let~ op = "let"
                 if stmt.properties[7] {
                     op = "var"
@@ -325,7 +338,7 @@ function(file, nodes, n, env, globals, sym) => {
         if len(sym.kinds) > 0 {
             kind = sym.kinds[i]
         }
-        locals[param] = symbols.Binding(1, false, kind)
+        locals[param] = symbols.Binding(1, false, kind, [])
         i = i + 1
     }
     let expected = symbols.returns(sym)
@@ -371,7 +384,7 @@ route(file, nodes, n, env, globals) => {
     let request = src.get(n, "Request")
     let body = nodes[n.first + n.count - 1]
     if request != "" {
-        locals[request] = symbols.Binding(1, false, "request")
+        locals[request] = symbols.Binding(1, false, "request", [])
         loop param in nodes[n.first..n.first + n.count - 1] {
             locals["$param." + src.get(param, "Value")] = true
         }
@@ -408,7 +421,7 @@ pub build(file, nodes, imports, root, modules) => {
                 if dict.has(globals, name) {
                     ret src.reject(file, src.at(n), "E012", name)
                 }
-                globals[name] = symbols.Binding(0, src.get(n, "Mutable"), ir.kind(value))
+                globals[name] = binding(0, src.get(n, "Mutable"), value)
                 op = "let"
                 if src.get(n, "Mutable") {
                     op = "var"

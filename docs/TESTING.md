@@ -14,6 +14,12 @@
 | 多根符号搜索与取消 | `python3 scripts/check_lsp_search.py dist/sdk/gorac`，见[磁盘搜索](benchmarks/editor.md#未打开文件与取消) |
 | 深层依赖与增量构建 | `python3 scripts/check_deep_workspace.py dist/sdk/gorac --rounds 3`，见[失效范围](benchmarks/workspace.md#深层依赖变更) |
 | 编辑器长会话 | `python3 scripts/check_lsp_session.py dist/sdk/gorac`，见[双工作区复测](benchmarks/editor.md) |
+| 数组诊断与编辑器 | `python3 scripts/check_type_warnings.py dist/sdk/gorac` 和 `python3 scripts/check_lsp_arrays.py dist/sdk/gorac`，见[第四阶段](PLAN-2.4.md#第四阶段的诊断与编辑器) |
+| 一维数组标注 | `python3 scripts/check_arrays.py dist/sdk/gorac`。Linux 上另可运行 `python3 scripts/bench_arrays.py dist/sdk/gorac > dist/arrays.json`，见[调用成本](benchmarks/arrays.md) |
+| 批量评分 | `python3 scripts/check_scores.py dist/sdk/gorac`。用 2.3.0 正式 SDK [复测原始行为](PLAN-2.4.md#复测第一阶段)时加 `--baseline-2.3` |
+| 严格请求与共享校验 | `python3 scripts/check_strict_json.py dist/sdk/gorac` 和 `python3 scripts/check_scores.py dist/sdk/gorac --strict`，见[第三阶段](PLAN-2.4.md#第三阶段的严格请求读取) |
+| 2.4 应用和性能 | `python3 scripts/test_bench_24.py` 离线核对两组存档，`python3 scripts/report_24.py docs/benchmarks/phase5-2.4/local` 汇总本机构建结果。Linux [复测步骤](benchmarks/phase5-2.4.md#复测) |
+| Linux 批量评分性能 | `python3 scripts/bench_scores.py dist/sdk/gorac > dist/scores.json`，见[分档结果与环境](benchmarks/scores.md) |
 | 编译、服务与交付 | `python3 scripts/standalone.py` |
 | Linux 服务负载 | 构建后执行 `python3 scripts/test_bench_http.py -v` 与 `python3 scripts/bench_http.py > dist/http.json`，见[方法与对照数据](benchmarks/http.md#复现) |
 | Linux 连接等待、任务调度与客户端开销 | 构建后执行 `python3 scripts/profile_http.py > dist/profile.json`，见[双版本复现方法](benchmarks/wakeup.md#复现方法) |
@@ -44,16 +50,20 @@ Release 工作流还在一次性托管主机运行 `scripts/check_install.py`。
 - **并行与增量**　[四成员对照](../scripts/check_batch.py)比较串行禁用缓存、并行冷启动和重跑时的输出、用例数与 LCOV。检查同时间戳改动、本地库传播、外部测试输入、损坏缓存、静态资源新增、无效锁和多成员失败。六平台按工作量和正确性验收，不设置墙钟阈值。
 - **工作区搜索**　[协议回归](../scripts/check_lsp_search.py)覆盖未打开的文件、同名库、根目录增删、快照优先、取消、分帧和后续响应。[深层依赖回归](../scripts/check_deep_workspace.py)核对无变化、叶节点与中间节点修改后的命中数、实际替换的程序及全量构建结果。SDK 每平台执行 64 个辅助源码文件和 12 个检查或构建步骤，汇总时复核计数。
 - **增量求解**　32 个成员共享临时 Git 库，核对下载次数、跨成员修复、离线恢复、篡改拒绝、远端标签更新及延迟回溯。CI 校验实际工作量，耗时另用[依赖求解基准](benchmarks/solver.md)在同一台机器交替测量。
-- **工具**　运行 25 个示例，核对 80 份源码的词法与语法树摘要、格式化及幂等性。`toolchain/fixtures.json` 固定参考输出，初始预期取自 1.8 的 LLVM 前端与服务，变更源码时逐项复核摘要，测试时不调用历史编译器。
+- **工具**　运行 29 个示例入口，核对 86 份源码的词法与语法树摘要、格式化及幂等性。`toolchain/fixtures.json` 固定参考输出，初始预期取自 1.8 的 LLVM 前端与服务，变更源码时逐项复核摘要，测试时不调用历史编译器。
 - **教程**　直接提取语言介绍与语法教程中的源码，核对命令行输出和退出码、跨模块调用、空名单错误、HTTP 状态码和 JSON 响应。
 - **语言**　核心程序、静态求值、98 组中英文首错、39 项资源边界、24 个运行时反例和额外的整数、容器、UTF-8 与文件失败输入。
 - **配置工具**　[对照用例](../scripts/check_config.py)将 33 个表达式分别放入静态路由和原生命令行程序，按独立预期核对两边的结果。另测 15 个双语诊断、运行时布尔检查、右侧副作用、命名错误跨模块传播和配置文件的退出码。
 - **浮点数**　[专项回归](../scripts/check_float.py)对照静态路由与 CLI 的 28 组表达式、10 组非法输入及 3 组算术错误，另测 HTTP 响应、同名记录和十进制往返。平台上传前与六平台汇总时都核对测试清单。
 - **JSON 配置**　[专项测试](../scripts/check_settings.py)检查缺失与空值、Unicode 路径、权限错误、读写失败、文件和 JSON 的资源边界、敏感配置脱敏，以及服务经模块调用时的限制。每个平台和汇总步骤都核对 11 个编译错误与 11 个配置文件反例。
-- **可选类型检查**　[专项回归](../scripts/check_type_warnings.py)核对 20 组双语 W001 的调用点和约束位置，以及 18 组无警告对照。实际运行其中 19 个命令行冲突程序，逐个对照 R001 的失败位置。另检查所有示例开启该选项仍无警告，已有首错的完整输出不变。
+- **数组标注**　[专项回归](../scripts/check_arrays.py)对照 25 组静态路由与原生执行结果，核对 37 组双语首错、8 组运行时位置和 3 次 HTTP 请求。覆盖跨模块、空数组、不可变别名、写入和追加后的快照、启动时的全局数组、通道、错误恢复、格式化与 W001。平台构建和汇总均检查四项计数。
+- **可选类型检查**　[专项回归](../scripts/check_type_warnings.py)核对 37 组双语 W001 的调用点和约束位置，以及 40 组无警告对照。实际运行其中 36 个命令行冲突程序，逐个对照 R001 的失败位置。另检查所有示例开启该选项仍无警告，已有首错的完整输出不变。
+- **数组语言服务**　[协议回归](../scripts/check_lsp_arrays.py)在中英文会话合计检查 44 次功能请求和 22 次诊断同步。核对带数组标注的跨模块签名、内建返回类型、UTF-16 位置、跳转与重复格式化。未保存的修改影响引用方，关闭后恢复磁盘版本。
 - **运行时定位**　用[源码标记](../scripts/diagnostics.py)核对退出码、标准输出及完整错误行。另用优化构建检查跨模块返回、中文文件名、CRLF、制表符、非 BMP 字符和循环预算。删除源文件后再次运行。并发请求按行核对服务端日志及出现次数，检查客户端收到的状态和正文。
 - **服务标准库**　[专项回归](../scripts/check_service_stdlib.py)对照 36 项静态与运行时结果，核对 15 项诊断。并发请求携带合成凭据，逐条校验日志字段、值与条数。验证请求间额度重置与任务共享，Linux 另测标准错误阻塞时队列满、服务响应与关闭。
-- **服务**　删除构建副本后核对 9 个服务的 34 份响应。六个平台都要在默认 12 个连接占满时连续完成 24 次单个名额的交接，检查满载时能否阻止提前放行，并在释放后正常响应。覆盖连接上限 1 和 32、非法配置、沉默连接、连续过载下的 GET、HEAD、POST 与恢复。另测分块传输、非法请求、CORS、HEAD、范围、模板转义、并发、取消和超时。`dev` 验证依赖、资源、语法错误、占用端口、端口切换与关闭。
+- **批量评分**　[专项回归](../scripts/check_scores.py)向 CLI 和 HTTP 传入相同的 32 组原始字节，核对退出码、JSON、HTTP 状态、内容类型和服务端错误位置。另测命令行用法与文件不存在。原版 2.3 的推断和诊断限制只在显式复测时检查。
+- **严格请求**　[专项回归](../scripts/check_strict_json.py)包含 24 组静态与原生对照、12 组双语诊断和 37 次 HTTP 请求。验证原始键、数字拼写、空值、解析顺序、缓存与写入快照、上传握手、分块正文和跨请求隔离。严格评分复用 32 组对照并增加 4 组边界输入。
+- **服务**　删除构建副本后核对 11 个服务的 102 份响应，其中原有 9 个服务保留 34 份响应摘要，旧版和严格评分分别逐字节核对 32 和 36 份响应。六个平台都要在默认 12 个连接占满时连续完成 24 次单个名额的交接，检查满载时能否阻止提前放行，并在释放后正常响应。覆盖连接上限 1 和 32、非法配置、沉默连接、连续过载下的 GET、HEAD、POST 与恢复。另测分块传输、非法请求、CORS、HEAD、范围、模板转义、并发、取消和超时。`dev` 验证依赖、资源、语法错误、占用端口、端口切换与关闭。
 - **关闭与重启**　[进程回归](../scripts/check_shutdown.py)在六平台用 `100 Continue` 确认两条上传已接入。停止时拒绝排队请求，原请求仍可完成通道通信和响应。另测重复通知、450 ms 关闭超时、空闲退出、`run` 转发、同端口重新绑定和健康响应。POSIX 使用信号，Windows 使用继承事件和驱动输入管道。[开发模式](../scripts/check_standalone.py)验证同端口重载、超时后接管、换端口和最终退出时的在途请求。
 - **HTTP 统计**　[进程回归](../scripts/check_http_stats.py)验证默认关闭、非法配置、全量字段、接入与清理平衡、并发、真实超时与业务状态码、过载、进程重启和关闭结果。用合成标记检查敏感信息，Linux 另测日志管道写满。性能对照与大文件写入超时按需运行。
 - **负载与回收**　Linux 复用 HTTP 测试进程，以 1、8、16 路客户端运行两轮短回归。须能读取子进程的 `/proc` 内存、线程和文件描述符。校验排队响应、断开后的回收和每轮健康检查。原有基准脚本默认显式设置 8 以便历史对照，`bench_http.py --connections 12` 测试新默认值。完整基准按需运行，吞吐量和延迟分位数只用于同环境对照。

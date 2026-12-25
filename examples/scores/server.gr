@@ -1,0 +1,19 @@
+import scores "library.gr"
+
+app 8080 {
+    GET "/" => {
+        ret 200 { ready: true }
+    }
+
+    POST "/scores" (req) => {
+        // Gora 2.3 cannot distinguish a missing key from null or check the array type here.
+        let items = req.json["scores"]
+        if items == none {
+            ret 400 scores.Issue("scores", "missing or null field")
+        }
+        scores.total(items) ? {
+            ok(sum) => ret 200 { sum: sum }
+            err(issue) => ret 400 issue
+        }
+    }
+}
