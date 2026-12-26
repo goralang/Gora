@@ -1,10 +1,10 @@
 # Gora 开发路线图
 
-当前稳定版为 [v2.4.0](https://github.com/goralang/Gora/releases/tag/v2.4.0)。[六平台验收](https://github.com/goralang/Gora/actions/runs/51702759295)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
+当前稳定版为 [v2.5.0](https://github.com/goralang/Gora/releases/tag/v2.5.0)。[六平台验收](https://github.com/goralang/Gora/actions/runs/51882298655)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
 
-## 2.5 候选验收
+## 2.5 已交付
 
-[六阶段计划](docs/PLAN-2.5.md)围绕[选中一个测试](docs/guides/projects.md#单独运行一个测试)展开。已完成语法发现、精确选择、结构化检查和测试报告。评分库 5 个用例覆盖 20 行、16 个分支方向。[成本与升级对照](docs/benchmarks/tests-2.5.md)记录了四成员工作区与旧版回退。六平台候选、标签构建及公开附件复核完成后，编辑器插件将单独对接并发布。
+[六阶段计划](docs/PLAN-2.5.md)围绕[选中一个测试](docs/guides/projects.md#单独运行一个测试)展开。已完成语法发现、精确选择、结构化检查和测试报告。评分库 5 个用例覆盖 20 行、16 个分支方向。[成本与升级对照](docs/benchmarks/tests-2.5.md)记录了四成员工作区与旧版回退。[候选构建](https://github.com/goralang/Gora/actions/runs/51880009895)和[正式构建](https://github.com/goralang/Gora/actions/runs/51882298655)均通过六平台验收。公开的六份便携归档、八个系统安装包和校验清单已逐一复核。
 
 ## 2.4 已交付
 

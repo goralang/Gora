@@ -10,15 +10,15 @@
 | macOS | Xcode Command Line Tools 中的 Apple Clang、系统链接器与 SDK |
 | Windows | LLVM 的 `clang.exe`、目标架构的 MSVC 链接器与 Windows SDK，从对应架构的 Developer PowerShell 启动 |
 
-使用支持 LLVM 不透明指针的 Clang。用 `clang --version` 确认工具来源，必要时设置环境变量 `CLANG` 为可执行文件的路径。`version`、`fmt`、`check`、`ir`、`emit` 无需启动 Clang。生成应用可在兼容系统上单独运行。编译器应与 `internal/llvm` 一起移动。
+使用支持 LLVM 不透明指针的 Clang。用 `clang --version` 确认工具来源，必要时设置环境变量 `CLANG` 为可执行文件的路径。`version`、`fmt`、`check`、`ir`、`emit` 和 `test --list` 无需启动 Clang。生成应用可在兼容系统上单独运行。编译器应与 `internal/llvm` 一起移动。
 
 ## 版本要求与一行安装
 
 仅支持 amd64、arm64。Linux 需要 [statx](https://man7.org/linux/man-pages/man2/statx.2.html)（内核 4.11、glibc 2.28 开始提供），预编译程序还受链接时使用的 glibc 版本约束。用 `ldd --version` 核对本机。上游 [LLVM 15 起默认使用不透明指针](https://llvm.org/docs/OpaquePointers.html)，这是 IR 语法要求，不能据此保证某个旧版 Clang 能链接整套 SDK。从 2.2.0 起，SDK 已内置 [LSP](lsp.md)，离线重建也无需 Python。旧版 2.1.1 包在这两种场景仍需要 Python 3.10+。
 
-核对 [2.4.0 正式包](https://github.com/goralang/Gora/releases/tag/v2.4.0)中的 gorac 可执行文件，两种 Linux 架构用到的最高 glibc 符号版本均为 2.38，两种 macOS 架构的最低部署目标均为 15.0。低于这些要求的主机请在兼容环境重建。Windows 只列实际验收环境，未对更早系统逐版测试。
+核对 [2.5.0 正式包](https://github.com/goralang/Gora/releases/tag/v2.5.0)中的 gorac 可执行文件，两种 Linux 架构用到的最高 glibc 符号版本均为 2.38，两种 macOS 架构的最低部署目标均为 15.0。低于这些要求的主机请在兼容环境重建。Windows 只列实际验收环境，未对更早系统逐版测试。
 
-下表给出 [2.4.0 六平台实际验证环境](https://github.com/goralang/Gora/actions/runs/51702759295)，两列依次为 amd64 和 arm64。安装后可在 SDK 根目录[运行模块示例](#第一个程序)，预期输出 `42`。
+下表给出 [2.5.0 六平台实际验证环境](https://github.com/goralang/Gora/actions/runs/51882298655)，两列依次为 amd64 和 arm64。安装后可在 SDK 根目录[运行模块示例](#第一个程序)，预期输出 `42`。
 
 | 平台 | amd64 | arm64 |
 | --- | --- | --- |
@@ -26,14 +26,14 @@
 | macOS | 15、Apple Clang 17 | 15、Apple Clang 17 |
 | Windows | Server 2025、Clang 20 | Windows 11、Clang 22 |
 
-从[正式发布页](https://github.com/goralang/Gora/releases/latest)下载并校验后，在下载目录执行相应的一行。以下以 2.4.0 和常见架构为例，文件名按实际下载替换。macOS 缺少开发工具时先运行 `xcode-select --install`，Windows 需单独准备 LLVM 和带目标架构工具的 MSVC 开发环境。
+从[正式发布页](https://github.com/goralang/Gora/releases/latest)下载并校验后，在下载目录执行相应的一行。以下以 2.5.0 和常见架构为例，文件名按实际下载替换。macOS 缺少开发工具时先运行 `xcode-select --install`，Windows 需单独准备 LLVM 和带目标架构工具的 MSVC 开发环境。
 
 | 系统 | 命令 |
 | --- | --- |
-| Debian / Ubuntu | `sudo apt install clang binutils libc6-dev ./gorac_v2.4.0_linux_amd64.deb` |
-| Fedora | `sudo dnf install clang binutils glibc-devel ./gorac_v2.4.0_linux_amd64.rpm` |
-| macOS | `sudo installer -pkg ./gorac_v2.4.0_darwin_arm64.pkg -target /` |
-| Windows PowerShell | `Start-Process -Wait -FilePath .\gorac_v2.4.0_windows_amd64.exe` |
+| Debian / Ubuntu | `sudo apt install clang binutils libc6-dev ./gorac_v2.5.0_linux_amd64.deb` |
+| Fedora | `sudo dnf install clang binutils glibc-devel ./gorac_v2.5.0_linux_amd64.rpm` |
+| macOS | `sudo installer -pkg ./gorac_v2.5.0_darwin_arm64.pkg -target /` |
+| Windows PowerShell | `Start-Process -Wait -FilePath .\gorac_v2.5.0_windows_amd64.exe` |
 
 从 2.4 升级时，保留完整旧 SDK，按[2.5 升级与回退说明](../spec/04-compatibility.md#从-24-升级到-25)核对检查、测试和编辑器设置。
 

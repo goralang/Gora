@@ -1,6 +1,8 @@
 # 变更记录
 
-## v2.5.0 候选版
+## [v2.5.0](https://github.com/goralang/Gora/releases/tag/v2.5.0) · 2026-12-26
+
+[六平台正式构建](https://github.com/goralang/Gora/actions/runs/51882298655) · [完整差异](https://github.com/goralang/Gora/compare/v2.4.0...v2.5.0)
 
 2.5 可以从[评分库测试](docs/EXAMPLES.md#单独运行评分测试)中精确选中 `test_score`，跳过同名前缀的两个用例。已有命令继续输出原来的文本。先用独立的 SDK 目录按[升级与回退说明](docs/spec/04-compatibility.md#从-24-升级到-25)复测原项目。
 
