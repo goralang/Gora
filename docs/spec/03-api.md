@@ -164,6 +164,8 @@ main() => {
 | `json.decode(raw)` | R(T) | 解码单个 JSON 文档，对象为字典，`null` 为 `none`。拒绝未配对的 UTF-16 代理项、尾随内容和解码后重名的键 |
 | `json.encode(x)`、`json.kind(x)` | R(string)、string | 沿用 `data.encode` 的编码规则和 `data.kind` 的类型名。编码 `none` 得 `"null"`，JSON 数字原文可往返 |
 | `json.get(obj, key)` | R(T) | 字典必须含指定键。缺失返回 `missing JSON field`，已有空值返回 `ok(none)` |
+| `json.get_int(obj, key)`、`json.get_float(obj, key)` | R(int)、R(float) | 2.7 版。按 `as_int` 或 `as_float` 的精度规则读取对象字段 |
+| `json.get_string(obj, key)`、`json.get_bool(obj, key)` | R(string)、R(bool) | 2.7 版。严格读取字符串或布尔字段 |
 | `json.at(xs, i)` | R(T) | 从 0 开始取数组元素，负数或越界返回 `invalid JSON index` |
 | `json.as_string(v)`、`json.as_bool(v)` | R(string)、R(bool) | 严格读取对应类型。不会把 `"false"` 解释为布尔值 |
 | `json.as_int(v)` | R(int) | 仅接受 int64 整数。`1.0`、`1e0`、`"1"` 都返回 `expected JSON integer` |
@@ -173,7 +175,9 @@ main() => {
 | `json.as_strings(xs)` | R([string]) | 每个元素按 `as_string` 读取，保留顺序、重复和空字符串 |
 | `json.as_bools(xs)` | R([bool]) | 每个元素按 `as_bool` 读取，只接受布尔值 |
 
-例如 `R([int])` 表示 `result[[int], string]`。四个函数接受已解码的值，也能读取 Gora 数组。传入非数组返回 `err("expected JSON array")`，空数组返回 `ok([])`。按顺序检查，失败时仅返回首个错误，格式为 `at index N: 原因`，从 0 开始计数。不会返回部分结果或回显输入。对 `[0, 9007199254740993]` 调用 `as_floats`，错误为 `at index 1: inexact integer`。原文档及请求缓存保持不变。参见[批量采样](../EXAMPLES.md#批量采样)。
+例如 `R([int])` 表示 `result[[int], string]`。四种 `get_*` 都能在命令行和服务中使用。效果等同于先 `get`，成功后对取到的值调用相应的单值 `as_*`。仅接受字典和字符串键。传入记录或数组返回 `expected JSON object`。缺键返回 `missing JSON field`，键存在但值为 `null` 时返回对应的类型错误。要区分可选字段和显式空值，可继续用 `get`。错误本身不含键名或输入内容，见[按行采样](../EXAMPLES.md#按行采样)如何加上字段名和行号。
+
+四个批量读取函数接受已解码的值，也能读取 Gora 数组。传入非数组返回 `err("expected JSON array")`，空数组返回 `ok([])`。按顺序检查，失败时仅返回首个错误，格式为 `at index N: 原因`，从 0 开始计数。不会返回部分结果或回显输入。对 `[0, 9007199254740993]` 调用 `as_floats`，错误为 `at index 1: inexact integer`。原文档及请求缓存保持不变。参见[批量采样](../EXAMPLES.md#批量采样)。
 
 元素类型已经确认且完全匹配的原生数组可以直接共享快照。转换或重新检查时，HTTP 请求按实际访问的每个元素计入 16 字节，受累计预算限制。静态路由求值按输入长度预留，每个元素计一步和 16 字节，包含提前失败的调用。读取大文件和请求时，先限制原始字节数，必要时再限制数组长度。
 

@@ -99,7 +99,7 @@ returned(file, nodes, resultNode, env, locals, expected) => {
     }
     if expected != "" && !starts_with(expected, "result:") {
         let value = expr.build(file, nodes, item, env, locals, "")
-        let valid = expr.contract(file, src.at(item), expected, value[len(value) - 1], "E097")
+        let valid = expr.contract(file, env, src.at(item), expected, value[len(value) - 1], "E097")
         ret ir.action("return", src.at(item), expected, 0, [value])
     }
     let value = expr.build(file, nodes, item, env, locals, expected)
@@ -111,7 +111,9 @@ returned(file, nodes, resultNode, env, locals, expected) => {
             if starts_with(ir.kind(value), "result:") == false {
                 ret src.reject(file, src.at(item), "E074", "result")
             }
-            let valid = expr.require(file, src.at(item), expected, ir.kind(value), "E075")
+            if expected != ir.kind(value) {
+                ret symbols.mismatch(file, src.at(item), env, "E075", expected, ir.kind(value))
+            }
         }
     }
     ret ir.action("return", src.at(item), expected, 0, [value])

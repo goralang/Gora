@@ -91,6 +91,11 @@ constant(name, value) => {
 }
 
 identity(kind, paths) => {
+    // Lower the element id through the same path table as its constructor.
+    // Scalar arrays, in particular [float], already have their ABI spelling.
+    if starts_with(kind, "[m") {
+        ret "[" + identity(kind[1..len(kind) - 1], paths) + "]"
+    }
     // Root record names have no path prefix. Keep the printable name of
     // a user-defined float distinct from the primitive contract.
     if kind == "float" {

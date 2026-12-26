@@ -1,0 +1,273 @@
+// Resolve a field from its receiver, never by a workspace-wide name match.
+// A type reference carries the document that owns its import aliases.
+import dict "std/dict"
+import data "std/data"
+import text "std/text"
+import tree "../frontend/tree.gr"
+import src "../compiler/source.gr"
+import idx "index.gr"
+
+owner(docs, doc, alias) => {
+    if alias == "" {
+        ret doc
+    }
+    let target = idx.target(docs, doc, alias)
+    if data.kind(target) == "dict" {
+        ret target
+    }
+    ret none
+}
+
+record(docs, origin, ref) => {
+    if ref == none {
+        ret none
+    }
+    let kind = ref[1]
+    if kind == none || kind == "" || starts_with(kind, "[") || tree.one(kind, "int string bool") {
+        ret none
+    }
+    let parts = split(kind, ".")
+    let~ target = ref[0]
+    if len(parts) == 2 {
+        let imported = owner(docs, target, parts[0])
+        if imported == none {
+            ret none
+        }
+        target = imported
+    }
+    let name = parts[len(parts) - 1]
+    if target == none || !dict.has(target["records"], name) {
+        ret none
+    }
+    if target["path"] != origin["path"] && !target["names"][name].public {
+        ret none
+    }
+    ret [target, target["records"][name]]
+}
+
+element(ref) => {
+    if ref == none || ref[1] == none || !starts_with(ref[1], "[") || tree.one(ref[1], "[int] [float] [bool] [string]") {
+        ret none
+    }
+    let kind = ref[1]
+    ret [ref[0], kind[1..len(kind) - 1]]
+}
+
+call(docs, doc, n, arm) => {
+    let target = owner(docs, doc, src.get(n, "Qualifier"))
+    if target == none {
+        ret none
+    }
+    let name = src.get(n, "Text")
+    let sym = target["names"][name]
+    if sym == none || target["path"] != doc["path"] && !sym.public {
+        ret none
+    }
+    if sym.kind == 23 && arm == "" {
+        ret [target, name]
+    }
+    let result = target["returns"][name]
+    if result == none || (arm == "") != (result[1] == "") {
+        ret none
+    }
+    if arm == "err" {
+        ret [target, result[1]]
+    }
+    ret [target, result[0]]
+}
+
+// Keep an unknown local distinct from an unbound module alias.
+local(doc, ref) => {
+    if ref == none {
+        ret [doc, ""]
+    }
+    ret ref
+}
+
+// Walk lexical parents and earlier siblings. A binding in a sibling block,
+// a later let, or the name being initialized cannot shadow this expression.
+binding(docs, doc, nodes, start, name, arm, left) => {
+    let~ i = start
+    loop tick in nodes {
+        let child = nodes[i]
+        if child.parent < 0 {
+            break
+        }
+        let p = nodes[child.parent]
+        if p.kind == "Function" {
+            loop param in src.children(nodes, p) {
+                if param.edge == "Params" && src.get(param, "Name") == name {
+                    if arm != "" {
+                        ret none
+                    }
+                    ret [doc, src.get(param, "Kind")]
+                }
+            }
+        } else if p.kind == "Arm" && src.get(p, "Name") == name {
+            let match = nodes[p.parent]
+            let~ branch = "err"
+            if src.get(p, "Success") {
+                branch = "ok"
+            }
+            ret local(doc, infer(docs, doc, nodes, match.first, branch, left))
+        } else if child.edge == "Loop" && src.get(p, "Name") == name {
+            ret local(doc, element(infer(docs, doc, nodes, p.first, "", left)))
+        } else if tree.one(p.kind, "Block App") {
+            let~ j = i
+            loop step in nodes {
+                if j <= p.first {
+                    break
+                }
+                j = j - 1
+                let earlier = nodes[j]
+                if earlier.kind == "Statement" && src.get(earlier, "Declare") && src.get(earlier, "Name") == name {
+                    if src.get(earlier, "Mutable") {
+                        ret [doc, ""]
+                    }
+                    if nodes[earlier.first].edge == "Try" {
+                        ret local(doc, infer(docs, doc, nodes, earlier.first, "ok", left))
+                    }
+                    ret local(doc, infer(docs, doc, nodes, earlier.first, arm, left))
+                }
+            }
+        }
+        i = child.parent
+    }
+    ret none
+}
+
+// Restrict literal inference to constructors of the same type. Do not
+// speculate about unannotated functions or a possibly mixed array.
+literal(docs, doc, nodes, n) => {
+    let first = nodes[n.first]
+    let name = src.get(first, "Text")
+    let alias = src.get(first, "Qualifier")
+    loop item in src.children(nodes, n) {
+        if src.get(item, "Text") != name || src.get(item, "Qualifier") != alias || item.count == 0 || !tree.one(nodes[item.first].edge, "Args Fields") {
+            ret none
+        }
+    }
+    let target = owner(docs, doc, alias)
+    if target == none || !dict.has(target["records"], name) {
+        ret none
+    }
+    ret [target, "[" + name + "]"]
+}
+
+infer(docs, doc, nodes, pos, arm, left) => {
+    if left <= 0 {
+        ret none
+    }
+    let n = nodes[pos]
+    let name = src.get(n, "Text")
+    if n.count == 0 {
+        if len(n.properties) > 12 {
+            ret call(docs, doc, n, arm)
+        }
+        ret binding(docs, doc, nodes, pos, name, arm, left - 1)
+    }
+    let edge = nodes[n.first].edge
+    if tree.one(edge, "Args Fields") {
+        ret call(docs, doc, n, arm)
+    }
+    if arm != "" {
+        ret none
+    }
+    if edge == "Elements" {
+        ret literal(docs, doc, nodes, n)
+    }
+    if name == "[" {
+        let base = infer(docs, doc, nodes, n.first, "", left - 1)
+        if src.get(n, "Slice") {
+            ret base
+        }
+        ret element(base)
+    }
+    if src.get(n, "Member") != "" {
+        let fields = record(docs, doc, infer(docs, doc, nodes, n.first, "", left - 1))
+        if fields != none && dict.has(fields[1], name) {
+            ret [fields[0], fields[1][name].params[0]]
+        }
+    }
+    ret none
+}
+
+// Incomplete edits can end at the dot inside an open call or block.
+// Complete only delimiters and the missing field token, for this request.
+repair(doc, dot) => {
+    let ts = doc["ts"]
+    let at = ts[dot].span.end
+    let raw = doc["source"]
+    let head = text.byte_slice(raw, 0, at)
+    let tail = text.byte_slice(raw, at, byte_len(raw))
+    let~ stack = []
+    loop t in ts {
+        if tree.one(t.text, "( { [") {
+            if len(stack) >= 256 {
+                ret none
+            }
+            stack[] = t.text
+        } else if tree.one(t.text, ") } ]") {
+            if len(stack) == 0 || !tree.one(stack[len(stack) - 1] + t.text, "() {} []") {
+                ret none
+            }
+            stack = stack[..len(stack) - 1]
+        }
+    }
+    let~ suffix = "\n"
+    let~ j = len(stack)
+    loop token in stack {
+        j = j - 1
+        if stack[j] == "(" {
+            suffix = suffix + ")"
+        } else if stack[j] == "[" {
+            suffix = suffix + "]"
+        } else {
+            suffix = suffix + "}"
+        }
+    }
+    let~ insert = "field"
+    if dot + 1 < len(ts) && ts[dot + 1].kind == "word" && ts[dot + 1].span.start == at {
+        insert = ""
+    }
+    ret idx.document(doc["path"], doc["uri"], none, head + insert + tail + suffix)
+}
+
+pub named(docs, doc, kind, name) => {
+    let fields = record(docs, doc, [doc, kind])
+    if fields == none {
+        ret [none, none]
+    }
+    ret [fields[0], fields[1][name]]
+}
+
+pub lookup(docs, original, dot, completion) => {
+    let~ doc = original
+    if !doc["valid"] && completion {
+        let recovered = repair(doc, dot)
+        if recovered == none {
+            ret none
+        }
+        doc = recovered
+    }
+    if !doc["valid"] || dot + 1 >= len(doc["ts"]) {
+        ret none
+    }
+    let alias = doc["ts"][dot - 1].text
+    if dict.has(doc["imports"], alias) && !dict.has(doc["shadows"], alias) && (dot < 2 || doc["ts"][dot - 2].text != ".") {
+        ret none
+    }
+    let at = doc["ts"][dot + 1].span.start
+    let nodes = idx.parse(doc["ts"])[0]
+    loop n in nodes {
+        if n.kind == "Expr" && src.at(n) == at && src.get(n, "Member") != "" {
+            let ref = infer(docs, doc, nodes, n.first, "", 32)
+            let fields = record(docs, doc, ref)
+            if ref != none && fields == none {
+                ret [none, dict.new()]
+            }
+            ret fields
+        }
+    }
+    ret none
+}

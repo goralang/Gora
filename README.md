@@ -51,6 +51,10 @@ app 8080 {
 
 继续查阅[内置与标准库 API](docs/spec/03-api.md)、[语法速查](docs/spec/01-language.md#语法速查)、[命令与退出码](docs/spec/02-compiler.md)和[编辑器配置](docs/guides/lsp.md)。
 
+## 试用 2.7 开发版
+
+从源码[构建](docs/guides/llvm.md#自举编译器)后，运行 `dist/sdk/gorac run examples/readings/main.gr -- examples/readings/sample.json`。这个[按行采样示例](docs/EXAMPLES.md#按行采样)用[记录数组](docs/spec/01-language.md#命名记录数组)处理 JSON 对象。还可试用[字段补全与跳转](docs/guides/lsp.md#记录字段)。见[开发与验收计划](docs/PLAN-2.7.md)。
+
 ## 下载稳定版
 
 [Gora v2.6.0](https://github.com/goralang/Gora/releases/tag/v2.6.0) 支持[四种一维数组标注](docs/spec/01-language.md#一维数组标注)、[严格 JSON 批量读取](docs/spec/03-api.md#严格-json)和[调用参数提示](docs/guides/lsp.md#参数提示)。在解压目录运行 `./gorac test examples/telemetry/library_test.gr --cover`，再用[批量采样示例](docs/EXAMPLES.md#批量采样)处理同一份文件和 HTTP 请求。完整范围见[变更记录](CHANGELOG.md)。

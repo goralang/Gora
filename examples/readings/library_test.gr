@@ -1,0 +1,66 @@
+import rows "library.gr"
+import json "std/json"
+import t "std/test"
+
+inspect(text: string): result[rows.Report, string] => {
+    let doc = json.decode(text)?
+    ret rows.inspect(doc)
+}
+
+failure(text: string, expected: string): bool => {
+    inspect(text) ? {
+        ok(report) => ret t.assert(false, "expected invalid input")
+        err(reason) => ret t.equal(reason, expected)
+    }
+}
+
+test_alerts() => {
+    let raw = "[{\"id\":10,\"label\":\"泵😀\",\"celsius\":80,\"enabled\":true},{\"id\":11,\"label\":\"B\",\"celsius\":100.5,\"enabled\":false}]"
+    inspect(raw) ? {
+        ok(report) => {
+            let row = report.alerts[0]
+            ret t.equal(report.received, 2) && t.equal(len(report.alerts), 1) && t.equal(row.id, 10) && t.equal(row.label, "泵😀") && t.equal(row.celsius, 80.0) && t.equal(row.enabled, true)
+        }
+        err(reason) => ret t.assert(false, reason)
+    }
+}
+
+test_snapshot() => {
+    let cold = rows.Reading(1, "A", 79.0, true)
+    let warm = rows.Reading(2, "B", 81.0, true)
+    let~ input = [warm, cold, warm]
+    let selected = rows.above(input, 80.0)
+    input[0] = cold
+    ret t.equal(len(selected), 2) && t.equal(selected[0].id, 2) && t.equal(selected[1].id, 2) && t.equal(input[0].id, 1)
+}
+
+test_empty() => {
+    inspect("[]") ? {
+        ok(report) => ret t.equal(report.received, 0) && t.equal(len(report.alerts), 0)
+        err(reason) => ret t.assert(false, reason)
+    }
+}
+
+test_container() => {
+    ret failure("{}", "expected JSON array") && failure("[null]", "row 0: expected JSON object")
+}
+
+test_first_failure() => {
+    let raw = "[{\"id\":1,\"label\":\"A\",\"celsius\":2,\"enabled\":false},{\"id\":2,\"label\":false},null]"
+    ret failure(raw, "row 1: label: expected JSON string")
+}
+
+test_fields() => {
+    let a = failure("[{}]", "row 0: id: missing JSON field")
+    let b = failure("[{\"id\":1,\"label\":\"A\",\"celsius\":9007199254740993}]", "row 0: celsius: inexact integer")
+    let c = failure("[{\"id\":1,\"label\":\"A\",\"celsius\":80,\"enabled\":0}]", "row 0: enabled: expected JSON boolean")
+    ret a && b && c
+}
+
+test_limit() => {
+    let~ digits = "0,"
+    loop step in "abcdefghijkl" {
+        digits = digits + digits
+    }
+    ret failure("[" + digits + "0]", "too many rows")
+}

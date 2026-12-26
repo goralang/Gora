@@ -36,7 +36,7 @@ def inputs(host, version, revision):
         files[name] = ROOT / name
     for source in (ROOT / "examples").rglob("*"):
         name = source.relative_to(ROOT).as_posix()
-        if source.suffix in (".gr", ".html", ".css"):
+        if source.suffix in (".gr", ".html", ".css") or name == "examples/readings/sample.json":
             files[name] = source
     for name in ("LANGUAGE.md", "SYNTAX.md", "EXAMPLES.md", "spec/01-language.md", "spec/02-compiler.md",
                  "spec/03-api.md", "spec/04-compatibility.md", "guides/lsp.md", "guides/projects.md", "guides/cli.md", "guides/modules.md", "guides/http.md",
@@ -137,14 +137,15 @@ def stage(root, host, version, revision):
 
 def verify_regressions(host, tests):
     # Check the same receipt before uploading and after collecting artifacts.
-    expected = dict(examples=31, services=12, responses=142, scores=32, strict_scores=36,
+    expected = dict(examples=33, services=13, responses=189, scores=32, strict_scores=36,
+                    records=[43, 47, 14, 4], readings=47, row_tests=[7, 27, 28],
                     telemetry=40, sensor_tests=[7, 41, 42],
-                    strict_json=[46, 17, 43], sources=93, diagnostics=98,
+                    strict_json=[46, 17, 43], sources=98, diagnostics=98,
                     reports=dict(discovery=13, execution=13, check=9, workspace=11, usage=12),
-                    limits=41, failures=24, arrays=[42, 57, 14, 3], type_warnings=[41, 44], binary64=[28, 10, 3],
+                    limits=46, failures=24, arrays=[42, 57, 14, 3], type_warnings=[41, 44], binary64=[28, 10, 3],
                     settings=[11, 11], service_api=[36, 15], flow=[33, 15], streams=True, projects=True, coverage=True,
                     dependencies=True, workspace=True, branches=True, links=True,
-                    solver=True, incremental=True, batch=True, lsp=True, lsp_arrays=[44, 22], signatures=50,
+                    solver=True, incremental=True, batch=True, lsp=True, lsp_arrays=[44, 22], signatures=50, members=169,
                     edits=128, search_files=64, deep_steps=12,
                     dev=True, recovery=True, native_bootstrap=True)
     if tests != expected:

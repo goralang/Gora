@@ -1,0 +1,6 @@
+[
+  {"id": 10, "label": "A", "celsius": 79.25, "enabled": true},
+  {"id": 11, "label": "B", "celsius": 106, "enabled": false},
+  {"id": 12, "label": "泵😀", "celsius": 80, "enabled": true},
+  {"id": 13, "label": "D", "celsius": 81.5, "enabled": true}
+]

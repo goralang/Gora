@@ -14,6 +14,7 @@
 
 | 指南 | 可以验证什么 |
 | --- | --- |
+| [按行采样](#按行采样) | 2.7 版。读取对象数组，用同一份输入验证命令行和服务，按行号和字段名定位错误 |
 | [批量采样](#批量采样) | 2.6 版。读取四列 JSON 数据，按字段和下标定位错误，筛选高温记录 |
 | [单独运行评分测试](#单独运行评分测试) | 2.5 版。发现、精确选择、行和分支覆盖率 |
 | [严格批量评分](#严格批量评分) | 2.4 版。CLI 与 HTTP 共用校验，区分字段缺失、空值、重复键和非法元素 |
@@ -29,6 +30,25 @@
 | [编译器自举](guides/llvm.md#自举编译器) | 检查多文件程序、生成目标代码与连续重建 |
 
 服务示例使用 8080 端口。`dev` 只监听本机，`run` 默认监听所有网络接口。切换示例前按 Ctrl+C 停止。
+
+## 按行采样
+
+在 SDK 根目录试用[示例文件](../examples/readings/sample.json)。[命令行入口](../examples/readings/main.gr)和 [HTTP 服务](../examples/readings/server.gr)都调用[采样库](../examples/readings/library.gr)。库按顺序读取每个对象的 `id`、`label`、`celsius` 和 `enabled`，构造 `Reading`。只有所有行通过检查，才会从 `[Reading]` 里选出启用且温度至少为 80 °C 的行。
+
+```sh
+./gorac run examples/readings/main.gr -- examples/readings/sample.json
+./gorac test examples/readings/library_test.gr --cover --cover-min 100 --branch-min 100
+./gorac dev examples/readings/server.gr
+```
+
+输出中 `received` 为 4，`alerts` 依次包含 12 和 13 两条记录。7 个[库测试](../examples/readings/library_test.gr)覆盖 27 行和 28 个分支方向。启动服务后，在同一目录另开终端。
+
+```sh
+curl -i -H 'Content-Type: application/json' --data-binary @examples/readings/sample.json http://127.0.0.1:8080/alerts
+curl -i -H 'Content-Type: application/json' -d '[{"id":1,"label":"A","celsius":72,"enabled":false},{"id":"2"}]' http://127.0.0.1:8080/alerts
+```
+
+第一份响应返回 200，正文与命令行输出一致。第二份返回 400 和 `{"error":"row 1: id: expected JSON integer"}`。行号从 0 开始。停用的行也要符合字段要求。遇到错误时命令行输出相同的错误对象，退出码为 1。输入上限为 1 MiB、4,096 行，可以提交空数组。超出字节限制时命令行报告 `file too large`，服务返回 413。按 Ctrl+C 停止服务。
 
 ## 批量采样
 

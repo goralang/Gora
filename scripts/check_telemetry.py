@@ -76,12 +76,17 @@ def cases():
 
 
 def check_telemetry(work, cli, server, port):
+    return check_batches(work, cli, server, port, "telemetry", cases())
+
+
+def check_batches(work, cli, server, port, name, inputs):
     work.mkdir()
     path = work / "batch.json"
-    expect(work, cli, code=2, output=b"usage: telemetry FILE\n")
+    for args in ([], [path.name, path.name]):
+        expect(work, cli, *args, code=2, output=f"usage: {name} FILE\n".encode())
     expect(work, cli, path.name, code=1, output=b'{"error":"file not found"}\n')
     with service([server], port, EMPTY) as (proc, stop):
-        for count, (raw, body) in enumerate(cases(), 1):
+        for count, (raw, body) in enumerate(inputs, 1):
             path.write_bytes(raw)
             expect(work, cli, path.name, code=int("error" in body), output=encoded(body) + b"\n")
             status = 400 if "error" in body else 200
@@ -96,11 +101,11 @@ def check_telemetry(work, cli, server, port):
                     raise AssertionError((count, status, body, reply.status, got[:200]))
         stop()
         exited(proc)
-    print(f"Verified {count} identical sensor inputs through CLI and HTTP", flush=True)
+    print(f"Verified {count} {name} inputs through CLI and HTTP", flush=True)
     return count
 
 
-def check_sensor_tests(exe, src, work, env):
+def check_sensor_tests(exe, src, work, env, *, lines=41, branches=42):
     shutil.copytree(src, work)
     run = subprocess.run([exe, "test", "library_test.gr", "--cover", "--cover-min", "100",
                           "--branch-min", "100", "--json"], cwd=work, env=env,
@@ -110,7 +115,7 @@ def check_sensor_tests(exe, src, work, env):
     report = json.loads(run.stdout)
     cov = report["coverage"]
     if (report["summary"] != dict(total=7, passed=7, failed=0, timeout=0, errors=0)
-            or cov["lines"] != dict(hit=41, total=41) or cov["branches"] != dict(hit=42, total=42)
+            or cov["lines"] != dict(hit=lines, total=lines) or cov["branches"] != dict(hit=branches, total=branches)
             or list(cov["files"]) != ["library.gr"]):
         raise AssertionError(report)
     return [report["summary"]["passed"], cov["lines"]["hit"], cov["branches"]["hit"]]

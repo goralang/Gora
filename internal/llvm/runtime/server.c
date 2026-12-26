@@ -303,7 +303,7 @@ static void listen_http(I port,int local) {
         if (p->element_tag<0) {
             I tag=p->items[0].tag;
             for (I i=1;i<p->len;++i) {
-                if (p->items[i].tag!=tag) { tag=0; break; }
+                if (!same_element_type(p->items[0],p->items[i])) { tag=0; break; }
             }
             p->element_tag=tag;
         }

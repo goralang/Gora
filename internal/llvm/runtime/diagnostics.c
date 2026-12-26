@@ -77,14 +77,24 @@ static void wrong_type(const char *expected,const char *actual) {
 static void require_tag(V value,I tag) {
     if (value.tag!=tag) wrong_type(kind_name(tag),kind_name(value.tag));
 }
+// Compare the entire name. A module path may itself contain a bracket.
+static int array_member(V value,const char *kind,I tag) {
+    if (value.tag!=tag) return 0;
+    if (tag!=RECORD) return 1;
+    const char *type=node(value)->type;
+    ++kind;
+    while (*type && *type==*kind) { ++type; ++kind; }
+    return !*type && *kind==']' && !kind[1];
+}
 static void require_array(Node *p,const char *kind,I tag) {
-    if (p->element_tag==tag || !p->len) return;
+    if (!p->len || (p->element_tag==tag && array_member(p->items[0],kind,tag))) return;
     for (I i=0;i<p->len;++i) {
-        if (p->items[i].tag!=tag) {
+        V item=p->items[i];
+        if (!array_member(item,kind,tag)) {
             Diagnostic d;
             start_diagnostic(&d,"[R001] ");
             note(&d,"type error: expected "); note(&d,kind);
-            note(&d,", got "); note(&d,kind_name(p->items[i].tag));
+            note(&d,", got "); note(&d,tag==RECORD && item.tag==RECORD ? node(item)->type : kind_name(item.tag));
             note(&d," at index "); note_number(&d,i);
             report_failure(&d);
         }
@@ -99,6 +109,7 @@ static void require_kind(V value,const char *kind) {
         if (same(kind,"[string]")) return require_array(node(value),kind,STRING);
         if (same(kind,"[float]")) return require_array(node(value),kind,FLOAT);
         if (same(kind,"[bool]")) return require_array(node(value),kind,BOOL);
+        if (kind[length(kind)-1]==']') return require_array(node(value),kind,RECORD);
     }
     if (!matches(value,kind)) {
         const char *actual=value.tag==RECORD ? node(value)->type : kind_name(value.tag);

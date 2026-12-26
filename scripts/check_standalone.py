@@ -20,6 +20,8 @@ from check_service_stdlib import check_service_stdlib
 from check_scores import check_scores
 from check_strict_json import check_strict_json
 from check_telemetry import check_sensor_tests, check_telemetry
+from check_readings import check_readings
+from check_records import check_records
 from check_language import check_language
 from check_arrays import check_arrays
 from check_frontend import frontend_cases
@@ -261,7 +263,8 @@ def tutorials(root, work, env):
     # The second array tutorial exercises record and result annotations
     # together with an explicit conversion from integer to binary64.
     integers, sample = blocks("spec/01-language.md", "一维数组标注", level=3)
-    for code, expected in ((integers, b"12 a/b\n"), (sample, b"80.0 true\n")):
+    records, = blocks("spec/01-language.md", "命名记录数组", level=3)
+    for code, expected in ((integers, b"12 a/b\n"), (sample, b"80.0 true\n"), (records, b"2 7\n")):
         (work / "arrays.gr").write_bytes(code.encode())
         expect(work, exe, "run", "arrays.gr", env=env, output=expected)
 
@@ -352,6 +355,7 @@ def check_streams(program, work):
 def regression(root, work, env):
     from check_lsp import check_lsp
     from check_lsp_arrays import check_lsp_arrays
+    from check_lsp_members import check_members
     from check_lsp_signatures import check_signatures
     from check_lsp_session import check_session
     from check_lsp_search import check_search
@@ -363,6 +367,7 @@ def regression(root, work, env):
     tutorials(root, work / "tutorials", env)
     check_lsp(root / ("gorac" + SUFFIX), work / "editor", env)
     lsp_arrays = check_lsp_arrays(root / ("gorac" + SUFFIX), work / "editor-arrays", env)
+    members = check_members(root / ("gorac" + SUFFIX), work / "editor-members", env)
     signatures = check_signatures(root / ("gorac" + SUFFIX), work / "editor-signatures", env)
     session = check_session(root / ("gorac" + SUFFIX), work / "session", env)
     print("Verified two workspaces and incremental editor traffic", session, flush=True)
@@ -376,7 +381,8 @@ def regression(root, work, env):
     fixtures = json.loads((ROOT / "toolchain/fixtures.json").read_bytes())
     entries = sorted([*root.glob("examples/*.gr"), *root.glob("examples/*/main.gr"),
                       root / "examples/gorafmt/tokens.gr", root / "examples/scores/server.gr",
-                      root / "examples/strict_scores/server.gr", root / "examples/telemetry/server.gr"])
+                      root / "examples/strict_scores/server.gr", root / "examples/telemetry/server.gr",
+                      root / "examples/readings/server.gr"])
     sources = sorted(root.glob("examples/**/*.gr"))
     cases = ERRORS + EXTRA
     for i, case in enumerate(cases):
@@ -399,8 +405,10 @@ def regression(root, work, env):
     flow = check_flow(exe, work / "flow", env)
     check_language(exe, work / "language", env, build)
     arrays = check_arrays(exe, work / "arrays", env)
+    records = check_records(exe, work / "records", env)
     strict_json = check_strict_json(exe, work / "strict-json", env)
     sensor_tests = check_sensor_tests(exe, root / "examples/telemetry", work / "sensor-tests", env)
+    row_tests = check_sensor_tests(exe, root / "examples/readings", work / "row-tests", env, lines=27, branches=28)
     check_bytes(exe, work / "bytes", build)
     float_cases = check_float(exe, work / "float", env, build)
     type_cases = check_type_warnings(exe, work / "warnings", env)
@@ -414,7 +422,7 @@ def regression(root, work, env):
         name = "-".join(src.relative_to(root / "examples").with_suffix("").parts)
         expect(work, exe, "check", src, env=EMPTY)
         expect(work, exe, "check", "--warn-types", src, env=EMPTY)
-        if name in SERVICES or name in ("scores-server", "strict_scores-server", "telemetry-server"):
+        if name in SERVICES or name in ("scores-server", "strict_scores-server", "telemetry-server", "readings-server"):
             entry = src.relative_to(root / "examples").with_suffix("").as_posix()
             targets[name], ports[name] = service_entry(staging, entry)
         elif name != "gorac":
@@ -438,6 +446,8 @@ def regression(root, work, env):
                                 programs.pop("strict_scores-server"), ports["strict_scores-server"], strict=True)
     sensors = check_telemetry(work / "telemetry", programs.pop("telemetry-main"),
                               programs.pop("telemetry-server"), ports["telemetry-server"])
+    rows = check_readings(work / "readings", programs.pop("readings-main"), programs.pop("readings-server"),
+                          ports["readings-server"], root / "examples/readings/sample.json")
     settings = check_settings(exe, work / "settings", programs["config"], build)
     service_api = check_service_stdlib(exe, work / "service-api", env, build,
                                        programs["sampling"], ports["sampling"])
@@ -486,12 +496,13 @@ def regression(root, work, env):
     with ThreadPoolExecutor(max_workers=2) as pool:
         list(pool.map(failure, enumerate(FAILURES)))
     return dict(examples=len(entries), services=len(ports),
-                responses=sum(map(len, SERVICES.values())) + score_cases + strict_cases + sensors,
+                responses=sum(map(len, SERVICES.values())) + score_cases + strict_cases + sensors + rows,
+                records=records, readings=rows, row_tests=row_tests,
                 telemetry=sensors, sensor_tests=sensor_tests,
                 scores=score_cases, strict_scores=strict_cases, strict_json=strict_json, arrays=arrays,
                 sources=len(sources), diagnostics=len(cases), reports=reports, limits=limits, failures=len(FAILURES),
                 type_warnings=type_cases, binary64=float_cases, settings=settings, service_api=service_api, flow=flow, streams=True, projects=True, coverage=True,
                 dependencies=True, workspace=True, branches=True, links=True, solver=True, incremental=True, batch=True,
-                lsp=True, lsp_arrays=lsp_arrays, signatures=signatures, edits=session["edits"],
+                lsp=True, lsp_arrays=lsp_arrays, signatures=signatures, members=members, edits=session["edits"],
                 search_files=search["files"], deep_steps=len(deep),
                 dev=True, recovery=True)

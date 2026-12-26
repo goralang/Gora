@@ -33,14 +33,16 @@ pub require(file, at, want, got, code) => {
     ret true
 }
 
-pub contract(file, at, want, value, code) => {
-    let valid = require(file, at, want, value.kind, code)
+pub contract(file, env, at, want, value, code) => {
+    if want != "" && value.kind != "" && tag(want) != tag(value.kind) {
+        ret symbols.mismatch(file, at, env, code, want, value.kind)
+    }
     let item = itemKind(want)
     if item != "" && value.kind == "array" {
         let~ i = 0
         loop kind in value.kinds {
             if kind != item {
-                ret src.reject(file, value.keys[i], code, item + " != " + kind)
+                ret symbols.mismatch(file, value.keys[i], env, code, item, kind)
             }
             i = i + 1
         }
@@ -60,6 +62,10 @@ field(file, sym, name, at, code) => {
 }
 
 builtin(name) => {
+    let field = symbols.jsonField(name)
+    if field != "" {
+        ret "result:" + field + ":string"
+    }
     let array = symbols.jsonArray(name)
     if array != "" {
         ret "result:" + array + ":string"
@@ -256,7 +262,7 @@ httpAllowed(op) => {
         ret !tree.one(op, "args exit")
     }
     if starts_with(op, "std/json.") {
-        ret symbols.jsonArray(op) != "" || tree.one(op, "std/json.request std/json.kind std/json.get std/json.at std/json.as_int std/json.as_bool std/json.as_string std/json.as_float")
+        ret symbols.jsonField(op) != "" || symbols.jsonArray(op) != "" || tree.one(op, "std/json.request std/json.kind std/json.get std/json.at std/json.as_int std/json.as_bool std/json.as_string std/json.as_float")
     }
     if tree.one(op, "std/time.sleep_ms std/random.bytes") {
         ret false
@@ -377,10 +383,10 @@ call(file, nodes, n, env, shape, expected, target, inputs) => {
             }
         }
         if !sym.record && len(sym.kinds) > 0 {
-            let valid = contract(file, pos, sym.kinds[i], value, "E096")
+            let valid = contract(file, env, pos, sym.kinds[i], value, "E096")
             keys[] = pos
         } else if want != "" {
-            let valid = contract(file, pos, want, value, "E071")
+            let valid = contract(file, env, pos, want, value, "E071")
         }
         if count >= 0 {
             if sym.id == "" {
@@ -394,7 +400,7 @@ call(file, nodes, n, env, shape, expected, target, inputs) => {
         }
         if op == "ok" {
             if expected != "" {
-                let validReturn = contract(file, pos, split(expected, ":")[1], value, "E075")
+                let validReturn = contract(file, env, pos, split(expected, ":")[1], value, "E075")
             }
             ret ir.step("ok", at, 1, "", "result")
         }

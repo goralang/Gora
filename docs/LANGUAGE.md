@@ -78,6 +78,8 @@ pub summarize(line): result[Summary, string] => {
 
 如果还想返回所有报名者，从 2.6 起可以把字段 `names: [string]` 加到记录中，构造时传入 `dict.keys(seen)`。只返回名单的函数可声明 `result[[string], string]`，成功时用 `ok(names)`。参见[批量采样](EXAMPLES.md#批量采样)中从文件读取数组并返回记录的完整程序。
 
+如果一次整理多份名单，2.7 可以用 `[Summary]` 表示一组摘要。`[Summary(3, "Ada"), Summary(1, "梅")]` 就包含两份摘要。参见[按行采样](EXAMPLES.md#按行采样)怎样在返回值和字段里使用记录数组。
+
 **失败时返回什么？** `result[Summary, string]` 约定成功时携带一份摘要，失败时携带字符串。空名单是调用者能处理的业务错误。`none` 表示值缺失，例如字典中不存在的键。它和 `err(...)` 用途不同。
 
 ## 命令行入口

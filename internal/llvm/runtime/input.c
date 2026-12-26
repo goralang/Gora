@@ -129,7 +129,8 @@ API V json_encode(V value) { return data_encode(value); }
 API V json_kind(V value) { return data_kind(value); }
 
 // A missing field or element is an error. A present JSON null is ok(none).
-API V json_get(V obj,V key) {
+static V json_read(V value,I tag);
+static V json_field(V obj,V key,I tag) {
     const char *why=0;
     V out={0};
     if (obj.tag!=DICT) why="expected JSON object";
@@ -140,8 +141,13 @@ API V json_get(V obj,V key) {
         else out=retain(node(obj)->items[i]);
     }
     drop(obj); drop(key);
-    return why ? error(why) : ok(out);
+    return why ? error(why) : tag==NONE ? ok(out) : json_read(out,tag);
 }
+API V json_get(V obj,V key) { return json_field(obj,key,NONE); }
+API V json_get_int(V obj,V key) { return json_field(obj,key,INT); }
+API V json_get_float(V obj,V key) { return json_field(obj,key,FLOAT); }
+API V json_get_string(V obj,V key) { return json_field(obj,key,STRING); }
+API V json_get_bool(V obj,V key) { return json_field(obj,key,BOOL); }
 API V json_at(V array,V index) {
     const char *why=0;
     V out={0};
@@ -181,6 +187,10 @@ API V json_as_float(V v) {
     }
     return json_as(v,FLOAT,"expected JSON number");
 }
+static V json_read(V value,I tag) {
+    return tag==INT ? json_as_int(value) : tag==FLOAT ? json_as_float(value)
+         : tag==STRING ? json_as_string(value) : json_as_bool(value);
+}
 // A proven homogeneous snapshot needs neither a copy nor a scan. Otherwise
 // use the scalar readers in order. Conversion must never rewrite an alias
 // of the decoded document, even when a later element fails.
@@ -193,8 +203,7 @@ static V json_many(V v,I tag) {
         spend(16);
         V item=retain(a->items[i]);
         if (item.tag!=tag) {
-            V read=tag==INT ? json_as_int(item) : tag==FLOAT ? json_as_float(item)
-                   : tag==STRING ? json_as_string(item) : json_as_bool(item);
+            V read=json_read(item,tag);
             int valid=success(read);
             item=payload(read);
             if (!valid) {

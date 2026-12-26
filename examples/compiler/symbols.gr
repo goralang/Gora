@@ -13,6 +13,15 @@ pub stringArray(name) => tree.one(name, "args split std/text.split std/dict.keys
 
 jsonArrays() => "std/json.as_ints std/json.as_strings std/json.as_floats std/json.as_bools"
 
+jsonFields() => "std/json.get_int std/json.get_float std/json.get_string std/json.get_bool"
+
+pub jsonField(op) => {
+    if tree.one(op, jsonFields()) {
+        ret op[len("std/json.get_")..]
+    }
+    ret ""
+}
+
 pub jsonArray(op) => {
     if tree.one(op, jsonArrays()) {
         ret "[" + op[len("std/json.as_")..len(op) - 1] + "]"
@@ -29,7 +38,7 @@ pub intrinsics(n) => {
         ret "std/time.format_utc std/time.parse_utc std/time.sleep_ms std/math.abs std/math.sqrt std/math.floor std/math.ceil std/math.round std/random.below std/random.hex std/random.bytes std/env.get std/env.has std/path.clean std/path.dir std/path.base std/path.ext std/path.abs std/path.is_abs std/fs.kind std/fs.exists std/fs.size std/fs.read_text std/json.request std/json.decode std/json.encode std/json.kind std/json.as_string std/json.as_int std/json.as_float std/json.as_bool std/bytes.from_text std/bytes.from_array std/bytes.to_text std/fs.read_bytes std/data.sha256 std/io.read_exact std/data.decode std/fs.read_dir std/fs.from_uri std/fs.to_uri std/driver.probe std/data.kind std/data.encode std/data.decode_string len byte_len trim lower upper is_alpha is_digit read_file exit ok err std/num.parse_int std/num.format_int std/num.parse_float std/num.format_float std/num.float_bits std/num.to_float std/num.to_int std/text.rune_count std/io.write_stdout std/io.write_stderr std/fs.read_lines std/dict.keys " + jsonArrays()
     }
     if n == 2 {
-        ret "std/log.info std/log.warn std/log.error std/log.access std/math.min std/math.max std/math.powi std/path.join std/fs.read_limit std/fs.write_text std/json.get std/json.at std/bytes.concat std/fs.write_bytes std/test.equal std/test.assert std/driver.call std/fs.read_local std/data.render_html push join split contains starts_with ends_with write_file std/fs.write_lines std/dict.has"
+        ret "std/log.info std/log.warn std/log.error std/log.access std/math.min std/math.max std/math.powi std/path.join std/fs.read_limit std/fs.write_text std/json.get std/json.at std/bytes.concat std/fs.write_bytes std/test.equal std/test.assert std/driver.call std/fs.read_local std/data.render_html push join split contains starts_with ends_with write_file std/fs.write_lines std/dict.has " + jsonFields()
     }
     if n == 3 {
         ret "std/math.clamp std/num.checked_float std/fs.read_tree replace std/text.byte_slice"
@@ -85,6 +94,15 @@ pub lookup(file, env, qualifier, name, offset, qualifierOffset, record) => {
     ret src.reject(file, offset, "E021", key)
 }
 
+// Brackets around a primitive always retain their scalar meaning, even
+// when a local record called float is also in scope.
+recordElement(kind) => {
+    if starts_with(kind, "[") && !tree.one(kind, "[int] [string] [float] [bool]") {
+        ret kind[1..len(kind) - 1]
+    }
+    ret ""
+}
+
 resolve(file, env, kind, offset, public, error) => {
     // A pre-existing local record named float keeps its identity.
     if kind == "float" && (!dict.has(env, kind) || !env[kind].record) {
@@ -97,12 +115,18 @@ resolve(file, env, kind, offset, public, error) => {
         ret ""
     }
     if starts_with(kind, "[") {
-        // Array spellings always name primitive elements. An existing
-        // record called float still resolves normally outside brackets.
-        if tree.one(kind, "[int] [string] [float] [bool]") {
+        let name = recordElement(kind)
+        if name == "" {
             ret kind
         }
-        ret src.reject(file, offset, error, kind)
+        // Only exported declarations are present under a qualified key.
+        if !dict.has(env, name) || !env[name].record {
+            ret src.reject(file, offset, error, kind)
+        }
+        if public && !env[name].public {
+            ret src.reject(file, offset, "E086", name)
+        }
+        ret "[" + env[name].id + "]"
     }
     let parts = split(kind, ".")
     let~ key = kind
@@ -133,6 +157,31 @@ pub returns(sym) => {
         ret sym.success
     }
     ret "result:" + sym.success + ":" + sym.failure
+}
+
+// Name the declaring file instead of exposing postorder ids in errors.
+display(env, kind) => {
+    if starts_with(kind, "[") {
+        ret "[" + display(env, kind[1..len(kind) - 1]) + "]"
+    }
+    if starts_with(kind, "result:") {
+        let pair = split(kind, ":")
+        ret "result[" + display(env, pair[1]) + ", " + display(env, pair[2]) + "]"
+    }
+    if dict.has(env["$recordNames"], kind) {
+        ret env["$recordNames"][kind]
+    }
+    if dict.has(env, "#" + kind) {
+        ret kind[len(split(kind, "_")[0]) + 1..]
+    }
+    ret kind
+}
+
+pub mismatch(file, at, env, code, want, got) => {
+    if dict.has(env, "$recordNames") {
+        ret src.reject(file, at, code, display(env, want) + " != " + display(env, got))
+    }
+    ret src.reject(file, at, code, want + " != " + got)
 }
 
 signature(file, nodes, n, env, sym) => {
@@ -198,7 +247,10 @@ visitType(file, nodes, types, state, name) => {
         } else {
             stack[] = [current, top[1] + 1]
             let f = nodes[item.first + top[1]]
-            let kind = src.get(f, "Kind")
+            let~ kind = src.get(f, "Kind")
+            if starts_with(kind, "[") {
+                kind = recordElement(kind)
+            }
             if dict.has(types, kind) {
                 if marks[kind] == "active" {
                     ret src.reject(file, src.get(f, "KindOffset"), "E072", kind)
@@ -215,21 +267,22 @@ visitType(file, nodes, types, state, name) => {
 
 // Keep the IR of modules without array contracts unchanged. Include
 // imported functions so an unannotated caller still checks its arguments.
-usesArrays(env) => {
+arrays(env) => {
+    let~ result = ""
     loop key in dict.keys(env) {
         if !starts_with(key, "$") && !starts_with(key, "@") && !starts_with(key, "#") {
             let sym = env[key]
-            if starts_with(sym.success, "[") {
-                ret true
-            }
-            loop kind in sym.kinds {
+            loop kind in push(sym.kinds, sym.success) {
+                if starts_with(kind, "[m") {
+                    ret "records"
+                }
                 if starts_with(kind, "[") {
-                    ret true
+                    result = "scalars"
                 }
             }
         }
     }
-    ret false
+    ret result
 }
 
 // Register all local names before resolving fields and result signatures.
@@ -273,8 +326,12 @@ pub collect(file, nodes, imports, prefix) => {
             state = visitType(file, nodes, types, state, src.get(n, "Name"))
         }
     }
-    if usesArrays(env) {
+    let contracts = arrays(env)
+    if contracts != "" {
         env["$arrays"] = true
+    }
+    if contracts == "records" {
+        env["$recordArrays"] = true
     }
     ret env
 }

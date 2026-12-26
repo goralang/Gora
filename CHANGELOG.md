@@ -1,5 +1,13 @@
 # 变更记录
 
+## v2.7.0 · 待发布
+
+[按行采样](docs/EXAMPLES.md#按行采样)将每行数据保存在同一个记录中。命令行与 HTTP 共用一个库，遇到错误能定位到具体行和字段。SDK 自带可运行的 JSON 文件。旧项目可以继续使用按列读取，采用新接口前请看[升级与回退](docs/spec/04-compatibility.md#从-26-升级到-27)。
+
+- [命名记录数组](docs/spec/01-language.md#命名记录数组)支持 `[Reading]` 和 `[rows.Reading]`，可用于函数参数、普通返回、记录字段和 `result` 成功值。跨模块保留类型身份。修复了部分静态响应包含记录或未匹配的结果值时触发编译器内部错误的问题。
+- [`std/json`](docs/spec/03-api.md#严格-json) 增加 `get_int`、`get_float`、`get_string`、`get_bool`，直接按原有严格规则读取字段。见[读取成本与传参对照](docs/benchmarks/records-2.7.md)。
+- 原生语言服务支持[记录字段补全、悬停与跳转](docs/guides/lsp.md#记录字段)。下标、循环、错误传播和跨模块未保存的修改都能保留可确定的字段信息。
+
 ## [v2.6.0](https://github.com/goralang/Gora/releases/tag/v2.6.0) · 2026-12-26
 
 [六平台正式构建](https://github.com/goralang/Gora/actions/runs/51928589634) · [完整差异](https://github.com/goralang/Gora/compare/v2.5.0...v2.6.0)

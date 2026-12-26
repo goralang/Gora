@@ -37,6 +37,8 @@ main() => {
 
 还可以写 `type BookList { titles: [string], checked: [bool] }`，用 `BookList(["Gora"], [true])` 构造。2.6 会检查两个字段的元素类型，列表长度是否相同由程序判断。详见[一维数组标注](spec/01-language.md#一维数组标注)。
 
+2.7 也可以把同一本书的信息放在一起。先声明 `type Book { title: string, checked: bool }`，再写 `type Shelf { books: [Book] }`。用 `let shelf = Shelf([Book("Gora", true)])` 构造书架，第一本书的标题是 `shelf.books[0].title`。参见[命名记录数组](spec/01-language.md#命名记录数组)。
+
 ## 3. 记录、字典与缺失值
 
 ```gora

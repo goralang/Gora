@@ -1,0 +1,20 @@
+import json "std/json"
+import rows "library.gr"
+
+app 8080 {
+    GET "/" => {
+        ret 200 { ready: true }
+    }
+
+    POST "/alerts" (req) => {
+        json.request(req) ? {
+            ok(doc) => {
+                rows.inspect(doc) ? {
+                    ok(report) => ret 200 report
+                    err(reason) => ret 400 { error: reason }
+                }
+            }
+            err(reason) => ret 400 { error: reason }
+        }
+    }
+}

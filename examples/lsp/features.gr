@@ -1,10 +1,13 @@
 import data "std/data"
 import dict "std/dict"
+import num "std/num"
+import text "std/text"
 import format "../gorafmt/format.gr"
 import tree "../frontend/tree.gr"
 import symbols "../compiler/symbols.gr"
 import idx "index.gr"
 import hints "signature.gr"
+import members "members.gr"
 import w "protocol.gr"
 
 keywords() => "import pub type let if else loop in break continue ret true false none app GET POST view static go cors html layout component null"
@@ -12,6 +15,9 @@ keywords() => "import pub type let if else loop in break continue ret true false
 parameters(args, op, n) => {
     if n == 0 {
         ret "()"
+    }
+    if symbols.jsonField(op) != "" {
+        ret "(object, key)"
     }
     if tree.one(op, "std/fs.read_dir std/fs.read_bytes std/fs.read_lines std/fs.to_uri std/fs.kind std/fs.exists std/fs.size std/fs.read_text std/path.clean std/path.dir std/path.base std/path.ext std/path.abs std/path.is_abs read_file") {
         ret "(path)"
@@ -117,6 +123,8 @@ builtins(module) => {
             }
             if symbols.stringArray(qualified) {
                 detail = detail + ": [string]"
+            } else if symbols.jsonField(qualified) != "" {
+                detail = detail + ": result[" + symbols.jsonField(qualified) + ", string]"
             } else if symbols.jsonArray(qualified) != "" {
                 detail = detail + ": result[" + symbols.jsonArray(qualified) + ", string]"
             }
@@ -124,6 +132,32 @@ builtins(module) => {
         }
     }
     ret names
+}
+
+// A nested field can have the same name as a module alias.
+afterDot(docs, doc, dot, completion) => {
+    let fields = members.lookup(docs, doc, dot, completion)
+    if fields != none {
+        ret fields
+    }
+    let ts = doc["ts"]
+    if ts[dot - 1].kind != "word" || dot >= 2 && ts[dot - 2].text == "." {
+        ret [none, dict.new()]
+    }
+    let target = idx.target(docs, doc, ts[dot - 1].text)
+    if data.kind(target) == "string" {
+        ret [none, builtins(target)]
+    }
+    let~ entries = dict.new()
+    if target != none {
+        let names = target["names"]
+        loop name in dict.keys(names) {
+            if names[name].public {
+                entries[name] = names[name]
+            }
+        }
+    }
+    ret [target, entries]
 }
 
 complete(docs, doc, i, offset) => {
@@ -135,17 +169,10 @@ complete(docs, doc, i, offset) => {
     let~ items = []
     let~ entries = dict.new()
     if j >= 1 && ts[j].text == "." {
-        let target = idx.target(docs, doc, ts[j - 1].text)
-        if data.kind(target) == "string" {
-            entries = builtins(target)
-        } else if target != none {
-            let names = target["names"]
-            loop name in dict.keys(names) {
-                if names[name].public {
-                    entries[name] = names[name]
-                }
-            }
+        if offset > ts[j].span.end && contains(text.byte_slice(doc["source"], ts[j].span.end, offset), "//") {
+            ret []
         }
+        entries = afterDot(docs, doc, j, true)[1]
     } else {
         loop name in split(keywords(), " ") {
             items[] = w.object(["label", name, "kind", 14])
@@ -162,6 +189,8 @@ complete(docs, doc, i, offset) => {
         let~ kind = 3
         if symbol.kind == 23 {
             kind = 22
+        } else if symbol.kind == 8 {
+            kind = 5
         } else if symbol.kind == 2 {
             kind = 9
         } else if symbol.kind == 13 {
@@ -178,17 +207,17 @@ resolve(docs, doc, i) => {
     let ts = doc["ts"]
     let name = ts[i].text
     if i >= 2 && ts[i - 1].text == "." {
-        let target = idx.target(docs, doc, ts[i - 2].text)
-        if data.kind(target) == "string" {
-            ret [none, builtins(target)[name]]
-        }
-        if target != none {
-            let symbol = target["names"][name]
-            if symbol != none && symbol.public {
-                ret [target, symbol]
-            }
-        }
-        ret [none, none]
+        let fields = afterDot(docs, doc, i - 1, false)
+        ret [fields[0], fields[1][name]]
+    }
+    let key = num.format_int(ts[i].span.start)
+    let label = doc["labels"][key]
+    if label != none {
+        ret members.named(docs, doc, label, name)
+    }
+    let declaration = doc["fieldAt"][key]
+    if declaration != none {
+        ret [doc, declaration]
     }
     if i + 1 >= len(ts) || ts[i + 1].text != "(" {
         let local = idx.visible(doc, ts[i].span.start)[name]

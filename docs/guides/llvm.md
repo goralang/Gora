@@ -35,7 +35,7 @@
 | macOS | `sudo installer -pkg ./gorac_v2.6.0_darwin_arm64.pkg -target /` |
 | Windows PowerShell | `Start-Process -Wait -FilePath .\gorac_v2.6.0_windows_amd64.exe` |
 
-从 2.5 升级时，按[2.6 升级与回退说明](../spec/04-compatibility.md#从-25-升级到-26)保留旧版。再用[批量采样](../EXAMPLES.md#批量采样)核对命令行、HTTP 和测试。
+从 2.6 升级时，按[2.7 升级与回退说明](../spec/04-compatibility.md#从-26-升级到-27)保留旧版。再用[按行采样](../EXAMPLES.md#按行采样)核对命令行、HTTP 和测试。
 
 从 2.4 升级时，保留完整旧 SDK，按[2.5 升级与回退说明](../spec/04-compatibility.md#从-24-升级到-25)核对检查、测试和编辑器设置。
 

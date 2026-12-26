@@ -173,6 +173,9 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library, 
                     modules = visit(root, rel, child, next, modules, serviceMode, target, "", overlay, true, context)
                 }
                 let dep = modules[rel]
+                if dict.has(dep, "$recordArrays") {
+                    imports["$recordArrays"] = true
+                }
                 let levels = dep["$height"] + 1
                 if levels > height {
                     height = levels
@@ -196,8 +199,26 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library, 
     if library {
         prefix = "m" + model.decimal(len(dict.keys(modules))) + "_"
     }
-    let env = symbols.collect(file, nodes, imports, prefix)
+    let~ env = symbols.collect(file, nodes, imports, prefix)
     let~ exports = dict.new()
+    // A public array can return rows declared in a third module. Only
+    // resolved ids can reach these fields. No source name is re-exported.
+    if dict.has(env, "$recordArrays") {
+        exports["$recordArrays"] = true
+        let~ names = dict.new()
+        loop path in dict.keys(modules) {
+            if path != "$size" {
+                let dep = modules[path]
+                loop key in dict.keys(dep) {
+                    if !starts_with(key, "$") && dep[key].record {
+                        env["#" + dep[key].id] = dep[key]
+                        names[dep[key].id] = path + "." + key
+                    }
+                }
+            }
+        }
+        env["$recordNames"] = names
+    }
     loop n in decls {
         if tree.one(n.kind, "Function Type") {
             let key = src.get(n, "Name")

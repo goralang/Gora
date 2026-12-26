@@ -1,0 +1,58 @@
+// Keep the four measurements together when a row is selected or copied.
+import json "std/json"
+import num "std/num"
+
+pub type Reading { id: int, label: string, celsius: float, enabled: bool }
+pub type Report { received: int, alerts: [Reading] }
+
+field(name: string, result) => {
+    result ? {
+        ok(value) => ret ok(value)
+        err(reason) => ret err(name + ": " + reason)
+    }
+}
+
+reading(row): result[Reading, string] => {
+    if json.kind(row) != "dict" {
+        ret err("expected JSON object")
+    }
+    let id = field("id", json.get_int(row, "id"))?
+    let label = field("label", json.get_string(row, "label"))?
+    let celsius = field("celsius", json.get_float(row, "celsius"))?
+    let enabled = field("enabled", json.get_bool(row, "enabled"))?
+    ret ok(Reading(id, label, celsius, enabled))
+}
+
+pub read(doc): result[[Reading], string] => {
+    if json.kind(doc) != "array" {
+        ret err("expected JSON array")
+    }
+    if len(doc) > 4096 {
+        ret err("too many rows")
+    }
+    let~ rows = []
+    loop row in doc {
+        reading(row) ? {
+            ok(value) => {
+                rows[] = value
+            }
+            err(reason) => ret err("row " + num.format_int(len(rows)) + ": " + reason)
+        }
+    }
+    ret ok(rows)
+}
+
+pub above(rows: [Reading], threshold: float): [Reading] => {
+    let~ alerts = []
+    loop row in rows {
+        if row.enabled && row.celsius >= threshold {
+            alerts[] = row
+        }
+    }
+    ret alerts
+}
+
+pub inspect(doc): result[Report, string] => {
+    let rows = read(doc)?
+    ret ok(Report(len(rows), above(rows, 80.0)))
+}

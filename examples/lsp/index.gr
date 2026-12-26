@@ -59,7 +59,7 @@ pub resolve(path, raw) => {
     ret join(parts, "/")
 }
 
-parse(ts) => {
+pub parse(ts) => {
     parser.parse(ts, false) ? {
         ok(nodes) => ret [nodes, false]
         err(entryError) => {
@@ -108,12 +108,23 @@ pub document(path, uri, version, source) => {
         i = i + 1
     }
     let~ names = dict.new()
+    let~ records = dict.new()
+    let~ returns = dict.new()
+    let~ fieldAt = dict.new()
+    let~ labels = dict.new()
+    let~ shadows = dict.new()
     let~ locals = []
     let~ calls = []
     let~ route = 0
     let~ idx = 0
     loop n in nodes {
         let at = src.at(n)
+        if n.kind == "Parameter" || n.kind == "Arm" || n.kind == "Statement" {
+            let name = src.get(n, "Name")
+            if name != none && dict.has(imports, name) {
+                shadows[name] = true
+            }
+        }
         let~ j = -1
         if at != none && dict.has(offsets, num.format_int(at)) {
             j = offsets[num.format_int(at)]
@@ -128,14 +139,21 @@ pub document(path, uri, version, source) => {
         } else if n.kind == "Type" {
             let name = src.get(n, "Name")
             let~ fields = []
+            let~ members = dict.new()
             loop child in src.children(nodes, n) {
-                let~ field = src.get(child, "Name")
+                let key = src.get(child, "Name")
+                let~ field = key
                 let kind = src.get(child, "Kind")
                 if kind != "" {
                     field = field + ": " + kind
                 }
                 fields[] = field
+                let start = num.format_int(src.at(child))
+                let symbol = Symbol(offsets[start], 8, name + "." + field, true, 0, [kind])
+                members[key] = symbol
+                fieldAt[start] = symbol
             }
+            records[name] = members
             let detail = "type " + name + " { " + join(fields, ", ") + " }"
             names[name] = Symbol(j, 23, detail, src.get(n, "Public"), 0, fields)
         } else if n.kind == "Function" {
@@ -166,12 +184,23 @@ pub document(path, uri, version, source) => {
                     locals[] = Symbol(param, 13, "parameter " + detail, false, end, [])
                 } else if child.kind == "ReturnType" {
                     result = ": " + src.get(child, "Kind")
+                    returns[name] = [src.get(child, "Kind"), ""]
                 } else if child.kind == "ResultType" {
                     result = ": result[" + src.get(child, "OK") + ", " + src.get(child, "Err") + "]"
+                    returns[name] = [src.get(child, "OK"), src.get(child, "Err")]
                 }
             }
             let signature = name + "(" + join(params, ", ") + ")" + result
             names[name] = Symbol(j, 12, signature, src.get(n, "Public"), 0, params)
+        } else if n.kind == "Field" && nodes[n.parent].kind == "Expr" {
+            let expr = nodes[n.parent]
+            let~ kind = src.get(expr, "Text")
+            if kind != "{" {
+                if src.get(expr, "Qualifier") != "" {
+                    kind = src.get(expr, "Qualifier") + "." + kind
+                }
+                labels[num.format_int(at)] = kind
+            }
         } else if n.kind == "Statement" && src.get(n, "Declare") && src.get(n, "Name") != "" {
             let end = src.get(nodes[n.parent], "End")
             if end != none && end > 0 {
@@ -190,6 +219,11 @@ pub document(path, uri, version, source) => {
     d["lines"] = split(source, "\n")
     d["ts"] = ts
     d["names"] = names
+    d["records"] = records
+    d["returns"] = returns
+    d["fieldAt"] = fieldAt
+    d["labels"] = labels
+    d["shadows"] = shadows
     d["locals"] = locals
     d["calls"] = calls
     d["imports"] = imports

@@ -98,6 +98,8 @@ app 8080 {
 
 2.6 的[采样服务](../EXAMPLES.md#批量采样)在 `POST /alerts` 中用 `json.request(req)` 读取四列数据，先检查列长度上限再转换。`json.as_floats` 遇到无法精确转换的整数时，库保留列名和下标，路由选择返回 400。
 
+2.7 的[按行采样服务](../EXAMPLES.md#按行采样)接收对象数组，`json.request(req)` 成功后将同一个文档传给库。`json.get_bool(row, "enabled")` 遇到字符串 `"false"` 会返回错误。示例只在错误前添加行号和已知的字段名，避免把原始输入写回响应。
+
 ## 采样服务与日志脱敏
 
 使用 2.3 版运行 `./gorac dev examples/sampling.gr`。在另一个终端执行以下命令。示例只用路径中的整数决定采样率，正文用于观察日志脱敏。

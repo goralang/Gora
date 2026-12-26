@@ -219,12 +219,17 @@ static void reserve(Node *p, I n) {
     p->capacity = cap < n ? n : cap;
     p->items = resize(p->items, p->capacity * sizeof(V));
 }
+// RECORD alone is not a proof of homogeneity. The first item witnesses
+// the declaration identity as long as the cached tag remains positive.
+static int same_element_type(V a, V b) {
+    return a.tag == b.tag && (a.tag != RECORD || same(node(a)->type, node(b)->type));
+}
 static void insert(Node *p, V item) {
     reserve(p, p->len + 1);
     // A positive tag certifies every element of this snapshot. Construction,
     // slicing and copy-on-write all pass through this append path.
     if (!p->len) p->element_tag = item.tag;
-    else if (p->element_tag > 0 && p->element_tag != item.tag) p->element_tag = 0;
+    else if (p->element_tag > 0 && !same_element_type(p->items[0], item)) p->element_tag = 0;
     p->items[p->len++] = item;
 }
 API V array(I n) {
@@ -304,7 +309,7 @@ API void store_item(V *slot, V key, V next) {
         spend(LIMIT-charge(left, (p->len+1)*16));
         p = detach(slot);
         // A changed element can either break or restore homogeneity.
-        if (p->items[i].tag != next.tag) p->element_tag = -1;
+        if (!same_element_type(p->items[i], next)) p->element_tag = -1;
         drop(p->items[i]);
         p->items[i] = next;
     } else {

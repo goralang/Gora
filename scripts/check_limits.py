@@ -75,6 +75,18 @@ def check_limits(work, exe):
     types = "".join(f"type T{i}{{x:T{i+1}}} " for i in range(180))
     probe("deep type graph", types + "type T180{x:int} main()=>{}")
     probe("deep type cycle", types + "type T180{x:|T0} main()=>{}", "E072")
+    # Thirty-two record/array pairs occupy all 64 levels. The next
+    # insertion must fail while folding, even if only len is observed.
+    declarations, row = "type R0{n:int} ", "R0(1)"
+    for i in range(1, 33):
+        declarations += f"type R{i}{{items:[R{i-1}]}} "
+        row = f"R{i}([{row}])"
+        if i == 31:
+            probe("nested record response", declarations + 'app 80{GET "/"=>{ret 200 ' + row + "}}")
+            probe("record array depth", declarations + 'app 80{GET "/"=>{ret 200 {n:len([' + row + '])}}}')
+    for value in ("|[" + row + "]", "|push([]," + row + ")"):
+        probe("excess record array depth", declarations + 'app 80{GET "/"=>{ret 200 {n:len(' + value + ')}}}', "E018")
+    probe("excess response depth", declarations + 'app 80{GET "/"=>{ret 200 |' + row + "}}", "E018")
     for n in (63, 64):
         probe("computed array depth", 'app 80{GET "/"=>{let~ xs=[] loop k in split("' + "k" * n +
               '",""){xs=' + ("|" if n == 64 else "") + '[xs]} ret 200 {n:len(xs)}}}',
