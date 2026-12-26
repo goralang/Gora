@@ -51,6 +51,10 @@ app 8080 {
 
 继续查阅[内置与标准库 API](docs/spec/03-api.md)、[语法速查](docs/spec/01-language.md#语法速查)、[命令与退出码](docs/spec/02-compiler.md)和[编辑器配置](docs/guides/lsp.md)。
 
+## 试用 2.6 开发版
+
+从源码[构建](CONTRIBUTING.md)后运行 `./dist/sdk/gorac test examples/telemetry/library_test.gr --cover`。[批量采样](docs/EXAMPLES.md#批量采样)用同一个库处理 JSON 文件和 HTTP 请求，展示四种数组标注、批量读取和[参数提示](docs/guides/lsp.md#参数提示)。升级前请看[兼容说明](docs/spec/04-compatibility.md#从-25-升级到-26)。
+
 ## 下载稳定版
 
 [Gora v2.5.0](https://github.com/goralang/Gora/releases/tag/v2.5.0) 支持[单独运行一个测试](docs/guides/projects.md#单独运行一个测试)。在项目根目录用 `gorac test --list` 列出测试。要试跑 SDK 自带的[评分示例](docs/EXAMPLES.md#单独运行评分测试)，可在解压目录执行 `./gorac test examples/strict_scores/library_test.gr --exact test_score`。`test` 和 `check` 可用 `--json` 输出[结构化报告](docs/spec/02-compiler.md#结构化报告)。完整范围见[变更记录](CHANGELOG.md)。

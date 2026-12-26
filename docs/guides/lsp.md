@@ -77,6 +77,14 @@ code --install-extension ./gora-vscode-0.5.0.vsix
 - **取消与时限**　点击停止按钮可取消本次运行。`gora.testTimeout` 指定测试视图中每个用例的时限，单位为毫秒。默认值 0 表示不限时。超时后继续运行其他用例。
 - **兼容**　若使用 Gora 2.2 至 2.4、把 `gora.testExplorer` 设为 `false`，或选择扫描范围外的测试文件，右键运行测试会改用任务终端。要按命令行的项目发现范围或 `gora.work` 成员清单运行，请选“测试项目”或“测试工作区”。
 
+## 参数提示
+
+从 2.6 起，`gorac lsp --stdio` 支持 [`textDocument/signatureHelp`](https://github.com/microsoft/language-server-protocol/blob/gh-pages/_specifications/lsp/3.17/language/signatureHelp.md)。客户端在输入 `(` 或 `,` 时可请求提示，在 `)` 后可重新请求外层调用。也可以使用编辑器的“触发参数提示”命令。
+
+在[采样库](../../examples/telemetry/library.gr)的 `above(batch, 80.0)` 中，把光标放在逗号之后。应看到 `above(batch: Batch, threshold: float): result[Alerts, string]`，选中 `threshold: float`。在 `Batch(ids, names, values, flags)` 中，按字段顺序提示四个数组类型。在 `json.as_floats(` 后可看到成功类型为 `[float]` 的结果签名。
+
+服务优先读取已打开模块的内存内容，支持本地函数、按位置构造的记录、导出的声明和标准库。嵌套调用和数组内部的逗号不占用外层参数。字符串或注释内、不可见的私有声明、找不到签名或超出参数个数时不提示。正在键入的调用可以缺少右括号，声明头缺失或源码无法分词时可能无法提示。命令行回退模式不提供这项功能。
+
 ## 项目依赖
 
 打开[项目](projects.md)的 `src/main.gr`，在 `import math "pkg/calc"` 对应的 `math.twice` 上试用补全、悬停和跳转。服务与命令行共用 `gora.toml`、`gora.lock` 及校验逻辑，读取本地缓存或 `vendor`。未保存的库编辑优先于磁盘文本。服务不会获取 Git 依赖、改写清单或执行测试。
@@ -109,6 +117,7 @@ code --install-extension ./gora-vscode-0.5.0.vsix
 | 工作区符号 | `workspace/symbol` 按名称做不区分大小写的子串匹配，返回函数、类型和路由的文件 URI 与 UTF-16 范围。查找范围和取消方式见[工作区符号搜索](#工作区符号搜索) |
 | 未保存文件 | 打开的源码保留在内存，导入优先用快照。成功检查的入口记录实际依赖，编辑无关文件时复用结果。未打开的依赖、模板和资源从磁盘读取。检查不执行用户程序 |
 | 导航 | 函数、类型、导入和常见局部绑定的悬停、定义。按导入别名补全，文档符号包含路由。编辑中的不完整语法可能只有词法补全 |
+| 参数提示 | 2.6 起按 UTF-16 光标位置查找当前调用，显示参数名、已有类型标注和当前参数 |
 | 引用与重命名 | 查找已打开或已加载模块中的函数调用。重命名仅限私有非 main 函数，目标须为未占用的标识符。不扫描整个工作区 |
 | 格式化 | 复用 `gorac fmt` 的格式化器返回全文编辑，是否写盘由编辑器决定。语法错误时不返回修改 |
 

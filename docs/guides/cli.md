@@ -39,6 +39,8 @@ $env:GORA_CONFIG_DIR = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP 
 
 成功输出 `port=8080`。`configured()` 读取环境变量，拼接固定文件名，用 `fs.read_limit` 限制在 65,536 字节内，再依次调用 `json.decode`、`json.get`、`json.as_int`。端口必须在 1 至 65535 之间。参见[环境与文件接口](../spec/03-api.md#环境变量与路径)和[严格 JSON](../spec/03-api.md#严格-json)。
 
+需要读入一列值时，2.6 的[批量采样示例](../EXAMPLES.md#批量采样)演示了怎样通过 `json.as_ints` 等函数得到带元素类型的数组，并把字段名加在错误下标之前。
+
 | 输入 | 错误原因 |
 | --- | --- |
 | 未设置目录或设置为空 | `environment variable not found` 或 `empty path` |

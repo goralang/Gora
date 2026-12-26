@@ -76,6 +76,8 @@ pub summarize(line): result[Summary, string] => {
 
 **哪些信息写进了类型？** `Summary` 是有名字的记录。`count` 必须是有符号 64 位整数，`first` 必须是字符串。`Summary(3, "Ada")` 按声明顺序构造，也可以写成 `Summary { first: "Ada", count: 3 }`。相同字段的另一个命名类型有独立的类型身份。
 
+如果还想返回所有报名者，从 2.6 起可以把字段 `names: [string]` 加到记录中，构造时传入 `dict.keys(seen)`。只返回名单的函数可声明 `result[[string], string]`，成功时用 `ok(names)`。参见[批量采样](EXAMPLES.md#批量采样)中从文件读取数组并返回记录的完整程序。
+
 **失败时返回什么？** `result[Summary, string]` 约定成功时携带一份摘要，失败时携带字符串。空名单是调用者能处理的业务错误。`none` 表示值缺失，例如字典中不存在的键。它和 `err(...)` 用途不同。
 
 ## 命令行入口

@@ -1,4 +1,4 @@
-# Gora 语言规范 · 2.3
+# Gora 语言规范 · 2.6
 
 Gora 面向后端服务和命令行工具，使用简短英文词、无分号语法和显式错误分支。文件扩展名为 `.gr`。初学者可先读[语法教程](../SYNTAX.md)。第一节说明可执行语法与运行时限制，第二节汇总词汇与符号。示例见[运行指南](../EXAMPLES.md)。编译与链接见 [LLVM 工具链](../guides/llvm.md)。
 
@@ -37,11 +37,11 @@ library = { importDecl } { [ "pub" ] ( function | typeDecl ) } EOF ;
 importDecl = "import" name string ;
 viewDecl = ( "view" name [ "layout" name ] | "layout" name | "component" name ) "=>" [ "file" ] string ;
 typeDecl = "type" name "{" typeField { "," typeField } "}" ;
-typeField = ident [ ":" fieldType ] ;
+typeField = ident [ ":" valueType ] ;
 typeName = [ name "." ] name ;
 fieldType = "int" | "float" | "string" | "bool" | typeName ;
-valueType = fieldType | "[" ( "int" | "string" ) "]" ;
-resultType = "result" "[" fieldType "," ( "string" | typeName ) "]" ;
+valueType = fieldType | "[" ( "int" | "float" | "string" | "bool" ) "]" ;
+resultType = "result" "[" valueType "," ( "string" | typeName ) "]" ;
 service = "app" (number | name) "{" { cors } (route | mount) { route | mount | cors } "}" ;
 cors    = "cors" string ;
 mount   = "static" string "=>" string ;
@@ -394,9 +394,30 @@ main() => {
 }
 ```
 
-- 每个元素都须符合声明，`[]` 同时满足两种标注。`[1.0]`、`["1"]` 和 `[none]` 都不满足 `[int]`。标注不约束数组长度或整数范围。嵌套标注、其他元素类型、记录字段和 `result` 分支暂不支持这种写法。
+**2.6 版**增加 `[float]`、`[bool]`。四种一维标量数组都可以标注在参数、普通返回、记录字段和 `result` 的成功位置。下面的程序输出 `80.0 true`，去掉 `json.as_floats` 的显式转换，直接构造 `Sample([80], [true])` 会报 E071。
+
+```gora
+import json "std/json"
+
+type Sample { celsius: [float], active: [bool] }
+
+read(xs): result[[float], string] => json.as_floats(xs)
+
+main() => {
+    read([80, 81.5]) ? {
+        ok(values) => {
+            let batch = Sample(values, [true, false])
+            print(batch.celsius[0], batch.active[0])
+        }
+        err(reason) => { print(reason) }
+    }
+}
+```
+
+- 每个元素都须符合声明。`[]` 满足四种标注。`[1.0]`、`["1"]` 和 `[none]` 都不满足 `[int]`。`[1]` 不满足 `[float]`。标注不约束长度、取值范围或多列之间的关系。不能标注嵌套数组、记录数组或数组形式的错误类型。
 - 对已标注的数组，索引和遍历得到相应元素类型，切片保留元素类型。直接传入 `total([5, "7"])` 时，E096 指向 `"7"`。已知的普通返回冲突报 E097。对不可变别名，诊断指向当前使用的变量。对 `push` 和数组字面量的常量切片，检查器可直接指出选中的冲突元素。例如 `total(["略过", 5, "7"][1..])` 指向 `"7"`，而 `total(["略过", 5][1..])` 合法。
-- 两种签名之间传递的数组可能为空。无法静态确定时，按实际值校验实参和返回值。静态路由求值失败报 E096 或 E097，额外逐项检查计入求值步数。原生程序报 R001，指出实参或返回位置，元素冲突另列出从 0 开始的首个错误下标，不输出元素内容。
+- 构造记录时按字段检查，已知冲突报 E071。`ok` 载荷或转发的结果签名冲突报 E075。`let values = read(xs)?` 与 `ok(values)` 分支都能保留已声明的数组类型。`result[[int], string]` 与 `result[[float], string]` 是不同的结果签名。
+- 只有数组类型信息时，数组可能为空。无法静态确定时按实际值校验。静态路由逐项检查计入求值步数，冲突时按位置报 E071、E075、E096 或 E097。原生程序报 R001，指出构造、实参或返回位置。元素冲突另列出从 0 开始的首个错误下标，不输出元素内容。
 - `let~ copy = items` 创建的局部数组仍可改写、追加不同类型的值。再次传给有标注的函数时检查当前内容，先前的快照不受影响。未标注的函数仍可接收混合数组。
 - 对 HTTP 请求等外部数据，先校验输入并用 `result` 处理预期错误。违反函数约束属于程序错误，HTTP 仍返回 500。
 
@@ -440,7 +461,7 @@ word(text, span): result[Token, Diagnostic] => {
 read_word(text, span): result[Token, Diagnostic] => word(text, span)
 ```
 
-- 参数列表后的 `: result[T, E]` 是可选标注。`T` 支持 `int`、`float`、`string`、`bool` 和命名类型，`E` 支持 `string` 和命名类型。`result` 仍可用作普通标识符。
+- 参数列表后的 `: result[T, E]` 是可选标注。`T` 支持 `int`、`float`、`string`、`bool`、这四种类型的一维数组和命名类型，`E` 支持 `string` 和命名类型。`result` 仍可用作普通标识符。
 - 表达式函数和块函数都检查返回值。直接返回 `ok(...)` 或 `err(...)` 时检查对应分支。转发已知签名的调用或其不可变绑定时，成功和错误类型都必须一致。不能直接返回裸值。
 - 命名错误只能在声明了相应错误类型的函数里直接写作 `ret err(...)` 或 `=> err(...)`。可把已构造的命名对象绑定到变量后传给 `err`。其他位置的 `err` 仍要求字符串，文件操作仍返回字符串错误。
 - 使用 `?` 匹配 `read_word(...)` 时，`ok(t)` 可读取 `t.text`，`err(d)` 可读取 `d.code`，两者都有 `span.start`。未选中的分支也会检查。经未标注函数或 `let~` 转发后，若无法确定分支类型，则在实际求值时检查。动态返回值不满足标注时，HTTP 请求返回 500，命令行程序以 1 退出。
@@ -499,8 +520,8 @@ let item = Item("abc", true, none)
 ```
 
 - 声明一个或多个不重复的字段。构造时可以按声明顺序传参，也可按字段名填写，字段必须恰好各出现一次。类型与函数共用名称空间。每个字段的表达式按源码出现顺序求值一次。
-- 支持逐字段标注命名类型或基础类型 `int`（有符号 64 位整数）、`float`（2.3 版）、`string` 和 `bool`。不做隐式转换，标注字段不接受 `none`、数组或匿名对象。未标注字段仍接受标量、`none` 和一维标量数组。标注只检查类型，区间顺序等业务约束由程序判断。
-- 这三个类型名在标注位置表示基础类型，其他位置仍可用作变量名、函数名或命名类型名。允许引用后文声明的命名类型，禁止自引用和间接循环。字段 `span: Span` 只接受 `Span` 实例，其他同形类型也会被拒绝。通过 `token.span.start` 或 `token["span"].start` 读取嵌套值。
+- 支持逐字段标注命名类型或基础类型 `int`（有符号 64 位整数）、`float`（2.3 版）、`string` 和 `bool`。从 2.6 起也支持[一维标量数组](#一维数组标注)。不做隐式转换，标注字段不接受 `none` 或匿名对象。未标注字段仍接受标量、`none` 和一维标量数组。标注只检查类型，区间顺序等业务约束由程序判断。
+- `int`、`string` 和 `bool` 在标注位置表示基础类型，其他位置仍可用作普通名字。为兼容旧代码，有同文件记录 `type float` 时，单独的 `float` 标注仍指向该记录。`[float]` 总是浮点数数组。允许引用后文声明的命名类型，禁止自引用和间接循环。字段 `span: Span` 只接受 `Span` 实例，其他同形类型也会被拒绝。通过 `token.span.start` 或 `token["span"].start` 读取嵌套值。
 - 已知类型在检查阶段验证，覆盖未调用的函数和未选中的分支。`Span("0", 3)` 会在 `"0"` 处报告 E071。依赖动态实参的值在构造时验证。命令行程序遇到类型错误以 1 退出。HTTP 请求中，读取不到 JSON 字段仍返回 400，成功读取后与标注不符则返回 500。
 - `word.kind` 读取已知字段，`word["kind"]` 使用字符串键。方括号读取不存在的键返回 `none`，点号读取缺失字段会报错。可变绑定保持原类型名。
 - `none` 表示缺失值，JSON 输出为 `null`。可通过 `x == none` 判断。它与空字符串、0、false 和错误结果不同。读取 `req.json["key"]` 时，缺失和 JSON null 都得到 `none`。
@@ -581,7 +602,7 @@ main() => {
 
 空文件返回 `[]`，`"a\n\n"` 返回 `["a", ""]`，末行无 LF 也会保留。单独的 CR 属于行内容。写入空数组产生空文件。写入使用与 `write_file` 相同的同目录临时文件替换流程。文件错误、超限、非法编码和写入非字符串元素返回 `err(message)`，不替换原文件。
 
-已知的路径或数组参数类型不符时报 E014。可直接用 `?` 匹配成功和错误分支，也可由无结果标注的函数转发。目前数组和 `none` 不能写入显式 `result` 签名。完整用例见[类型索引工具](../../examples/symbols/main.gr)。
+已知的路径或数组参数类型不符时报 E014。可直接用 `?` 匹配成功和错误分支，也可由无结果标注的函数转发。从 2.6 起可以显式转发字符串数组，例如 `read(file: string): result[[string], string] => fs.read_lines(file)`。`none` 仍不能写入结果签名。完整用例见[类型索引工具](../../examples/symbols/main.gr)。
 
 ### 工具程序的文件和数据接口
 

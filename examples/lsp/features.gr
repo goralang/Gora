@@ -4,6 +4,7 @@ import format "../gorafmt/format.gr"
 import tree "../frontend/tree.gr"
 import symbols "../compiler/symbols.gr"
 import idx "index.gr"
+import hints "signature.gr"
 import w "protocol.gr"
 
 keywords() => "import pub type let if else loop in break continue ret true false none app GET POST view static go cors html layout component null"
@@ -18,7 +19,7 @@ parameters(args, op, n) => {
     if tree.one(op, "std/data.decode std/data.decode_string std/json.decode") {
         ret "(raw)"
     }
-    if tree.one(op, "ok len std/data.kind std/data.encode std/json.encode std/json.kind std/json.as_bool std/json.as_int std/json.as_float std/json.as_string") {
+    if symbols.jsonArray(op) != "" || tree.one(op, "ok len std/data.kind std/data.encode std/json.encode std/json.kind std/json.as_bool std/json.as_int std/json.as_float std/json.as_string") {
         ret "(value)"
     }
     if tree.one(op, "std/math.abs std/math.floor std/math.ceil std/math.round std/math.sqrt") {
@@ -39,8 +40,8 @@ parameters(args, op, n) => {
 builtins(module) => {
     let~ names = dict.new()
     if module == "" {
-        names["print"] = idx.Symbol(-1, 12, "print(values...)", true, 0)
-        names["close"] = idx.Symbol(-1, 12, "close(channel)", true, 0)
+        names["print"] = idx.Symbol(-1, 12, "print(values...)", true, 0, ["values..."])
+        names["close"] = idx.Symbol(-1, 12, "close(channel)", true, 0, ["channel"])
     }
     if module == "std/driver" {
         ret names
@@ -108,11 +109,18 @@ builtins(module) => {
             } else if len(parts) == 1 && module != "" || len(parts) == 2 && module != parts[0] {
                 continue
             }
-            let~ detail = qualified + parameters(args, op, n)
+            let params = parameters(args, op, n)
+            let~ detail = qualified + params
+            let~ labels = []
+            if n > 0 {
+                labels = split(params[1..len(params) - 1], ", ")
+            }
             if symbols.stringArray(qualified) {
                 detail = detail + ": [string]"
+            } else if symbols.jsonArray(qualified) != "" {
+                detail = detail + ": result[" + symbols.jsonArray(qualified) + ", string]"
             }
-            names[parts[len(parts) - 1]] = idx.Symbol(-1, 12, detail, true, 0)
+            names[parts[len(parts) - 1]] = idx.Symbol(-1, 12, detail, true, 0, labels)
         }
     }
     ret names
@@ -282,6 +290,28 @@ pub request(docs, doc, id, method, params) => {
         ret w.error(id, -32602, "Invalid position")
     }
     let i = idx.cursor(doc, offset)
+    if method == "signatureHelp" {
+        let site = hints.call(doc, i, offset)
+        if len(site) == 0 {
+            ret w.reply(id, none)
+        }
+        let ts = doc["ts"]
+        let callee = site[0]
+        let name = ts[callee].text
+        let imported = callee >= 2 && ts[callee - 1].text == "."
+        if imported && dict.has(idx.visible(doc, offset), ts[callee - 2].text) {
+            ret w.reply(id, none)
+        }
+        let symbol = resolve(docs, doc, callee)[1]
+        if symbol == none && !doc["valid"] && !imported {
+            let local = hints.recover(doc, name)
+            if local == none || local.index == callee {
+                ret w.reply(id, none)
+            }
+            ret w.reply(id, hints.help(local, name, site[1]))
+        }
+        ret w.reply(id, hints.help(symbol, name, site[1]))
+    }
     if method == "completion" {
         ret w.reply(id, complete(docs, doc, i, offset))
     }

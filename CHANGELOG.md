@@ -1,5 +1,13 @@
 # 变更记录
 
+## v2.6.0 · 待发布
+
+[批量采样](docs/EXAMPLES.md#批量采样)示例用同一个库处理 JSON 文件和 HTTP 请求，校验四列数据，保留启用且达到温度阈值的记录。旧项目无需改写。使用新语法前请看[升级与回退](docs/spec/04-compatibility.md#从-25-升级到-26)。
+
+- [一维数组标注](docs/spec/01-language.md#一维数组标注)支持 `[int]`、`[string]`、`[float]` 和 `[bool]`，可用于函数参数、普通返回、记录字段和 `result` 成功值。已知冲突在检查时定位，动态冲突报告首个错误下标。无标注接口保留原有行为。
+- [`std/json`](docs/spec/03-api.md#严格-json) 增加 `as_ints`、`as_strings`、`as_floats` 和 `as_bools`。沿用单值读取规则，出错返回下标和原因，不改变原文档。见[逐项与批量读取对照](docs/benchmarks/arrays-2.6.md)。
+- 原生语言服务增加[参数提示](docs/guides/lsp.md#参数提示)。输入调用时可以查看当前参数、记录构造顺序和返回类型。支持跨模块未保存的修改。
+
 ## [v2.5.0](https://github.com/goralang/Gora/releases/tag/v2.5.0) · 2026-12-26
 
 [六平台正式构建](https://github.com/goralang/Gora/actions/runs/51882298655) · [完整差异](https://github.com/goralang/Gora/compare/v2.4.0...v2.5.0)

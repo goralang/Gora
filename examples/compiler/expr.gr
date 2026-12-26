@@ -6,8 +6,8 @@ import src "source.gr"
 import literals "literals.gr"
 import symbols "symbols.gr"
 
-// Array contracts refine the ordinary array tag at function boundaries.
-// An empty value satisfies either element type, including across calls.
+// Array contracts refine the ordinary array tag at typed boundaries.
+// An empty value satisfies every element type, including across calls.
 pub tag(kind) => {
     if starts_with(kind, "[") {
         ret "array"
@@ -16,11 +16,8 @@ pub tag(kind) => {
 }
 
 pub itemKind(kind) => {
-    if kind == "[int]" {
-        ret "int"
-    }
-    if kind == "[string]" {
-        ret "string"
+    if starts_with(kind, "[") {
+        ret kind[1..len(kind) - 1]
     }
     ret ""
 }
@@ -63,6 +60,10 @@ field(file, sym, name, at, code) => {
 }
 
 builtin(name) => {
+    let array = symbols.jsonArray(name)
+    if array != "" {
+        ret "result:" + array + ":string"
+    }
     if tree.one(name, "std/time.unix_ms std/time.monotonic_ms std/time.parse_utc std/random.below") {
         ret "result:int:string"
     }
@@ -255,7 +256,7 @@ httpAllowed(op) => {
         ret !tree.one(op, "args exit")
     }
     if starts_with(op, "std/json.") {
-        ret tree.one(op, "std/json.request std/json.kind std/json.get std/json.at std/json.as_int std/json.as_bool std/json.as_string std/json.as_float")
+        ret symbols.jsonArray(op) != "" || tree.one(op, "std/json.request std/json.kind std/json.get std/json.at std/json.as_int std/json.as_bool std/json.as_string std/json.as_float")
     }
     if tree.one(op, "std/time.sleep_ms std/random.bytes") {
         ret false
@@ -378,8 +379,8 @@ call(file, nodes, n, env, shape, expected, target, inputs) => {
         if !sym.record && len(sym.kinds) > 0 {
             let valid = contract(file, pos, sym.kinds[i], value, "E096")
             keys[] = pos
-        } else {
-            let valid = require(file, pos, want, value.kind, "E071")
+        } else if want != "" {
+            let valid = contract(file, pos, want, value, "E071")
         }
         if count >= 0 {
             if sym.id == "" {
@@ -393,7 +394,7 @@ call(file, nodes, n, env, shape, expected, target, inputs) => {
         }
         if op == "ok" {
             if expected != "" {
-                let validReturn = require(file, pos, split(expected, ":")[1], value.kind, "E075")
+                let validReturn = contract(file, pos, split(expected, ":")[1], value, "E075")
             }
             ret ir.step("ok", at, 1, "", "result")
         }

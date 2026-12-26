@@ -8,6 +8,7 @@ import text "std/text"
 import tree "../frontend/tree.gr"
 import src "source.gr"
 import expr "expr.gr"
+import symbols "symbols.gr"
 import literals "literals.gr"
 
 // Use tagged dictionaries for the interpreted program's composite values.
@@ -330,6 +331,26 @@ jsonRead(op, args, arena) => {
     if op == "std/json.at" {
         ret wrapResult(json.at(v, args[1]))
     }
+    if symbols.jsonArray(op) != "" {
+        if tag != "array" {
+            ret wrap("err", "expected JSON array")
+        }
+        let scalar = op[..len(op) - 1]
+        let~ out = []
+        loop item in v {
+            let read = jsonScalar(scalar, item)
+            if read["tag"] == "err" {
+                ret wrap("err", "at index " + num.format_int(len(out)) + ": " + read["value"])
+            }
+            out[] = read["value"]
+        }
+        ret wrap("ok", out)
+    }
+    ret jsonScalar(op, v)
+}
+
+// Use the scalar readers for folding so an older SDK can bootstrap them.
+jsonScalar(op, v) => {
     if op == "std/json.as_int" {
         ret wrapResult(json.as_int(v))
     }

@@ -22,6 +22,16 @@ pub total(xs:[int]):int=>{
 }
 pub words(xs:[string]):string=>join(xs,"/")
 pub add(x,ys:[int],z:int):int=>x+total(ys)+z
+pub type Batch{names:[string],values:[float],enabled:[bool],ids:[int]}
+pub type Issue{message:string}
+pub readings(xs:[float]):result[[float],Issue]=>{
+    if len(xs)==0 {ret err(Issue("empty"))}
+    ret ok(xs)
+}
+pub flags(xs:[bool]):[bool]=>xs
+pub labels(xs:[string]):result[[string],string]=>ok(xs)
+pub type float{n:int}
+pub number(xs:[float],x:float)=>x.n
 '''
 IMPORT = 'import m "model.gr" '
 FUNCTIONS = IMPORT + '''
@@ -52,6 +62,36 @@ repair():[int]=>{
     out[1]=2
     ret out
 }
+batch()=>m.Batch{enabled:[true,false],names:["A","B"],ids:[4,8],values:[1.25,2.5]}
+flag(x:bool)=>{if x {ret 1} ret 0}
+score(xs):result[float,m.Issue]=>{
+    let samples=m.readings(xs)?
+    ret ok(samples[0]+0.25)
+}
+unwrap(x)=>{x ? {ok(v)=>ret v err(e)=>ret e.message}}
+labels(xs):result[[string],string]=>m.labels(xs)
+names(xs):result[string,string]=>{let labels=labels(xs)? ret ok(join(labels,"/"))}
+ids():result[[int],string]=>ok([1,2])
+changed():result[[bool],string]=>{
+    let~ a=ids()?
+    a[0]=true
+    a[1]=false
+    ret ok(a)
+}
+saved(b:m.Batch):float=>{
+    let~ copy=b.values
+    copy[0]=false
+    ret b.values[0]
+}
+selected(b:m.Batch):float=>{
+    let~ total=0.0
+    let~ i=0
+    loop enabled in b.enabled {
+        if enabled {total=total+b.values[i]}
+        i=i+1
+    }
+    ret total
+}
 '''
 
 # An empty array satisfies either annotation. Only the selected slice and
@@ -71,16 +111,27 @@ PAIRS = [
     ("m.total(repair())", 6), ("m.total(id([1,2]))", 3),
     ('id([1,"ok",false])[1]', "ok"), ("m.add(1,[2,3],4)", 10),
     ("m.total([m.ints([5,7])][0])", 12), ('m.strings(["a","b"])[1]+"!"', "b!"),
+    ('batch().names[1]', "B"), ("batch().ids[1]", 8),
+    ('m.Batch(["x"],[0.5],[true],[1]).values[0]', 0.5),
+    ("flag(m.flags(batch().enabled)[0])", 1), ("saved(batch())", 1.25),
+    ("selected(batch())", 1.25), ("unwrap(score([1.0]))", 1.25),
+    ('unwrap(score([]))', "empty"), ('unwrap(names(["甲","😀"]))', "甲/😀"),
+    ("flag(unwrap(changed())[1])", 0), ("len(m.Batch([],[],[],[]).names)", 0),
+    ("m.total(m.flags([]))", 0), ("m.number([1.0],m.float(42))", 42),
+    ("len(m.flags([1,true,false][1..]))", 2),
+    ("flag(m.flags(push([],true))[0])", 1),
+    ("len(m.flags(m.ints([1])[..0]))", 0),
+    ("len(m.Batch([],m.ints([]),[],[]).values)", 0),
 ]
 
 # The marker locates the diagnostic for check, check --warn-types and emit.
 BAD = [
-    ("E095", "f(xs:#[bool])=>1 main()=>{}"),
-    ("E095", "f():#[float]=>[] main()=>{}"),
+    ("E095", "f(xs:#[bytes])=>1 main()=>{}"),
+    ("E095", "f():#[number]=>[] main()=>{}"),
     ("E095", "type T{n:int} f(xs:#[T])=>1 main()=>{}"),
     ("E005", "f(xs:[#[int]])=>1 main()=>{}"),
-    ("E005", "f():result[#[int],string]=>ok([]) main()=>{}"),
-    ("E005", "type T{xs:#[string]} main()=>{}"),
+    ("E005", "f():result[int,#[string]]=>ok(1) main()=>{}"),
+    ("E005", "type T{xs:[#[string]]} main()=>{}"),
     ("E096", 'f(xs:[int])=>1 main()=>{print(f(#"bad"))}'),
     ("E096", "f(xs:[string])=>1 main()=>{print(f(#1))}"),
     ("E096", 'f(xs:[int])=>1 main()=>{print(f([80,#"90",100]))}'),
@@ -104,6 +155,26 @@ BAD = [
     ("E096", IMPORT + 'app 80{GET "/"=>{let~ a=m.ints([1]) a[]=false ret 200 {n:m.total(#a)}}}'),
     ("E097", 'f(x):[string]=>x#[1..] app 80{GET "/"=>{ret 200 {v:f([1,2])}}}'),
     ("E034", IMPORT + 'app 80{GET "/"=>{ret 200 {x:m.total([false]#[..2])}}}'),
+    ("E070", "type T{v:#[T]} main()=>{}"),
+    ("E073", "type T{n:int} f():result[#[T],string]=>ok([]) main()=>{}"),
+    ("E005", "f():result[[#[bool]],string]=>ok([]) main()=>{}"),
+    ("E071", IMPORT + 'main()=>{let x=m.Batch(["a"],[2.0,#0],[],[])}'),
+    ("E071", IMPORT + 'main()=>{let x=m.Batch{ids:[#none],enabled:[],values:[],names:[]}}'),
+    ("E071", IMPORT + 'main()=>{let x=m.Batch([],[],[false,#0],[])}'),
+    ("E071", 'type T{v:[string]} main()=>{let x=T([false,"中😀",#1][1..])}'),
+    ("E071", 'type T{v:[bool]} main()=>{let a=[true,0] let x=T(#a)}'),
+    ("E075", 'f():result[[float],string]=>ok([1.0,#1]) main()=>{}'),
+    ("E075", 'f():result[[bool],string]=>{ret ok(push([false],#none))} main()=>{}'),
+    ("E075", 'f():result[[int],string]=>ok(#"bad") main()=>{}'),
+    ("E075", IMPORT + 'f():result[[int],string]=>m.#labels([]) main()=>{}'),
+    ("E014", IMPORT + 'f(b:m.Batch)=>b.values[0]#+1 main()=>{}'),
+    ("E014", IMPORT + 'f(b:m.Batch)=>{loop x in b.enabled {print(x#+1)} ret 1} main()=>{}'),
+    ("E014", IMPORT + 'f():result[int,m.Issue]=>{let x=m.readings([])? ret ok(x[0]#+1)} main()=>{}'),
+    ("E014", IMPORT + 'f()=>{m.labels([])?{ok(x)=>ret x[0]#-1 err(e)=>ret 0}} main()=>{}'),
+    ("E096", IMPORT + 'main()=>{print(m.flags([#0]))}'),
+    ("E097", 'f():[float]=>[1.0,#true] main()=>{}'),
+    ("E071", 'type T{a:[bool]} make(v)=>T{a:#v} app 80{GET "/"=>{ret 200 make([1])}}'),
+    ("E075", 'f(x):result[[float],string]=>#ok(x) app 80{GET "/"=>{let v=f([1]) ret 200 {}}}'),
 ]
 
 # Check the complete bilingual diagnostic, including byte and character
@@ -146,6 +217,12 @@ FAULTS = [
     ('main()=>{print(m.total(m.|strings(["s"])))}', "[int], got string at index 0"),
     ('main()=>{let~ a=m.ints([1]) a[]=false print(m.total(|a))}', "[int], got bool at index 1"),
     ('main()=>{let~ a=m.strings(["a","b"]) a[1]=3 print(m.words(|a))}', "[string], got int at index 1"),
+    ('f(x)=>m.|Batch([],x,[],[]) main()=>{print(f([1.0,1]))}', "[float], got int at index 1"),
+    ('type T{v:[int]} f(x)=>|T{v:x} main()=>{print(f([1,"secret"]))}', "[int], got string at index 1"),
+    ('f(x):result[[bool],string]=>|ok(x) main()=>{print(f([true,2]))}', "[bool], got int at index 1"),
+    ('id(x)=>ok(x) f(x):result[[int],string]=>|id(x) main()=>{print(f([false]))}', "[int], got bool at index 0"),
+    ('main()=>{let~ a=m.flags([true]) a[0]=0 print(m.flags(|a))}', "[bool], got int at index 0"),
+    ('f(x):[float]=>|x main()=>{print(f([1.5,false]))}', "[float], got bool at index 1"),
 ]
 
 SERVER = IMPORT + '''
@@ -197,13 +274,32 @@ def check_arrays(exe, work, env):
     expect(work, exe, "fmt", "-w", model.name)
     expect(work, exe, "fmt", "--check", model.name)
     formatted = model.read_bytes()
-    for signature in (b"ints(xs: [int]): [int]", b"strings(xs: [string]): [string]"):
+    for signature in (b"ints(xs: [int]): [int]", b"strings(xs: [string]): [string]",
+                      b"readings(xs: [float]): result[[float], Issue]", b"enabled: [bool], ids: [int]"):
         if signature not in formatted:
             raise AssertionError(f"array signature changed: {formatted!r}")
     compare(exe, work, env, FUNCTIONS, *zip(*PAIRS))
     errors(exe, work, BAD)
     check_locations(exe, work)
     source = work / "main.gr"
+    # An existing library function returning an untyped result can be
+    # forwarded with a typed array payload. Preserve its error arm too.
+    source.write_bytes(b'''import fs "std/fs"
+read(file: string): result[[string], string] => fs.read_lines(file)
+main() => {
+    read(args()[0]) ? {
+        ok(lines) => {print(join(lines, "/"))}
+        err(reason) => {print(reason) exit(1)}
+    }
+}
+''')
+    (work / "lines.txt").write_bytes("A\r\n中😀\n".encode())
+    reader = work / ("reader" + SUFFIX)
+    expect(work, exe, "build", source.name, "-o", reader, env=env)
+    expect(work, reader, "lines.txt", output="A/中😀\n".encode())
+    expect(work, reader, "missing.txt", code=1, output=b"expected a regular file\n")
+    (work / "bad.txt").write_bytes(b"\xff")
+    expect(work, reader, "bad.txt", code=1, output=b"invalid UTF-8\n")
     # Passing an array to an unannotated scalar operation still produces
     # an optional warning at the call, independent of the explicit contract.
     source.write_bytes((IMPORT + "increment(x)=>x+1 main()=>{print(increment(m.ints([1])))}").encode())

@@ -79,6 +79,12 @@ def check_limits(work, exe):
         probe("computed array depth", 'app 80{GET "/"=>{let~ xs=[] loop k in split("' + "k" * n +
               '",""){xs=' + ("|" if n == 64 else "") + '[xs]} ret 200 {n:len(xs)}}}',
               "E018" if n == 64 else None)
+    # Folding reserves a step and a slot for every input, even if the
+    # first item fails conversion and the program ignores the error.
+    for n in (480, 520):
+        probe("bulk conversion", 'import j "std/json"\napp 80{GET "/"=>{let xs=split("' + "x" * 2048 +
+              '","") loop k in "' + "k" * n + '"{\nlet r=j.' + ("|" if n == 520 else "") +
+              'as_ints(xs)} ret 200 {x:1}}}', "E018" if n == 520 else None)
 
     # Files are generated in a private directory, never in the source checkout.
     for i in range(129):

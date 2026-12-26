@@ -66,9 +66,21 @@ WARNINGS = [
      "f(xs)[]", "int", "string", "f"),
     ('f(x):int=>^x main()=>{print(|f(args()[0]))}', "f()", "int", "string", "ret"),
     ('f(xs):[string]=>{ret ^xs} main()=>{print(|f(["a",2]))}', "f()[]", "string", "int", "ret"),
+    ('type B{v:[float]} read(x)=>^B(x) main()=>{print(|read([2.0,1]))}',
+     "read(x)[]", "float", "int", "B"),
+    ('type B{v:[bool]} read(x)=>^B{v:x} main()=>{print(|read("flag"))}',
+     "read(x)", "[bool]", "string", "B"),
+    ('read(x):result[[bool],string]=>^ok(x) main()=>{print(|read([true,0]))}',
+     "read(x)[]", "bool", "int", "ok"),
+    ('f(xs:[float])=>1 id(x)=>x main()=>{print(|f(^id([2]))) }',
+     "f(xs)[]", "float", "int", "f"),
 ]
 
 QUIET = [
+    'type B{v:[float]} f(xs)=>B(xs) main()=>{print(f([2.5]),f([]))}',
+    'f(xs):result[[bool],string]=>ok(xs) main()=>{print(f([false]),f([]))}',
+    'type B{v:[int]} f(xs)=>B(xs) main()=>{print(f(args()),f([]))}',
+    'f(xs):result[[string],string]=>ok(xs) main()=>{let~ a=[1] a[0]="a" print(f(a))}',
     'sub(x,y)=>x-y main()=>{print(sub(2,1),sub(2.0,1.0))}',
     'increment(x)=>x+1 main()=>{print(increment(3))}',
     'import m "lib/计算 模块.gr" main()=>{print(m.inc(3))}',

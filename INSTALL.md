@@ -4,6 +4,8 @@
 
 要在任意目录运行 `gorac`，请按平台[设置 PATH 和可选环境变量](docs/guides/llvm.md#设置环境变量)。使用 `gorac version` 确认版本，再用 `gorac run examples/modules.gr` 验证链接环境。
 
+从 2.5 升级时，先按[升级与回退说明](docs/spec/04-compatibility.md#从-25-升级到-26)复测原项目。用 `./gorac test examples/telemetry/library_test.gr --cover` 验证新 SDK。参见[批量采样](docs/EXAMPLES.md#批量采样)和[编辑器参数提示](docs/guides/lsp.md#参数提示)。
+
 从 2.4 升级时，将 2.5 SDK 解压到单独目录。用 `./gorac test examples/strict_scores/library_test.gr --list` 发现测试，再用 `--exact test_score` 选中一个用例。旧项目无需更改源码和锁文件。详见[升级与回退](docs/spec/04-compatibility.md#从-24-升级到-25)和[评分测试](docs/EXAMPLES.md#单独运行评分测试)。
 
 从 2.3 升级请先保留原 SDK，在独立目录验证 2.4 工具链。先用原项目复测，再试用[严格评分](docs/EXAMPLES.md#严格批量评分)。数组标注、请求校验和编辑器配置的注意事项见[升级与回退说明](docs/spec/04-compatibility.md#从-23-升级到-24)。

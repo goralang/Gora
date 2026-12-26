@@ -35,6 +35,8 @@ main() => {
 
 依次输出 `2 7 😀` 和 `b/c`。字符串下标按 Unicode 码点计算，`byte_len` 才计算 UTF-8 字节数。`items[] = value` 追加一项。切片 `[1..3]` 包含下标 1 和 2，省略右端点可写成 `[1..]`。
 
+还可以写 `type BookList { titles: [string], checked: [bool] }`，用 `BookList(["Gora"], [true])` 构造。2.6 会检查两个字段的元素类型，列表长度是否相同由程序判断。详见[一维数组标注](spec/01-language.md#一维数组标注)。
+
 ## 3. 记录、字典与缺失值
 
 ```gora

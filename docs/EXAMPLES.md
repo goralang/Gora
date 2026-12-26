@@ -14,6 +14,7 @@
 
 | 指南 | 可以验证什么 |
 | --- | --- |
+| [批量采样](#批量采样) | 2.6 版。读取四列 JSON 数据，按字段和下标定位错误，筛选高温记录 |
 | [单独运行评分测试](#单独运行评分测试) | 2.5 版。发现、精确选择、行和分支覆盖率 |
 | [严格批量评分](#严格批量评分) | 2.4 版。CLI 与 HTTP 共用校验，区分字段缺失、空值、重复键和非法元素 |
 | [批量评分](#批量评分) | 同一套校验和求和规则，分别处理 JSON 文件和 HTTP 请求，观察 2.3 的解码差异 |
@@ -28,6 +29,29 @@
 | [编译器自举](guides/llvm.md#自举编译器) | 检查多文件程序、生成目标代码与连续重建 |
 
 服务示例使用 8080 端口。`dev` 只监听本机，`run` 默认监听所有网络接口。切换示例前按 Ctrl+C 停止。
+
+## 批量采样
+
+[采样库](../examples/telemetry/library.gr)接收四个等长数组。相同下标代表同一条记录。`ids` 为整数，`labels` 为字符串，`celsius` 用 [`json.as_floats`](spec/03-api.md#严格-json) 读取温度，`enabled` 决定这行是否参与筛选。保留启用且温度至少为 80 °C 的行，顺序不变。每列最多 4,096 项，允许空批次。
+
+在 SDK 根目录创建 `batch.json`，运行[命令行入口](../examples/telemetry/main.gr)，再执行[库测试](../examples/telemetry/library_test.gr)。
+
+```sh
+printf '%s\n' '{"ids":[1,2,3],"labels":["A","B","C"],"celsius":[79.5,95,80],"enabled":[true,false,true]}' > batch.json
+./gorac run examples/telemetry/main.gr -- batch.json
+./gorac test examples/telemetry/library_test.gr --cover --cover-min 100 --branch-min 100
+```
+
+输出 `{"celsius":[80.0],"ids":[3],"labels":["C"]}`。B 的温度最高，但已停用。7 个测试应全部通过，覆盖 41 行和 42 个分支方向。
+
+另开两个终端，在第一个终端运行 `./gorac dev examples/telemetry/server.gr`。在第二个终端向[本机服务](../examples/telemetry/server.gr)发送相同文件和一份错误输入。
+
+```sh
+curl -i -H 'Content-Type: application/json' --data-binary @batch.json http://127.0.0.1:8080/alerts
+curl -i -H 'Content-Type: application/json' -d '{"ids":[1,"2"]}' http://127.0.0.1:8080/alerts
+```
+
+第一个请求返回 200，正文与命令行结果相同。第二个返回 400 和 `{"error":"ids: at index 1: expected JSON integer"}`。下标从 0 开始。把同一错误输入交给命令行时，输出相同的 JSON，退出码为 1。文件或正文超过 1 MiB 时，命令行报告 `file too large`，HTTP 返回 413。按 Ctrl+C 停止服务。
 
 ## 单独运行评分测试
 

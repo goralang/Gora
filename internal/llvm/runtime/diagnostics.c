@@ -97,6 +97,8 @@ static void require_kind(V value,const char *kind) {
     if (value.tag==ARRAY && *kind=='[') {
         if (same(kind,"[int]")) return require_array(node(value),kind,INT);
         if (same(kind,"[string]")) return require_array(node(value),kind,STRING);
+        if (same(kind,"[float]")) return require_array(node(value),kind,FLOAT);
+        if (same(kind,"[bool]")) return require_array(node(value),kind,BOOL);
     }
     if (!matches(value,kind)) {
         const char *actual=value.tag==RECORD ? node(value)->type : kind_name(value.tag);

@@ -1,0 +1,20 @@
+import json "std/json"
+import sensors "library.gr"
+
+app 8080 {
+    GET "/" => {
+        ret 200 { ready: true }
+    }
+
+    POST "/alerts" (req) => {
+        json.request(req) ? {
+            ok(doc) => {
+                sensors.inspect(doc) ? {
+                    ok(alerts) => ret 200 alerts
+                    err(reason) => ret 400 { error: reason }
+                }
+            }
+            err(reason) => ret 400 { error: reason }
+        }
+    }
+}

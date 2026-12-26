@@ -156,7 +156,7 @@ main() => {
 
 ## 严格 JSON
 
-导入 `import json "std/json"`。2.3 版仅限命令行，见[读取 JSON 配置](../guides/cli.md#读取-json-配置)。**2.4 版**增加 [`json.request(req)`](../guides/http.md#严格读取请求体)，允许在服务及其导入的库中使用 `kind`、`get`、`at` 和下表中的四种 `as_*` 读取函数。`decode` 和 `encode` 仍限命令行。
+导入 `import json "std/json"`。2.3 版仅限命令行，见[读取 JSON 配置](../guides/cli.md#读取-json-配置)。**2.4 版**增加 [`json.request(req)`](../guides/http.md#严格读取请求体)，允许在服务及其导入的库中使用 `kind`、`get`、`at` 和四种 `as_*` 单值读取函数。**2.6 版**增加下表中的四种批量读取函数，命令行和服务均可使用。`decode` 和 `encode` 仍限命令行。
 
 | 调用 | 返回值 | 行为 |
 | --- | --- | --- |
@@ -168,6 +168,14 @@ main() => {
 | `json.as_string(v)`、`json.as_bool(v)` | R(string)、R(bool) | 严格读取对应类型。不会把 `"false"` 解释为布尔值 |
 | `json.as_int(v)` | R(int) | 仅接受 int64 整数。`1.0`、`1e0`、`"1"` 都返回 `expected JSON integer` |
 | `json.as_float(v)` | R(float) | int 走精确转换，小数和指数按 binary64 规则舍入，已有 float 直接返回。两种数值读取遇到超出 int64 的纯整数均报 `integer overflow` |
+| `json.as_ints(xs)` | R([int]) | 每个元素按 `as_int` 读取，`[1, 2.0]` 返回 `err("at index 1: expected JSON integer")` |
+| `json.as_floats(xs)` | R([float]) | 每个元素按 `as_float` 读取，`[1, 2.5]` 返回 `ok([1.0, 2.5])` |
+| `json.as_strings(xs)` | R([string]) | 每个元素按 `as_string` 读取，保留顺序、重复和空字符串 |
+| `json.as_bools(xs)` | R([bool]) | 每个元素按 `as_bool` 读取，只接受布尔值 |
+
+例如 `R([int])` 表示 `result[[int], string]`。四个函数接受已解码的值，也能读取 Gora 数组。传入非数组返回 `err("expected JSON array")`，空数组返回 `ok([])`。按顺序检查，失败时仅返回首个错误，格式为 `at index N: 原因`，从 0 开始计数。不会返回部分结果或回显输入。对 `[0, 9007199254740993]` 调用 `as_floats`，错误为 `at index 1: inexact integer`。原文档及请求缓存保持不变。参见[批量采样](../EXAMPLES.md#批量采样)。
+
+元素类型已经确认且完全匹配的原生数组可以直接共享快照。转换或重新检查时，HTTP 请求按实际访问的每个元素计入 16 字节，受累计预算限制。静态路由求值按输入长度预留，每个元素计一步和 16 字节，包含提前失败的调用。读取大文件和请求时，先限制原始字节数，必要时再限制数组长度。
 
 语法错误返回 `invalid JSON`，重复键返回 `duplicate JSON key`，第 65 层容器返回 `JSON too deep`。解码预算为 16 MiB，包括字符串和键的 UTF-8 字节、保留的数字原文、每个数组元素 16 字节、每个对象成员 48 字节。编码结果也受 16 MiB 限制。超限返回 `data too large`。读取不可信文件时可先用 `fs.read_limit` 限制原始输入。已有 `data.decode` 仍允许重复键，`req.json` 沿用[原有规则](#路由与响应)。
 

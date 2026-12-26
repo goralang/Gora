@@ -8,8 +8,9 @@ import tempfile
 
 from check_http import free_port
 from check_language import compare, errors
-from check_scores import encoded, INVALID, LIMIT
+from check_scores import encoded, INTERNAL, INVALID, LIMIT
 from check_shutdown import exited, service
+from diagnostics import marked
 from evidence import SUFFIX
 from runtime_cases import EMPTY, expect, verify_arch
 
@@ -24,6 +25,22 @@ lookup(key)=>{
     obj["empty"]=none
     obj["items"]=[[1]]
     ret j.get(obj,key)
+}
+reals(xs):result[[float],string]=>j.as_floats(xs)
+first(xs):result[float,string]=>{let a=reals(xs)? ret ok(a[0])}
+edited(xs)=>{
+    let~ copy=value(j.as_strings(xs))
+    copy[0]="changed"
+    ret xs[0]+":"+copy[0]
+}
+original(xs)=>{
+    let result=j.as_floats(xs)
+    ret j.kind(xs[0])
+}
+restored()=>{
+    let~ a=[true,1]
+    a[1]=false
+    ret describe(j.as_bools(a))
 }
 '''
 PAIRS = [
@@ -43,8 +60,29 @@ PAIRS = [
     ("describe(j.as_float(9007199254740993))", "inexact integer"),
     ("describe(j.as_float(none))", "expected JSON number"),
     ("describe(j.at([none],0))", "none"),
+    ('value(j.as_ints([1,-3]))[1]', -3), ('value(first([1,2.5]))', 1.0),
+    ('value(reals([3,2.5]))[1]', 2.5), ('describe(j.as_bools([true,false]))', 'array'),
+    ('join(value(j.as_strings(["中","😀"])),":")', '中:😀'),
+    ('describe(j.as_ints([]))', 'array'), ('describe(j.as_floats([]))', 'array'),
+    ('describe(j.as_strings([]))', 'array'), ('describe(j.as_bools([]))', 'array'),
+    ('describe(j.as_ints([1,2.0,none]))', 'at index 1: expected JSON integer'),
+    ('describe(j.as_floats([1,9007199254740993]))', 'at index 1: inexact integer'),
+    ('describe(j.as_strings(["x",none]))', 'at index 1: expected JSON string'),
+    ('describe(j.as_bools([false,"private"]))', 'at index 1: expected JSON boolean'),
+    ('describe(j.as_ints([[1]]))', 'at index 0: expected JSON integer'),
+    ('describe(j.as_floats([Box(1)]))', 'at index 0: expected JSON number'),
+    ('describe(j.as_strings(none))', 'expected JSON array'),
+    ('describe(j.as_bools(d.new()))', 'expected JSON array'),
+    ('value(j.as_ints([false,2,3][1..]))[0]', 2),
+    ('edited(["kept","b"])', 'kept:changed'), ('restored()', 'array'),
+    ('original([2,3])', 'int'), ('original([2,false])', 'int'),
 ]
 BAD = [
+    ("E022", IMPORT + "main()=>{let a=j.#as_bools()}"),
+    ("E022", IMPORT + "main()=>{let a=j.#as_ints([],[])}"),
+    ("E075", IMPORT + "f(x):result[[float],string]=>j.#as_ints(x) main()=>{}"),
+    ("E014", IMPORT + "f(x):result[int,string]=>{let a=j.as_strings(x)? ret ok(a[0]#-1)} main()=>{}"),
+    ("E014", IMPORT + "f(x)=>{j.as_floats(x)?{ok(a)=>ret a[0]#+1 err(e)=>ret 0}} main()=>{}"),
     ("E044", IMPORT + "main()=>{print(j.#request(1))}"),
     ("E044", IMPORT + 'read(r)=>j.#request(r) app 80{POST "/"(r)=>{let x=read(r) ret 200 {}}}'),
     ("E039", IMPORT + 'app 80{POST "/"(r)=>{go{let x=j.#request(r)} ret 200 {}}}'),
@@ -83,6 +121,25 @@ app PORT {
         let x=value(j.request(r))
         ret 200 {kind:j.kind(x),integer:value(j.as_int(x)),real:value(j.as_float(x))}
     }
+    POST "/arrays"(r)=>{
+        let xs=value(j.request(r))
+        let floats=value(j.as_floats(xs))
+        let integers=value(j.as_ints(xs))
+        let saved=value(j.request(r))
+        ret 200 {f:floats,i:integers,source:[j.kind(saved[0]),j.kind(saved[1])]}
+    }
+    POST "/budget/:target"(r)=>{
+        let xs=value(j.request(r))
+        let~ count=0
+        loop n in [1,2,3,4] {
+            if r.target=="int" {
+                count=count+len(value(j.as_ints(xs)))
+            } else {
+                count=count+len(value(j.|as_floats(xs)))
+            }
+        }
+        ret 200 {count:count}
+    }
     POST "/copy"(r)=>{
         let~ doc=value(j.request(r))
         doc["id"]="changed"
@@ -98,6 +155,18 @@ app PORT {
 
 
 def requests():
+    # Repeated reads of a proven int snapshot can be shared. Converting
+    # four times to float spends the request budget. Check recovery too.
+    large = b'[1' + b',1' * 262143 + b']'
+    yield '/budget/int', large, 200, b'{"count":1048576}'
+    yield '/budget/float', large, 500, encoded(INTERNAL)
+    yield '/budget/float', b'[1,2]', 200, b'{"count":8}'
+    # Conversion and failure must both leave the cached document intact.
+    yield '/arrays', b'[1,2]', 200, b'{"f":[1.0,2.0],"i":[1,2],"source":["int","int"]}'
+    yield '/arrays', b'[1,-0.0,2e0]', 200, (
+        b'{"f":[1.0,-0.0,2.0],"i":"at index 1: expected JSON integer","source":["int","number"]}')
+    yield '/arrays', b'[1,"x"]', 200, (
+        b'{"f":"at index 1: expected JSON number","i":"at index 1: expected JSON integer","source":["int","string"]}')
     # Return 200 even on decoding failure. This distinguishes an application
     # handling err from a protocol error or the old automatic rejection.
     for raw, result in [
@@ -168,7 +237,9 @@ def check_strict_json(exe, work, env):
     errors(exe, work, BAD)
     port = free_port()
     source = work / "server.gr"
-    source.write_bytes(SERVER.replace("PORT", str(port)).encode())
+    text, error = marked(source.name, SERVER.replace("PORT", str(port)),
+                         ("R004", "resource limit exceeded: request budget"))
+    source.write_bytes(text.encode())
     binary = work / ("server" + SUFFIX)
     expect(work, exe, "check", "--warn-types", source.name)
     expect(work, exe, "build", source.name, "-o", binary, env=env)
@@ -185,7 +256,7 @@ def check_strict_json(exe, work, env):
                     raise AssertionError((path, status, expected, reply.status, actual[:240]))
                 count += 1
         stop()
-        exited(proc)
+        exited(proc, error=error)
     print("Verified strict JSON accessors, request isolation, legacy cache and HTTP framing", flush=True)
     return [len(PAIRS), len(BAD), count]
 

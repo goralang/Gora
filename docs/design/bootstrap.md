@@ -46,6 +46,10 @@ Linux 和 macOS 使用 [build.sh](../../toolchain/build.sh)，Windows 使用 [bu
 
 2.5 复用 2.4 的运行时。先在带有旧种子的源码树运行 `sh toolchain/build.sh`，核对 L1、L2、L3 与重放。再用 [v2.4.0 正式包](https://github.com/goralang/Gora/releases/tag/v2.4.0)的 Linux amd64 编译器对同一份源码执行 `gorac emit examples/gorac.gr`。五份 LLVM 完全相同。移除 `runtime.ll`、`values.ll`、`posix.ll` 的连续前缀后得到 5,376,238 字节，主体 SHA-256 为 `bc65e2708a839fa72ba40aa8052abbbd4357f4a3d80633489e9d485da7941140`。固定种子直接来自正式包，不依赖开发中用于定位迭代预算的过渡构建。
 
+### 扩展数组与批量读取时的引导
+
+2.6 的编译器仍使用 2.5 可读的语法。静态求值按顺序调用既有的 JSON 单值读取函数，原生程序使用新的运行时。先用旧种子配合新运行时冷启动，验证 L1、L2、L3 和重放 IR 完全一致。再用 [v2.5.0 正式包](https://github.com/goralang/Gora/releases/tag/v2.5.0)的 Linux amd64 编译器对同一份源码执行 `gorac emit examples/gorac.gr`。分别核对并去掉各自的 `runtime.ll`、`values.ll` 和 `posix.ll` 前缀，两份主体相同，共 5,481,538 字节，SHA-256 为 `2409a8ee4188ca40e44a9bff4ec1d197db9572a7cd31a91dcc17c992d5313076`。固定来自正式编译器的主体后，再次冷启动，四份输出与固定前完全一致。
+
 ## 独立构建验收
 
 1. `bootstrap/manifest.json` 记录归档输入、目标、版本和提交。先在包外核对可信 `SHA256SUMS`，再校验包内清单及种子。

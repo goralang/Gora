@@ -1,0 +1,148 @@
+// Parameter hints use the current token stream, even before a call closes.
+import text "std/text"
+import tree "../frontend/tree.gr"
+import idx "index.gr"
+import w "protocol.gr"
+
+// Skip balanced subexpressions. At an unmatched array, object or grouping
+// opener, discard the commas belonging to that inner expression.
+pub call(doc, cursor, offset) => {
+    let ts = doc["ts"]
+    let~ i = cursor
+    if i >= 0 && ts[i].span.start == offset {
+        i = i - 1
+    }
+    if i < 0 {
+        ret []
+    }
+    let last = ts[i]
+    if last.kind == "string" && last.span.end > offset {
+        ret []
+    }
+    if last.span.end < offset {
+        // The compact lexer omits comments. Only the gap after the last
+        // token can contain a comment that extends to the cursor.
+        let lines = split(text.byte_slice(doc["source"], last.span.end, offset), "\n")
+        if contains(lines[len(lines) - 1], "//") {
+            ret []
+        }
+    }
+    let~ active = 0
+    let~ stack = []
+    let~ depth = 0
+    loop tick in ts {
+        if i < 0 {
+            break
+        }
+        let x = ts[i].text
+        if tree.one(x, ") ] }") {
+            // Reuse slots on pop. Even badly unbalanced edits must not
+            // copy an ever-growing slice for each closing delimiter.
+            if depth == len(stack) {
+                stack[] = x
+            } else {
+                stack[depth] = x
+            }
+            depth = depth + 1
+        } else if tree.one(x, "( [ {") {
+            if depth > 0 {
+                depth = depth - 1
+                if !tree.one(x + stack[depth], "() [] {}") {
+                    ret []
+                }
+            } else if x == "(" && i > 0 && ts[i - 1].kind == "word" {
+                let callee = i - 1
+                if doc["valid"] {
+                    // Declarations and match arms are not calls.
+                    loop index in doc["calls"] {
+                        if index == callee {
+                            ret [callee, active]
+                        }
+                    }
+                    ret []
+                }
+                ret [callee, active]
+            } else {
+                active = 0
+            }
+        } else if x == "," && depth == 0 {
+            active = active + 1
+        }
+        i = i - 1
+    }
+    ret []
+}
+
+// Recover a complete local declaration header during incomplete edits.
+// Reparse only the header with a stand-in body, never the file on disk.
+// Leave the real document index, diagnostics and navigation unchanged.
+pub recover(doc, name) => {
+    let ts = doc["ts"]
+    let~ start = -1
+    let~ decl = -1
+    let~ end = "=>"
+    let~ i = 0
+    let~ depth = 0
+    loop t in ts {
+        if start >= 0 {
+            if t.text == end {
+                let~ source = text.byte_slice(doc["source"], start, t.span.end)
+                if end == "=>" {
+                    source = source + " {}"
+                }
+                let parsed = idx.document(doc["path"], doc["uri"], none, source)
+                let found = parsed["names"][name]
+                if found != none {
+                    ret idx.Symbol(decl, found.kind, found.detail, found.public, 0, found.params)
+                }
+                start = -1
+            } else if i > decl + 1 && tree.one(t.text, "( { }") {
+                start = -1
+            }
+        }
+        if depth == 0 && t.text == name && i + 1 < len(ts) {
+            if ts[i + 1].text == "(" && (i == 0 || ts[i - 1].text != ".") {
+                start = t.span.start
+                end = "=>"
+                decl = i
+            } else if i > 0 && ts[i - 1].text == "type" && ts[i + 1].text == "{" {
+                start = ts[i - 1].span.start
+                end = "}"
+                decl = i
+            }
+        }
+        if t.text == "{" {
+            depth = depth + 1
+        } else if t.text == "}" && depth > 0 {
+            depth = depth - 1
+        }
+        i = i + 1
+    }
+    ret none
+}
+
+pub help(symbol, name, index) => {
+    if symbol == none || (symbol.kind != 12 && symbol.kind != 23) {
+        ret none
+    }
+    let~ label = symbol.detail
+    if symbol.kind == 23 {
+        label = name + "(" + join(symbol.params, ", ") + ")"
+    }
+    let~ params = []
+    loop value in symbol.params {
+        params[] = w.object(["label", value])
+    }
+    let~ active = index
+    if name == "print" && symbol.index < 0 {
+        active = 0
+    }
+    if active > 0 && active >= len(params) {
+        ret none
+    }
+    let signature = w.object(["label", label, "parameters", params])
+    if len(params) == 0 {
+        ret w.object(["signatures", [signature], "activeSignature", 0])
+    }
+    ret w.object(["signatures", [signature], "activeSignature", 0, "activeParameter", active])
+}

@@ -1,0 +1,85 @@
+// A row is identified by its position in the four columns.
+import json "std/json"
+
+pub type Batch { ids: [int], labels: [string], celsius: [float], enabled: [bool] }
+pub type Alerts { ids: [int], labels: [string], celsius: [float] }
+
+// Reject oversized columns before converting or storing another snapshot.
+bounded(doc, key: string) => {
+    json.get(doc, key) ? {
+        ok(values) => {
+            if json.kind(values) == "array" && len(values) > 4096 {
+                ret err("too many rows")
+            }
+            ret ok(values)
+        }
+        err(reason) => ret err(reason)
+    }
+}
+
+identifiers(doc): result[[int], string] => {
+    let column = bounded(doc, "ids")?
+    ret json.as_ints(column)
+}
+
+labels(doc): result[[string], string] => {
+    let column = bounded(doc, "labels")?
+    ret json.as_strings(column)
+}
+
+temperatures(doc): result[[float], string] => {
+    let column = bounded(doc, "celsius")?
+    ret json.as_floats(column)
+}
+
+switches(doc): result[[bool], string] => {
+    let column = bounded(doc, "enabled")?
+    ret json.as_bools(column)
+}
+
+named(name: string, result) => {
+    result ? {
+        ok(values) => ret ok(values)
+        err(reason) => ret err(name + ": " + reason)
+    }
+}
+
+pub read(doc): result[Batch, string] => {
+    if json.kind(doc) != "dict" {
+        ret err("expected JSON object")
+    }
+    let ids = named("ids", identifiers(doc))?
+    let names = named("labels", labels(doc))?
+    let values = named("celsius", temperatures(doc))?
+    let flags = named("enabled", switches(doc))?
+    ret ok(Batch(ids, names, values, flags))
+}
+
+// Check lengths even for callers that constructed a Batch directly.
+pub above(batch: Batch, threshold: float): result[Alerts, string] => {
+    let size = len(batch.ids)
+    if size != len(batch.labels) || size != len(batch.celsius) || size != len(batch.enabled) {
+        ret err("column lengths differ")
+    }
+    if size > 4096 {
+        ret err("too many rows")
+    }
+    let~ ids = []
+    let~ names = []
+    let~ values = []
+    let~ i = 0
+    loop active in batch.enabled {
+        if active && batch.celsius[i] >= threshold {
+            ids[] = batch.ids[i]
+            names[] = batch.labels[i]
+            values[] = batch.celsius[i]
+        }
+        i = i + 1
+    }
+    ret ok(Alerts(ids, names, values))
+}
+
+pub inspect(doc): result[Alerts, string] => {
+    let batch = read(doc)?
+    ret above(batch, 80.0)
+}

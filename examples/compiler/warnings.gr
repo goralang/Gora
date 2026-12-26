@@ -118,6 +118,9 @@ require(value, want) => {
     if value.caller != "" {
         if value.kind != "" {
             if want != "" {
+                if starts_with(want, "[") {
+                    ret mismatch(value, want)
+                }
                 if tree.one(value.kind, want) == false {
                     ret [value, want]
                 }
@@ -238,24 +241,33 @@ conflict(s, args, expected) => {
     ret []
 }
 
-// A dynamic argument can become known at this call. Check the boundary
-// before inferring anything about operations in the function body.
-contract(value, want, module, s, param) => {
+// Check the same facts at function, record and result boundaries.
+// A possibly empty array never proves an element conflict.
+mismatch(value, want) => {
     if want == "" || value.kind == "" || starts_with(want, "result:") {
         ret []
     }
     if value.kind != expr.tag(want) {
-        ret [Fact(value.kind, [], false, module, s.at, nameOf(s.text), param, false), want]
+        ret [value, want]
     }
     let item = expr.itemKind(want)
     if item != "" && value.exact {
         loop kind in value.items {
             if kind != item {
-                ret [Fact(kind, [], false, module, s.at, nameOf(s.text), param, true), item]
+                ret [element(value, kind), item]
             }
         }
     }
     ret []
+}
+
+// Report argument and return guards at the call that imposes them.
+contract(value, want, module, s, param) => {
+    let issue = mismatch(value, want)
+    if len(issue) == 0 {
+        ret []
+    }
+    ret [Fact(issue[0].kind, [], false, module, s.at, nameOf(s.text), param, issue[1] != want), issue[1]]
 }
 
 // Forwarded parameters retain the original call site. A new call gets its

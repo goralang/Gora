@@ -137,13 +137,14 @@ def stage(root, host, version, revision):
 
 def verify_regressions(host, tests):
     # Check the same receipt before uploading and after collecting artifacts.
-    expected = dict(examples=29, services=11, responses=102, scores=32, strict_scores=36,
-                    strict_json=[24, 12, 37], sources=88, diagnostics=98,
+    expected = dict(examples=31, services=12, responses=142, scores=32, strict_scores=36,
+                    telemetry=40, sensor_tests=[7, 41, 42],
+                    strict_json=[46, 17, 43], sources=93, diagnostics=98,
                     reports=dict(discovery=13, execution=13, check=9, workspace=11, usage=12),
-                    limits=39, failures=24, arrays=[25, 37, 8, 3], type_warnings=[37, 40], binary64=[28, 10, 3],
+                    limits=41, failures=24, arrays=[42, 57, 14, 3], type_warnings=[41, 44], binary64=[28, 10, 3],
                     settings=[11, 11], service_api=[36, 15], flow=[33, 15], streams=True, projects=True, coverage=True,
                     dependencies=True, workspace=True, branches=True, links=True,
-                    solver=True, incremental=True, batch=True, lsp=True, lsp_arrays=[44, 22],
+                    solver=True, incremental=True, batch=True, lsp=True, lsp_arrays=[44, 22], signatures=50,
                     edits=128, search_files=64, deep_steps=12,
                     dev=True, recovery=True, native_bootstrap=True)
     if tests != expected:

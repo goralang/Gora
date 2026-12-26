@@ -1,0 +1,75 @@
+import sensors "library.gr"
+import json "std/json"
+import t "std/test"
+
+inspect(text: string): result[sensors.Alerts, string] => {
+    let doc = json.decode(text)?
+    ret sensors.inspect(doc)
+}
+
+failure(value, message: string): bool => {
+    value ? {
+        ok(alerts) => ret t.assert(false, "expected invalid input")
+        err(reason) => ret t.equal(reason, message)
+    }
+}
+
+test_alerts() => {
+    let raw = "{\"ids\":[10,11,12,13],\"labels\":[\"A\",\"B\",\"泵😀\",\"D\"],\"celsius\":[79.25,106,80,81.5],\"enabled\":[true,false,true,true]}"
+    inspect(raw) ? {
+        ok(alerts) => {
+            ret t.equal(len(alerts.ids), 2) && t.equal(alerts.ids[0], 12) && t.equal(alerts.labels[0], "泵😀") && t.equal(alerts.celsius[1], 81.5)
+        }
+        err(reason) => ret t.assert(false, reason)
+    }
+}
+
+test_alerts_empty() => {
+    inspect("{\"ids\":[],\"labels\":[],\"celsius\":[],\"enabled\":[]}") ? {
+        ok(alerts) => ret t.equal(len(alerts.ids), 0)
+        err(reason) => ret t.assert(false, reason)
+    }
+}
+
+test_alerts_invalid() => {
+    let raw = "{\"ids\":[1,2],\"labels\":[\"A\",\"B\"],\"celsius\":[12,\"bad\"],\"enabled\":[true,true]}"
+    ret failure(inspect(raw), "celsius: at index 1: expected JSON number")
+}
+
+test_columns() => {
+    ret failure(inspect("[]"), "expected JSON object") && failure(inspect("{}"), "ids: missing JSON field") && failure(inspect("{\"ids\":null}"), "ids: expected JSON array")
+}
+
+test_missing_columns() => {
+    let a = failure(inspect("{\"ids\":[]}"), "labels: missing JSON field")
+    let b = failure(inspect("{\"ids\":[],\"labels\":[]}"), "celsius: missing JSON field")
+    let c = failure(inspect("{\"ids\":[],\"labels\":[],\"celsius\":[]}"), "enabled: missing JSON field")
+    ret a && b && c
+}
+
+test_lengths() => {
+    let a = sensors.Batch([1], [], [], [])
+    let b = sensors.Batch([], [], [1.0], [])
+    let c = sensors.Batch([], [], [], [true])
+    ret failure(sensors.above(a, 0.0), "column lengths differ") && failure(sensors.above(b, 0.0), "column lengths differ") && failure(sensors.above(c, 0.0), "column lengths differ")
+}
+
+test_limit() => {
+    let~ digits = "1,"
+    loop step in "abcdefghijkl" {
+        digits = digits + digits
+    }
+    let count = digits[0..4097]
+    let~ ids = []
+    let~ names = []
+    let~ values = []
+    let~ flags = []
+    loop digit in count {
+        ids[] = 1
+        names[] = "x"
+        values[] = 1.0
+        flags[] = true
+    }
+    let batch = sensors.Batch(ids, names, values, flags)
+    ret failure(inspect("{\"ids\":[" + digits + "1]}"), "ids: too many rows") && failure(sensors.above(batch, 0.0), "too many rows")
+}

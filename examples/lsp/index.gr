@@ -9,7 +9,7 @@ import parser "../frontend/parser.gr"
 import grammar "../gorafmt/grammar.gr"
 import wire "protocol.gr"
 
-pub type Symbol { index: int, kind: int, detail: string, public: bool, until: int }
+pub type Symbol { index: int, kind: int, detail: string, public: bool, until: int, params }
 
 pub parent(path) => {
     let parts = split(path, "/")
@@ -120,14 +120,24 @@ pub document(path, uri, version, source) => {
         }
         if n.kind == "Route" && route < len(routes) {
             let label = src.get(n, "Pattern")
-            names[label] = Symbol(routes[route], 6, label, false, 0)
+            names[label] = Symbol(routes[route], 6, label, false, 0, [])
             route = route + 1
         } else if n.kind == "Import" {
             let alias = src.get(n, "Alias")
-            names[alias] = Symbol(j, 2, "import " + alias + " " + src.get(n, "Path"), false, 0)
+            names[alias] = Symbol(j, 2, "import " + alias + " " + src.get(n, "Path"), false, 0, [])
         } else if n.kind == "Type" {
             let name = src.get(n, "Name")
-            names[name] = Symbol(j, 23, "type " + name, src.get(n, "Public"), 0)
+            let~ fields = []
+            loop child in src.children(nodes, n) {
+                let~ field = src.get(child, "Name")
+                let kind = src.get(child, "Kind")
+                if kind != "" {
+                    field = field + ": " + kind
+                }
+                fields[] = field
+            }
+            let detail = "type " + name + " { " + join(fields, ", ") + " }"
+            names[name] = Symbol(j, 23, detail, src.get(n, "Public"), 0, fields)
         } else if n.kind == "Function" {
             let name = src.get(n, "Name")
             let~ end = src.get(nodes[n.first + n.count - 1], "End")
@@ -153,7 +163,7 @@ pub document(path, uri, version, source) => {
                         detail = detail + ": " + kind
                     }
                     params[] = detail
-                    locals[] = Symbol(param, 13, "parameter " + detail, false, end)
+                    locals[] = Symbol(param, 13, "parameter " + detail, false, end, [])
                 } else if child.kind == "ReturnType" {
                     result = ": " + src.get(child, "Kind")
                 } else if child.kind == "ResultType" {
@@ -161,11 +171,11 @@ pub document(path, uri, version, source) => {
                 }
             }
             let signature = name + "(" + join(params, ", ") + ")" + result
-            names[name] = Symbol(j, 12, signature, src.get(n, "Public"), 0)
+            names[name] = Symbol(j, 12, signature, src.get(n, "Public"), 0, params)
         } else if n.kind == "Statement" && src.get(n, "Declare") && src.get(n, "Name") != "" {
             let end = src.get(nodes[n.parent], "End")
             if end != none && end > 0 {
-                locals[] = Symbol(j, 13, "let " + ts[j].text, false, end)
+                locals[] = Symbol(j, 13, "let " + ts[j].text, false, end, [])
             }
         } else if n.kind == "Expr" && j >= 0 && j + 1 < len(ts) && ts[j + 1].text == "(" {
             calls[] = j

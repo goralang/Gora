@@ -181,6 +181,41 @@ API V json_as_float(V v) {
     }
     return json_as(v,FLOAT,"expected JSON number");
 }
+// A proven homogeneous snapshot needs neither a copy nor a scan. Otherwise
+// use the scalar readers in order. Conversion must never rewrite an alias
+// of the decoded document, even when a later element fails.
+static V json_many(V v,I tag) {
+    if (v.tag!=ARRAY) { drop(v); return error("expected JSON array"); }
+    Node *a=node(v);
+    if (!a->len || a->element_tag==tag) return ok(v);
+    V out=array(0);
+    for (I i=0;i<a->len;++i) {
+        spend(16);
+        V item=retain(a->items[i]);
+        if (item.tag!=tag) {
+            V read=tag==INT ? json_as_int(item) : tag==FLOAT ? json_as_float(item)
+                   : tag==STRING ? json_as_string(item) : json_as_bool(item);
+            int valid=success(read);
+            item=payload(read);
+            if (!valid) {
+                V msg=name_of("at index ");
+                display(node(msg),integer(i),0,0);
+                write_text(node(msg),": ");
+                add(node(msg),text(item)->bytes,text(item)->len);
+                drop(item); drop(out); drop(v);
+                return error_text(msg);
+            }
+        }
+        insert(node(out),item);
+    }
+    drop(v);
+    return ok(out);
+}
+API V json_as_ints(V v) { return json_many(v,INT); }
+API V json_as_floats(V v) { return json_many(v,FLOAT); }
+API V json_as_bools(V v) { return json_many(v,BOOL); }
+API V json_as_strings(V v) { return json_many(v,STRING); }
+
 static V scalar(V v) {
     if (v.tag==STRING || v.tag==BOOL) return retain(v);
     I n=0;

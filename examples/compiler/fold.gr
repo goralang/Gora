@@ -5,6 +5,7 @@ import model "../gorafmt/model.gr"
 import tree "../frontend/tree.gr"
 import src "source.gr"
 import expr "expr.gr"
+import symbols "symbols.gr"
 import values "values.gr"
 import literals "literals.gr"
 import views "views.gr"
@@ -140,7 +141,7 @@ bind(file, nodes, n, sym, args, arena, steps) => {
                 loop param in sym.names {
                     if param == key {
                         if sym.kinds[j] != "" {
-                            let valid = values.checked(file, offset, sym.kinds[j], value, "E071")
+                            left = values.contract(file, offset, sym.kinds[j], value, "E071", arena, left)
                         }
                     }
                     j = j + 1
@@ -245,7 +246,7 @@ verifyResult(file, at, sym, v, arena, steps) => {
         if tag == "err" {
             want = sym.failure
         }
-        let valid = values.checked(file, at, want, v["value"], "E075")
+        ret values.contract(file, at, want, v["value"], "E075", arena, steps)
     }
     ret steps
 }
@@ -402,6 +403,16 @@ run(entry, modules, globals, start, budget) => {
                         todo = [Task("block", unit[sym.id], 0)]
                     }
                 } else {
+                    // Bound the work of repeated bulk reads, including
+                    // conversion attempts whose result is discarded.
+                    if edge == "Args" && alias != "" && symbols.jsonArray(expr.standard(env, alias, name)) != "" && values.kind(args[0]) == "array" {
+                        let count = len(values.unpack(args[0], arena))
+                        steps = steps - count
+                        bytes = bytes - 16 * count
+                        if steps < 0 || bytes < 0 {
+                            ret src.reject(file, at, "E018", name)
+                        }
+                    }
                     let value = operation(unit, n, args, edge, arena)
                     if values.kind(value) == "string" {
                         if edge != "Left" {

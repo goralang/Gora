@@ -1,4 +1,4 @@
-"""Switch a linked workspace from Gora 2.4 to 2.5 and back using one build cache."""
+"""Upgrade and roll back a linked workspace using one build cache."""
 import argparse
 import hashlib
 import json
@@ -10,7 +10,7 @@ import tempfile
 from bench_workspace import fixture
 
 
-def verify(previous, current, root):
+def verify(previous, current, root, reports=False):
     env = dict(os.environ, GORA_CACHE_DIR=str(root / "cache"))
     members = fixture(root, 3, 4)
     links = {"unit0": {"dep": "unit1"}, "unit1": {"dep": "unit2"}}
@@ -34,6 +34,17 @@ def verify(previous, current, root):
     def same(label, result):
         if result != baseline.setdefault(label, result):
             raise RuntimeError(f"output changed for {label}")
+
+    def compare_execution(label, result, count):
+        out, err = result
+        doc = json.loads(out)
+        if doc["summary"]["passed"] != count or len(doc["tests"]) != count or doc["errors"]:
+            raise RuntimeError(doc)
+        # A fresh process measures a different elapsed time for each case.
+        for row in doc["tests"]:
+            if row.pop("durationMs") < 0 or row["exitCode"] != 0:
+                raise RuntimeError(row)
+        same(label, (doc, err))
 
     for name, tool in (("before", previous), ("upgrade", current), ("rollback", previous)):
         print(name, run(tool, "version")[0].decode().strip(), flush=True)
@@ -67,13 +78,20 @@ def verify(previous, current, root):
                     if artifacts != programs.setdefault(name, artifacts):
                         raise RuntimeError(f"{name} binary changed across repeats")
             print(phase, "hits", hits, flush=True)
-        if name == "upgrade":
-            doc = json.loads(run(tool, "work", "test", "--list", "--json")[0])
+        if name == "upgrade" or reports:
+            listing = run(tool, "work", "test", "--list", "--json")
+            doc = json.loads(listing[0])
             if len(doc["tests"]) != 12 or doc["errors"]:
                 raise RuntimeError(doc)
-            doc = json.loads(run(tool, "work", "test", "--exact", "test_1", "--json", "--cover-all")[0])
+            exact = run(tool, "work", "test", "--exact", "test_1", "--json", "--cover-all")
+            doc = json.loads(exact[0])
             if [r["member"] for r in doc["tests"]] != members or doc["summary"]["passed"] != 3:
                 raise RuntimeError(doc)
+            if reports:
+                same("list", listing)
+                compare_execution("exact", exact, 3)
+                compare_execution("all", run(tool, "work", "test", "--json", "--jobs", "2"), 12)
+                print("matched list, selection, coverage and execution JSON", flush=True)
         if not all(path.read_bytes() == value for path, value in original.items()):
             raise RuntimeError(f"{name} modified a workspace input")
     if programs["before"] != programs["rollback"]:
@@ -86,6 +104,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("previous", type=Path)
     parser.add_argument("current", type=Path)
+    parser.add_argument("--reports", action="store_true", help="compare JSON reports too (both SDKs >= 2.5)")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
-        verify(args.previous.resolve(), args.current.resolve(), Path(folder).resolve())
+        verify(args.previous.resolve(), args.current.resolve(), Path(folder).resolve(), args.reports)

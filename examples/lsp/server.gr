@@ -12,8 +12,9 @@ pub initial() => w.object(["phase", "new", "docs", dict.new(), "published", dict
 initialize() => {
     let sync = w.object(["openClose", true, "change", 2, "save", true])
     let completion = w.object(["triggerCharacters", ["."]])
+    let hints = w.object(["triggerCharacters", ["(", ","], "retriggerCharacters", [")"]])
     let folders = w.object(["supported", true, "changeNotifications", true])
-    let caps = w.object(["workspace", w.object(["workspaceFolders", folders]), "positionEncoding", "utf-16", "textDocumentSync", sync, "completionProvider", completion, "definitionProvider", true, "hoverProvider", true, "documentSymbolProvider", true, "workspaceSymbolProvider", true, "referencesProvider", true, "renameProvider", true, "documentFormattingProvider", true])
+    let caps = w.object(["workspace", w.object(["workspaceFolders", folders]), "positionEncoding", "utf-16", "textDocumentSync", sync, "completionProvider", completion, "signatureHelpProvider", hints, "definitionProvider", true, "hoverProvider", true, "documentSymbolProvider", true, "workspaceSymbolProvider", true, "referencesProvider", true, "renameProvider", true, "documentFormattingProvider", true])
     ret w.object(["capabilities", caps, "serverInfo", w.object(["name", "gorac"])])
 }
 
@@ -150,7 +151,7 @@ pub message(state, raw) => {
             }
         } else if id != none {
             let doc = state["docs"][path]
-            if method != "textDocument/" + op || contains(op, " ") || !tree.one(op, "formatting hover definition references rename completion documentSymbol") {
+            if method != "textDocument/" + op || contains(op, " ") || !tree.one(op, "formatting hover definition references rename completion signatureHelp documentSymbol") {
                 let sent = w.error(id, -32601, "Method not found")
             } else if doc == none {
                 let sent = w.error(id, -32602, "Unknown document")
