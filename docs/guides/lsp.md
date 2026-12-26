@@ -4,24 +4,24 @@
 
 ## 连接 VS Code
 
-推荐 VS Code 1.99 或更高版本，搭配 Gora 2.6 或更高版本的 SDK 及 [Gora for VS Code v0.6.0](https://github.com/goralang/gora-vscode/releases/tag/v0.6.0)。扩展单独在 GitHub 发布，未上架插件市场，也不包含编译器。
+推荐 VS Code 1.99 或更高版本，搭配 Gora 2.7 或更高版本的 SDK 及 [Gora for VS Code v0.7.0](https://github.com/goralang/gora-vscode/releases/tag/v0.7.0)。扩展单独在 GitHub 发布，未上架插件市场，也不包含编译器。
 
 1. 安装 [Gora SDK](llvm.md#系统安装包)，重启终端和 VS Code，运行 `gorac version`。命令找不到时检查 [PATH](llvm.md#设置环境变量)。使用 WSL、SSH 或开发容器时，在工作区所在的环境安装 SDK 和扩展。
-2. 下载 [gora-vscode-0.6.0.vsix](https://github.com/goralang/gora-vscode/releases/download/v0.6.0/gora-vscode-0.6.0.vsix) 与插件专用的 [SHA256SUMS](https://github.com/goralang/gora-vscode/releases/download/v0.6.0/SHA256SUMS)。在下载目录用 Linux 的 `sha256sum -c SHA256SUMS` 或 macOS 的 `shasum -a 256 -c SHA256SUMS` 校验。Windows 用 `Get-FileHash .\gora-vscode-0.6.0.vsix -Algorithm SHA256` 比对摘要。SDK 的校验清单与插件同名，请分开存放。
+2. 下载 [gora-vscode-0.7.0.vsix](https://github.com/goralang/gora-vscode/releases/download/v0.7.0/gora-vscode-0.7.0.vsix) 与插件专用的 [SHA256SUMS](https://github.com/goralang/gora-vscode/releases/download/v0.7.0/SHA256SUMS)。在下载目录用 Linux 的 `sha256sum -c SHA256SUMS` 或 macOS 的 `shasum -a 256 -c SHA256SUMS` 校验。Windows 用 `Get-FileHash .\gora-vscode-0.7.0.vsix -Algorithm SHA256` 比对摘要。SDK 的校验清单与插件同名，请分开存放。
 
-   v0.6.0 的 VSIX 文件 SHA-256 为 `bf7b2d3e1c4fcd59fcf161eea20cd0c1a11a26f806f69da536aaca39adb1cbd8`。
+   v0.7.0 的 VSIX 文件 SHA-256 为 `eccca50323f2e80aa0322d32ebf1a72907e86f7d18074f8fb6d0546c0bd9f190`。
 
 3. 在扩展视图的“…”菜单选择“从 VSIX 安装”，选中刚校验的文件。也可以在下载目录执行以下命令。
 
 ```sh
-code --install-extension ./gora-vscode-0.6.0.vsix
+code --install-extension ./gora-vscode-0.7.0.vsix
 ```
 
 打开可信文件夹中的 `.gr` 文件。语言状态显示 `Gora: Native LSP` 时，扩展已自动启动 `gorac lsp --stdio`。无需配置 `gora.serverPath`。用下文的[模块示例](#验证和限制)检查诊断和跳转。
 
 ### 代码片段
 
-在 `.gr` 文件中输入前缀并选中对应的补全项，按 Tab 切换占位符。也可以执行“插入代码片段”，搜索 `Gora 2.3` 或 `Gora 2.6`。
+在 `.gr` 文件中输入前缀并选中对应的补全项，按 Tab 切换占位符。也可以执行“插入代码片段”，搜索 `Gora 2.3`、`Gora 2.6` 或 `Gora 2.7`。
 
 | 前缀 | 插入位置 | 默认行为 |
 | --- | --- | --- |
@@ -30,8 +30,10 @@ code --install-extension ./gora-vscode-0.6.0.vsix
 | `grjson` | 文件开头 | 导入 `std/json` 并定义 `readPort`，返回 `result[int, string]` |
 | `grbatch` | 文件顶层 | 声明带编号、标签、温度和开关四列的 `Batch` 记录 |
 | `grcolumn` | 文件开头 | 导入 `std/json` 并定义 `readColumn`，默认读取 `ids` 整数列 |
+| `grrow` | 文件开头 | 定义 `Reading`，将解码后的 JSON 数组读成 `result[[Reading], string]`。修改首个占位符会同步修改类型声明、返回类型和构造调用 |
+| `grfield` | 文件开头 | 定义 `readField(row)`，默认调用 `json.get_int(row, "id")`。第三个占位符选择类型，第四个填写字段名 |
 
-前三个片段需要 Gora 2.3 或更高版本。后两个片段需要 Gora 2.6。`grcolumn` 的第三个占位符决定返回类型和读取函数，例如选择 `float` 会生成 `result[[float], string]` 和 `json.as_floats`。同一文件中只保留一份 `json` 导入。查找未打开的文件请参阅[工作区符号搜索](#工作区符号搜索)。
+前三个片段需要 Gora 2.3 或更高版本。`grbatch` 和 `grcolumn` 需要 2.6，`grrow` 和 `grfield` 需要 2.7。在 `grcolumn` 的第三个占位符选 `float` 会生成 `result[[float], string]` 和 `json.as_floats`。同样的选择在 `grfield` 会生成 `result[float, string]` 和 `json.get_float`。同一文件中只保留一份 `json` 导入。`grrow` 返回遇到的第一个读取错误。要在错误中显示记录下标和字段名，可参考[按行采样库](../../examples/readings/library.gr)。参见[可运行的片段示例](https://github.com/goralang/gora-vscode/blob/v0.7.0/README.md#记录字段和按行采样)和[工作区符号搜索](#工作区符号搜索)。
 
 ### 配置与切换
 
@@ -60,7 +62,9 @@ code --install-extension ./gora-vscode-0.6.0.vsix
 
 要给程序传入一个文件，在单个源码文件的右键菜单中点“选择输入文件并运行 Gora…”。选择后运行 `gorac run <源码> -- <输入文件>`，`args()[0]` 收到一个完整路径。请先保存源码和输入文件。取消选择不会启动任务，普通运行也不会带上之前的参数。若路径含有 `${…}`，VS Code 可能替换其中的变量，扩展会提示改名或在终端运行。
 
-用 Gora 2.6 试跑[批量采样](../EXAMPLES.md#批量采样)时，右键 `examples/telemetry/main.gr`，用新命令选择示例中的 `batch.json`，在任务终端查看结果。选择输入文件也适用于 Gora 2.2 至 2.5 的命令行程序。
+选过输入文件后，再次右键同一份源码可点“使用上次的输入文件运行 Gora”（Run Gora File with Last Input）。扩展按源文件的完整路径分别记住选择。复用时读取已保存的内容。取消选择保留原路径，重新加载窗口后需要重选。输入文件已删除时不会启动任务。
+
+使用 Gora 2.7 试跑[按行采样](../EXAMPLES.md#按行采样)时，将 `examples/readings` 整个目录复制到可写位置。右键 `main.gr`，选择同目录的 `sample.json`，应看到编号为 12 和 13 的两条告警。把第二条记录的 `"id": 11` 改为 `"id": "11"` 并保存，复用上次输入会得到 `row 1: id: expected JSON integer`。报错中的记录下标从 0 开始。还原并保存 `sample.json`，再次复用该输入文件即可看到原来的两条告警。用 Gora 2.6 可对 `examples/telemetry/main.gr` 选择[批量采样](../EXAMPLES.md#批量采样)中的 `batch.json`。选择和复用输入文件支持 Gora 2.2 及更高版本。
 
 在命令面板搜索 `Gora` 可找到以下命令。项目命令从当前文件向上查找清单，范围限于当前 VS Code 文件夹。要同时操作多个成员，请打开包含 `gora.work` 的目录。
 
@@ -125,7 +129,7 @@ Gora 2.7 的 `gorac lsp --stdio` 提供字段补全、悬停和转到定义。�
 
 使用 **2.4 SDK** 时，在示例副本的 `lib/helper.gr` 末尾添加 `pub keep(xs:[int]):[int]=>xs`，将入口中的 `helper.twice(21)` 换成 `helper.keep([1, 2])`。悬停和补全都显示 `keep(xs: [int]): [int]`。先保存这两个文件，再在库里把两处 `[int]` 改为 `[string]`，无需保存就能在入口的 `1` 看到 E096。撤销改动或关闭并放弃库文件的编辑，诊断消失。悬停在 `args()` 或 `split` 上可查看字符串数组返回类型。要查看[跨调用警告](../spec/02-compiler.md#可选类型警告)，启用 `gora.warnTypes`。
 
-插件 v0.6.0 为[一维数组标注](../spec/01-language.md#一维数组标注)着色。Gora 2.4 和 2.5 可在参数与普通返回类型中使用 `[int]`、`[string]`。Gora 2.6 还支持 `[float]`、`[bool]`，四种数组均可用于记录字段和 `result` 的成功值。
+插件 v0.7.0 为[一维数组标注](../spec/01-language.md#一维数组标注)着色。Gora 2.4 和 2.5 可在参数与普通返回类型中使用 `[int]`、`[string]`。Gora 2.6 还支持 `[float]`、`[bool]`，四种数组均可用于记录字段和 `result` 的成功值。2.7 增加[命名记录数组](../spec/01-language.md#命名记录数组)，如 `[Reading]` 和 `[rows.Reading]`。
 
 | 功能 | 范围 |
 | --- | --- |
