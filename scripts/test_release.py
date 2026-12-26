@@ -7,12 +7,27 @@ from unittest.mock import patch
 
 import check_repo
 import installers
-from standalone import TARGETS
+from standalone import TARGETS, inputs
 from release_audit import pending
 import version
 
 
 class TestSelection(unittest.TestCase):
+    def test_packaged_examples_keep_their_bytes(self):
+        # Archives are checked against a second checkout on a different OS.
+        # A text=auto sample can acquire CRLF on Windows and change the
+        # bootstrap manifest even if the program accepts both spellings.
+        files = inputs("linux/amd64", version.target_version(), "0" * 40)
+        examples = sorted(name for name in files if name.startswith("examples/"))
+        self.assertIn("examples/readings/sample.json", examples)
+        raw = subprocess.check_output(["git", "check-attr", "-z", "text", "eol", "--", *examples],
+                                      cwd=check_repo.ROOT)
+        attrs = raw.decode().split("\0")[2::3]
+        self.assertEqual(len(attrs), 2 * len(examples))
+        for name, text, eol in zip(examples, attrs[::2], attrs[1::2]):
+            with self.subTest(name=name):
+                self.assertTrue(text == "unset" or eol == "lf", (name, text, eol))
+
     def test_language_overrides(self):
         paths = ["examples/gorac.gr", "examples/views/article.html",
                  "examples/views/components/nav.html", "internal/llvm/runtime/ranges.inc"]

@@ -6,6 +6,7 @@
 *.py text eol=lf
 *.css text eol=lf
 *.html text eol=lf
+examples/**/*.json text eol=lf
 examples/views/**/*.html linguist-language=HTML
 *.ll text eol=lf
 *.c text eol=lf
