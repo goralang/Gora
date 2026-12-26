@@ -1,6 +1,6 @@
 # Gora 2.5 开发与验收计划
 
-目标是让开发者在命令行、CI 和编辑器中选中同一个测试，得到可核对的声明位置、执行结果和覆盖率。旧项目可以继续使用 2.4 的命令、清单和锁文件。[v2.5.0](https://github.com/goralang/Gora/releases/tag/v2.5.0) 于 2026-12-26 发布。VS Code 扩展单独发布。
+目标是让开发者在命令行、CI 和编辑器中选中同一个测试，得到可核对的声明位置、执行结果和覆盖率。旧项目可以继续使用 2.4 的命令、清单和锁文件。[v2.5.0](https://github.com/goralang/Gora/releases/tag/v2.5.0) 于 2026-12-26 发布。[Gora for VS Code v0.5.0](https://github.com/goralang/gora-vscode/releases/tag/v0.5.0) 随后单独发布。
 
 ## 第一阶段　复现与约定
 
@@ -59,3 +59,7 @@ test_score_invalid() => {
 在 Linux amd64 另用 2.4.0 版的回归程序复测候选包和公开版，86 份源码、29 个入口及 102 组服务响应与原结果一致。用 32 个成员共 2,048 个测试核对 1、8、32 个进程的发现顺序，并复测 11 个成员同时出错的隔离情况。
 
 公开后从 [v2.5.0 下载页](https://github.com/goralang/Gora/releases/tag/v2.5.0)匿名下载全部 15 个附件。六份归档、八个安装包和 [SHA256SUMS](https://github.com/goralang/Gora/releases/download/v2.5.0/SHA256SUMS) 与对应构建产物逐字节一致。从 Linux amd64 归档重新构建编译器，复跑示例、升级与回退、语言服务和全套回归。
+
+## 编辑器验收
+
+[测试视图](guides/lsp.md#测试视图)通过同一套接口按文件和函数名运行。插件的[三平台构建](https://github.com/goralang/gora-vscode/actions/runs/51887385311)在 Linux、macOS 和 Windows 上分别使用本机的 2.5.0 正式包验证发现、诊断、超时和覆盖率。在 Linux amd64 上使用 VS Code 1.151.1 和 2.2.1 至 2.5.0 四版 SDK 回归右键菜单、原有任务和语言服务。2.5.0 另验证了光标运行、带覆盖率运行、保存后刷新、取消和多文件夹工作区。

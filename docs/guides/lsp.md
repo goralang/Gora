@@ -4,24 +4,24 @@
 
 ## 连接 VS Code
 
-推荐 VS Code 1.99 或更高版本，搭配 Gora 2.2 或更高版本的 SDK 及 [Gora for VS Code v0.4.0](https://github.com/goralang/gora-vscode/releases/tag/v0.4.0)。扩展单独在 GitHub 发布，未上架插件市场，也不包含编译器。
+推荐 VS Code 1.99 或更高版本，搭配 Gora 2.5 或更高版本的 SDK 及 [Gora for VS Code v0.5.0](https://github.com/goralang/gora-vscode/releases/tag/v0.5.0)。扩展单独在 GitHub 发布，未上架插件市场，也不包含编译器。
 
 1. 安装 [Gora SDK](llvm.md#系统安装包)，重启终端和 VS Code，运行 `gorac version`。命令找不到时检查 [PATH](llvm.md#设置环境变量)。使用 WSL、SSH 或开发容器时，在工作区所在的环境安装 SDK 和扩展。
-2. 下载 [gora-vscode-0.4.0.vsix](https://github.com/goralang/gora-vscode/releases/download/v0.4.0/gora-vscode-0.4.0.vsix) 与插件专用的 [SHA256SUMS](https://github.com/goralang/gora-vscode/releases/download/v0.4.0/SHA256SUMS)。在下载目录用 Linux 的 `sha256sum -c SHA256SUMS` 或 macOS 的 `shasum -a 256 -c SHA256SUMS` 校验。Windows 用 `Get-FileHash .\gora-vscode-0.4.0.vsix -Algorithm SHA256` 比对摘要。SDK 的校验清单与插件同名，请分开存放。
+2. 下载 [gora-vscode-0.5.0.vsix](https://github.com/goralang/gora-vscode/releases/download/v0.5.0/gora-vscode-0.5.0.vsix) 与插件专用的 [SHA256SUMS](https://github.com/goralang/gora-vscode/releases/download/v0.5.0/SHA256SUMS)。在下载目录用 Linux 的 `sha256sum -c SHA256SUMS` 或 macOS 的 `shasum -a 256 -c SHA256SUMS` 校验。Windows 用 `Get-FileHash .\gora-vscode-0.5.0.vsix -Algorithm SHA256` 比对摘要。SDK 的校验清单与插件同名，请分开存放。
 
-   v0.4.0 的 VSIX 文件 SHA-256 为 `2dc3be2b3a57cbb002587e650da987522861e62266faafd2f94228c5a696f244`。
+   v0.5.0 的 VSIX 文件 SHA-256 为 `996c3bb29ae6e581ba2f9c5484860f1bbed6c33bfdc1727753205d8edd8ea02a`。
 
 3. 在扩展视图的“…”菜单选择“从 VSIX 安装”，选中刚校验的文件。也可以在下载目录执行以下命令。
 
 ```sh
-code --install-extension ./gora-vscode-0.4.0.vsix
+code --install-extension ./gora-vscode-0.5.0.vsix
 ```
 
 打开可信文件夹中的 `.gr` 文件。语言状态显示 `Gora: Native LSP` 时，扩展已自动启动 `gorac lsp --stdio`。无需配置 `gora.serverPath`。用下文的[模块示例](#验证和限制)检查诊断和跳转。
 
 ### 代码片段
 
-插件 v0.4.0 支持浮点数、函数类型标注和循环控制语句的语法着色。使用 2.3 或更高版本的 SDK 时，在 `.gr` 文件中输入以下前缀并选中对应的补全项，按 Tab 切换占位符。也可以执行“插入代码片段”，搜索 `Gora 2.3`。
+插件 v0.5.0 支持浮点数、函数类型标注和循环控制语句的语法着色。使用 2.3 或更高版本的 SDK 时，在 `.gr` 文件中输入以下前缀并选中对应的补全项，按 Tab 切换占位符。也可以执行“插入代码片段”，搜索 `Gora 2.3`。
 
 | 前缀 | 插入位置 | 默认行为 |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ code --install-extension ./gora-vscode-0.4.0.vsix
 ```
 
 - **自动模式**　`gora.languageServer` 默认为 `auto`，优先使用显式指定的 `gora.serverPath`。从旧配置迁移时，移除 `gora.serverPath` 和 `gora.serverArgs` 即可自动选择原生服务。原地升级 SDK 后，在命令面板执行“Gora: 重启语言服务器”。
-- **命令行模式**　设置 `"gora.languageServer": "cli"` 可停用服务。SDK 版本较旧、无法识别或服务启动失败时也会回退到 CLI。用“Gora: 检查”检查已保存的当前文件，或设置 `"gora.entry": "src/main.gr"`，在保存时检查指定入口。CLI 模式不提供未保存诊断和跳转。
+- **命令行模式**　设置 `"gora.languageServer": "cli"` 可停用服务。SDK 版本较旧、无法识别或服务启动失败时也会回退到 CLI。用“Gora: 检查”检查已保存的当前文件，或设置 `"gora.entry": "src/main.gr"`，在保存时检查指定入口。Gora 2.5 起，CLI 通过 `gorac check --json` 读取 UTF-16 位置。旧 SDK 继续解析文本诊断。CLI 模式不提供未保存诊断和跳转。
 - **其他客户端**　通过标准输入输出启动 `gorac --lang=zh lsp --stdio --warn-types`。`--lang=zh` 和 `--warn-types` 可省略。终端直接执行时等待协议消息属于正常行为。只有 2.1.1 的旧服务需要 Python，可用 `GORA_PYTHON` 指定解释器。
 
 ### 运行与测试
@@ -61,8 +61,21 @@ code --install-extension ./gora-vscode-0.4.0.vsix
 | 命令 | 行为 |
 | --- | --- |
 | 运行、启动开发服务器 | 执行 `gorac run` 或 `gorac dev`。优先使用 `gora.entry`，否则使用最近项目的默认入口，没有项目时使用当前文件 |
+| 运行文件中的测试 | 在 `*_test.gr` 的编辑器、标签页或资源管理器右键菜单中，运行所选文件的所有用例 |
+| 刷新 Gora 测试 | 用 2.5 或更高版本的编译器重新发现工作区内的测试 |
 | 测试项目、测试项目并统计覆盖率 | 在最近的 `gora.toml` 所在目录执行 `gorac test` 或 `gorac test --cover`，在任务终端查看结果 |
 | 检查工作区、测试工作区 | 在最近的 `gora.work` 所在目录执行 `gorac work check` 或 `gorac work test` |
+
+### 测试视图
+
+在可信目录执行 `gorac init demo`，用 VS Code 打开 `demo` 文件夹，再打开 `tests/main_test.gr`。点击 `test_greeting` 行号旁的运行按钮，结果应为通过。在左侧“测试”视图中对该文件选择“运行测试并显示覆盖率”，打开 `src/lib.gr` 即可看到第 1 行已命中。
+
+还可以用 VS Code 打开 SDK 的 `examples/strict_scores` 文件夹，在[评分测试](../EXAMPLES.md#单独运行评分测试)中单独运行 `test_score`，跳过名字相近的两例。若列表没有更新，在命令面板执行“Gora: 刷新 Gora 测试”。
+
+- **发现**　需要 Gora 2.5 或更高版本。扩展递归查找各工作区文件夹中已保存的 `*_test.gr`，跳过隐藏项、符号链接、`vendor`、`dist` 和 `node_modules`。它调用 `gorac test <文件> --list --json` 解析声明。此时无需 Clang，不执行测试。保存后自动更新，出错的文件可单独修复。
+- **运行**　保存项目的改动后再执行。扩展在最近的项目根目录或独立测试文件所在目录启动 `gorac test`。选择部分用例时用 [`--exact` 精确匹配](projects.md#单独运行一个测试)。结果、耗时和覆盖率来自[结构化报告](../spec/02-compiler.md#结构化报告)，测试输出单独显示。多个文件覆盖同一个库时，行和分支按命中并集统计。
+- **取消与时限**　点击停止按钮可取消本次运行。`gora.testTimeout` 指定测试视图中每个用例的时限，单位为毫秒。默认值 0 表示不限时。超时后继续运行其他用例。
+- **兼容**　若使用 Gora 2.2 至 2.4、把 `gora.testExplorer` 设为 `false`，或选择扫描范围外的测试文件，右键运行测试会改用任务终端。要按命令行的项目发现范围或 `gora.work` 成员清单运行，请选“测试项目”或“测试工作区”。
 
 ## 项目依赖
 
@@ -88,7 +101,7 @@ code --install-extension ./gora-vscode-0.4.0.vsix
 
 使用 **2.4 SDK** 时，在示例副本的 `lib/helper.gr` 末尾添加 `pub keep(xs:[int]):[int]=>xs`，将入口中的 `helper.twice(21)` 换成 `helper.keep([1, 2])`。悬停和补全都显示 `keep(xs: [int]): [int]`。先保存这两个文件，再在库里把两处 `[int]` 改为 `[string]`，无需保存就能在入口的 `1` 看到 E096。撤销改动或关闭并放弃库文件的编辑，诊断消失。悬停在 `args()` 或 `split` 上可查看字符串数组返回类型。要查看[跨调用警告](../spec/02-compiler.md#可选类型警告)，启用 `gora.warnTypes`。
 
-插件 v0.4.0 支持 Gora 2.4 的[一维数组标注](../spec/01-language.md#一维数组标注)着色。在上例的参数和返回标注中，`[int]` 和 `[string]` 里的元素类型与标量类型使用相同的语法着色规则。
+插件 v0.5.0 支持 Gora 2.4 的[一维数组标注](../spec/01-language.md#一维数组标注)着色。在上例的参数和返回标注中，`[int]` 和 `[string]` 里的元素类型与标量类型使用相同的语法着色规则。
 
 | 功能 | 范围 |
 | --- | --- |
