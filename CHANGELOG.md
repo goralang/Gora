@@ -1,6 +1,8 @@
 # 变更记录
 
-## v2.6.0 · 待发布
+## [v2.6.0](https://github.com/goralang/Gora/releases/tag/v2.6.0) · 2026-12-26
+
+[六平台正式构建](https://github.com/goralang/Gora/actions/runs/51928589634) · [完整差异](https://github.com/goralang/Gora/compare/v2.5.0...v2.6.0)
 
 [批量采样](docs/EXAMPLES.md#批量采样)示例用同一个库处理 JSON 文件和 HTTP 请求，校验四列数据，保留启用且达到温度阈值的记录。旧项目无需改写。使用新语法前请看[升级与回退](docs/spec/04-compatibility.md#从-25-升级到-26)。
 
