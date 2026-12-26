@@ -1,10 +1,10 @@
 # Gora 开发路线图
 
-当前稳定版为 [v2.6.0](https://github.com/goralang/Gora/releases/tag/v2.6.0)。[六平台验收](https://github.com/goralang/Gora/actions/runs/51928589634)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
+当前稳定版为 [v2.7.0](https://github.com/goralang/Gora/releases/tag/v2.7.0)。[六平台验收](https://github.com/goralang/Gora/actions/runs/52005846811)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
 
-## 2.7 候选范围
+## 2.7 已交付
 
-[六阶段计划](docs/PLAN-2.7.md)用[按行采样](docs/EXAMPLES.md#按行采样)验证记录数组、严格读取 JSON 字段、字段补全和跳转。[本机对照](docs/benchmarks/records-2.7.md)包含正常与末行出错的输入、重复传参和离线升级。六平台验收通过后再更新稳定下载。
+[六阶段计划](docs/PLAN-2.7.md)用[按行采样](docs/EXAMPLES.md#按行采样)验证记录数组、严格读取 JSON 字段、字段补全和跳转。[本机对照](docs/benchmarks/records-2.7.md)包含正常与末行出错的输入、重复传参和离线升级。[候选构建](https://github.com/goralang/Gora/actions/runs/52002948661)和[正式构建](https://github.com/goralang/Gora/actions/runs/52005846811)均通过六平台验收。六份便携归档、八个系统安装包和校验清单已逐一复核。
 
 ## 2.6 已交付
 

@@ -1,6 +1,8 @@
 # 变更记录
 
-## v2.7.0 · 待发布
+## [v2.7.0](https://github.com/goralang/Gora/releases/tag/v2.7.0) · 2026-12-26
+
+[六平台正式构建](https://github.com/goralang/Gora/actions/runs/52005846811) · [完整差异](https://github.com/goralang/Gora/compare/v2.6.0...v2.7.0)
 
 [按行采样](docs/EXAMPLES.md#按行采样)将每行数据保存在同一个记录中。命令行与 HTTP 共用一个库，遇到错误能定位到具体行和字段。SDK 自带可运行的 JSON 文件。旧项目可以继续使用按列读取，采用新接口前请看[升级与回退](docs/spec/04-compatibility.md#从-26-升级到-27)。
 
