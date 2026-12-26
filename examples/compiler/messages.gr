@@ -1,299 +1,109 @@
+import dict "std/dict"
+
 // Keep the diagnostic code independent of the human-readable wording.
 // The compiler is self-contained, including when invoked without a runtime root.
 pub describe(code, language) => {
-    if code == "E001" {
-        ret ["unknown character %q", "无法识别的字符 %q"][language]
-    }
-    if code == "E002" {
-        ret ["unclosed string literal", "字符串字面量未闭合"][language]
-    }
-    if code == "E003" {
-        ret ["missing %q", "缺失对应的闭合符号 %q"][language]
-    }
-    if code == "E004" {
-        ret ["unexpected token %q", "非预期的词法单元 %q"][language]
-    }
-    if code == "E005" {
-        ret ["expected %q", "预期符号 %q"][language]
-    }
-    if code == "E006" {
-        ret ["invalid port number", "无效的端口号"][language]
-    }
-    if code == "E007" {
-        ret ["invalid route path", "无效的路由路径"][language]
-    }
-    if code == "E008" {
-        ret ["expected valid HTTP response status after \"ret\"", "\"ret\" 后缺少有效的 HTTP 响应状态码"][language]
-    }
-    if code == "E009" {
-        ret ["duplicate route %q", "重复的路由 %q"][language]
-    }
-    if code == "E010" {
-        ret ["duplicate key %q", "重复的键 %q"][language]
-    }
-    if code == "E011" {
-        ret ["undefined variable %q", "未定义的变量 %q"][language]
-    }
-    if code == "E012" {
-        ret ["duplicate declaration %q", "重复声明 %q"][language]
-    }
-    if code == "E013" {
-        ret ["cannot assign to immutable variable %q", "不能修改不可变变量 %q"][language]
-    }
-    if code == "E014" {
-        ret ["incompatible types for %q", "类型不匹配 %q"][language]
-    }
-    if code == "E015" {
-        ret ["division or remainder by zero", "除数或取模的模数不能为零"][language]
-    }
-    if code == "E016" {
-        ret ["integer outside int64 range", "整数超出 int64 范围"][language]
-    }
-    if code == "E017" {
-        ret ["cannot modify global variable %q here", "此处不能修改全局变量 %q"][language]
-    }
-    if code == "E018" {
-        ret ["computation exceeds compiler limits", "计算超出编译器限制"][language]
-    }
-    if code == "E019" {
-        ret ["if condition must be boolean", "if 条件必须是布尔值"][language]
-    }
-    if code == "E020" {
-        ret ["not all paths return a value", "部分执行路径缺少返回值"][language]
-    }
-    if code == "E021" {
-        ret ["undefined function %q", "未定义的函数 %q"][language]
-    }
-    if code == "E022" {
-        ret ["wrong argument count for %q", "函数 %q 的参数数量不匹配"][language]
-    }
-    if code == "E023" {
-        ret ["unreachable statement", "无法执行的语句"][language]
-    }
-    if code == "E024" {
-        ret ["missing match arm %q", "缺少匹配分支 %q"][language]
-    }
-    if code == "E025" {
-        ret ["duplicate match arm %q", "重复的匹配分支 %q"][language]
-    }
-    if code == "E026" {
-        ret ["expected an ok or err result before ?", "? 前需要 ok 或 err 结果值"][language]
-    }
-    if code == "E027" {
-        ret ["err requires a string", "err 的参数必须为字符串"][language]
-    }
-    if code == "E028" {
-        ret ["expected a JSON object after status code", "状态码后需要 JSON 对象"][language]
-    }
-    if code == "E029" {
-        ret ["unknown object field %q", "对象没有字段 %q"][language]
-    }
-    if code == "E030" {
-        ret ["invalid, reserved or duplicate path parameter %q", "路径参数 %q 无效、重复或为保留名称"][language]
-    }
-    if code == "E031" {
-        ret ["conflicting route %q", "路由模式冲突 %q"][language]
-    }
-    if code == "E032" {
-        ret ["unknown request field %q", "请求没有字段 %q"][language]
-    }
-    if code == "E033" {
-        ret ["expected an array, string or channel", "loop 需要数组、字符串或通道"][language]
-    }
-    if code == "E034" {
-        ret ["index or slice out of bounds", "索引或切片越界"][language]
-    }
-    if code == "E035" {
-        ret ["expected a channel", "需要通道值"][language]
-    }
-    if code == "E036" {
-        ret ["concurrency is only supported inside a route", "并发操作仅支持在路由内使用"][language]
-    }
-    if code == "E037" {
-        ret ["cannot capture mutable variable %q in go", "go 块不能捕获外层可变变量 %q"][language]
-    }
-    if code == "E038" {
-        ret ["go blocks cannot return or launch nested tasks", "go 块不能返回或启动嵌套任务"][language]
-    }
-    if code == "E039" {
-        ret ["read the request body before starting a task", "请在启动任务前读取请求体"][language]
-    }
-    if code == "E040" {
-        ret ["undefined type %q", "未定义的类型 %q"][language]
-    }
-    if code == "E041" {
-        ret ["missing required field %q", "缺少必需字段 %q"][language]
-    }
-    if code == "E042" {
-        ret ["unknown constructor field %q", "构造时存在未知字段 %q"][language]
-    }
-    if code == "E043" {
-        ret ["main must have no parameters", "main 不能声明参数"][language]
-    }
-    if code == "E044" {
-        ret ["runtime operation %q is not allowed here", "此处不能使用运行时操作 %q"][language]
-    }
-    if code == "E045" {
-        ret ["HTTP file operations require a literal path", "HTTP 程序的文件路径必须为字符串字面量"][language]
-    }
-    if code == "E046" {
-        ret ["invalid HTML context or placeholder; use {{.name}}", "HTML 上下文或占位符无效，请使用 {{.name}}"][language]
-    }
-    if code == "E047" {
-        ret ["HTML placeholder and field do not match: %q", "HTML 占位符与字段不匹配：%q"][language]
-    }
-    if code == "E048" {
-        ret ["expected a literal static directory with relative path segments", "静态资源目录必须是由相对路径段组成的字符串字面量"][language]
-    }
-    if code == "E049" {
-        ret ["cannot embed static path %q; check permissions, file type and symbolic links", "无法嵌入静态路径 %q，请检查权限、文件类型和符号链接"][language]
-    }
-    if code == "E050" {
-        ret ["static assets exceed the limit of 16 MiB or 4096 files", "静态资源超过 16 MiB 或 4096 个文件的限制"][language]
-    }
-    if code == "E051" {
-        ret ["expected a literal HTTP or HTTPS origin without path, query or credentials", "cors 需要 HTTP 或 HTTPS 来源字面量，不能含路径、查询参数或凭据"][language]
-    }
-    if code == "E052" {
-        ret ["duplicate CORS origin %q", "重复的跨域来源 %q"][language]
-    }
-    if code == "E053" {
-        ret ["undefined view %q", "未定义的视图 %q"][language]
-    }
-    if code == "E054" {
-        ret ["template declaration %q requires an app", "模板声明 %q 需要 app 服务入口"][language]
-    }
-    if code == "E055" {
-        ret ["expected a relative .html view path, got %q", "视图路径必须是相对的 .html 文件路径，收到 %q"][language]
-    }
-    if code == "E056" {
-        ret ["cannot read view %q; check file existence, permissions, type and symbolic links", "无法读取视图 %q，请检查文件是否存在、权限、类型和符号链接"][language]
-    }
-    if code == "E057" {
-        ret ["view %q is not valid UTF-8", "视图 %q 不是有效的 UTF-8 文件"][language]
-    }
-    if code == "E058" {
-        ret ["view files exceed the 16 MiB limit at %q", "读取 %q 时视图文件总大小超过 16 MiB 限制"][language]
-    }
-    if code == "E059" {
-        ret ["view %q overlaps a public static directory", "视图 %q 与公开静态资源目录重叠"][language]
-    }
-    if code == "E060" {
-        ret ["expected a declared layout named %q", "未找到名为 %q 的布局声明"][language]
-    }
-    if code == "E061" {
-        ret ["expected a declared component named %q", "未找到名为 %q 的组件声明"][language]
-    }
-    if code == "E062" {
-        ret ["use {{content}} exactly once in a layout and nowhere else", "每个布局必须且只能包含一个 {{content}}，其他位置禁止使用"][language]
-    }
-    if code == "E063" {
-        ret ["cyclic component reference to %q", "组件 %q 存在循环引用"][language]
-    }
-    if code == "E064" {
-        ret ["invalid component reference or field binding %q", "无效的组件引用或字段映射 %q"][language]
-    }
-    if code == "E065" {
-        ret ["missing or unused binding for component field %q", "组件字段 %q 的映射缺失或未使用"][language]
-    }
-    if code == "E066" {
-        ret ["view composition exceeds depth, reference or size limit", "视图组合超过嵌套深度、引用次数或大小限制"][language]
-    }
-    if code == "E067" {
-        ret ["invalid if/range block; check else, end and the 32-level nesting limit", "模板条件或列表块无效，请检查 else、end 和 32 层嵌套限制"][language]
-    }
-    if code == "E068" {
-        ret ["invalid list scope; use {{.}} in a range body and do not nest ranges", "列表作用域无效，请在 range 正文中使用 {{.}}，禁止嵌套 range"][language]
-    }
-    if code == "E069" {
-        ret ["a template field cannot be both a list and a scalar", "同一模板字段不能同时用作列表和标量"][language]
-    }
-    if code == "E070" {
-        ret ["unknown field type %q", "未知字段类型 %q"][language]
-    }
-    if code == "E071" {
-        ret ["field type mismatch %q", "字段类型不匹配 %q"][language]
-    }
-    if code == "E072" {
-        ret ["cyclic record types: %q", "命名类型循环引用 %q"][language]
-    }
-    if code == "E073" {
-        ret ["invalid result type %q, use a scalar or record for ok and string or a record for err", "无效的结果类型 %q，ok 需要标量或命名类型，err 需要 string 或命名类型"][language]
-    }
-    if code == "E074" {
-        ret ["expected an ok or err result on return", "函数应返回 ok 或 err 结果"][language]
-    }
-    if code == "E075" {
-        ret ["result type mismatch %q", "结果类型不匹配 %q"][language]
-    }
-    if code == "E076" {
-        ret ["invalid declaration %q: libraries allow imports, types and non-main functions, pub requires a library", "无效声明 %q，库只允许导入、类型和非 main 函数，pub 仅用于库声明"][language]
-    }
-    if code == "E077" {
-        ret ["invalid local module path %q", "无效的本地模块路径 %q"][language]
-    }
-    if code == "E078" {
-        ret ["cannot load local module %q", "无法加载本地模块 %q"][language]
-    }
-    if code == "E079" {
-        ret ["import cycle %q", "循环导入 %q"][language]
-    }
-    if code == "E080" {
-        ret ["duplicate import %q", "重复导入 %q"][language]
-    }
-    if code == "E081" {
-        ret ["module limit exceeded at %q", "模块超出限制 %q"][language]
-    }
-    if code == "E082" {
-        ret ["unknown module alias %q", "未知模块别名 %q"][language]
-    }
-    if code == "E083" {
-        ret ["module does not export function %q", "模块未公开函数 %q"][language]
-    }
-    if code == "E084" {
-        ret ["unresolved module dependency %q", "模块依赖未解析 %q"][language]
-    }
-    if code == "E085" {
-        ret ["module does not export type %q", "模块未公开类型 %q"][language]
-    }
-    if code == "E086" {
-        ret ["public declaration exposes private type %q", "公开声明引用了私有类型 %q"][language]
-    }
-    if code == "E087" {
-        ret ["unknown standard library module %q", "未知标准库模块 %q"][language]
-    }
-    if code == "E089" {
-        ret ["LLVM backend does not support %q", "LLVM 后端暂不支持 %q"][language]
-    }
-    if code == "E090" {
-        ret ["%q propagation requires a result[T,E] function", "%q 传播错误需要函数标注 result[T,E] 返回类型"][language]
-    }
-    if code == "E091" {
-        ret ["cannot resolve package %q. Check gora.toml and run gorac install", "无法解析包 %q。检查 gora.toml 并执行 gorac install"][language]
-    }
-    if code == "E092" {
-        ret ["missing or modified locked source %q. Restore from a trusted copy", "锁定的源码 %q 缺失或已被修改。请从可信副本恢复"][language]
-    }
-    if code == "E093" {
-        ret ["invalid test declaration %q. Use private test_name() returning bool", "无效测试声明 %q。请使用返回布尔值的私有无参 test_name()"][language]
-    }
-    if code == "E094" {
-        ret ["%q requires a loop in the current function or task", "%q 只能用于当前函数或任务内的循环"][language]
-    }
-    if code == "E095" {
-        ret ["invalid function signature type %q", "无效的函数签名类型 %q"][language]
-    }
-    if code == "E096" {
-        ret ["argument type mismatch %q", "实参类型不匹配 %q"][language]
-    }
-    if code == "E099" {
-        ret ["log event must be a literal of 1 to 64 ASCII letters, digits, dots, underscores or hyphens", "日志事件名须为 1 至 64 个 ASCII 字母、数字、点、下划线或连字符组成的字符串字面量"][language]
-    }
-    if code == "E098" {
-        ret ["floating-point range error %q", "浮点数超出范围 %q"][language]
-    }
-    if code == "E097" {
-        ret ["return type mismatch %q", "返回值类型不匹配 %q"][language]
+    let~ table = dict.new()
+    table["E001"] = ["unknown character %q", "无法识别的字符 %q"]
+    table["E002"] = ["unclosed string literal", "字符串字面量未闭合"]
+    table["E003"] = ["missing %q", "缺失对应的闭合符号 %q"]
+    table["E004"] = ["unexpected token %q", "非预期的词法单元 %q"]
+    table["E005"] = ["expected %q", "预期符号 %q"]
+    table["E006"] = ["invalid port number", "无效的端口号"]
+    table["E007"] = ["invalid route path", "无效的路由路径"]
+    table["E008"] = ["expected valid HTTP response status after \"ret\"", "\"ret\" 后缺少有效的 HTTP 响应状态码"]
+    table["E009"] = ["duplicate route %q", "重复的路由 %q"]
+    table["E010"] = ["duplicate key %q", "重复的键 %q"]
+    table["E011"] = ["undefined variable %q", "未定义的变量 %q"]
+    table["E012"] = ["duplicate declaration %q", "重复声明 %q"]
+    table["E013"] = ["cannot assign to immutable variable %q", "不能修改不可变变量 %q"]
+    table["E014"] = ["incompatible types for %q", "类型不匹配 %q"]
+    table["E015"] = ["division or remainder by zero", "除数或取模的模数不能为零"]
+    table["E016"] = ["integer outside int64 range", "整数超出 int64 范围"]
+    table["E017"] = ["cannot modify global variable %q here", "此处不能修改全局变量 %q"]
+    table["E018"] = ["computation exceeds compiler limits", "计算超出编译器限制"]
+    table["E019"] = ["if condition must be boolean", "if 条件必须是布尔值"]
+    table["E020"] = ["not all paths return a value", "部分执行路径缺少返回值"]
+    table["E021"] = ["undefined function %q", "未定义的函数 %q"]
+    table["E022"] = ["wrong argument count for %q", "函数 %q 的参数数量不匹配"]
+    table["E023"] = ["unreachable statement", "无法执行的语句"]
+    table["E024"] = ["missing match arm %q", "缺少匹配分支 %q"]
+    table["E025"] = ["duplicate match arm %q", "重复的匹配分支 %q"]
+    table["E026"] = ["expected an ok or err result before ?", "? 前需要 ok 或 err 结果值"]
+    table["E027"] = ["err requires a string", "err 的参数必须为字符串"]
+    table["E028"] = ["expected a JSON object after status code", "状态码后需要 JSON 对象"]
+    table["E029"] = ["unknown object field %q", "对象没有字段 %q"]
+    table["E030"] = ["invalid, reserved or duplicate path parameter %q", "路径参数 %q 无效、重复或为保留名称"]
+    table["E031"] = ["conflicting route %q", "路由模式冲突 %q"]
+    table["E032"] = ["unknown request field %q", "请求没有字段 %q"]
+    table["E033"] = ["expected an array, string or channel", "loop 需要数组、字符串或通道"]
+    table["E034"] = ["index or slice out of bounds", "索引或切片越界"]
+    table["E035"] = ["expected a channel", "需要通道值"]
+    table["E036"] = ["concurrency is only supported inside a route", "并发操作仅支持在路由内使用"]
+    table["E037"] = ["cannot capture mutable variable %q in go", "go 块不能捕获外层可变变量 %q"]
+    table["E038"] = ["go blocks cannot return or launch nested tasks", "go 块不能返回或启动嵌套任务"]
+    table["E039"] = ["read the request body before starting a task", "请在启动任务前读取请求体"]
+    table["E040"] = ["undefined type %q", "未定义的类型 %q"]
+    table["E041"] = ["missing required field %q", "缺少必需字段 %q"]
+    table["E042"] = ["unknown constructor field %q", "构造时存在未知字段 %q"]
+    table["E043"] = ["main must have no parameters", "main 不能声明参数"]
+    table["E044"] = ["runtime operation %q is not allowed here", "此处不能使用运行时操作 %q"]
+    table["E045"] = ["HTTP file operations require a literal path", "HTTP 程序的文件路径必须为字符串字面量"]
+    table["E046"] = ["invalid HTML context or placeholder; use {{.name}}", "HTML 上下文或占位符无效，请使用 {{.name}}"]
+    table["E047"] = ["HTML placeholder and field do not match: %q", "HTML 占位符与字段不匹配：%q"]
+    table["E048"] = ["expected a literal static directory with relative path segments", "静态资源目录必须是由相对路径段组成的字符串字面量"]
+    table["E049"] = ["cannot embed static path %q; check permissions, file type and symbolic links", "无法嵌入静态路径 %q，请检查权限、文件类型和符号链接"]
+    table["E050"] = ["static assets exceed the limit of 16 MiB or 4096 files", "静态资源超过 16 MiB 或 4096 个文件的限制"]
+    table["E051"] = ["expected a literal HTTP or HTTPS origin without path, query or credentials", "cors 需要 HTTP 或 HTTPS 来源字面量，不能含路径、查询参数或凭据"]
+    table["E052"] = ["duplicate CORS origin %q", "重复的跨域来源 %q"]
+    table["E053"] = ["undefined view %q", "未定义的视图 %q"]
+    table["E054"] = ["template declaration %q requires an app", "模板声明 %q 需要 app 服务入口"]
+    table["E055"] = ["expected a relative .html view path, got %q", "视图路径必须是相对的 .html 文件路径，收到 %q"]
+    table["E056"] = ["cannot read view %q; check file existence, permissions, type and symbolic links", "无法读取视图 %q，请检查文件是否存在、权限、类型和符号链接"]
+    table["E057"] = ["view %q is not valid UTF-8", "视图 %q 不是有效的 UTF-8 文件"]
+    table["E058"] = ["view files exceed the 16 MiB limit at %q", "读取 %q 时视图文件总大小超过 16 MiB 限制"]
+    table["E059"] = ["view %q overlaps a public static directory", "视图 %q 与公开静态资源目录重叠"]
+    table["E060"] = ["expected a declared layout named %q", "未找到名为 %q 的布局声明"]
+    table["E061"] = ["expected a declared component named %q", "未找到名为 %q 的组件声明"]
+    table["E062"] = ["use {{content}} exactly once in a layout and nowhere else", "每个布局必须且只能包含一个 {{content}}，其他位置禁止使用"]
+    table["E063"] = ["cyclic component reference to %q", "组件 %q 存在循环引用"]
+    table["E064"] = ["invalid component reference or field binding %q", "无效的组件引用或字段映射 %q"]
+    table["E065"] = ["missing or unused binding for component field %q", "组件字段 %q 的映射缺失或未使用"]
+    table["E066"] = ["view composition exceeds depth, reference or size limit", "视图组合超过嵌套深度、引用次数或大小限制"]
+    table["E067"] = ["invalid if/range block; check else, end and the 32-level nesting limit", "模板条件或列表块无效，请检查 else、end 和 32 层嵌套限制"]
+    table["E068"] = ["invalid list scope; use {{.}} in a range body and do not nest ranges", "列表作用域无效，请在 range 正文中使用 {{.}}，禁止嵌套 range"]
+    table["E069"] = ["a template field cannot be both a list and a scalar", "同一模板字段不能同时用作列表和标量"]
+    table["E070"] = ["unknown field type %q", "未知字段类型 %q"]
+    table["E071"] = ["field type mismatch %q", "字段类型不匹配 %q"]
+    table["E072"] = ["cyclic record types: %q", "命名类型循环引用 %q"]
+    table["E073"] = ["invalid result type %q, use a scalar or record for ok and string or a record for err", "无效的结果类型 %q，ok 需要标量或命名类型，err 需要 string 或命名类型"]
+    table["E074"] = ["expected an ok or err result on return", "函数应返回 ok 或 err 结果"]
+    table["E075"] = ["result type mismatch %q", "结果类型不匹配 %q"]
+    table["E076"] = ["invalid declaration %q: libraries allow imports, types and non-main functions, pub requires a library", "无效声明 %q，库只允许导入、类型和非 main 函数，pub 仅用于库声明"]
+    table["E077"] = ["invalid local module path %q", "无效的本地模块路径 %q"]
+    table["E078"] = ["cannot load local module %q", "无法加载本地模块 %q"]
+    table["E079"] = ["import cycle %q", "循环导入 %q"]
+    table["E080"] = ["duplicate import %q", "重复导入 %q"]
+    table["E081"] = ["module limit exceeded at %q", "模块超出限制 %q"]
+    table["E082"] = ["unknown module alias %q", "未知模块别名 %q"]
+    table["E083"] = ["module does not export function %q", "模块未公开函数 %q"]
+    table["E084"] = ["unresolved module dependency %q", "模块依赖未解析 %q"]
+    table["E085"] = ["module does not export type %q", "模块未公开类型 %q"]
+    table["E086"] = ["public declaration exposes private type %q", "公开声明引用了私有类型 %q"]
+    table["E087"] = ["unknown standard library module %q", "未知标准库模块 %q"]
+    table["E089"] = ["LLVM backend does not support %q", "LLVM 后端暂不支持 %q"]
+    table["E090"] = ["%q propagation requires a result[T,E] function", "%q 传播错误需要函数标注 result[T,E] 返回类型"]
+    table["E091"] = ["cannot resolve package %q. Check gora.toml and run gorac install", "无法解析包 %q。检查 gora.toml 并执行 gorac install"]
+    table["E092"] = ["missing or modified locked source %q. Restore from a trusted copy", "锁定的源码 %q 缺失或已被修改。请从可信副本恢复"]
+    table["E093"] = ["invalid test declaration %q. Use private test_name() returning bool", "无效测试声明 %q。请使用返回布尔值的私有无参 test_name()"]
+    table["E094"] = ["%q requires a loop in the current function or task", "%q 只能用于当前函数或任务内的循环"]
+    table["E095"] = ["invalid function signature type %q", "无效的函数签名类型 %q"]
+    table["E096"] = ["argument type mismatch %q", "实参类型不匹配 %q"]
+    table["E097"] = ["return type mismatch %q", "返回值类型不匹配 %q"]
+    table["E098"] = ["floating-point range error %q", "浮点数超出范围 %q"]
+    table["E099"] = ["log event must be a literal of 1 to 64 ASCII letters, digits, dots, underscores or hyphens", "日志事件名须为 1 至 64 个 ASCII 字母、数字、点、下划线或连字符组成的字符串字面量"]
+    if dict.has(table, code) {
+        ret table[code][language]
     }
     ret ["compiler error", "编译错误"][language]
 }

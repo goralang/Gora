@@ -23,6 +23,7 @@ pub one(x, choices) => {
 pub index(ts, marks) => {
     let~ frames = []
     let~ open = []
+    let~ jumps = []
     let~ disjunctions = []
     let~ conjunctions = []
     let~ either = -1
@@ -37,6 +38,7 @@ pub index(ts, marks) => {
     loop t in ts {
         let x = t.text
         let~ start = i
+        jumps[] = i + 1
         if one(x, "( [ {") {
             frames[] = [i, cmp, sum, product, either, both]
             either = -1
@@ -48,6 +50,9 @@ pub index(ts, marks) => {
             let f = frames[len(frames) - 1]
             frames = frames[..len(frames) - 1]
             start = f[0]
+            // This local array has a single owner. Fill each opener's
+            // destination on close without walking the tokens again.
+            jumps[start] = i + 1
             cmp = f[1]
             sum = f[2]
             product = f[3]
@@ -74,24 +79,10 @@ pub index(ts, marks) => {
         products[] = product
         i = i + 1
     }
-    // Append in reverse order to avoid copying a table on each indexed write.
-    let~ jumps = []
-    let~ ends = []
-    loop t in ts {
-        i = i - 1
-        let~ next = i + 1
-        if open[i] != i {
-            ends[] = next
-        } else if one(ts[i].text, "( [ {") {
-            next = ends[len(ends) - 1]
-            ends = ends[..len(ends) - 1]
-        }
-        jumps[] = next
-    }
     ret { marks: marks, open: open, jumps: jumps, disjunctions: disjunctions, conjunctions: conjunctions, comparisons: comparisons, sums: sums, products: products }
 }
 
-pub skip(ix, i) => ix.jumps[len(ix.jumps) - 1 - i]
+pub skip(ix, i) => ix.jumps[i]
 
 // Jump over nested groups. Empty delimiter denotes a statement boundary.
 pub find(ts, ix, lo, hi, delimiter) => {

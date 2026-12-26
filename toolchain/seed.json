@@ -1,9 +1,9 @@
 {
-  "base": "6f959b76dedd6926bee3b7449e16696bec7e17af",
-  "producer": "gorac v2.3.0 (6f959b76dedd6926bee3b7449e16696bec7e17af, LLVM, linux/amd64)",
-  "compiler_sha256": "2b444e206784cf00b4e50860646614cdfe0cb4a4b36f72fad200712f479ee882",
+  "base": "26532a417f9a651ed17236336a015b82a11d0695",
+  "producer": "gorac v2.4.0 (26532a417f9a651ed17236336a015b82a11d0695, LLVM, linux/amd64)",
+  "compiler_sha256": "436730dbc119e9033ece6da43e7bba2b001221fd806c7663d4620c6563d5e720",
   "command": "gorac emit examples/gorac.gr",
-  "body": "2f8dbe191c8a340f6f60bcca8859b7db535b577794a52b6513d179f7c24674ba",
-  "archive": "20858df56b698f2017fd7b31a396ecd1bdb37bad283285b5cb258483125bac78",
-  "size": 5246822
+  "body": "bc65e2708a839fa72ba40aa8052abbbd4357f4a3d80633489e9d485da7941140",
+  "archive": "a219d991d5ea5a64ca106b1fd363999fca52bdc60ea0d3d8af4aa748eedf74ea",
+  "size": 5376238
 }

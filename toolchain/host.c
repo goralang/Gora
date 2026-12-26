@@ -46,6 +46,9 @@ typedef pid_t Process;
 #define CAP 65536
 static char self[CAP], workspace[CAP], result[CAP];
 static Process servers[2];
+// A JSON report reserves stdout for the driver. Only inherited streams
+// change. Explicit compiler and workspace capture files stay separate.
+static int reporting;
 static volatile sig_atomic_t cancelled;
 
 static const char *number(int n) {
@@ -200,6 +203,10 @@ static Process launch_in(char **args, const char *out, const char *err, const ch
         si.hStdOutput = redirect(out);
         si.hStdError = redirect(err);
         si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+    } else if (reporting) {
+        si.dwFlags = STARTF_USESTDHANDLES;
+        si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+        si.hStdOutput = si.hStdError = GetStdHandle(STD_ERROR_HANDLE);
     }
     static wchar_t cwd[32768];
     wchar_t *w = dir ? wide(dir) : NULL;
@@ -271,6 +278,7 @@ static Process launch_in(char **args, const char *out, const char *err, const ch
     if (!pid) {
         if (dir && chdir(dir)) _exit(126);
         if (out && (!freopen(out, "wb", stdout) || !freopen(err, "wb", stderr))) _exit(126);
+        if (!out && reporting && dup2(STDERR_FILENO, STDOUT_FILENO) < 0) _exit(126);
         execvp(args[0], args);
         _exit(127);
     }
@@ -862,10 +870,11 @@ const char *gorac_host(const char *op, char **v, int64_t n) {
     }
     if (IS("jobs")) return number(jobs());
     if (IS("batch")) return batch(v,n);
+    if (IS("report") && !n) { reporting=1; return "ok"; }
     if (IS("replay") && n==1) {
         int index=atoi(v[0]);
         fflush(stdout); fflush(stderr);
-        return replay(index,"out",stdout) && replay(index,"err",stderr)?"ok":"";
+        return replay(index,"out",reporting?stderr:stdout) && replay(index,"err",stderr)?"ok":"";
     }
     if (IS("cache")) return cache_root();
     if (IS("digest") && n==1) return file_digest(v[0],0);

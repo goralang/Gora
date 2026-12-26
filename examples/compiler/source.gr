@@ -32,10 +32,21 @@ pub position(file, offset) => {
     ret file.path + ":" + model.decimal(len(lines)) + ":" + model.decimal(col)
 }
 
+type Diagnostic { file, code, severity, message, line, column, byteOffset, utf16Column, utf16Width }
+
 // Preserve structured locations for tools instead of parsing CLI text.
 pub diagnostic(file, at, code, message) => {
-    loop arg in args() {
-        if arg == "lsp" {
+    let argv = args()
+    loop arg in argv {
+        let~ json = false
+        if arg == "check" || (arg == "_work" && len(argv) >= 6 && argv[5] == "check") {
+            loop flag in argv {
+                if flag == "--json" {
+                    json = true
+                }
+            }
+        }
+        if arg == "lsp" || json {
             let lines = split(text.byte_slice(file.source, 0, at), "\n")
             let~ col = 0
             loop ch in lines[len(lines) - 1] {
@@ -52,6 +63,17 @@ pub diagnostic(file, at, code, message) => {
                     if byte_len(ch) == 4 {
                         width = 2
                     }
+                }
+            }
+            if json {
+                let~ severity = "error"
+                if starts_with(code, "W") {
+                    severity = "warning"
+                }
+                let column = len(lines[len(lines) - 1]) + 1
+                data.encode(Diagnostic(file.path, code, severity, message, len(lines), column, at, col, width)) ? {
+                    ok(value) => ret value
+                    err(reason) => ret reason
                 }
             }
             data.encode([file.path, code, message, len(lines) - 1, col, width]) ? {

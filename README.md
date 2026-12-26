@@ -51,6 +51,10 @@ app 8080 {
 
 继续查阅[内置与标准库 API](docs/spec/03-api.md)、[语法速查](docs/spec/01-language.md#语法速查)、[命令与退出码](docs/spec/02-compiler.md)和[编辑器配置](docs/guides/lsp.md)。
 
+## 2.5 候选版
+
+2.5 支持[单独运行一个测试](docs/guides/projects.md#单独运行一个测试)。先用 `gorac test --list` 查看用例名，再用 `gorac test --exact test_score` 精确选择。`test` 和 `check` 可用 `--json` 输出[结构化报告](docs/spec/02-compiler.md#结构化报告)。候选验收见[开发计划](docs/PLAN-2.5.md)。
+
 ## 下载稳定版
 
 [Gora v2.4.0](https://github.com/goralang/Gora/releases/tag/v2.4.0) 支持可选的[一维数组标注](docs/spec/01-language.md#一维数组标注) `[int]` 和 `[string]`。HTTP 服务可以用 [`json.request(req)`](docs/guides/http.md#严格读取请求体) 严格解码请求体。[严格评分示例](docs/EXAMPLES.md#严格批量评分)展示了命令行工具与 HTTP 服务如何共用校验函数，定位第一个出错的元素。完整范围见[变更记录](CHANGELOG.md)。

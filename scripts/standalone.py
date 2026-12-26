@@ -138,7 +138,8 @@ def stage(root, host, version, revision):
 def verify_regressions(host, tests):
     # Check the same receipt before uploading and after collecting artifacts.
     expected = dict(examples=29, services=11, responses=102, scores=32, strict_scores=36,
-                    strict_json=[24, 12, 37], sources=86, diagnostics=98,
+                    strict_json=[24, 12, 37], sources=88, diagnostics=98,
+                    reports=dict(discovery=13, execution=13, check=9, workspace=11, usage=12),
                     limits=39, failures=24, arrays=[25, 37, 8, 3], type_warnings=[37, 40], binary64=[28, 10, 3],
                     settings=[11, 11], service_api=[36, 15], flow=[33, 15], streams=True, projects=True, coverage=True,
                     dependencies=True, workspace=True, branches=True, links=True,

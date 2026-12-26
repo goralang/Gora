@@ -1,5 +1,14 @@
 # 变更记录
 
+## v2.5.0 候选版
+
+2.5 可以从[评分库测试](docs/EXAMPLES.md#单独运行评分测试)中精确选中 `test_score`，跳过同名前缀的两个用例。已有命令继续输出原来的文本。先用独立的 SDK 目录按[升级与回退说明](docs/spec/04-compatibility.md#从-24-升级到-25)复测原项目。
+
+- `gorac test --list` 只解析语法，无需 Clang，也不会运行项目代码。`--exact NAME` 可重复，适合挑选同一文件中的多个测试。`--filter` 继续按子串匹配。
+- `test --json` 和 `work test --json` 分开记录通过、失败、超时和文件错误。工作区结果按清单排序。启用覆盖率时，[版本 1 报告](docs/spec/02-compiler.md#结构化报告)包含逐行、逐分支的命中值，仍可同时输出 LCOV。
+- `check --json` 和 `work check --json` 提供可本地化的首条诊断、UTF-8 字节偏移和 UTF-16 位置。W001 仍需 `--warn-types` 开启，单独的警告不改变成功退出状态。
+- 前端减少一次对全部词法单元的扫描。现有源码、项目清单、锁文件和资源限制保持兼容。[本机对照](docs/benchmarks/tests-2.5.md)记录了发现、首次切换用例和复用编译产物的耗时。
+
 ## [v2.4.0](https://github.com/goralang/Gora/releases/tag/v2.4.0) · 2026-12-25
 
 [六平台正式构建](https://github.com/goralang/Gora/actions/runs/51702759295) · [完整差异](https://github.com/goralang/Gora/compare/v2.3.0...v2.4.0)

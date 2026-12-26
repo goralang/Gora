@@ -14,6 +14,7 @@
 
 | 指南 | 可以验证什么 |
 | --- | --- |
+| [单独运行评分测试](#单独运行评分测试) | 2.5 版。发现、精确选择、行和分支覆盖率 |
 | [严格批量评分](#严格批量评分) | 2.4 版。CLI 与 HTTP 共用校验，区分字段缺失、空值、重复键和非法元素 |
 | [批量评分](#批量评分) | 同一套校验和求和规则，分别处理 JSON 文件和 HTTP 请求，观察 2.3 的解码差异 |
 | [采样服务与日志脱敏](guides/http.md#采样服务与日志脱敏) | 2.3 版。用时间、随机数与数学函数处理请求，用固定事件名记录状态与耗时 |
@@ -27,6 +28,18 @@
 | [编译器自举](guides/llvm.md#自举编译器) | 检查多文件程序、生成目标代码与连续重建 |
 
 服务示例使用 8080 端口。`dev` 只监听本机，`run` 默认监听所有网络接口。切换示例前按 Ctrl+C 停止。
+
+## 单独运行评分测试
+
+在 SDK 根目录用 2.5 或更高版本运行[评分库测试](../examples/strict_scores/library_test.gr)。它们直接导入 CLI 与 HTTP 服务共用的校验库。
+
+```sh
+./gorac test examples/strict_scores/library_test.gr --list
+./gorac test examples/strict_scores/library_test.gr --exact test_score
+./gorac test examples/strict_scores/library_test.gr --cover --cover-min 100 --branch-min 100
+```
+
+第一条列出 5 个用例。第二条只运行 `test_score`，不会选中 `test_score_empty` 或 `test_score_invalid`。最后一条运行全部用例，库的 20 行和 16 个分支方向全部命中。将最后一条加上 `--json` 可查看[逐点结果](spec/02-compiler.md#测试和覆盖率)。
 
 ## 严格批量评分
 

@@ -4,10 +4,11 @@ import num "std/num"
 import dict "std/dict"
 import fs "std/fs"
 import src "../compiler/source.gr"
+import model "../gorafmt/model.gr"
 import pm "manager.gr"
 import m "manifest.gr"
 
-pub type Options { files, filter: string, timeout: string, cover: bool, profile: string, minimum: int, branches: int, all: bool }
+pub type Options { files, auto: bool, selector: string, list: bool, json: bool, timeout: string, cover: bool, profile: string, minimum: int, branches: int, all: bool }
 
 number(raw, min, max) => {
     num.parse_int(raw) ? {
@@ -23,6 +24,9 @@ number(raw, min, max) => {
 
 pub options(flags, discover) => {
     let~ filter = ""
+    let~ exact = dict.new()
+    let~ list = false
+    let~ json = false
     let~ path = ""
     let~ timeout = "0"
     let~ cover = false
@@ -42,6 +46,16 @@ pub options(flags, discover) => {
             }
             if pending == "--filter" {
                 filter = arg
+            } else if pending == "--exact" {
+                if !starts_with(arg, "test_") || arg == "test_" || dict.has(exact, arg) {
+                    ret pm.help()
+                }
+                loop c in arg {
+                    if !is_alpha(c) && !is_digit(c) && c != "_" {
+                        ret pm.help()
+                    }
+                }
+                exact[arg] = true
             } else if pending == "--timeout" {
                 timeout = num.format_int(number(arg, 1, 86400000))
             } else if pending == "--branch-min" {
@@ -59,16 +73,20 @@ pub options(flags, discover) => {
             }
             pending = ""
         } else if starts_with(arg, "-") {
-            if dict.has(seen, arg) {
+            if dict.has(seen, arg) && arg != "--exact" {
                 ret pm.help()
             }
             seen[arg] = true
-            if arg == "--cover-all" {
+            if arg == "--list" {
+                list = true
+            } else if arg == "--json" {
+                json = true
+            } else if arg == "--cover-all" {
                 all = true
                 cover = true
             } else if arg == "--cover" {
                 cover = true
-            } else if arg == "--filter" || arg == "--timeout" || arg == "--coverprofile" || arg == "--cover-min" || arg == "--branch-min" {
+            } else if arg == "--filter" || arg == "--exact" || arg == "--timeout" || arg == "--coverprofile" || arg == "--cover-min" || arg == "--branch-min" {
                 pending = arg
             } else {
                 ret pm.help()
@@ -79,15 +97,19 @@ pub options(flags, discover) => {
             ret pm.help()
         }
     }
-    if pending != "" {
+    if pending != "" || (filter != "" && len(dict.keys(exact)) > 0) || (list && (timeout != "0" || cover)) {
+        ret pm.help()
+    }
+    let selector = m.quote([filter, exact, list || json])
+    if selector == "" {
         ret pm.help()
     }
     if path != "" {
-        ret Options([path], filter, timeout, cover, profile, minimum, branches, all)
+        ret Options([path], false, selector, list, json, timeout, cover, profile, minimum, branches, all)
     }
     let~ files = []
     if !discover {
-        ret Options(files, filter, timeout, cover, profile, minimum, branches, all)
+        ret Options(files, true, selector, list, json, timeout, cover, profile, minimum, branches, all)
     }
     loop dir in ["tests", "src", "."] {
         fs.read_dir(dir) ? {
@@ -98,7 +120,7 @@ pub options(flags, discover) => {
                         if dir == "." {
                             file = name
                         }
-                        if m.read(".", file) == none {
+                        if !list && !json && m.read(".", file) == none {
                             ret pm.fail("cannot read test file: " + file)
                         }
                         files[] = file
@@ -110,12 +132,19 @@ pub options(flags, discover) => {
             }
         }
     }
-    ret Options(files, filter, timeout, cover, profile, minimum, branches, all)
+    ret Options(files, true, selector, list, json, timeout, cover, profile, minimum, branches, all)
 }
 
-pub harness(path, text, filter) => {
+// Both discovery and compilation use the same declaration rules and selector.
+// Listing stops after syntax validation and never resolves an import.
+pub harness(path, text, selector, list) => {
     let file = src.File(path, text)
-    let nodes = src.parse(file, true, false)[0]
+    let parsed = src.parse(file, true, selector[2])
+    let nodes = parsed[0]
+    let filter = selector[0]
+    let exact = selector[1]
+    let all = len(dict.keys(exact)) == 0
+    let~ seen = dict.new()
     let~ names = []
     let~ body = ["", "main() => {"]
     loop n in src.children(nodes, nodes[0]) {
@@ -130,12 +159,28 @@ pub harness(path, text, filter) => {
                 if n.count != 1 && !typed || name == "test_" {
                     ret src.reject(file, src.at(n), "E093", name)
                 }
-                if contains(name, filter) {
-                    names[] = name
-                    body[] = "if args()[0] == " + m.quote(name) + " { if " + name + "() { exit(0) } exit(1) }"
+                if list {
+                    if dict.has(seen, name) {
+                        ret src.reject(file, src.at(n), "E093", name)
+                    }
+                    seen[name] = true
+                }
+                if (all && contains(name, filter)) || dict.has(exact, name) {
+                    if selector[2] {
+                        let span = parsed[1][model.decimal(src.at(n))]
+                        names[] = [name, span.line, span.column, span.start]
+                    } else {
+                        names[] = name
+                    }
+                    if !list {
+                        body[] = "if args()[0] == " + m.quote(name) + " { if " + name + "() { exit(0) } exit(1) }"
+                    }
                 }
             }
         }
+    }
+    if list {
+        ret ["", names]
     }
     body[] = "exit(1)"
     body[] = "}"

@@ -51,7 +51,9 @@ ratio(hit, total) => {
     ret fraction + " (" + num.format_int(tenths / 10) + "." + num.format_int(tenths % 10) + "%)"
 }
 
-pub report(files, output, minimum, branchMin) => {
+type Counts { hit, total }
+
+pub report(files, output, minimum, branchMin, quiet) => {
     let~ edges = 0
     let~ taken = 0
     let~ total = 0
@@ -72,7 +74,7 @@ pub report(files, output, minimum, branchMin) => {
             let~ hits = 0
             let~ missing = []
             if contains(path, "\n") || contains(path, "\r") {
-                ret "invalid coverage path"
+                ret ["invalid coverage path", none]
             }
             records[] = "SF:" + path
             loop line in lines {
@@ -104,39 +106,49 @@ pub report(files, output, minimum, branchMin) => {
                 }
                 records[] = "BRF:" + num.format_int(len(branches))
                 records[] = "BRH:" + num.format_int(reached)
-                print("branches:", path, ratio(reached, len(branches)))
-                if len(missed) > 0 {
-                    print("uncovered branches:", path, join(missed, " "))
+                if !quiet {
+                    print("branches:", path, ratio(reached, len(branches)))
+                    if len(missed) > 0 {
+                        print("uncovered branches:", path, join(missed, " "))
+                    }
                 }
                 edges = edges + len(branches)
                 taken = taken + reached
             }
             records[] = "end_of_record"
-            print("coverage:", path, ratio(hits, len(lines)))
-            if len(missing) > 0 {
-                print("uncovered:", path, join(missing, ","))
+            if !quiet {
+                print("coverage:", path, ratio(hits, len(lines)))
+                if len(missing) > 0 {
+                    print("uncovered:", path, join(missing, ","))
+                }
             }
             total = total + len(lines)
             covered = covered + hits
         }
     }
-    print("coverage: total", ratio(covered, total))
-    print("branches: total", ratio(taken, edges))
+    let~ summary = dict.new()
+    summary["lines"] = Counts(covered, total)
+    summary["branches"] = Counts(taken, edges)
+    summary["files"] = files
+    if !quiet {
+        print("coverage: total", ratio(covered, total))
+        print("branches: total", ratio(taken, edges))
+    }
     if output != "" {
         write_file(output, join(records, "\n") + "\n") ? {
             ok(done) => {
                 let saved = true
             }
-            err(reason) => ret output + ": " + reason
+            err(reason) => ret [output + ": " + reason, summary]
         }
     }
     if branchMin > 0 && (edges == 0 || taken * 100 < branchMin * edges) {
-        ret "branch coverage below minimum: " + num.format_int(branchMin)
+        ret ["branch coverage below minimum: " + num.format_int(branchMin), summary]
     }
     if minimum > 0 && (total == 0 || covered * 100 < minimum * total) {
-        ret "coverage below minimum: " + num.format_int(minimum)
+        ret ["coverage below minimum: " + num.format_int(minimum), summary]
     }
-    ret ""
+    ret ["", summary]
 }
 
 // The same local library can be tested directly and through several apps.

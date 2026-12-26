@@ -12,6 +12,7 @@ import resolve "project/resolve.gr"
 import pm "project/manager.gr"
 import cov "project/coverage.gr"
 import tests "project/tests.gr"
+import reports "project/reports.gr"
 import version "project/version.gr"
 import store "project/store.gr"
 import server "lsp/server.gr"
@@ -24,7 +25,7 @@ import format "gorafmt/format.gr"
 import model "gorafmt/model.gr"
 import tree "frontend/tree.gr"
 
-usage() => src.fail("usage: gorac [--lang=en|zh] version | bootstrap | init | add | remove | install | update | vendor | work | resolve | deps | verify | outdated | test | lsp [--stdio] [--warn-types] | fmt [-w|--check] FILE... | check [--warn-types] FILE.gr | ir|emit|dev FILE.gr | build FILE.gr [-o PROGRAM] | run FILE.gr [-- ARGS...]", 2)
+usage() => src.fail("usage: gorac [--lang=en|zh] version | bootstrap | init | add | remove | install | update | vendor | work | resolve | deps | verify | outdated | test | lsp [--stdio] [--warn-types] | fmt [-w|--check] FILE... | check [--warn-types] [--json] FILE.gr | ir|emit|dev FILE.gr | build FILE.gr [-o PROGRAM] | run FILE.gr [-- ARGS...]", 2)
 
 log(message) => io.write_stderr("gorac: " + message + "\n")
 
@@ -365,6 +366,44 @@ probe(raw) => {
     if len(job) == 1 {
         let sent = io.write_stderr(search.parse(job[0]))
         ret 0
+    }
+    if len(job) == 2 {
+        let input = job[1]
+        if job[0] == "members" {
+            let roots = ws.select(input)
+            let~ ordered = []
+            loop name in dict.keys(roots) {
+                ordered[] = [name, roots[name]]
+            }
+            let sent = io.write_stderr(reports.encode(ordered))
+            ret 0
+        }
+        if job[0] == "check" {
+            if evaluateCheck(input) {
+                let sent = io.write_stderr("+")
+            }
+            ret 0
+        }
+        if job[0] == "list" {
+            let path = input[0]
+            let~ text = ""
+            if input[1] {
+                let source = manifest.read(".", path)
+                if source == none {
+                    ret pm.fail("cannot read test file: " + path)
+                }
+                text = source
+            } else {
+                text = read(path)
+            }
+            let found = tests.harness(path, text, testInfo(input[2]), true)
+            let sent = io.write_stderr(reports.encode(found[1]))
+            ret 0
+        }
+        if job[0] == "unloaded" {
+            let sent = io.write_stderr(reports.encode(unloaded(input)))
+            ret 0
+        }
     }
     let checked = modules.load(job[0], job[1], "", job[2], job[3], cwd())
     if !job[3] {
@@ -795,8 +834,8 @@ packages(flags) => {
 
 // Return case names and the line map on the private diagnostic pipe.
 // Reuse one linked program per file, but isolate each case's exit and heap.
-testProgram(path, filter, cover) => {
-    let generated = tests.harness(path, read(path), filter)
+testProgram(path, selector, cover) => {
+    let generated = tests.harness(path, read(path), testInfo(selector), false)
     if len(generated[1]) == 0 {
         ret 0
     }
@@ -827,7 +866,11 @@ unloaded(previous) => {
     if manifest.read(".", "gora.toml") == none {
         ret pm.fail("--cover-all requires a project with src/")
     }
-    let~ files = previous
+    let~ files = dict.new()
+    loop path in previous {
+        files[path] = true
+    }
+    let~ extra = []
     let scope = store.project("./", cwd())[1]
     fs.read_tree(".", "src", []) ? {
         err(reason) => ret pm.fail("cannot scan src/: " + reason)
@@ -839,123 +882,269 @@ unloaded(previous) => {
                     if !dict.has(modulesMap, scope + path) {
                         ret pm.fail("nested project: " + path)
                     }
-                    files = cov.merge(files, [[path, modulesMap[scope + path]["$lines"]]], "")
+                    extra[] = [path, modulesMap[scope + path]["$lines"]]
                 }
             }
         }
     }
-    ret files
+    ret extra
+}
+
+// A malformed file cannot hide the other files in the explorer. Run
+// syntax analysis with the same per-job recovery boundary as the LSP.
+discover(options, summary) => {
+    let~ rows = []
+    let~ errors = []
+    loop path in options.files {
+        let job = ["list", [path, options.auto, options.selector]]
+        let raw = host.probe(reports.encode(job))
+        // A path in a read error may start with any printable marker.
+        let found = wire.decode(raw)
+        if data.kind(found) == "array" {
+            loop item in found {
+                if options.json {
+                    rows[] = reports.row(path, item, "listed", none, none)
+                } else {
+                    print(path + ":" + model.decimal(item[1]) + ":" + model.decimal(item[2]), item[0])
+                }
+            }
+        } else {
+            let sent = io.write_stderr(raw)
+            errors[] = reports.problem(path, "discovery", raw)
+        }
+    }
+    ret finish(options, summary, 0, len(errors), dict.new(), 0, 0, rows, errors, dict.new())
+}
+
+caseCode(result) => {
+    if result == "timeout" || result == "invalid" {
+        ret none
+    }
+    ret status(result)
+}
+
+// A file that cannot be compiled or linked has no case results.
+fileError(path, stage, reason, misses) => {
+    let issue = reports.problem(path, stage, reason)
+    ret [0, 1, [], 0, misses, [], [issue], dict.new()]
+}
+
+// Each selected file is linked once. Keep case exits, coverage and
+// timings separate from the compiler's diagnostic and metadata pipes.
+testFile(options, path, lang, cache, dir, mode, exact) => {
+    if options.json && options.auto && manifest.read(".", path) == none {
+        let reason = "cannot read test file: " + path
+        let sent = log(reason)
+        ret fileError(path, "compile", reason, 0)
+    }
+    let kind = generate(dir, "a", lang, path, options.selector, mode)
+    if kind == "" {
+        ret fileError(path, "compile", read(dir + "last.err"), 0)
+    }
+    let cases = read(dir + "emit.err")
+    if cases == "" {
+        ret [0, 0, [], 0, 0, [], [], dict.new()]
+    }
+    let info = testInfo(cases)
+    let lines = info[1]
+    let binary = dir + "0" + suffix()
+    let slot = inc.slot(cache, cwd(), mode, path)
+    let key = linkKey(dir + "a.ll", kind, slot)
+    let artifact = slot + ".bin"
+    let reused = key != "" && starts_with(inc.read(slot), key) && host.call("restore-bin", [artifact]) == "ok" && published(slot, key, binary)
+    let~ hits = 0
+    if reused {
+        hits = 1
+    } else if !link(dir + "a.ll", binary, kind) {
+        ret fileError(path, "link", "Clang link failed", 1)
+    }
+    if options.cover {
+        let~ count = 1
+        loop pair in lines {
+            count = count + len(pair[1])
+        }
+        if host.call("begin-hits", [model.decimal(count)]) == "" {
+            let sent = log("coverage map too large")
+            ret fileError(path, "coverage", "coverage map too large", 1 - hits)
+        }
+    }
+    let~ passed = 0
+    let~ failed = 0
+    let~ rows = []
+    let~ errors = []
+    let~ matched = dict.new()
+    loop item in info[0] {
+        let~ name = ""
+        let~ started = 0
+        if options.json {
+            name = item[0]
+            started = reports.now()
+        } else {
+            name = item
+        }
+        if dict.has(exact, name) {
+            matched[name] = true
+        }
+        let~ argv = [options.timeout, binary, name]
+        if options.cover {
+            argv[] = dir + "trace"
+        }
+        let result = host.call("test", argv)
+        if host.call("cancelled", []) != "" {
+            exit(1)
+        }
+        let valid = !options.cover || host.call("take-hits", []) == "ok"
+        let~ state = "failed"
+        if !valid {
+            if options.json {
+                errors[] = reports.problem(path, "coverage", "coverage unavailable: " + name)
+            } else {
+                print("coverage unavailable:", path, name)
+            }
+        }
+        if result == "0" && valid {
+            state = "passed"
+            passed = passed + 1
+        } else {
+            if result == "timeout" {
+                state = "timeout"
+            }
+            failed = failed + 1
+        }
+        if options.json {
+            rows[] = reports.row(path, item, state, reports.now() - started, caseCode(result))
+        } else if state == "passed" {
+            print("PASS", path, name)
+        } else if state == "timeout" {
+            print("TIMEOUT", path, name, options.timeout, "ms")
+        } else {
+            print("FAIL", path, name)
+        }
+    }
+    let~ trace = []
+    if options.cover {
+        let merged = host.call("hits", [])
+        if cov.valid(lines, merged) {
+            trace = [lines, merged]
+        } else {
+            let sent = log("invalid merged coverage trace")
+            errors[] = reports.problem(path, "coverage", "invalid merged coverage trace")
+            failed = failed + 1
+        }
+    }
+    if !reused && key != "" {
+        let saved = publishBinary(slot, key, binary, artifact)
+    }
+    ret [passed, failed, trace, hits, 1 - hits, rows, errors, matched]
 }
 
 suite(flags, lang, summary, cache) => {
     let options = tests.options(flags, true)
+    if options.list {
+        ret discover(options, summary)
+    }
+    if options.json {
+        let reserved = host.call("report", [])
+    }
     let~ target = ""
     if cache != "" {
         target = cache + "/test"
     }
     let dir = temp(target)
-    let binary = dir + "0" + suffix()
-    let trace = dir + "trace"
     let~ hits = 0
     let~ misses = 0
     let~ passed = 0
     let~ failed = 0
     let~ files = dict.new()
+    let~ rows = []
+    let~ errors = []
+    let~ matched = dict.new()
+    let exact = testInfo(options.selector)[1]
     let~ mode = "llvm-test"
     if options.cover {
         mode = "llvm-cover"
     }
     loop path in options.files {
-        let kind = generate(dir, "a", lang, path, options.filter, mode)
-        if kind == "" {
-            failed = failed + 1
+        let info = testFile(options, path, lang, cache, dir, mode, exact)
+        passed = passed + info[0]
+        failed = failed + info[1]
+        if len(info[2]) > 0 {
+            files = cov.merge(files, info[2][0], info[2][1])
+        }
+        hits = hits + info[3]
+        misses = misses + info[4]
+        loop row in info[5] {
+            rows[] = row
+        }
+        loop issue in info[6] {
+            errors[] = issue
+        }
+        loop name in dict.keys(info[7]) {
+            matched[name] = true
+        }
+    }
+    if options.all {
+        let loaded = dict.keys(files)
+        if options.json {
+            let raw = host.probe(reports.encode(["unloaded", loaded]))
+            let extra = wire.decode(raw)
+            if data.kind(extra) == "array" {
+                files = cov.merge(files, extra, "")
+            } else {
+                let sent = io.write_stderr(raw)
+                errors[] = reports.problem("", "coverage", raw)
+                failed = failed + 1
+            }
         } else {
-            let cases = read(dir + "emit.err")
-            if cases != "" {
-                let info = testInfo(cases)
-                let lines = info[1]
-                let slot = inc.slot(cache, cwd(), mode, path)
-                let key = linkKey(dir + "a.ll", kind, slot)
-                let artifact = slot + ".bin"
-                let reused = key != "" && starts_with(inc.read(slot), key) && host.call("restore-bin", [artifact]) == "ok" && published(slot, key, binary)
-                if reused {
-                    hits = hits + 1
-                } else {
-                    misses = misses + 1
+            files = cov.merge(files, unloaded(loaded), "")
+        }
+    }
+    ret finish(options, summary, passed, failed, files, hits, misses, rows, errors, matched)
+}
+
+finish(options, summary, passed, failed, files, hits, misses, rows, issues, matched) => {
+    if summary != "" {
+        let saved = pm.save(summary, reports.encode([passed, failed, files, hits, misses, rows, issues, matched]))
+        ret 0
+    }
+    let~ errors = issues
+    let~ report = ["", none]
+    if !options.list {
+        if passed + failed == 0 {
+            if !options.json {
+                ret pm.fail("no matching tests")
+            }
+            errors[] = reports.problem("", "selection", "no matching tests")
+        } else {
+            if !options.json {
+                print("passed:", passed, "failed:", failed)
+            }
+            if failed == 0 {
+                loop name in dict.keys(testInfo(options.selector)[1]) {
+                    if !dict.has(matched, name) {
+                        let reason = "no matching test: " + name
+                        if !options.json {
+                            ret pm.fail(reason)
+                        }
+                        errors[] = reports.problem("", "selection", reason)
+                    }
                 }
-                if !reused && !link(dir + "a.ll", binary, kind) {
-                    failed = failed + 1
-                } else {
-                    if options.cover {
-                        let~ count = 1
-                        loop pair in lines {
-                            count = count + len(pair[1])
-                        }
-                        if host.call("begin-hits", [model.decimal(count)]) == "" {
-                            ret pm.fail("coverage map too large")
-                        }
+            }
+            if options.cover {
+                report = cov.report(files, options.profile, options.minimum, options.branches, options.json)
+                if report[0] != "" {
+                    if !options.json {
+                        ret pm.fail(report[0])
                     }
-                    loop name in info[0] {
-                        let~ argv = [options.timeout, binary, name]
-                        if options.cover {
-                            argv[] = trace
-                        }
-                        let result = host.call("test", argv)
-                        if host.call("cancelled", []) != "" {
-                            ret 1
-                        }
-                        let valid = !options.cover || host.call("take-hits", []) == "ok"
-                        if !valid {
-                            print("coverage unavailable:", path, name)
-                        }
-                        if result == "0" && valid {
-                            print("PASS", path, name)
-                            passed = passed + 1
-                        } else {
-                            if result == "timeout" {
-                                print("TIMEOUT", path, name, options.timeout, "ms")
-                            } else {
-                                print("FAIL", path, name)
-                            }
-                            failed = failed + 1
-                        }
-                    }
-                    if options.cover {
-                        let merged = host.call("hits", [])
-                        if !cov.valid(lines, merged) {
-                            ret pm.fail("invalid merged coverage trace")
-                        }
-                        files = cov.merge(files, lines, merged)
-                    }
-                    if !reused && key != "" {
-                        let saved = publishBinary(slot, key, binary, artifact)
-                    }
+                    errors[] = reports.problem("", "coverage", report[0])
                 }
             }
         }
     }
-    if options.all {
-        files = unloaded(files)
+    if options.json {
+        let written = write(reports.tests(options.list, rows, errors, report[1]))
     }
-    if summary != "" {
-        let saved = pm.save(summary, manifest.quote([passed, failed, files, hits, misses]))
-        ret 0
-    }
-    ret results(passed, failed, files, options)
-}
-
-results(passed, failed, files, options) => {
-    if passed + failed == 0 {
-        ret pm.fail("no matching tests")
-    }
-    print("passed:", passed, "failed:", failed)
-    if options.cover {
-        let problem = cov.report(files, options.profile, options.minimum, options.branches)
-        if problem != "" {
-            ret pm.fail(problem)
-        }
-    }
-    if failed > 0 {
+    if failed > 0 || len(errors) > 0 {
         ret 1
     }
     ret 0
@@ -963,13 +1152,16 @@ results(passed, failed, files, options) => {
 
 // A worker gets its own cwd, scratch directory and summary. A single
 // collector prints diagnostics and merges coverage in declaration order.
-batch(roots, options, lang) => {
+batch(roots, options, lang, json, list) => {
     let flags = options[0]
     let cmd = flags[0]
     let members = dict.keys(roots)
     let dir = temp("")
+    if json {
+        let reserved = host.call("report", [])
+    }
     let~ cache = ""
-    if options[3] {
+    if options[3] && !list {
         cache = host.call("cache", [])
     }
     let~ jobs = status(options[1])
@@ -997,10 +1189,15 @@ batch(roots, options, lang) => {
     let~ misses = 0
     let~ index = 0
     let~ invalid = false
+    let~ rows = []
+    let~ errors = []
+    let~ matched = dict.new()
     loop name in members {
         let path = roots[name]
         let number = model.decimal(index)
-        print("member:", name, path)
+        if !json {
+            print("member:", name, path)
+        }
         let replay = host.call("replay", [number])
         if codes[index] == "2" {
             invalid = true
@@ -1008,8 +1205,26 @@ batch(roots, options, lang) => {
         if codes[index] != "0" || replay != "ok" {
             failed = failed + 1
             misses = misses + 1
+            if json && cmd == "check" {
+                rows[] = reports.member(reports.check(false, [], "workspace worker failed"), name, path)
+            } else if json {
+                errors[] = reports.member(reports.problem("", "worker", "workspace worker failed"), name, path)
+            }
         } else {
             let info = testInfo(read(dir + number + ".summary"))
+            if json && cmd == "check" {
+                rows[] = reports.member(info[5], name, path)
+            } else if cmd == "test" {
+                loop item in info[5] {
+                    rows[] = reports.member(item, name, path)
+                }
+                loop issue in info[6] {
+                    errors[] = reports.member(issue, name, path)
+                }
+                loop key in dict.keys(info[7]) {
+                    matched[key] = true
+                }
+            }
             passed = passed + info[0]
             failed = failed + info[1]
             hits = hits + info[3]
@@ -1031,7 +1246,10 @@ batch(roots, options, lang) => {
         ret 2
     }
     if cmd == "test" {
-        ret results(passed, failed, files, tests.options(flags, false))
+        ret finish(tests.options(flags, false), "", passed, failed, files, hits, misses, rows, errors, matched)
+    }
+    if json && cmd == "check" {
+        let written = write(reports.checks(failed == 0, rows, ""))
     }
     if failed > 0 {
         ret 1
@@ -1050,25 +1268,21 @@ reportWork(summary, reused) => {
 
 // A clean CLI check can be replayed from its exact input list. Warning
 // mode and services must still run for diagnostics and new static files.
-checkWork(base, cache, summary, lang) => {
-    let~ entry = "src/main.gr"
-    if manifest.read(".", entry) == none {
-        entry = "src/lib.gr"
-    }
+checkWork(entry, base, cache, lang) => {
     let dir = cwd()
     let slot = inc.slot(cache, dir, "check", entry)
     if slot == "" || manifest.root(entry) != "./" {
         let code = compile(entry, "llvm-check", "")
-        ret reportWork(summary, false)
+        ret false
     }
     let layout = store.project("./", dir)
     let version = data.sha256(manifest.quote([host.call("version", []), lang, base, manifest.read(base, "gora.work"), layout[1]]))
     if inc.checked(slot, base, version) {
-        ret reportWork(summary, true)
+        ret true
     }
     let sources = modules.load(entry, "work-check", "", dict.new(), entry == "src/lib.gr", dir)
     let saved = inc.remember(slot, base, dir, version, layout, sources)
-    ret reportWork(summary, false)
+    ret false
 }
 
 // Include emitted bytes (runtime, compiler flags and embedded data),
@@ -1159,18 +1373,7 @@ worker(flags, cache, base, summary, lang) => {
         ret buildWork(cache, summary, lang)
     }
     if flags[0] == "check" {
-        if len(flags) == 1 {
-            ret checkWork(base, cache, summary, lang)
-        }
-        let~ argv = [lang]
-        loop flag in flags {
-            argv[] = flag
-        }
-        let code = execute(argv)
-        if code != 0 {
-            ret code
-        }
-        ret reportWork(summary, false)
+        ret runCheck(flags, summary, base, cache, lang)
     }
     ret ws.usage()
 }
@@ -1603,6 +1806,40 @@ workspace(args, lang, pass, tail) => {
     if tail && cmd != "run" {
         ret ws.usage()
     }
+    if tree.one(cmd, "test check build --jobs --stats --no-cache") {
+        let options = inc.options(flags, host.call("jobs", []))
+        let clean = options[0]
+        let~ json = false
+        let~ list = false
+        if clean[0] == "test" {
+            let config = tests.options(clean, false)
+            list = config.list
+            json = config.json
+        } else if clean[0] == "check" {
+            json = checkOptions(clean)[0]
+        } else if clean[0] != "build" || len(clean) != 1 {
+            ret ws.usage()
+        }
+        if !json {
+            ret batch(ws.select(selected), options, lang, false, list)
+        }
+        // Serialize ordered pairs. A JSON object would sort by package name.
+        let raw = host.probe(reports.encode(["members", selected]))
+        let ordered = wire.decode(raw)
+        if data.kind(ordered) != "array" {
+            if clean[0] == "test" {
+                let written = write(reports.tests(list, [], [reports.problem("", "workspace", raw)], none))
+            } else {
+                let written = write(reports.checks(false, [], trim(raw)))
+            }
+            ret 1
+        }
+        let~ members = dict.new()
+        loop pair in ordered {
+            members[pair[0]] = pair[1]
+        }
+        ret batch(members, options, lang, true, list)
+    }
     let roots = ws.select(selected)
     if tree.one(cmd, "add remove run") {
         if selected == "" {
@@ -1619,20 +1856,6 @@ workspace(args, lang, pass, tail) => {
             }
         }
         ret status(host.call("member", child))
-    }
-    if tree.one(cmd, "test check build --jobs --stats --no-cache") {
-        let options = inc.options(flags, host.call("jobs", []))
-        let clean = options[0]
-        if clean[0] == "test" {
-            let checked = tests.options(clean, false)
-        } else if clean[0] == "check" {
-            if len(clean) > 3 || (len(clean) == 3 && clean[1] != "--warn-types") {
-                ret ws.usage()
-            }
-        } else if clean[0] != "build" || len(clean) != 1 {
-            ret ws.usage()
-        }
-        ret batch(roots, options, lang)
     }
     if cmd == "resolve" || strict(flags) {
         ret alignment(roots, flags)
@@ -1676,6 +1899,91 @@ workspace(args, lang, pass, tail) => {
         ret 1
     }
     ret 0
+}
+
+// Standalone and workspace checks use one set of flags and positions.
+checkOptions(flags) => {
+    let~ json = false
+    let~ target = "llvm-check"
+    let~ path = ""
+    loop arg in flags[1..] {
+        if arg == "--json" && !json {
+            json = true
+        } else if arg == "--warn-types" && target == "llvm-check" && path == "" {
+            target = "warn-types"
+        } else if path == "" && ends_with(arg, ".gr") && !starts_with(arg, "-") {
+            path = arg
+        } else {
+            ret usage()
+        }
+    }
+    ret [json, target, path]
+}
+
+evaluateCheck(job) => {
+    if job[2] != "" {
+        ret checkWork(job[0], job[2], job[3], job[4])
+    }
+    let code = compile(job[0], job[1], "")
+    ret false
+}
+
+// A successful cache hit produces the internal marker "+". A warning
+// also preserves the successful status. Neither is a cached diagnostic.
+checkResult(raw) => {
+    if raw == "" || raw == "+" {
+        ret reports.check(true, [], "")
+    }
+    let d = wire.decode(raw)
+    if wire.get(d, "severity") == "warning" {
+        ret reports.check(true, [d], "")
+    }
+    if wire.get(d, "severity") == "error" {
+        ret reports.check(false, [d], "")
+    }
+    ret reports.check(false, [], raw)
+}
+
+runCheck(flags, summary, base, cache, lang) => {
+    let config = checkOptions(flags)
+    let~ entry = config[2]
+    let~ workspace = ""
+    if entry == "" {
+        if manifest.read(".", "gora.toml") == none {
+            ret usage()
+        }
+        entry = "src/main.gr"
+        if manifest.read(".", entry) == none {
+            entry = "src/lib.gr"
+        }
+        if config[1] == "llvm-check" {
+            workspace = base
+        }
+    }
+    let job = [entry, config[1], workspace, cache, lang]
+    if !config[0] {
+        let reused = evaluateCheck(job)
+        if summary != "" {
+            ret reportWork(summary, reused)
+        }
+        ret 0
+    }
+    let raw = trim(host.probe(reports.encode(["check", job])))
+    let result = checkResult(raw)
+    let~ failed = 0
+    if !result["ok"] {
+        failed = 1
+    }
+    if summary != "" {
+        let~ hits = 0
+        if raw == "+" {
+            hits = 1
+        }
+        let saved = pm.save(summary, reports.encode([0, failed, dict.new(), hits, 1 - hits, result]))
+        ret 0
+    }
+    let written = write(reports.encode(result) + "\n")
+    ret failed
 }
 
 execute(argv) => {
@@ -1756,18 +2064,15 @@ execute(argv) => {
     if cmd == "fmt" {
         ret fmt(flags[1..])
     }
-    if len(flags) == 1 || (cmd == "check" && len(flags) == 2 && flags[1] == "--warn-types") || (cmd == "build" && len(flags) == 3 && flags[1] == "-o") {
-        if tree.one(cmd, "check ir emit build run dev") && manifest.read(".", "gora.toml") != none {
-            let~ entry = "src/main.gr"
-            if cmd == "check" && manifest.read(".", entry) == none {
-                entry = "src/lib.gr"
-            }
+    if cmd == "check" {
+        ret runCheck(flags, "", "", "", lang)
+    }
+    if len(flags) == 1 || (cmd == "build" && len(flags) == 3 && flags[1] == "-o") {
+        if tree.one(cmd, "ir emit build run dev") && manifest.read(".", "gora.toml") != none {
             if len(flags) == 1 {
-                flags = [cmd, entry]
-            } else if cmd == "check" {
-                flags = [cmd, "--warn-types", entry]
+                flags = [cmd, "src/main.gr"]
             } else {
-                flags = [cmd, entry, "-o", flags[2]]
+                flags = [cmd, "src/main.gr", "-o", flags[2]]
             }
         }
     }
@@ -1778,15 +2083,6 @@ execute(argv) => {
         }
         ret usage()
     }
-    let~ target = "llvm-check"
-    if cmd == "check" {
-        if len(flags) == 3 {
-            if flags[1] == "--warn-types" {
-                target = "warn-types"
-                flags = [cmd, flags[2]]
-            }
-        }
-    }
     let entry = flags[1]
     if starts_with(entry, "-") {
         ret usage()
@@ -1795,9 +2091,6 @@ execute(argv) => {
         ret usage()
     }
     if len(flags) == 2 {
-        if cmd == "check" {
-            ret compile(entry, target, "")
-        }
         if cmd == "ir" {
             ret compile(entry, "ir", "")
         }

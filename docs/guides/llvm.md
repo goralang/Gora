@@ -35,6 +35,8 @@
 | macOS | `sudo installer -pkg ./gorac_v2.4.0_darwin_arm64.pkg -target /` |
 | Windows PowerShell | `Start-Process -Wait -FilePath .\gorac_v2.4.0_windows_amd64.exe` |
 
+从 2.4 升级时，保留完整旧 SDK，按[2.5 升级与回退说明](../spec/04-compatibility.md#从-24-升级到-25)核对检查、测试和编辑器设置。
+
 从 2.3 升级时，先将 2.4 便携包解压到独立目录，按[升级与回退说明](../spec/04-compatibility.md#从-23-升级到-24)验证现有项目。仍使用 2.2 的项目请同时核对 [2.3 的兼容性变化](../spec/04-compatibility.md#从-22-升级到-23)。
 
 ## 系统安装包

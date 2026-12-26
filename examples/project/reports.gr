@@ -1,0 +1,101 @@
+// The driver owns the report. Child processes can write arbitrary bytes
+// to the terminal without ever becoming a source of test results.
+import dict "std/dict"
+import time "std/time"
+import m "manifest.gr"
+import pm "manager.gr"
+
+type Totals { total, passed, failed, timeout, errors }
+
+pub encode(value) => {
+    let raw = m.quote(value)
+    if raw == "" {
+        ret pm.fail("cannot serialize report")
+    }
+    ret raw
+}
+
+pub now() => {
+    time.monotonic_ms() ? {
+        ok(ms) => ret ms
+        err(reason) => ret 0
+    }
+}
+
+pub row(path, item, status, duration, code) => {
+    let~ test = dict.new()
+    test["member"] = ""
+    test["root"] = "."
+    test["file"] = path
+    test["name"] = item[0]
+    test["line"] = item[1]
+    test["column"] = item[2]
+    test["byteOffset"] = item[3]
+    test["status"] = status
+    test["durationMs"] = duration
+    test["exitCode"] = code
+    ret test
+}
+
+pub problem(path, stage, message) => {
+    let~ issue = dict.new()
+    issue["member"] = ""
+    issue["root"] = "."
+    issue["file"] = path
+    issue["stage"] = stage
+    issue["message"] = trim(message)
+    ret issue
+}
+
+pub member(source, name, path) => {
+    let~ item = source
+    item["member"] = name
+    item["root"] = path
+    ret item
+}
+
+pub tests(list, rows, errors, coverage) => {
+    let~ mode = "run"
+    if list {
+        mode = "list"
+    }
+    let~ passed = 0
+    let~ failed = 0
+    let~ expired = 0
+    loop row in rows {
+        if row["status"] == "passed" {
+            passed = passed + 1
+        } else if row["status"] == "timeout" {
+            expired = expired + 1
+        } else if row["status"] == "failed" {
+            failed = failed + 1
+        }
+    }
+    let counts = Totals(len(rows), passed, failed, expired, len(errors))
+    let~ report = dict.new()
+    report["version"] = 1
+    report["mode"] = mode
+    report["tests"] = rows
+    report["errors"] = errors
+    report["summary"] = counts
+    report["coverage"] = coverage
+    ret encode(report) + "\n"
+}
+
+pub check(success, diagnostics, message) => {
+    let~ report = dict.new()
+    report["version"] = 1
+    report["ok"] = success
+    report["diagnostics"] = diagnostics
+    report["error"] = message
+    ret report
+}
+
+pub checks(success, members, message) => {
+    let~ report = dict.new()
+    report["version"] = 1
+    report["ok"] = success
+    report["checks"] = members
+    report["error"] = message
+    ret encode(report) + "\n"
+}

@@ -7,7 +7,7 @@
 | 调用 | 行为 |
 | --- | --- |
 | `gorac version` | 显示版本、完整提交、LLVM 和宿主平台。也接受 `--version`、`-v` |
-| `stage0 bootstrap` | 在完整的 2.2、2.3 或 2.4 SDK 中[重建编译器](../guides/llvm.md#自举编译器)，复核 IR 后才替换同目录的 `gorac`。请使用独立的 Stage 0 执行 |
+| `stage0 bootstrap` | 在完整的 2.2 至 2.5 SDK 中[重建编译器](../guides/llvm.md#自举编译器)，复核 IR 后才替换同目录的 `gorac`。请使用独立的 Stage 0 执行 |
 | `gorac init [NAME]` | [创建项目](../guides/projects.md)。省略名称或使用 `.` 表示当前目录 |
 | `gorac add SOURCE[@VERSION] [--as NAME]` | 获取 Git 源码，默认选择最高稳定标签，写入清单与锁文件 |
 | `gorac remove NAME` | 移除指定直接依赖，清理不可达的锁定记录 |
@@ -23,11 +23,12 @@
 | `gorac resolve --remote [--dry-run] [--allow-source URL] [--refresh] [--stats]` | [从远端求解版本](../guides/projects.md#从远端求解版本)。可重复授权来源。`--refresh` 跳过本地复用，`--stats` 在标准错误输出[增量求解计数](../guides/projects.md#增量求解与缓存复用) |
 | `gorac verify [--vendor] [--strict]` | 离线核对依赖图和源码摘要，`--vendor` 仅检查随项目分发的副本，`--strict` 拒绝同来源多提交 |
 | `gorac outdated [NAME]` | 只读查询直接依赖的兼容版本、最新版本和标签变化 |
-| `gorac test [FILE_test.gr] [--filter TEXT] [--timeout MS] [--cover] [--cover-all] [--coverprofile FILE.info] [--cover-min N] [--branch-min N]` | [运行测试](../guides/projects.md#编写和定位测试)，按名称子串筛选。可指定[单例超时、行和分支门槛、未导入库统计及 LCOV 文件](../guides/projects.md#统计行覆盖率和限制耗时) |
+| `gorac test [FILE_test.gr] --list [--json]`、`gorac test [FILE_test.gr] --exact NAME` | 2.5 版。[列出或选中用例](../guides/projects.md#单独运行一个测试)。`--exact` 可重复，可与 `--list` 搭配，与 `--filter` 互斥 |
+| `gorac test [FILE_test.gr] [--json] [--filter TEXT] [--timeout MS] [--cover] [--cover-all] [--coverprofile FILE.info] [--cover-min N] [--branch-min N]` | [运行测试](../guides/projects.md#编写和定位测试)，按名称子串筛选。可指定[单例超时、行和分支门槛、未导入库统计及 LCOV 文件](../guides/projects.md#统计行覆盖率和限制耗时) |
 | `gorac fmt FILE.gr` | 将单个入口或库的格式化结果写入标准输出 |
 | `gorac fmt --check FILE...` | 列出格式不同的路径，存在差异时退出 1 |
 | `gorac fmt -w FILE...` | 对变化的文件逐个写入同目录临时文件再替换，语法错误时保留原文件 |
-| `gorac check FILE.gr` | 加载依赖并检查语义、静态表达式、模板和资源 |
+| `gorac check [--json] FILE.gr` | 加载依赖并检查语义、静态表达式、模板和资源。2.5 起，`check`、`test` 及其 `work` 形式均可用 `--json` 输出[结构化报告](#结构化报告) |
 | `gorac check --warn-types FILE.gr` | 2.1 新增可选检查，报告第一处可确定的跨调用类型冲突 |
 | `gorac ir FILE.gr` | 输出按依赖顺序组织的 Gora IR 调试 JSON |
 | `gorac emit FILE.gr` | 将包含宿主运行时的 LLVM IR 写到标准输出 |
@@ -46,6 +47,7 @@
 | --- | --- | --- |
 | `version`、`check`、`ir`、`emit`、`build`、`bootstrap` | 成功，W001 也返回 0 | 1 表示处理失败。构建失败先读标准错误中的 Clang 输出 |
 | `init`、`add`、`remove`、`install`、`update`、`vendor`、`deps`、`verify`、`resolve`、`work`、`outdated` | 项目操作成功，发现更新或标签变化也返回 0 | 1 表示清单、锁定、Git 或文件操作失败 |
+| `test --list` | 发现成功，允许空列表 | 1 表示文件或测试声明错误，保留正常文件的结果 |
 | `test` | 所选用例全部通过 | 1 表示编译、链接、用例失败、超时、覆盖率检查失败或没有匹配的测试。断言失败报告 T001 |
 | `fmt` | 成功，检查模式下表示一致 | 1 表示有格式差异或处理失败。区分标准输出的文件名与标准错误的诊断 |
 | `run` | 程序正常结束 | 构建失败为 1，运行后转发程序状态，可能与驱动的 1 或 2 重叠 |
@@ -53,6 +55,51 @@
 | `lsp` | shutdown 后 exit | 未正常关闭、帧头错误或正文短读为 1 |
 
 所有子命令参数用法错误均为 2。`CLANG` 指定编译器可执行文件。命令搜索路径、Clang 选择和工作区缓存见[设置环境变量](../guides/llvm.md#设置环境变量)。从 2.2 起，`lsp` 直接在编译器进程中运行。服务程序启动时读取的 `GORA_HTTP_*` 变量见[服务指南](../guides/http.md)。
+
+## 结构化报告
+
+**2.5 版**　`test`、`work test`、`check` 和 `work check` 接受 `--json`。每次正常完成或发现源码、测试错误后，标准输出是一行 UTF-8 JSON，顶层 `version` 为整数 `1`。命令退出 1 时也要读取报告。用法错误退出 2，不生成报告。中断、底层 I/O 错误或超出编码上限（16 MiB）时可能没有完整报告。调用方应拒绝缺失或无效的报告，检查版本并容许新增字段。
+
+### 测试和覆盖率
+
+在刚创建的 `demo` 项目中执行 `gorac test --list --json`。手工排版后的主要内容如下，位置由本地文件决定。
+
+```json
+{
+  "version": 1,
+  "mode": "list",
+  "tests": [
+    {
+      "member": "", "root": ".", "file": "tests/main_test.gr",
+      "name": "test_greeting", "line": 4, "column": 1, "byteOffset": 43,
+      "status": "listed", "durationMs": null, "exitCode": null
+    }
+  ],
+  "errors": [],
+  "summary": {"total": 1, "passed": 0, "failed": 0, "timeout": 0, "errors": 0},
+  "coverage": null
+}
+```
+
+| 数据 | 如何读取 |
+| --- | --- |
+| `mode`、`tests` | `list` 列出声明，`run` 返回运行结果。工作区按清单顺序收集，每个成员内按发现和声明顺序排列。用 `member`、`file`、`name` 一起标识用例 |
+| `member`、`root`、`file` | 单项目的前两项为 `""` 和 `"."`。工作区中为包名和相对于工作区的成员目录。`file` 是文件参数或自动发现的路径，相对路径以成员目录为基准 |
+| `line`、`column`、`byteOffset` | 指向函数名开头。行和 Unicode 码点列从 1 开始，UTF-8 字节偏移从 0 开始 |
+| `status`、`durationMs`、`exitCode` | `listed` 两个数值均为 `null`。运行结果为 `passed`、`failed` 或 `timeout`。耗时为整数毫秒，不含编译和链接。超时时退出码为 `null`。用例自行 `exit(124)` 仍为 `failed`，退出码为 124 |
+| `errors` | 每项含 `member`、`root`、`file`、`stage`、`message`。无对应文件时路径为空。阶段包括 `workspace`、`discovery`、`compile`、`link`、`worker`、`selection` 和 `coverage`。文件失败不虚构用例 |
+| `summary` | `total` 等于数组 `tests` 的长度。运行时 `passed + failed + timeout = total`，`errors` 单独计数。门槛未达时即使用例全部通过也会有错误并退出 1 |
+| `coverage` | 默认 `null`。启用时 `lines` 和 `branches` 各给出 `hit` 和 `total`，`files` 将路径映射到覆盖点。键为十进制行号或 `行号,分支位置,方向`，值为 0 或 1。工作区的本地库按路径取并集。可与 [LCOV](../guides/projects.md#统计行覆盖率和限制耗时) 同时使用 |
+
+标准错误保留测试进程写出的两个流、构建日志和工作区 `--stats` 统计。输出内容可由测试自行构造，仅以报告和命令退出状态判定结果。测试有权限读写本机文件，只在可信项目执行。
+
+### 静态检查
+
+`gorac check --json --warn-types FILE.gr` 返回 `ok`、`diagnostics`、`error` 和 `version`。正常通过时诊断数组为空。第一条源码错误令 `ok` 为 `false`，可选的 W001 令 `ok` 保持 `true`。与源码位置无关的错误写入字符串 `error`，无此类错误时为空字符串。
+
+诊断含 `file`、`code`、`severity`（`error` 或 `warning`）、`message`、`line`、`column` 和 `byteOffset`。行、列和字节偏移沿用上表。`utf16Column` 是从 0 开始的 UTF-16 代码单元偏移，`utf16Width` 是起始字符的 UTF-16 宽度，在行尾或文件末尾可为 0。编辑器可将 `line - 1` 与 `utf16Column` 配对定位。`--lang=zh` 只改变可本地化的消息。
+
+`gorac work check --json` 返回 `version`、`ok`、`error` 和按清单排列的 `checks`。每个成员沿用单项目格式，增加 `member`、`root`。工作区配置错误时 `checks` 为空并给出 `error`。增量命中只复用已通过的检查，带 `--warn-types` 时重新分析。
 
 ## 开发模式
 

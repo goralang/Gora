@@ -6,6 +6,7 @@ import sys
 import tempfile
 
 from runtime_cases import expect, EMPTY
+from check_reports import diagnostic_parity
 
 
 # The same library is imported directly, through another library and by
@@ -143,6 +144,7 @@ def check_type_warnings(exe, work, env):
             ("zh", f"{prefix}{zh} 需要 {want.replace(' or ', ' 或 ')}，实际为 {got}\n  类型约束来自 {op}，位置 {where['^']}\n"),
         ):
             expect(work, exe, "--lang=" + lang, "check", "--warn-types", "main.gr", error=message.encode())
+            diagnostic_parity(exe, work, lang, message.encode(), EMPTY, warning=True)
         if "app 80" not in program:
             # A static warning must agree with the actual failing operation.
             run = subprocess.run([exe, "run", "main.gr", "--", "3"], cwd=work, env=env, capture_output=True, timeout=120)

@@ -3,6 +3,8 @@
 import os
 import subprocess
 
+from check_reports import diagnostic_parity
+
 ISOLATED = dict(os.environ, PATH="")
 MIB = 1 << 20
 
@@ -29,6 +31,7 @@ def diagnose(exe, work, prefix, offset, note=None):
                 baseline = result.stderr
             elif result.stderr != baseline:
                 raise SystemExit(f"{exe}: {command} differs from check for {work.name}")
+        diagnostic_parity(exe, work, lang, baseline, ISOLATED)
     if messages[0] == messages[1] or not any('\u4e00' <= ch <= '\u9fff' for ch in messages[1].decode()):
         raise SystemExit(f"{exe}: missing localized diagnostic for {work.name}: {messages!r}")
 

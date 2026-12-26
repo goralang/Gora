@@ -347,6 +347,7 @@ def regression(root, work, env):
     from check_lsp_search import check_search
     from check_deep_workspace import check_deep
     from check_projects import check_projects
+    from check_reports import check_reports
     from runtime_cases import check_files, check_tools, tools_probe
     work.mkdir()
     tutorials(root, work / "tutorials", env)
@@ -356,6 +357,8 @@ def regression(root, work, env):
     print("Verified two workspaces and incremental editor traffic", session, flush=True)
     check_projects(root / ("gorac" + SUFFIX), work / "projects", env)
     exe = root / ("gorac" + SUFFIX)
+    reports = check_reports(exe, work / "reports", env)
+    print("Verified test and diagnostic reports", reports, flush=True)
     search = check_search(exe, work / "symbols", env)
     deep = check_deep(exe, work / "deep", env)
     print("Verified disk symbols, cancellation and deep workspace invalidation", flush=True)
@@ -471,7 +474,7 @@ def regression(root, work, env):
     return dict(examples=len(entries), services=len(ports),
                 responses=sum(map(len, SERVICES.values())) + score_cases + strict_cases,
                 scores=score_cases, strict_scores=strict_cases, strict_json=strict_json, arrays=arrays,
-                sources=len(sources), diagnostics=len(cases), limits=limits, failures=len(FAILURES),
+                sources=len(sources), diagnostics=len(cases), reports=reports, limits=limits, failures=len(FAILURES),
                 type_warnings=type_cases, binary64=float_cases, settings=settings, service_api=service_api, flow=flow, streams=True, projects=True, coverage=True,
                 dependencies=True, workspace=True, branches=True, links=True, solver=True, incremental=True, batch=True,
                 lsp=True, lsp_arrays=lsp_arrays, edits=session["edits"], search_files=search["files"], deep_steps=len(deep),

@@ -1,0 +1,42 @@
+// Exercise the same validator used by main.gr and server.gr.
+import scores "library.gr"
+import json "std/json"
+import t "std/test"
+
+total(raw: string, expected: int): bool => {
+    json.decode(raw) ? {
+        ok(document) => {
+            scores.validate(document) ? {
+                ok(sum) => ret t.equal(sum, expected)
+                err(issue) => ret t.assert(false, issue.error)
+            }
+        }
+        err(reason) => ret t.assert(false, reason)
+    }
+}
+
+invalid(raw: string, field: string, message: string): bool => {
+    json.decode(raw) ? {
+        ok(document) => {
+            scores.validate(document) ? {
+                ok(sum) => ret t.assert(false, "expected an issue")
+                err(issue) => ret t.equal(issue.field, field) && t.equal(issue.error, message)
+            }
+        }
+        err(reason) => ret t.assert(false, reason)
+    }
+}
+
+test_score() => total("{\"scores\":[0, 25, 100]}", 125)
+
+test_score_empty() => total("{\"scores\":[]}", 0)
+
+test_score_invalid() => {
+    ret invalid("{\"scores\":[100, -1]}", "scores[1]", "expected 0..100") && invalid("{\"scores\":[101]}", "scores[0]", "expected 0..100")
+}
+
+test_integer_required() => invalid("{\"scores\":[1, 2.5]}", "scores[1]", "expected integer")
+
+test_shape() => {
+    ret invalid("[]", "$", "expected object") && invalid("{}", "scores", "missing field") && invalid("{\"scores\":null}", "scores", "null field") && invalid("{\"scores\":1}", "scores", "expected array")
+}

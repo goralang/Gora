@@ -2,6 +2,10 @@
 
 当前稳定版为 [v2.4.0](https://github.com/goralang/Gora/releases/tag/v2.4.0)。[六平台验收](https://github.com/goralang/Gora/actions/runs/51702759295)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
 
+## 2.5 候选验收
+
+[六阶段计划](docs/PLAN-2.5.md)围绕[选中一个测试](docs/guides/projects.md#单独运行一个测试)展开。已完成语法发现、精确选择、结构化检查和测试报告。评分库 5 个用例覆盖 20 行、16 个分支方向。[成本与升级对照](docs/benchmarks/tests-2.5.md)记录了四成员工作区与旧版回退。六平台候选、标签构建及公开附件复核完成后，编辑器插件将单独对接并发布。
+
 ## 2.4 已交付
 
 [第一阶段](docs/PLAN-2.4.md)已用 2.3 SDK 跑通[批量评分](docs/EXAMPLES.md#批量评分)。命令行与 HTTP 共用分数校验，32 组输入记录了两种解码方式的差异。已有[性能基线](docs/benchmarks/scores.md)。

@@ -1,0 +1,186 @@
+{
+  "platform": "Linux-7.3.11-300.fc45.x86_64-x86_64-with-glibc2.44",
+  "tools": {
+    "previous": {
+      "version": "gorac v2.4.0 (26532a417f9a651ed17236336a015b82a11d0695, LLVM, linux/amd64)",
+      "sha256": "436730dbc119e9033ece6da43e7bba2b001221fd806c7663d4620c6563d5e720"
+    },
+    "candidate": {
+      "version": "gorac v2.5.0-dev+local (bb7cc48a545962ba7da556cb8020816b1eba399f, LLVM, linux/amd64)",
+      "sha256": "680388b5d737824812cf039d453aee6621b63b51e81ac7a885cae2137d4b654f"
+    }
+  },
+  "rounds": 8,
+  "members": 4,
+  "cases": 32,
+  "jobs": 2,
+  "sha256": {
+    "emit": "1648529ac5b8fbe12115ba98221578f53b28be4b827480c6411efe63d1064596",
+    "legacy": "36cd87fac9b0da0f80ea1fa912c46fb06fa015cc5e73fd853373f5ceebcdb109",
+    "batch": "14132cde33f565d17e7abb2a598e57bbe55bf5f529c6335e1e2c2a615cd4d104"
+  },
+  "median_ms": {
+    "previous": {
+      "emit": 2339.618,
+      "legacy": 390.591,
+      "cold": 713.963,
+      "warm": 214.317
+    },
+    "candidate": {
+      "emit": 2269.63,
+      "legacy": 388.52,
+      "cold": 713.044,
+      "warm": 211.78,
+      "list": 22.475,
+      "json": 215.005,
+      "exact_cold": 468.072,
+      "exact": 83.873
+    }
+  },
+  "trials_ms": [
+    {
+      "previous": {
+        "emit": 2287.414,
+        "legacy": 388.053,
+        "cold": 711.343,
+        "warm": 216.049
+      },
+      "candidate": {
+        "emit": 2219.79,
+        "legacy": 397.753,
+        "cold": 707.632,
+        "warm": 212.225,
+        "list": 23.205,
+        "json": 225.44,
+        "exact_cold": 457.13,
+        "exact": 83.988
+      }
+    },
+    {
+      "candidate": {
+        "emit": 2218.616,
+        "legacy": 388.404,
+        "cold": 730.799,
+        "warm": 234.409,
+        "list": 23.764,
+        "json": 223.525,
+        "exact_cold": 468.801,
+        "exact": 84.497
+      },
+      "previous": {
+        "emit": 2278.098,
+        "legacy": 392.435,
+        "cold": 715.68,
+        "warm": 231.434
+      }
+    },
+    {
+      "previous": {
+        "emit": 2631.729,
+        "legacy": 397.808,
+        "cold": 705.387,
+        "warm": 212.585
+      },
+      "candidate": {
+        "emit": 2319.469,
+        "legacy": 388.637,
+        "cold": 719.374,
+        "warm": 211.335,
+        "list": 22.421,
+        "json": 202.118,
+        "exact_cold": 468.086,
+        "exact": 84.115
+      }
+    },
+    {
+      "candidate": {
+        "emit": 2216.591,
+        "legacy": 387.802,
+        "cold": 706.851,
+        "warm": 211.092,
+        "list": 22.529,
+        "json": 215.512,
+        "exact_cold": 457.767,
+        "exact": 84.758
+      },
+      "previous": {
+        "emit": 2877.73,
+        "legacy": 398.218,
+        "cold": 707.034,
+        "warm": 221.852
+      }
+    },
+    {
+      "previous": {
+        "emit": 2483.33,
+        "legacy": 388.167,
+        "cold": 731.419,
+        "warm": 221.641
+      },
+      "candidate": {
+        "emit": 2914.917,
+        "legacy": 377.893,
+        "cold": 733.439,
+        "warm": 201.128,
+        "list": 21.502,
+        "json": 211.906,
+        "exact_cold": 468.192,
+        "exact": 83.249
+      }
+    },
+    {
+      "candidate": {
+        "emit": 2453.508,
+        "legacy": 388.161,
+        "cold": 705.107,
+        "warm": 233.008,
+        "list": 21.004,
+        "json": 214.499,
+        "exact_cold": 468.059,
+        "exact": 83.625
+      },
+      "previous": {
+        "emit": 2366.073,
+        "legacy": 387.78,
+        "cold": 714.537,
+        "warm": 211.176
+      }
+    },
+    {
+      "previous": {
+        "emit": 2279.848,
+        "legacy": 388.748,
+        "cold": 713.388,
+        "warm": 210.644
+      },
+      "candidate": {
+        "emit": 2199.513,
+        "legacy": 389.079,
+        "cold": 718.456,
+        "warm": 213.378,
+        "list": 23.143,
+        "json": 223.191,
+        "exact_cold": 477.548,
+        "exact": 83.48
+      }
+    },
+    {
+      "candidate": {
+        "emit": 2936.418,
+        "legacy": 392.62,
+        "cold": 696.836,
+        "warm": 210.627,
+        "list": 22.105,
+        "json": 212.026,
+        "exact_cold": 468.044,
+        "exact": 83.758
+      },
+      "previous": {
+        "emit": 2313.163,
+        "legacy": 461.258,
+        "cold": 717.021,
+        "warm": 211.416
+      }
+    }
+  ]
+}

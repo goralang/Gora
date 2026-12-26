@@ -40,7 +40,11 @@ Linux 和 macOS 使用 [build.sh](../../toolchain/build.sh)，Windows 使用 [bu
 
 ### 改进诊断和编辑器时的引导
 
-第四阶段沿用第三阶段的运行时，用第三阶段种子重建编译器。Linux amd64 的 L1、L2、L3 与重放 IR 完全一致。再次用清单中固定的 v2.3.0 正式编译器输出同一份源码的 IR，分别核对并剥离运行时前缀，得到相同的主体。当前主体 SHA-256 为 `2f8dbe191c8a340f6f60bcca8859b7db535b577794a52b6513d179f7c24674ba`。
+第四阶段沿用第三阶段的运行时，用第三阶段种子重建编译器。Linux amd64 的 L1、L2、L3 与重放 IR 完全一致。再次用清单中固定的 v2.3.0 正式编译器输出同一份源码的 IR，分别核对并剥离运行时前缀，得到相同的主体。当时的主体 SHA-256 为 `2f8dbe191c8a340f6f60bcca8859b7db535b577794a52b6513d179f7c24674ba`。
+
+### 测试工具更新时的引导
+
+2.5 复用 2.4 的运行时。先在带有旧种子的源码树运行 `sh toolchain/build.sh`，核对 L1、L2、L3 与重放。再用 [v2.4.0 正式包](https://github.com/goralang/Gora/releases/tag/v2.4.0)的 Linux amd64 编译器对同一份源码执行 `gorac emit examples/gorac.gr`。五份 LLVM 完全相同。移除 `runtime.ll`、`values.ll`、`posix.ll` 的连续前缀后得到 5,376,238 字节，主体 SHA-256 为 `bc65e2708a839fa72ba40aa8052abbbd4357f4a3d80633489e9d485da7941140`。固定种子直接来自正式包，不依赖开发中用于定位迭代预算的过渡构建。
 
 ## 独立构建验收
 

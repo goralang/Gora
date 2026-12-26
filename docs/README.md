@@ -1,6 +1,6 @@
 # Gora 文档
 
-第一次接触 Gora，按前两节顺序阅读。已经在写代码，直接查第三节。从 2.3 升级到 2.4 请先看[升级与回退](spec/04-compatibility.md#从-23-升级到-24)。各阶段交付内容见 [2.4 计划](PLAN-2.4.md)和 [2.3 计划](PLAN-2.3.md)。
+第一次接触 Gora，按前两节顺序阅读。已经在写代码，直接查第三节。从 2.4 升级到 2.5 请先看[升级与回退](spec/04-compatibility.md#从-24-升级到-25)。各阶段交付内容见 [2.5 计划](PLAN-2.5.md)、[2.4 计划](PLAN-2.4.md)和 [2.3 计划](PLAN-2.3.md)。
 
 ## 1. 入门
 
@@ -20,6 +20,7 @@
 | --- | --- |
 | 语法与求值 | [语法速查与优先级](spec/01-language.md#语法速查) · [完整规范](spec/01-language.md) |
 | 函数与服务 | [内置和标准库](spec/03-api.md) · [路由](spec/03-api.md#路由与响应) · [通道](spec/03-api.md#请求内并发) · [值与内存](spec/03-api.md#值与内存) · [模板](spec/03-api.md#html-模板) |
+| 测试与 CI | [单独运行一个测试](guides/projects.md#单独运行一个测试) · [结构化报告](spec/02-compiler.md#结构化报告) · [选择与编译成本](benchmarks/tests-2.5.md) |
 | 工具与兼容 | [gorac 参数、退出码与诊断](spec/02-compiler.md) · [兼容、升级与回退](spec/04-compatibility.md) |
 
 ## 4. 实战与编译器内部
