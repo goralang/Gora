@@ -4,32 +4,34 @@
 
 ## 连接 VS Code
 
-推荐 VS Code 1.99 或更高版本，搭配 Gora 2.5 或更高版本的 SDK 及 [Gora for VS Code v0.5.0](https://github.com/goralang/gora-vscode/releases/tag/v0.5.0)。扩展单独在 GitHub 发布，未上架插件市场，也不包含编译器。
+推荐 VS Code 1.99 或更高版本，搭配 Gora 2.6 或更高版本的 SDK 及 [Gora for VS Code v0.6.0](https://github.com/goralang/gora-vscode/releases/tag/v0.6.0)。扩展单独在 GitHub 发布，未上架插件市场，也不包含编译器。
 
 1. 安装 [Gora SDK](llvm.md#系统安装包)，重启终端和 VS Code，运行 `gorac version`。命令找不到时检查 [PATH](llvm.md#设置环境变量)。使用 WSL、SSH 或开发容器时，在工作区所在的环境安装 SDK 和扩展。
-2. 下载 [gora-vscode-0.5.0.vsix](https://github.com/goralang/gora-vscode/releases/download/v0.5.0/gora-vscode-0.5.0.vsix) 与插件专用的 [SHA256SUMS](https://github.com/goralang/gora-vscode/releases/download/v0.5.0/SHA256SUMS)。在下载目录用 Linux 的 `sha256sum -c SHA256SUMS` 或 macOS 的 `shasum -a 256 -c SHA256SUMS` 校验。Windows 用 `Get-FileHash .\gora-vscode-0.5.0.vsix -Algorithm SHA256` 比对摘要。SDK 的校验清单与插件同名，请分开存放。
+2. 下载 [gora-vscode-0.6.0.vsix](https://github.com/goralang/gora-vscode/releases/download/v0.6.0/gora-vscode-0.6.0.vsix) 与插件专用的 [SHA256SUMS](https://github.com/goralang/gora-vscode/releases/download/v0.6.0/SHA256SUMS)。在下载目录用 Linux 的 `sha256sum -c SHA256SUMS` 或 macOS 的 `shasum -a 256 -c SHA256SUMS` 校验。Windows 用 `Get-FileHash .\gora-vscode-0.6.0.vsix -Algorithm SHA256` 比对摘要。SDK 的校验清单与插件同名，请分开存放。
 
-   v0.5.0 的 VSIX 文件 SHA-256 为 `996c3bb29ae6e581ba2f9c5484860f1bbed6c33bfdc1727753205d8edd8ea02a`。
+   v0.6.0 的 VSIX 文件 SHA-256 为 `bf7b2d3e1c4fcd59fcf161eea20cd0c1a11a26f806f69da536aaca39adb1cbd8`。
 
 3. 在扩展视图的“…”菜单选择“从 VSIX 安装”，选中刚校验的文件。也可以在下载目录执行以下命令。
 
 ```sh
-code --install-extension ./gora-vscode-0.5.0.vsix
+code --install-extension ./gora-vscode-0.6.0.vsix
 ```
 
 打开可信文件夹中的 `.gr` 文件。语言状态显示 `Gora: Native LSP` 时，扩展已自动启动 `gorac lsp --stdio`。无需配置 `gora.serverPath`。用下文的[模块示例](#验证和限制)检查诊断和跳转。
 
 ### 代码片段
 
-插件 v0.5.0 支持浮点数、函数类型标注和循环控制语句的语法着色。使用 2.3 或更高版本的 SDK 时，在 `.gr` 文件中输入以下前缀并选中对应的补全项，按 Tab 切换占位符。也可以执行“插入代码片段”，搜索 `Gora 2.3`。
+在 `.gr` 文件中输入前缀并选中对应的补全项，按 Tab 切换占位符。也可以执行“插入代码片段”，搜索 `Gora 2.3` 或 `Gora 2.6`。
 
 | 前缀 | 插入位置 | 默认行为 |
 | --- | --- | --- |
 | `grfn` | 文件顶层 | 定义带参数和返回类型的 `twice`，调用 `twice(21)` 得到 `42` |
 | `grloop` | 函数体 | 遍历整数，跳过负数并在遇到零时退出 |
 | `grjson` | 文件开头 | 导入 `std/json` 并定义 `readPort`，返回 `result[int, string]` |
+| `grbatch` | 文件顶层 | 声明带编号、标签、温度和开关四列的 `Batch` 记录 |
+| `grcolumn` | 文件开头 | 导入 `std/json` 并定义 `readColumn`，默认读取 `ids` 整数列 |
 
-使用 2.2 SDK 时仍可运行旧项目，以上片段从 2.3 起可用。查找未打开的文件请参阅[工作区符号搜索](#工作区符号搜索)。
+前三个片段需要 Gora 2.3 或更高版本。后两个片段需要 Gora 2.6。`grcolumn` 的第三个占位符决定返回类型和读取函数，例如选择 `float` 会生成 `result[[float], string]` 和 `json.as_floats`。同一文件中只保留一份 `json` 导入。查找未打开的文件请参阅[工作区符号搜索](#工作区符号搜索)。
 
 ### 配置与切换
 
@@ -56,6 +58,10 @@ code --install-extension ./gora-vscode-0.5.0.vsix
 
 扩展以所选文件的目录为工作目录，执行 `gorac run <文件>`，跳过 `gora.entry` 和项目默认入口。例如，在项目中右键运行 `tools/demo.gr` 时，程序从 `tools` 目录读取相对路径。编辑器右上角的运行按钮和“Gora: 运行”仍按下表的项目规则选择入口。
 
+要给程序传入一个文件，在单个源码文件的右键菜单中点“选择输入文件并运行 Gora…”。选择后运行 `gorac run <源码> -- <输入文件>`，`args()[0]` 收到一个完整路径。请先保存源码和输入文件。取消选择不会启动任务，普通运行也不会带上之前的参数。若路径含有 `${…}`，VS Code 可能替换其中的变量，扩展会提示改名或在终端运行。
+
+用 Gora 2.6 试跑[批量采样](../EXAMPLES.md#批量采样)时，右键 `examples/telemetry/main.gr`，用新命令选择示例中的 `batch.json`，在任务终端查看结果。选择输入文件也适用于 Gora 2.2 至 2.5 的命令行程序。
+
 在命令面板搜索 `Gora` 可找到以下命令。项目命令从当前文件向上查找清单，范围限于当前 VS Code 文件夹。要同时操作多个成员，请打开包含 `gora.work` 的目录。
 
 | 命令 | 行为 |
@@ -78,6 +84,8 @@ code --install-extension ./gora-vscode-0.5.0.vsix
 - **兼容**　若使用 Gora 2.2 至 2.4、把 `gora.testExplorer` 设为 `false`，或选择扫描范围外的测试文件，右键运行测试会改用任务终端。要按命令行的项目发现范围或 `gora.work` 成员清单运行，请选“测试项目”或“测试工作区”。
 
 ## 参数提示
+
+在 VS Code 中确认语言状态为 `Gora: Native LSP`，且 `editor.parameterHints.enabled` 已启用。原地升级 SDK 后，执行“Gora: 重启语言服务器”。使用外部服务时，提示能力由该服务决定。
 
 从 2.6 起，`gorac lsp --stdio` 支持 [`textDocument/signatureHelp`](https://github.com/microsoft/language-server-protocol/blob/gh-pages/_specifications/lsp/3.17/language/signatureHelp.md)。客户端在输入 `(` 或 `,` 时可请求提示，在 `)` 后可重新请求外层调用。也可以使用编辑器的“触发参数提示”命令。
 
@@ -109,7 +117,7 @@ code --install-extension ./gora-vscode-0.5.0.vsix
 
 使用 **2.4 SDK** 时，在示例副本的 `lib/helper.gr` 末尾添加 `pub keep(xs:[int]):[int]=>xs`，将入口中的 `helper.twice(21)` 换成 `helper.keep([1, 2])`。悬停和补全都显示 `keep(xs: [int]): [int]`。先保存这两个文件，再在库里把两处 `[int]` 改为 `[string]`，无需保存就能在入口的 `1` 看到 E096。撤销改动或关闭并放弃库文件的编辑，诊断消失。悬停在 `args()` 或 `split` 上可查看字符串数组返回类型。要查看[跨调用警告](../spec/02-compiler.md#可选类型警告)，启用 `gora.warnTypes`。
 
-插件 v0.5.0 支持 Gora 2.4 的[一维数组标注](../spec/01-language.md#一维数组标注)着色。在上例的参数和返回标注中，`[int]` 和 `[string]` 里的元素类型与标量类型使用相同的语法着色规则。
+插件 v0.6.0 为[一维数组标注](../spec/01-language.md#一维数组标注)着色。Gora 2.4 和 2.5 可在参数与普通返回类型中使用 `[int]`、`[string]`。Gora 2.6 还支持 `[float]`、`[bool]`，四种数组均可用于记录字段和 `result` 的成功值。
 
 | 功能 | 范围 |
 | --- | --- |

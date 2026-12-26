@@ -16,7 +16,7 @@
 
 从 2.1.1 升级请完整替换 SDK。项目工具和原生语言服务见[兼容与回退](docs/spec/04-compatibility.md#从-211-升级到-22)。
 
-使用 VS Code 时，请另行[下载 Gora 插件 v0.5.0（VSIX）](https://github.com/goralang/gora-vscode/releases/download/v0.5.0/gora-vscode-0.5.0.vsix)，按[安装指南](docs/guides/lsp.md#连接-vs-code)核对插件摘要并安装。扩展自动接入 SDK 的语言服务，支持[运行单个文件、测试项目和检查工作区](docs/guides/lsp.md#运行与测试)。搭配 Gora 2.5 或更高版本，可以在[测试视图](docs/guides/lsp.md#测试视图)按函数运行和查看覆盖率。
+使用 VS Code 时，请另行[下载 Gora 插件 v0.6.0（VSIX）](https://github.com/goralang/gora-vscode/releases/download/v0.6.0/gora-vscode-0.6.0.vsix)，按[安装指南](docs/guides/lsp.md#连接-vs-code)核对插件摘要并安装。扩展自动接入 SDK 的语言服务，支持[选择输入文件运行、测试项目和检查工作区](docs/guides/lsp.md#运行与测试)。Gora 2.5 起可以在[测试视图](docs/guides/lsp.md#测试视图)按函数运行和查看覆盖率，2.6 起可在调用处查看[参数提示](docs/guides/lsp.md#参数提示)。
 
 ## 快速开始
 

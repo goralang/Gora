@@ -67,11 +67,11 @@ Linux 预编译包需要 glibc 2.38 或更高版本，macOS 最低部署目标�
 
 ### VS Code 插件
 
-[下载 Gora for VS Code v0.5.0（VSIX）](https://github.com/goralang/gora-vscode/releases/download/v0.5.0/gora-vscode-0.5.0.vsix) · [插件校验文件](https://github.com/goralang/gora-vscode/releases/download/v0.5.0/SHA256SUMS) · [安装与使用](docs/guides/lsp.md#连接-vs-code)
+[下载 Gora for VS Code v0.6.0（VSIX）](https://github.com/goralang/gora-vscode/releases/download/v0.6.0/gora-vscode-0.6.0.vsix) · [插件校验文件](https://github.com/goralang/gora-vscode/releases/download/v0.6.0/SHA256SUMS) · [安装与使用](docs/guides/lsp.md#连接-vs-code)
 
-安装 Gora 2.2 或更高版本的 SDK 后，在 VS Code 扩展视图选择“从 VSIX 安装”。在可信工作区中，保存改动后右键单击 `.gr` 文件，选择[“运行 Gora 文件”](docs/guides/lsp.md#运行与测试)即可直接运行该文件。编辑器右上角的运行按钮仍按项目规则选择入口。
+安装 Gora 2.2 或更高版本的 SDK 后，在 VS Code 扩展视图选择“从 VSIX 安装”。在可信工作区中，保存改动后右键单击 `.gr` 文件，选择[“运行 Gora 文件”](docs/guides/lsp.md#运行与测试)即可直接运行该文件。点击“选择输入文件并运行 Gora…”可将一份数据文件的路径传给程序。编辑器右上角的运行按钮仍按项目规则选择入口。
 
-搭配 Gora 2.5 或更高版本，可在[测试视图](docs/guides/lsp.md#测试视图)单独运行用例和查看覆盖率。右键单击 `*_test.gr`，选择“运行文件中的测试”，可运行整个文件。Gora 2.2 至 2.4 仍可从任务终端查看测试结果。
+搭配 Gora 2.6 可查看[调用参数提示](docs/guides/lsp.md#参数提示)，也可用 [`grcolumn`](docs/guides/lsp.md#代码片段) 生成严格读取 JSON 列的函数。2.5 起可在[测试视图](docs/guides/lsp.md#测试视图)单独运行用例和查看覆盖率。右键单击 `*_test.gr`，选择“运行文件中的测试”，可运行整个文件。Gora 2.2 至 2.4 仍可从任务终端查看测试结果。
 
 插件支持原生诊断、跳转、格式化和 Gora 2.4 的数组标注着色。搭配 Gora 2.3 或更高版本，可用 `grfn`、`grloop` 和 `grjson` 插入[代码片段](docs/guides/lsp.md#代码片段)。插件独立发布，未上架插件市场。
 

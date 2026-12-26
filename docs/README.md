@@ -8,7 +8,7 @@
 2. [认识 Gora](LANGUAGE.md) · 把名单统计工具改成 HTTP 服务。
 3. [示例索引](EXAMPLES.md) · 按使用场景选择可运行的项目。
 4. [项目、Git 依赖与测试](guides/projects.md) · 建立项目，锁定版本并离线重建。
-5. [下载 VS Code 插件 v0.5.0](https://github.com/goralang/gora-vscode/releases/download/v0.5.0/gora-vscode-0.5.0.vsix) · [安装与校验](guides/lsp.md#连接-vs-code) · [运行单个文件与测试项目](guides/lsp.md#运行与测试) · [测试视图和覆盖率](guides/lsp.md#测试视图) · [语言服务范围](guides/lsp.md#验证和限制)。
+5. [下载 VS Code 插件 v0.6.0](https://github.com/goralang/gora-vscode/releases/download/v0.6.0/gora-vscode-0.6.0.vsix) · [安装与校验](guides/lsp.md#连接-vs-code) · [选择输入文件运行](guides/lsp.md#运行与测试) · [参数提示](guides/lsp.md#参数提示) · [代码片段](guides/lsp.md#代码片段) · [测试视图和覆盖率](guides/lsp.md#测试视图) · [语言服务范围](guides/lsp.md#验证和限制)。
 
 ## 2. 语言指南
 

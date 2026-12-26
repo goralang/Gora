@@ -51,3 +51,9 @@
 用 2.5 正式编译器独立复核[引导主体](design/bootstrap.md#扩展数组与批量读取时的引导)。[候选构建](https://github.com/goralang/Gora/actions/runs/51926069769)和[正式构建](https://github.com/goralang/Gora/actions/runs/51928589634)使用[同一提交](https://github.com/goralang/Gora/commit/afa56440ba9453e10f326642c4127f36a467aa80)。六个平台均通过原生自举、离线恢复、安装卸载和[完整回归](TESTING.md#v2-验收)。每个 SDK 含 129 个文件。对每个版本和平台，首次自举与离线恢复生成的三代编译器逐字节相同。候选包与正式包的版本标识不同，每代 IR 和回归计数一致。
 
 [v2.6.0](https://github.com/goralang/Gora/releases/tag/v2.6.0) 已公开。匿名下载 6 份便携归档、8 个安装包和校验清单，逐一对照正式构建及草稿。Linux amd64 公开包再次通过示例、升级与回退。移除编译器和宿主对象后，在隔离环境中从包内材料离线重建，并重跑完整回归。
+
+## VS Code 扩展
+
+SDK 公开验收完成后，[Gora for VS Code v0.6.0](https://github.com/goralang/gora-vscode/releases/tag/v0.6.0) 也已发布。可[选择一个输入文件运行](guides/lsp.md#运行与测试)，通过[代码片段](guides/lsp.md#代码片段)生成带类型的记录和 JSON 列读取函数。原生语言服务提供[参数提示](guides/lsp.md#参数提示)。
+
+[三平台 CI](https://github.com/goralang/gora-vscode/actions/runs/51941492656) 在 Linux、macOS 和 Windows 各通过 33 项单元测试，并用 v2.6.0 正式 SDK 核对采样输入、错误位置、参数提示和测试报告。在 Linux amd64 的 VS Code 1.151.1 中安装公开 VSIX，搭配 2.2.1、2.3.0、2.4.0、2.5.0 和 2.6.0 五版 SDK 通过 56 组场景。
