@@ -94,6 +94,8 @@ true false true
 
 2.9 还支持 `loop key, value in lines` 同时读取键和值，用 `len(lines)` 获取键数。`dict.get_or(lines, "Span", -1)` 会取到已存入的 `none`，只有读取 `"Other"` 才会选用 `-1`。参见[字典的缺键与空值](../spec/03-api.md#字典的缺键与空值)。
 
+2.10 的[排名库](../../examples/receiving/ranking.gr)从同目录导入汇总库，再从 `std/sort` 导入排序函数。它只对数量数组求下标，读取原分组记录时仍能拿到首行和行数。参见[稳定排序](../spec/03-api.md#稳定排序)。
+
 ## 按节点编号遍历声明树
 
 [tree.gr](../../examples/tree.gr) 从[节点库](../../examples/lib/node.gr)读取两个字段节点。`fields[] = len(nodes)` 先记下下一个节点的编号，`nodes[] = node` 再加入节点。`fields` 是子列表的局部副本，完成后用 `children[0] = fields` 写回。

@@ -51,6 +51,19 @@ app 8080 {
 
 继续查阅[内置与标准库 API](docs/spec/03-api.md)、[语法速查](docs/spec/01-language.md#语法速查)、[命令与退出码](docs/spec/02-compiler.md)和[编辑器配置](docs/guides/lsp.md)。
 
+## 试用 2.10 开发版
+
+想按数量排列货号，又要保留货号与数量的对应关系，可以用 `sort.indices_desc(totals)` 取得[稳定排序后的原下标](docs/spec/03-api.md#稳定排序)。[入库排名](docs/EXAMPLES.md#入库排名)会把并列第二的两种货物都列入前两名。
+
+从源码构建后试跑两份输入。第一份返回 C 和泵😀。第二份有一个负数，程序保留有效排名、报告错误行，以 1 退出。
+
+```sh
+./dist/sdk/gorac run examples/receiving/rank.gr -- examples/receiving/rank-valid.json
+./dist/sdk/gorac run examples/receiving/rank.gr -- examples/receiving/rank.json
+```
+
+在编辑器里可从总量数组[逐层扩大选区](docs/guides/lsp.md#逐层扩大选区)。已有项目请先看[从 2.9 升级](docs/spec/04-compatibility.md#从-29-升级到-210)。
+
 ## 下载稳定版
 
 [Gora v2.9.0](https://github.com/goralang/Gora/releases/tag/v2.9.0) 用 [`loop sku, total in counts`](docs/spec/01-language.md#遍历字典) 按首次插入顺序读取字典的键和值。[`dict.get_or`](docs/spec/03-api.md#字典的缺键与空值) 只在缺键时返回默认值。编辑器会在 `Count(i, 0, 0)` 的参数前[显示字段名](docs/guides/lsp.md#构造字段提示)。

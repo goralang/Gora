@@ -71,7 +71,7 @@ infer(nodes, imports, pos, budget) => {
             if module == "std/dict" && name == "new" {
                 ret "string"
             }
-            if alias == "" && tree.one(name, "chan args split push") || module == "std/dict" && name == "keys" || module == "std/bytes" || module == "std/text" {
+            if alias == "" && tree.one(name, "chan args split push") || module == "std/dict" && name == "keys" || module == "std/bytes" || module == "std/text" || module == "std/sort" {
                 ret "int"
             }
         }
@@ -132,3 +132,11 @@ infer(nodes, imports, pos, budget) => {
 }
 
 pub key(nodes, imports, pos) => infer(nodes, imports, pos, 64)
+
+pub item(nodes, imports, pos, name) => {
+    let expr = nodes[pos]
+    if expr.count == 1 && nodes[expr.first].edge == "Args" && imports[src.get(expr, "Qualifier")] == "std/sort" && tree.one(src.get(expr, "Text"), "indices indices_desc") {
+        ret "loop " + name + ": int"
+    }
+    ret "loop " + name
+}

@@ -22,6 +22,10 @@ pub itemKind(kind) => {
     ret ""
 }
 
+// Array literals, sorted copies and immutable loads may carry proven
+// elements. On a user call the same slots describe its arguments instead.
+pub knownItems(value) => value.kind == "array" || (starts_with(value.kind, "[") && value.op != "call" && len(value.kinds) > 0)
+
 pub require(file, at, want, got, code) => {
     if want != "" {
         if got != "" {
@@ -38,7 +42,7 @@ pub contract(file, env, at, want, value, code) => {
         ret symbols.mismatch(file, at, env, code, want, value.kind)
     }
     let item = itemKind(want)
-    if item != "" && value.kind == "array" {
+    if item != "" && knownItems(value) {
         let~ i = 0
         loop kind in value.kinds {
             if kind != item {
@@ -223,7 +227,7 @@ pub parameter(op, i) => {
         ret "int"
     }
     if i == 0 {
-        if tree.one(op, "join push") {
+        if tree.one(op, "join push") || starts_with(op, "std/sort.") {
             ret "array"
         }
         if tree.one(op, "std/dict.keys std/dict.has std/dict.get_or") {
@@ -277,7 +281,7 @@ httpAllowed(op) => {
     if tree.one(op, "std/time.sleep_ms std/random.bytes") {
         ret false
     }
-    ret tree.one(split(op, ".")[0], "std/dict std/text std/num std/time std/log std/math std/random")
+    ret tree.one(split(op, ".")[0], "std/dict std/sort std/text std/num std/time std/log std/math std/random")
 }
 
 logEvent(value) => {
@@ -350,6 +354,29 @@ resolve(file, n, env, locals, shape) => {
     ret [op, count, sym, dict.has(env, "$http")]
 }
 
+// A declared array may be empty. Reject only known elements and keep the
+// literal positions for a surrounding field, argument or return contract.
+sortedStep(file, at, op, value) => {
+    if knownItems(value) && len(value.kinds) > 0 {
+        loop i, kind in value.kinds {
+            if i > 0 || !tree.one(kind, "int float string") {
+                ret src.reject(file, value.keys[i], "E100", op)
+            }
+        }
+        if symbols.permutation(op) {
+            ret ir.Step("intrinsic", at, 1, op, "[int]", 0, [at], ["int"])
+        }
+        ret ir.Step("intrinsic", at, 1, op, "[" + value.kinds[0] + "]", 0, value.keys, value.kinds)
+    }
+    if symbols.permutation(op) {
+        ret ir.step("intrinsic", at, 1, op, "[int]")
+    }
+    if itemKind(value.kind) != "" {
+        ret ir.step("intrinsic", at, 1, op, value.kind)
+    }
+    ret ir.step("intrinsic", at, 1, op, "array")
+}
+
 call(file, nodes, n, env, shape, expected, target, inputs) => {
     let op = target[0]
     let count = target[1]
@@ -401,7 +428,7 @@ call(file, nodes, n, env, shape, expected, target, inputs) => {
         if count >= 0 {
             if sym.id == "" {
                 if argument(op, i, value.kind) == false {
-                    if starts_with(op, "std/time.") || starts_with(op, "std/log.") || starts_with(op, "std/math.") || starts_with(op, "std/random.") || starts_with(op, "std/env.") || starts_with(op, "std/path.") || starts_with(op, "std/json.") || tree.one(op, "std/dict.get_or std/fs.read_text std/fs.write_text std/fs.read_limit std/fs.kind std/fs.size std/fs.exists read_file write_file std/bytes.from_text std/bytes.from_array std/bytes.to_text std/fs.read_bytes std/bytes.concat std/fs.write_bytes std/fs.read_lines std/fs.write_lines std/io.write_stdout std/io.write_stderr") {
+                    if starts_with(op, "std/time.") || starts_with(op, "std/log.") || starts_with(op, "std/math.") || starts_with(op, "std/random.") || starts_with(op, "std/env.") || starts_with(op, "std/path.") || starts_with(op, "std/json.") || starts_with(op, "std/sort.") || tree.one(op, "std/dict.get_or std/fs.read_text std/fs.write_text std/fs.read_limit std/fs.kind std/fs.size std/fs.exists read_file write_file std/bytes.from_text std/bytes.from_array std/bytes.to_text std/fs.read_bytes std/bytes.concat std/fs.write_bytes std/fs.read_lines std/fs.write_lines std/io.write_stdout std/io.write_stderr") {
                         ret src.reject(file, pos, "E014", op)
                     }
                     ret src.reject(file, at, "E014", op)
@@ -441,10 +468,13 @@ call(file, nodes, n, env, shape, expected, target, inputs) => {
         if tree.one(op, "chan exit print") {
             ret ir.step(op, at, n.count, "", builtin(op))
         }
+        if starts_with(op, "std/sort.") {
+            ret sortedStep(file, at, op, inputs[0])
+        }
         if op == "push" && dict.has(env, "$arrays") {
             let~ kinds = []
             let~ positions = []
-            if inputs[0].kind == "array" {
+            if knownItems(inputs[0]) {
                 kinds = inputs[0].kinds
                 positions = inputs[0].keys
             }
@@ -564,10 +594,10 @@ pub build(file, nodes, root, env, locals, expected) => {
                 if value.op == "array" && len(value.kinds) > 0 {
                     literalAt = value.at
                     literal = inputs
-                } else if value.op == "slice" && value.kind == "array" {
+                } else if value.op == "slice" && tag(value.kind) == "array" {
                     let base = inputs[0]
-                    if value.n == 1 {
-                        value = ir.Step("slice", value.at, 1, "", "array", 0, base.keys, base.kinds)
+                    if value.n == 1 && knownItems(base) {
+                        value = ir.Step("slice", value.at, 1, "", value.kind, 0, base.keys, base.kinds)
                     } else if base.at == literalAt {
                         value = literalSlice(value, inputs, literal)
                     }

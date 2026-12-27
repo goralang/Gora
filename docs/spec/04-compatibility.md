@@ -2,6 +2,15 @@
 
 适用于 [语言规范](01-language.md)与[命令行接口](02-compiler.md)。本页的核心样例覆盖自举和日常工具。服务的路由、通道、模板和资源边界同样按规范验收。
 
+## 从 2.9 升级到 2.10
+
+将新便携包完整解压到单独目录，保留原来的 SDK、已构建程序、项目源码和依赖锁。先用两套编译器的绝对路径分别运行 `gorac version`、`gorac check` 和 `gorac test --json`，再比较相同输入的结果。已有工作区可在依赖缓存完整时用 `gorac work verify --strict`、`gorac work install --locked --offline` 和 `gorac work test --json --cover-all` 复测。
+
+- **排序**　已有的函数名和循环写法保持有效。引入 [`std/sort`](03-api.md#稳定排序) 前确认数组的元素类型一致。按下标重排关联记录时，原来的第一次出现顺序决定并列顺序。降序用 `indices_desc`，整体反转升序结果会把并列项也反转。
+- **输入**　原有[入库汇总](../EXAMPLES.md#入库汇总)继续接受数组。[排名入口](../EXAMPLES.md#入库排名)接收带 `rows` 的对象，`limit` 指最后保留的名次。两者拥有独立的命令行和服务入口。
+- **编辑器**　重启语言服务后可用[逐层扩大选区](../guides/lsp.md#逐层扩大选区)。不发送该请求的客户端仍可继续使用原有功能。
+- **回退**　2.9 编译器读取 `import sort "std/sort"` 会报 E087。恢复兼容 2.9 的源码和锁文件，再切回旧 SDK，重启语言服务并重新构建。需要保留排名时，可先收集原下标，按键稳定归并，键相等时先取左边。已部署程序不会因更换 SDK 自动更新。
+
 ## 从 2.8 升级到 2.9
 
 先保留 2.8 的源码、SDK 和已构建程序，将 2.9 便携包解压到新目录。分别用两个编译器的绝对路径检查原项目、运行测试、比较相同输入的结果。工作区可在依赖已缓存时使用 `gorac work verify --strict`、`gorac work install --locked --offline` 和 `gorac work test --json --cover-all`。
@@ -121,6 +130,7 @@ Linux 预编译包的 glibc 要求从 2.34 提高到 2.38。升级前用 `ldd --
 | 数组和文本 | `len`、`push`、`byte_len`、`split`、`join`、`trim`、`upper`、`lower`、`contains`、`starts_with`、`ends_with`、`replace`、`is_alpha`、`is_digit` |
 | `std/num` | [十进制整数转换](01-language.md#十进制整数转换)，`parse_int` 返回结果，`format_int` 返回字符串 |
 | `std/text` | `byte_len`、`byte_slice`、`rune_count`、`split`。字符串下标、普通切片和遍历按码点，字节切片两端须落在码点边界 |
+| `std/sort` | 2.10 起，`asc`、`desc`、`indices`、`indices_desc` |
 | `std/dict` | `new`、`has`、`keys`、`get_or`（2.9 起） |
 | 命令行 | `args`、`print`、`exit`、`read_file`、`write_file`。文件路径相对进程工作目录解析，导入相对声明文件解析 |
 | `std/io` 和 `std/fs` | `write_stdout`、`write_stderr` 原样写入。按行读写使用 `read_lines`、`write_lines`，沿用 LF、CRLF 和末行规则 |

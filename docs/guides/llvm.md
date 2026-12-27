@@ -35,6 +35,8 @@
 | macOS | `sudo installer -pkg ./gorac_v2.9.0_darwin_arm64.pkg -target /` |
 | Windows PowerShell | `Start-Process -Wait -FilePath .\gorac_v2.9.0_windows_amd64.exe` |
 
+从 2.9 升级时，按[升级与回退说明](../spec/04-compatibility.md#从-29-升级到-210)保留原项目和编译器。运行[入库排名](../EXAMPLES.md#入库排名)核对稳定排序，再试用[逐层扩大选区](lsp.md#逐层扩大选区)。
+
 从 2.8 升级时，按[升级与回退说明](../spec/04-compatibility.md#从-28-升级到-29)保留旧环境。运行[入库汇总](../EXAMPLES.md#入库汇总)，再在编辑器中查看[构造字段提示](lsp.md#构造字段提示)。
 
 从 2.7 升级时，先保留原 SDK，按[2.8 升级与回退说明](../spec/04-compatibility.md#从-27-升级到-28)验证现有程序。试跑[库存预检](../EXAMPLES.md#库存预检)并在编辑器中[重命名循环变量](lsp.md#局部变量)。

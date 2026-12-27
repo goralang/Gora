@@ -86,6 +86,8 @@ pub summarize(line): result[Summary, string] => {
 
 如果还想按首次报名的顺序统计每个人出现几次，2.9 可以将循环里的 `seen[name] = true` 换成 `seen[name] = dict.get_or(seen, name, 0) + 1`。结束后用 `len(seen)` 取不同名字的总数，用 `loop name, count in seen { print(name, count) }` 逐个输出。完整代码见[遍历字典](spec/01-language.md#遍历字典)。
 
+若想按出现次数排列名字，2.10 可以先按字典顺序把姓名和次数分别加入两个数组，再用 `sort.indices_desc(counts)` 取得[排序后的下标](spec/01-language.md#按排序后的下标遍历)。次数相同的人会保持首次报名的顺序。
+
 ## 命令行入口
 
 ### report.gr

@@ -1,0 +1,49 @@
+import stock "library.gr"
+import json "std/json"
+import sort "std/sort"
+
+pub type Place { rank: int, sku: string, first: int, lines: int, quantity: int }
+pub type Ranking { received: int, accepted: int, distinct: int, limit: int, leaders: [Place], issues: [stock.Issue] }
+
+leaders(groups: [stock.Group], limit: int): [Place] => {
+    let~ totals = []
+    loop entry in groups {
+        totals[] = entry.quantity
+    }
+    let~ out = []
+    let~ rank = 0
+    let~ previous = 0
+    // Equal totals keep the first accepted row order. A tie may extend
+    // past the requested number of places.
+    loop i, pos in sort.indices_desc(totals) {
+        let entry = groups[pos]
+        if i == 0 || entry.quantity != previous {
+            rank = i + 1
+            if rank > limit {
+                break
+            }
+            previous = entry.quantity
+        }
+        out[] = Place(rank, entry.sku, entry.first, entry.lines, entry.quantity)
+    }
+    ret out
+}
+
+pub rank(doc): result[Ranking, string] => {
+    if json.kind(doc) != "dict" {
+        ret err("expected JSON object")
+    }
+    loop key, value in doc {
+        if key != "rows" && key != "limit" {
+            ret err("unexpected ranking field")
+        }
+    }
+    let limit = json.get_int_or(doc, "limit", 10)?
+    if limit < 1 || limit > 1024 {
+        ret err("limit must be between 1 and 1024")
+    }
+    let rows = json.get(doc, "rows")?
+    let batch = stock.summarize(rows)?
+    let top = leaders(batch.groups, limit)
+    ret ok(Ranking(batch.received, batch.accepted, batch.distinct, limit, top, batch.issues))
+}

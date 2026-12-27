@@ -24,6 +24,8 @@ class TestSelection(unittest.TestCase):
         self.assertIn("examples/inventory/valid.json", examples)
         self.assertIn("examples/receiving/sample.json", examples)
         self.assertIn("examples/receiving/valid.json", examples)
+        self.assertIn("examples/receiving/rank.json", examples)
+        self.assertIn("examples/receiving/rank-valid.json", examples)
         raw = subprocess.check_output(["git", "check-attr", "-z", "text", "eol", "--", *examples],
                                       cwd=check_repo.ROOT)
         attrs = raw.decode().split("\0")[2::3]

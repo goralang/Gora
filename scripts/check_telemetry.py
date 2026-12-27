@@ -105,9 +105,11 @@ def check_batches(work, cli, server, port, name, inputs, *, route="/alerts"):
     return count
 
 
-def check_sensor_tests(exe, src, work, env, *, cases=7, lines=41, branches=42):
+def check_sensor_tests(exe, src, work, env, *, cases=7, lines=41, branches=42,
+                       files=("library.gr",), folder=False):
     shutil.copytree(src, work)
-    run = subprocess.run([exe, "test", "library_test.gr", "--cover", "--cover-min", "100",
+    targets = [] if folder else ["library_test.gr"]
+    run = subprocess.run([exe, "test", *targets, "--cover", "--cover-min", "100",
                           "--branch-min", "100", "--json"], cwd=work, env=env,
                          capture_output=True, timeout=120)
     if run.returncode or run.stderr:
@@ -116,7 +118,7 @@ def check_sensor_tests(exe, src, work, env, *, cases=7, lines=41, branches=42):
     cov = report["coverage"]
     if (report["summary"] != dict(total=cases, passed=cases, failed=0, timeout=0, errors=0)
             or cov["lines"] != dict(hit=lines, total=lines) or cov["branches"] != dict(hit=branches, total=branches)
-            or list(cov["files"]) != ["library.gr"]):
+            or tuple(cov["files"]) != files):
         raise AssertionError(report)
     return [report["summary"]["passed"], cov["lines"]["hit"], cov["branches"]["hit"]]
 

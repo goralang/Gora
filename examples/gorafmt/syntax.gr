@@ -53,9 +53,10 @@ infix(ops, x) => {
 
 height(ops) => ops % 2 + ops / 2 % 2 + ops / 4 % 2 + ops / 8 % 2 + ops / 16
 
-parse(ts, library, strict) => {
+parse(ts, library, strict, locations) => {
     let~ stack = ["decl", "imports"]
     let~ marks = []
+    let~ spans = dict.new()
     let~ scopes = []
     let~ level = 0
     let~ ops = 0
@@ -194,13 +195,23 @@ parse(ts, library, strict) => {
             }
         }
         marks[] = mark
+        // LLVM and coverage need a lookup by byte offset. Reuse this
+        // pass and the lexer's code-point columns, including EOF.
+        if locations {
+            spans[model.decimal(t.span.start)] = t.span
+        }
         i = i + 1
+    }
+    if locations {
+        ret ok([marks, spans])
     }
     ret ok(marks)
 }
 
 // A compiler selects one grammar, without the formatter's fallback.
-pub validate(ts, library) => parse(ts, library, true)
+pub validate(ts, library) => parse(ts, library, true, false)
+
+pub withSpans(ts, library) => parse(ts, library, true, true)
 
 pub layout(tokens) => {
     let~ ts = []
@@ -211,12 +222,12 @@ pub layout(tokens) => {
             }
         }
     }
-    let first = parse(ts, false, false)
+    let first = parse(ts, false, false, false)
     first ? {
         ok(marks) => ret first
         err(d) => {
             if d.code == "E076" {
-                ret parse(ts, true, false)
+                ret parse(ts, true, false, false)
             }
             ret first
         }

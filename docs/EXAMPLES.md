@@ -14,6 +14,7 @@
 
 | 指南 | 可以验证什么 |
 | --- | --- |
+| [入库排名](#入库排名) | 2.10 版。按总量排名，保留截止名次上的全部并列货号 |
 | [入库汇总](#入库汇总) | 2.9 版。按首次接受的顺序合并相同货号，保留行号并找出错误字段 |
 | [库存预检](#库存预检) | 2.8 版。为缺失字段补默认值，一次列出所有有问题的行和字段，保留合格记录的原始下标 |
 | [按行采样](#按行采样) | 2.7 版。读取对象数组，用同一份输入验证命令行和服务，按行号和字段名定位错误 |
@@ -32,6 +33,65 @@
 | [编译器自举](guides/llvm.md#自举编译器) | 检查多文件程序、生成目标代码与连续重建 |
 
 服务示例使用 8080 端口。`dev` 只监听本机，`run` 默认监听所有网络接口。切换示例前按 Ctrl+C 停止。
+
+## 入库排名
+
+仓库想查看入库数量最多的两个名次。B 和 A 都是 5 件，应当同时列为第二名。Gora 2.10 的[排名库](../examples/receiving/ranking.gr)先调用[入库汇总](#入库汇总)，再把各组的 `quantity` 交给 [`sort.indices_desc`](spec/03-api.md#稳定排序)。按返回的原下标读取组记录，货号、数量和首次入库行就能一一对应。
+
+在 SDK 目录运行[命令行程序](../examples/receiving/rank.gr)。
+
+```sh
+./gorac run examples/receiving/rank.gr -- examples/receiving/rank-valid.json
+./gorac run examples/receiving/rank.gr -- examples/receiving/rank.json
+```
+
+[第一份输入](../examples/receiving/rank-valid.json)的 6 行都有效。C 有 8 件，泵😀 两行合计 7 件，排在第二。[第二份输入](../examples/receiving/rank.json)把 C 的数量改成了 `-1`。程序输出下面的报告并以 1 退出。这里为便于阅读加了换行。
+
+```json
+{
+  "accepted": 5,
+  "distinct": 4,
+  "issues": [{"field": "quantity", "reason": "negative quantity", "row": 4}],
+  "leaders": [
+    {"first": 0, "lines": 2, "quantity": 7, "rank": 1, "sku": "泵😀"},
+    {"first": 1, "lines": 1, "quantity": 5, "rank": 2, "sku": "B"},
+    {"first": 2, "lines": 1, "quantity": 5, "rank": 2, "sku": "A"}
+  ],
+  "limit": 2,
+  "received": 6
+}
+```
+
+- `rows` 必填，最多 1,024 行。顶层只接受 `rows` 和可选的 `limit`。省略 `limit` 时取 10，显式传入时须为 1 到 1,024 的整数。`null`、`2.0` 和字符串 `"2"` 都会报错。
+- `first` 与 `row` 是从 0 开始的输入行号。`rank` 从 1 开始，等于总量更大的货号数加一。相同总量按首次有效行排序。把第二份输入的 `limit` 改成 3，结果仍为三项。改成 4 时才会看到只有一件的 D。
+- `distinct` 统计全部有效货号，`leaders` 只列出名次不超过 `limit` 的货号。无效行不参与排名，`issues` 按输入顺序保留所有被拒行的首个问题。
+
+也可以在 SDK 根目录单独启动[排名服务](../examples/receiving/rank_server.gr)。它和入库汇总示例都监听 8080，切换前请先停止另一项服务。
+
+```sh
+./gorac run examples/receiving/rank_server.gr
+```
+
+在另一个终端进入同一目录，依次运行两条命令。预期分别得到 200 和 422。
+
+```sh
+curl -i -H 'Content-Type: application/json' --data-binary @examples/receiving/rank-valid.json http://127.0.0.1:8080/rank
+curl -i -H 'Content-Type: application/json' --data-binary @examples/receiving/rank.json http://127.0.0.1:8080/rank
+```
+
+| 结果 | CLI 退出码 | HTTP 状态 |
+| --- | ---: | ---: |
+| 所有行均有效，含空批次 | 0 | 200 |
+| 至少一行无效，返回其余行的排名 | 1 | 422 |
+| JSON 或顶层字段错误，或行数超限 | 1 | 400 |
+| 文件或请求体超过 1 MiB | 1 | 413 |
+
+CLI 参数个数错误时以 2 退出。一起运行[汇总测试](../examples/receiving/library_test.gr)与[排名测试](../examples/receiving/rank_test.gr)，应通过 22 个测试，覆盖库的 68 行和 56 个分支方向。
+
+```sh
+cd examples/receiving
+../../gorac test --cover --cover-min 100 --branch-min 100 --json
+```
 
 ## 入库汇总
 

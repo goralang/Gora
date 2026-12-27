@@ -9,6 +9,7 @@ import idx "index.gr"
 import hints "signature.gr"
 import members "members.gr"
 import inlay "inlay.gr"
+import selection "selection.gr"
 import w "protocol.gr"
 
 keywords() => "import pub type let if else loop in break continue ret true false none app GET POST view static go cors html layout component null"
@@ -16,6 +17,9 @@ keywords() => "import pub type let if else loop in break continue ret true false
 parameters(args, op, n) => {
     if n == 0 {
         ret "()"
+    }
+    if starts_with(op, "std/sort.") {
+        ret "(values)"
     }
     if symbols.jsonField(op) != "" {
         if n == 3 {
@@ -128,6 +132,8 @@ builtins(module) => {
             }
             if symbols.stringArray(qualified) {
                 detail = detail + ": [string]"
+            } else if symbols.permutation(qualified) {
+                detail = detail + ": [int]"
             } else if symbols.jsonField(qualified) != "" {
                 detail = detail + ": result[" + symbols.jsonField(qualified) + ", string]"
             } else if symbols.jsonArray(qualified) != "" {
@@ -341,6 +347,9 @@ formatting(doc) => {
 pub request(docs, doc, id, method, params) => {
     if method == "formatting" {
         ret w.reply(id, formatting(doc))
+    }
+    if method == "selectionRange" {
+        ret selection.request(doc, id, params["positions"])
     }
     if method == "inlayHint" {
         let range = params["range"]

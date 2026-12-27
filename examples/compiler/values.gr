@@ -10,6 +10,7 @@ import src "source.gr"
 import expr "expr.gr"
 import symbols "symbols.gr"
 import literals "literals.gr"
+import order "order.gr"
 
 // Use tagged dictionaries for the interpreted program's composite values.
 // User keys always live in a separate dictionary, including empty strings.
@@ -484,6 +485,9 @@ pub apply(file, at, op, args, arena) => {
         i = i + 1
     }
     let a = unpack(args[0], arena)
+    if starts_with(op, "std/sort.") {
+        ret order.sorted(file, at, op, a)
+    }
     if op == "std/math.abs" {
         ret wrapResult(math.abs(a))
     }

@@ -226,6 +226,7 @@ pub document(path, uri, version, source) => {
     d["source"] = source
     d["lines"] = split(source, "\n")
     d["ts"] = ts
+    d["ranges"] = ast[2]
     d["names"] = names
     d["records"] = records
     d["returns"] = returns

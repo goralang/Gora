@@ -60,6 +60,8 @@ main() => {
 
 2.9 还可用 `len(index)` 取得键数，或写 `loop key, value in index { print(key, value) }`，按[键的首次插入顺序](spec/01-language.md#遍历字典)读取。
 
+从 2.10 起，在文件顶部导入 `import sort "std/sort"` 后，`sort.asc([3, 1, 3])` 返回 `[1, 3, 3]`，`sort.indices_desc([3, 1, 3])` 返回 `[0, 2, 1]`。两个 3 的原下标 0 和 2 顺序不变。参见[按排序后的下标遍历](spec/01-language.md#按排序后的下标遍历)。
+
 `import` 必须写在其他声明前。标准库以 `std/` 开头。本地导入如 `import helper "lib/helper.gr"`，相对当前源文件解析，库用 `pub` 公开成员。对照[入口](../examples/modules.gr)和[库文件](../examples/lib/helper.gr)阅读。
 
 ## 4. 成功与失败

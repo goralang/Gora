@@ -1,0 +1,106 @@
+// Static evaluation must also work when building with the preceding SDK.
+// Use its byte slices for text and compare numeric values without subtraction.
+import bytes "std/bytes"
+import data "std/data"
+import src "source.gr"
+import tree "../frontend/tree.gr"
+import symbols "symbols.gr"
+
+pub work(items) => {
+    let n = len(items)
+    let~ width = 1
+    let~ steps = n * 3
+    loop item in items {
+        if width >= n {
+            break
+        }
+        steps = steps + n * 2
+        width = width * 2
+    }
+    ret steps
+}
+
+// Locate the first different byte without consuming a loop iteration per
+// byte of a long common prefix. The two strings are known to be different.
+lessText(a, b) => {
+    let x = bytes.from_text(a)
+    let y = bytes.from_text(b)
+    let~ hi = len(x)
+    if len(y) < hi {
+        hi = len(y)
+    }
+    let~ lo = 0
+    loop byte in x {
+        if lo >= hi || x[lo] != y[lo] {
+            break
+        }
+        let mid = (lo + hi + 1) / 2
+        if x[lo..mid] == y[lo..mid] {
+            lo = mid
+        } else {
+            hi = mid - 1
+        }
+    }
+    if lo == len(x) || lo == len(y) {
+        ret len(x) < len(y)
+    }
+    ret x[lo] < y[lo]
+}
+
+first(a, b, text, descending) => {
+    if a == b {
+        ret true
+    }
+    if text {
+        ret lessText(a, b) != descending
+    }
+    ret (a < b) != descending
+}
+
+merge(items, positions, text, descending) => {
+    if len(positions) < 2 {
+        ret positions
+    }
+    let mid = len(positions) / 2
+    let left = merge(items, positions[..mid], text, descending)
+    let right = merge(items, positions[mid..], text, descending)
+    let~ out = []
+    let~ a = 0
+    let~ b = 0
+    loop pos in positions {
+        if b == len(right) || a < len(left) && first(items[left[a]], items[right[b]], text, descending) {
+            out[] = left[a]
+            a = a + 1
+        } else {
+            out[] = right[b]
+            b = b + 1
+        }
+    }
+    ret out
+}
+
+pub sorted(file, at, op, items) => {
+    let~ kind = ""
+    let~ positions = []
+    loop i, item in items {
+        let actual = data.kind(item)
+        if i == 0 {
+            if !tree.one(actual, "int float string") {
+                ret src.reject(file, at, "E100", op)
+            }
+            kind = actual
+        } else if actual != kind {
+            ret src.reject(file, at, "E100", op)
+        }
+        positions[] = i
+    }
+    let ordered = merge(items, positions, kind == "string", ends_with(op, "desc"))
+    if symbols.permutation(op) {
+        ret ordered
+    }
+    let~ out = []
+    loop i in ordered {
+        out[] = items[i]
+    }
+    ret out
+}

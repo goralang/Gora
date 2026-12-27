@@ -102,6 +102,7 @@ pub describe(code, language) => {
     table["E097"] = ["return type mismatch %q", "返回值类型不匹配 %q"]
     table["E098"] = ["floating-point range error %q", "浮点数超出范围 %q"]
     table["E099"] = ["log event must be a literal of 1 to 64 ASCII letters, digits, dots, underscores or hyphens", "日志事件名须为 1 至 64 个 ASCII 字母、数字、点、下划线或连字符组成的字符串字面量"]
+    table["E100"] = ["%q requires an array of only ints, only floats or only strings", "%q 需要元素类型一致的整数、浮点数或字符串数组"]
     if dict.has(table, code) {
         ret table[code][language]
     }

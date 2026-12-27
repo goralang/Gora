@@ -25,6 +25,8 @@ from check_records import check_records
 from check_indexed import check_indexed
 from check_inventory import check_inventory
 from check_receiving import check_receiving
+from check_ranking import check_rank_tests, check_ranking
+from check_sort import check_sort
 from check_dicts import check_dicts
 from check_lsp_locals import check_locals
 from check_language import check_language
@@ -382,6 +384,7 @@ def regression(root, work, env):
     from check_lsp_arrays import check_lsp_arrays
     from check_lsp_members import check_members
     from check_lsp_inlay import check_inlay
+    from check_lsp_selection import check_selection
     from check_lsp_signatures import check_signatures
     from check_lsp_session import check_session
     from check_lsp_search import check_search
@@ -396,6 +399,7 @@ def regression(root, work, env):
     members = check_members(root / ("gorac" + SUFFIX), work / "editor-members", env)
     local_requests = check_locals(root / ("gorac" + SUFFIX), work / "editor-locals", env)
     inlay = check_inlay(root / ("gorac" + SUFFIX), work / "editor-inlay", env)
+    selection = check_selection(root / ("gorac" + SUFFIX), work / "editor-selection", env)
     signatures = check_signatures(root / ("gorac" + SUFFIX), work / "editor-signatures", env)
     session = check_session(root / ("gorac" + SUFFIX), work / "session", env)
     print("Verified two workspaces and incremental editor traffic", session, flush=True)
@@ -411,7 +415,8 @@ def regression(root, work, env):
                       root / "examples/gorafmt/tokens.gr", root / "examples/scores/server.gr",
                       root / "examples/strict_scores/server.gr", root / "examples/telemetry/server.gr",
                       root / "examples/readings/server.gr", root / "examples/inventory/server.gr",
-                      root / "examples/receiving/server.gr"])
+                      root / "examples/receiving/server.gr", root / "examples/receiving/rank.gr",
+                      root / "examples/receiving/rank_server.gr"])
     sources = sorted(root.glob("examples/**/*.gr"))
     cases = ERRORS + EXTRA
     for i, case in enumerate(cases):
@@ -437,6 +442,7 @@ def regression(root, work, env):
     records = check_records(exe, work / "records", env)
     indexed = check_indexed(exe, work / "indexed", env)
     dictionaries = check_dicts(exe, work / "dictionaries", env)
+    sorting = check_sort(exe, work / "sorting", env)
     strict_json = check_strict_json(exe, work / "strict-json", env)
     sensor_tests = check_sensor_tests(exe, root / "examples/telemetry", work / "sensor-tests", env)
     row_tests = check_sensor_tests(exe, root / "examples/readings", work / "row-tests", env, lines=27, branches=28)
@@ -444,6 +450,7 @@ def regression(root, work, env):
                                          cases=8, lines=40, branches=26)
     receiving_tests = check_sensor_tests(exe, root / "examples/receiving", work / "receiving-tests", env,
                                          cases=10, lines=41, branches=28)
+    rank_tests = check_rank_tests(exe, root / "examples/receiving", work / "rank-tests", env)
     check_bytes(exe, work / "bytes", build)
     float_cases = check_float(exe, work / "float", env, build)
     type_cases = check_type_warnings(exe, work / "warnings", env)
@@ -458,7 +465,8 @@ def regression(root, work, env):
         expect(work, exe, "check", src, env=EMPTY)
         expect(work, exe, "check", "--warn-types", src, env=EMPTY)
         if name in SERVICES or name in ("scores-server", "strict_scores-server", "telemetry-server",
-                                        "readings-server", "inventory-server", "receiving-server"):
+                                        "readings-server", "inventory-server", "receiving-server",
+                                        "receiving-rank_server"):
             entry = src.relative_to(root / "examples").with_suffix("").as_posix()
             targets[name], ports[name] = service_entry(staging, entry)
         elif name != "gorac":
@@ -488,6 +496,8 @@ def regression(root, work, env):
                                 ports["inventory-server"], root / "examples/inventory")
     receiving = check_receiving(work / "receiving", programs.pop("receiving-main"), programs.pop("receiving-server"),
                                 ports["receiving-server"], root / "examples/receiving")
+    ranking = check_ranking(work / "ranking", programs.pop("receiving-rank"), programs.pop("receiving-rank_server"),
+                            ports["receiving-rank_server"], root / "examples/receiving")
     settings = check_settings(exe, work / "settings", programs["config"], build)
     service_api = check_service_stdlib(exe, work / "service-api", env, build,
                                        programs["sampling"], ports["sampling"])
@@ -536,7 +546,8 @@ def regression(root, work, env):
     with ThreadPoolExecutor(max_workers=2) as pool:
         list(pool.map(failure, enumerate(FAILURES)))
     return dict(examples=len(entries), services=len(ports),
-                responses=sum(map(len, SERVICES.values())) + score_cases + strict_cases + sensors + rows + inventory + receiving,
+                responses=sum(map(len, SERVICES.values())) + score_cases + strict_cases + sensors + rows + inventory + receiving + ranking,
+                ranking=ranking, rank_tests=rank_tests, sorting=sorting, selection=selection,
                 receiving=receiving, receiving_tests=receiving_tests, dictionaries=dictionaries, inlay=inlay,
                 inventory=inventory, inventory_tests=inventory_tests, indexed=indexed, local_requests=local_requests,
                 records=records, readings=rows, row_tests=row_tests,

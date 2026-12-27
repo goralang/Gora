@@ -1,5 +1,13 @@
 # 变更记录
 
+## v2.10.0（开发中）
+
+- [稳定排序](docs/spec/03-api.md#稳定排序)支持整数、浮点数和字符串数组。`sort.asc` 和 `sort.desc` 返回排序后的副本，`sort.indices` 和 `sort.indices_desc` 返回原下标。两个方向都保持相等元素的顺序。
+- [入库排名](docs/EXAMPLES.md#入库排名)按货号汇总后排名，保留截止名次上的所有并列项。命令行与 HTTP 共用规则，错误行仍按输入顺序报告。
+- [扩大选区](docs/guides/lsp.md#逐层扩大选区)从光标所在的词或值扩展到表达式、语句和函数。语言服务支持多光标、未保存的修改和排序调用的参数提示。
+- 编译器在检查语法时记录源码位置，省去生成 LLVM 和收集覆盖率所需的一次词元遍历。循环额度保持不变。
+- 参见[升级与回退](docs/spec/04-compatibility.md#从-29-升级到-210)、[同机测量](docs/benchmarks/ranking-2.10.md)和[验收记录](docs/PLAN-2.10.md)。
+
 ## [v2.9.0](https://github.com/goralang/Gora/releases/tag/v2.9.0) · 2026-12-27
 
 [六平台正式构建](https://github.com/goralang/Gora/actions/runs/52071118761) · [完整差异](https://github.com/goralang/Gora/compare/v2.8.0...v2.9.0)

@@ -41,6 +41,8 @@ $env:GORA_CONFIG_DIR = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP 
 
 2.9 的[入库汇总](../EXAMPLES.md#入库汇总)按首次有效的货号顺序给出数量。先运行 `./gorac run examples/receiving/main.gr -- examples/receiving/valid.json`，再换成 `sample.json`。字段拼写错误会使退出码变为 1，报告仍保留其他有效行。
 
+2.10 的 `./gorac run examples/receiving/rank.gr -- examples/receiving/rank.json` 会输出[入库排名](../EXAMPLES.md#入库排名)。有一行数量为负，因此程序打印其余行的排名后以 1 退出。把输入换成 `rank-valid.json` 可验证成功退出。
+
 2.8 的[库存预检](../EXAMPLES.md#库存预检)把有效记录和问题列表分开放在 `valid` 和 `issues` 中。使用 `json.get_int_or(row, "quantity", 1)` 时，缺少数量默认按一件计，写成 `0` 会保留，写成 `null` 会报错。脚本可同时读取标准输出和退出码。发现不合格记录时，程序会先输出整份报告，再以 1 退出。
 
 对由对象组成的 JSON 数组，可以像[按行采样](../EXAMPLES.md#按行采样)那样逐行读取。2.7 的 `json.get_int(row, "id")` 会区分缺键和类型错误。每次先检查各字段，再把构造好的 `Reading` 追加到数组。试着把示例文件里的一个 `id` 改为带引号的数字，查看行号和错误原因。

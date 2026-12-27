@@ -1,0 +1,11 @@
+{
+  "limit": 2,
+  "rows": [
+    {"sku": "泵😀", "quantity": 3},
+    {"sku": "B", "quantity": 5},
+    {"sku": "A", "quantity": 5},
+    {"sku": "泵😀", "quantity": 4},
+    {"sku": "C", "quantity": -1},
+    {"sku": "D"}
+  ]
+}

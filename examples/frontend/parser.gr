@@ -77,3 +77,19 @@ read(ts, library, located) => {
 pub parse(ts, library) => read(ts, library, false)
 
 pub located(ts, library) => read(ts, library, true)
+
+// The compiler needs the token spans even for punctuation that doesn't
+// create a separate AST node. The editor uses the job ranges instead.
+pub withSpans(ts, library) => {
+    let checked = syntax.withSpans(ts, library)
+    checked ? {
+        err(d) => ret checked
+        ok(pair) => {
+            let parsed = build(ts, tree.index(ts, pair[0]), library, false)
+            parsed ? {
+                err(d) => ret parsed
+                ok(nodes) => ret ok([nodes, pair[1]])
+            }
+        }
+    }
+}

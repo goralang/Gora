@@ -147,7 +147,7 @@ binding(depth, mutable, steps) => {
     if mutable {
         ret symbols.Binding(depth, true, expr.tag(last.kind), [])
     }
-    if last.kind == "array" {
+    if expr.knownItems(last) {
         ret symbols.Binding(depth, false, last.kind, last.kinds)
     }
     ret symbols.Binding(depth, false, last.kind, [])

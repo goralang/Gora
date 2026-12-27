@@ -14,7 +14,7 @@ initialize() => {
     let completion = w.object(["triggerCharacters", ["."]])
     let hints = w.object(["triggerCharacters", ["(", ","], "retriggerCharacters", [")"]])
     let folders = w.object(["supported", true, "changeNotifications", true])
-    let caps = w.object(["workspace", w.object(["workspaceFolders", folders]), "positionEncoding", "utf-16", "textDocumentSync", sync, "completionProvider", completion, "signatureHelpProvider", hints, "inlayHintProvider", true, "definitionProvider", true, "hoverProvider", true, "documentSymbolProvider", true, "workspaceSymbolProvider", true, "referencesProvider", true, "documentHighlightProvider", true, "renameProvider", true, "documentFormattingProvider", true])
+    let caps = w.object(["workspace", w.object(["workspaceFolders", folders]), "positionEncoding", "utf-16", "textDocumentSync", sync, "completionProvider", completion, "signatureHelpProvider", hints, "inlayHintProvider", true, "selectionRangeProvider", true, "definitionProvider", true, "hoverProvider", true, "documentSymbolProvider", true, "workspaceSymbolProvider", true, "referencesProvider", true, "documentHighlightProvider", true, "renameProvider", true, "documentFormattingProvider", true])
     ret w.object(["capabilities", caps, "serverInfo", w.object(["name", "gorac"])])
 }
 
@@ -151,7 +151,7 @@ pub message(state, raw) => {
             }
         } else if id != none {
             let doc = state["docs"][path]
-            if method != "textDocument/" + op || contains(op, " ") || !tree.one(op, "formatting hover definition references documentHighlight rename completion signatureHelp inlayHint documentSymbol") {
+            if method != "textDocument/" + op || contains(op, " ") || !tree.one(op, "formatting hover definition references documentHighlight rename completion signatureHelp inlayHint selectionRange documentSymbol") {
                 let sent = w.error(id, -32601, "Method not found")
             } else if doc == none {
                 let sent = w.error(id, -32602, "Unknown document")

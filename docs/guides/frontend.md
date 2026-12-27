@@ -98,6 +98,8 @@ printf 'app 80{GET "/"=>{}GET "/"=>{}}' > "$work/input.gr"
 
 2.9 的 `./gorac ir examples/receiving/main.gr` 保留双变量循环的第三项。`loop sku, total in counts` 的第三项为 `"sku"`，在已知字典上读取该绑定得到字符串。输入未标注时，调试 IR 的 `kind` 可能为空，执行时由实际容器决定。
 
+2.10 可运行 `./gorac ir examples/receiving/rank.gr`，搜索 `std/sort.indices_desc`。它是参数个数为 1、结果为 `[int]` 的 `intrinsic`。调试 IR 仍用字节偏移，语言服务按编辑器的 UTF-16 坐标返回[选区范围](lsp.md#逐层扩大选区)。
+
 也可以用 `./gorac ir examples/inventory/main.gr` 查看[带下标的循环](../spec/01-language.md#带下标的循环)在校验库中的表示。`loop i, row in doc` 对应的动作数组中，第一项的 `op` 是 `loop`、`name` 是 `row`，第二项包含右侧表达式，第三项是下标名 `"i"`。单变量循环仍只有前两项。
 
 这里的 JSON 仅供调试，字段可能随实现调整。验证名称、类型和导入关系请使用 `gorac check`。

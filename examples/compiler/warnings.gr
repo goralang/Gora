@@ -48,6 +48,16 @@ arrayValue(s, args, fallback) => {
         ret literal(args)
     }
     if s.op == "intrinsic" {
+        if starts_with(s.text, "std/sort.") && args[0].kind == "array" {
+            let xs = args[0]
+            if symbols.permutation(s.text) {
+                if xs.exact && len(xs.items) > 0 {
+                    ret literal([local("int")])
+                }
+                ret local("[int]")
+            }
+            ret xs
+        }
         if symbols.stringArray(s.text) {
             ret local("[string]")
         }
@@ -238,6 +248,15 @@ conflict(s, args, expected) => {
             } else if value.caller != "" {
                 if expr.argument(s.text, i, value.kind) == false {
                     ret [value, expr.parameter(s.text, i)]
+                }
+                if starts_with(s.text, "std/sort.") && value.exact && len(value.items) > 0 {
+                    let first = value.items[0]
+                    if !tree.one(first, "int float string") {
+                        ret [element(value, first), "int float string"]
+                    }
+                    if len(value.items) > 1 {
+                        ret [element(value, value.items[1]), first]
+                    }
                 }
             }
             i = i + 1

@@ -138,9 +138,9 @@ pub collect(ts, nodes, jobs, offsets, imports) => {
                         detail = detail + ": " + kind
                     }
                     bindings[] = inside(jobs, last, job.lo + 1, detail)
-                    bindings[] = inside(jobs, last, job.lo + 3, "loop " + name)
+                    bindings[] = inside(jobs, last, job.lo + 3, iteration.item(nodes, imports, n.first, name))
                 } else {
-                    bindings[] = inside(jobs, last, job.lo + 1, "loop " + name)
+                    bindings[] = inside(jobs, last, job.lo + 1, iteration.item(nodes, imports, n.first, name))
                 }
             } else if src.get(n, "Declare") {
                 bindings[] = Binding(at, job.hi, jobs[n.parent].hi - 1, n.parent, "let " + name)

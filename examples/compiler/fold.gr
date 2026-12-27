@@ -1,6 +1,7 @@
 // Interpret the checked tree before code generation. A frame has
 // its own module, lexical scopes and call arguments. Values are snapshots.
 import dict "std/dict"
+import order "order.gr"
 import data "std/data"
 import model "../gorafmt/model.gr"
 import tree "../frontend/tree.gr"
@@ -416,10 +417,22 @@ run(entry, modules, globals, start, budget) => {
                 } else {
                     // Bound the work of repeated bulk reads, including
                     // conversion attempts whose result is discarded.
-                    if edge == "Args" && alias != "" && symbols.jsonArray(expr.standard(env, alias, name)) != "" && values.kind(args[0]) == "array" {
-                        let count = len(values.unpack(args[0], arena))
-                        steps = steps - count
-                        bytes = bytes - 16 * count
+                    if edge == "Args" && alias != "" && len(args) > 0 && values.kind(args[0]) == "array" {
+                        let op = expr.standard(env, alias, name)
+                        if starts_with(op, "std/sort.") {
+                            let items = values.unpack(args[0], arena)
+                            steps = steps - order.work(items)
+                            // The result itself is charged after evaluation.
+                            bytes = bytes - 8 * len(items)
+                            if symbols.permutation(op) && len(items) > 1 && values.kind(items[0]) == "string" {
+                                // Positions don't carry the text being compared.
+                                bytes = bytes - (values.cost(args[0]) - 16 * len(items))
+                            }
+                        } else if symbols.jsonArray(op) != "" {
+                            let count = len(values.unpack(args[0], arena))
+                            steps = steps - count
+                            bytes = bytes - 16 * count
+                        }
                         if steps < 0 || bytes < 0 {
                             ret src.reject(file, at, "E018", name)
                         }

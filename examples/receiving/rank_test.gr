@@ -1,0 +1,78 @@
+import board "ranking.gr"
+import json "std/json"
+import t "std/test"
+
+read(raw: string): result[board.Ranking, string] => {
+    let doc = json.decode(raw)?
+    ret board.rank(doc)
+}
+
+rejected(raw: string, reason: string) => {
+    read(raw) ? {
+        ok(r) => ret t.assert(false, "unexpected ranking")
+        err(e) => ret t.equal(e, reason)
+    }
+}
+
+test_cutoff_ties() => {
+    let rows = "[{\"sku\":\"B\"},{\"sku\":\"A\"},{\"sku\":\"C\"},{\"sku\":\"C\"},{\"sku\":\"D\",\"quantity\":0}]"
+    read("{\"rows\":" + rows + ",\"limit\":2}") ? {
+        ok(r) => {
+            let xs = r.leaders
+            ret t.equal(r.received, 5) && t.equal(r.accepted, 5) && t.equal(r.distinct, 4) &&
+            t.equal(len(xs), 3) && t.equal(xs[0].sku, "C") && t.equal(xs[0].rank, 1) &&
+            t.equal(xs[0].first, 2) && t.equal(xs[0].quantity, 2) && t.equal(xs[0].lines, 2) &&
+            t.equal(xs[1].sku, "B") && t.equal(xs[2].sku, "A") && t.equal(xs[1].rank, 2) &&
+            t.equal(xs[2].rank, 2) && t.equal(r.limit, 2) && t.equal(len(r.issues), 0)
+        }
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_skipped_place() => {
+    let rows = "[{\"sku\":\"A\"},{\"sku\":\"B\"},{\"sku\":\"C\",\"quantity\":2},{\"sku\":\"D\",\"quantity\":0}]"
+    read("{\"rows\":" + rows + "}") ? {
+        ok(r) => {
+            let xs = r.leaders
+            ret t.equal(r.limit, 10) && t.equal(len(xs), 4) && t.equal(xs[0].rank, 1) &&
+            t.equal(xs[1].rank, 2) && t.equal(xs[2].rank, 2) && t.equal(xs[3].rank, 4) && t.equal(xs[3].quantity, 0)
+        }
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_first_valid_row() => {
+    let rows = "[{\"sku\":\"A\",\"quantity\":-1},{\"sku\":\"泵😀\"},{\"sku\":\"A\"}]"
+    read("{\"limit\":1,\"rows\":" + rows + "}") ? {
+        ok(r) => {
+            let xs = r.leaders
+            ret t.equal(r.accepted, 2) && t.equal(len(r.issues), 1) && t.equal(r.issues[0].row, 0) &&
+            t.equal(len(xs), 2) && t.equal(xs[0].sku, "泵😀") && t.equal(xs[1].first, 2) && t.equal(xs[1].rank, 1)
+        }
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_overflow_unchanged() => {
+    let rows = "[{\"sku\":\"B\",\"quantity\":9223372036854775807},{\"sku\":\"A\"},{\"sku\":\"B\"}]"
+    read("{\"rows\":" + rows + "}") ? {
+        ok(r) => ret t.equal(r.accepted, 2) && t.equal(r.leaders[0].quantity, 9223372036854775807) &&
+        t.equal(r.leaders[0].lines, 1) && t.equal(r.issues[0].reason, "total overflow")
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_empty_ranking() => {
+    read("{\"rows\":[],\"limit\":1024}") ? {
+        ok(r) => ret t.equal(r.received, 0) && t.equal(len(r.leaders), 0) && t.equal(r.limit, 1024)
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_document() => rejected("[]", "expected JSON object")
+test_spelling() => rejected("{\"rows\":[],\"limt\":2}", "unexpected ranking field")
+test_missing_rows() => rejected("{}", "missing JSON field")
+test_wrong_rows() => rejected("{\"rows\":null}", "expected JSON array")
+test_limit_type() => rejected("{\"rows\":[],\"limit\":null}", "expected JSON integer")
+test_limit_low() => rejected("{\"rows\":[],\"limit\":0}", "limit must be between 1 and 1024")
+test_limit_high() => rejected("{\"rows\":[],\"limit\":1025}", "limit must be between 1 and 1024")

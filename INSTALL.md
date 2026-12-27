@@ -4,6 +4,8 @@
 
 要在任意目录运行 `gorac`，请按平台[设置 PATH 和可选环境变量](docs/guides/llvm.md#设置环境变量)。使用 `gorac version` 确认版本，再用 `gorac run examples/modules.gr` 验证链接环境。
 
+从 2.9 升级时，在单独目录保留旧 SDK 和项目源码，按[升级与回退说明](docs/spec/04-compatibility.md#从-29-升级到-210)复测。运行 `./gorac run examples/receiving/rank.gr -- examples/receiving/rank-valid.json`，前两名是 C 和泵😀。改用 `rank.json` 可查看[并列与错误报告](docs/EXAMPLES.md#入库排名)。
+
 从 2.8 升级时，先保留旧 SDK，按[升级与回退说明](docs/spec/04-compatibility.md#从-28-升级到-29)复测原项目。运行 `./gorac run examples/receiving/main.gr -- examples/receiving/valid.json`，预期收到 5 行、合并为 3 组。切换到 `sample.json` 可查看[拼写错误及行号](docs/EXAMPLES.md#入库汇总)。
 
 从 2.7 升级时，先按[升级与回退说明](docs/spec/04-compatibility.md#从-27-升级到-28)复测原项目。用 `./gorac run examples/inventory/main.gr -- examples/inventory/valid.json` 查看四条合格记录，再用[库存预检](docs/EXAMPLES.md#库存预检)中的另一份文件检查错误报告。

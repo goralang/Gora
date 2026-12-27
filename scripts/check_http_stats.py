@@ -165,12 +165,23 @@ def check_stats(work, build):
         expect_totals(rows[-1], peak=2, admitted=done + 2, completed=done + 2, drain_active=2,
                       overload_rejected=4, read_timeouts=1, request_timeouts=1)
 
-    with service([binary], port, {**env, SHUTDOWN_SETTING: "400"}) as (proc, stop):
+    with ThreadPoolExecutor(1) as reader, service(
+            [binary], port, {**env, SHUTDOWN_SETTING: "400"}) as (proc, stop):
         with upload(port):
+            # Reading the health reply can precede the worker releasing
+            # its slot. Observe the single pending upload before draining.
+            prefix = b""
+            for _ in range(4):
+                prefix += reader.submit(proc.stderr.readline).result(timeout=5)
+                current = snapshots(prefix, proc.pid, 2, "running")[-1]
+                if current["completed"] == 1 and current["active"] == 1:
+                    break
+            else:
+                raise AssertionError(current)
             stop()
             if proc.wait(timeout=4) != 1:
                 raise AssertionError("expected shutdown deadline")
-        final = snapshots(proc.stderr.read(), proc.pid, 2, "timeout", SHUTDOWN_DEADLINE)[-1]
+        final = snapshots(prefix + proc.stderr.read(), proc.pid, 2, "timeout", SHUTDOWN_DEADLINE)[-1]
         expect_totals(final, admitted=2, completed=1, peak=final["peak"], active=1, drain_active=1)
         if not 400 <= final["drain_ms"] < 2000:
             raise AssertionError(final)

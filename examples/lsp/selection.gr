@@ -1,0 +1,225 @@
+// Return one inner-to-outer chain per cursor. The parser's half-open
+// intervals describe the open buffer, including unsaved edits.
+import data "std/data"
+import dict "std/dict"
+import num "std/num"
+import w "protocol.gr"
+
+type Span { row: int, left: int, right: int }
+type Cursor { token: int, index: int }
+
+// Validate all cursors on a line in one pass. A position must not split
+// a surrogate pair or include the carriage return of a CRLF ending.
+width(line, crlf, columns) => {
+    let~ end = len(line)
+    if end != byte_len(line) {
+        end = 0
+        loop ch in line {
+            end = end + 1
+            if byte_len(ch) == 4 {
+                if dict.has(columns, num.format_int(end)) {
+                    ret -1
+                }
+                end = end + 1
+            }
+        }
+    }
+    if crlf && ends_with(line, "\r") {
+        end = end - 1
+    }
+    ret end
+}
+
+validate(lines, points) => {
+    let~ rows = dict.new()
+    loop p in points {
+        let row = w.get(p, "line")
+        let col = w.get(p, "character")
+        if data.kind(row) != "int" || data.kind(col) != "int" || row < 0 || row >= len(lines) || col < 0 {
+            ret none
+        }
+        let key = num.format_int(row)
+        let~ cols = dict.get_or(rows, key, dict.new())
+        cols[num.format_int(col)] = true
+        rows[key] = cols
+    }
+    let~ ends = dict.new()
+    loop p in points {
+        let row = p["line"]
+        let key = num.format_int(row)
+        if !dict.has(ends, key) {
+            ends[key] = width(lines[row], row + 1 < len(lines), rows[key])
+        }
+        if p["character"] > ends[key] {
+            ret none
+        }
+    }
+    ret ends
+}
+
+// Lexer columns count code points. Only string tokens can contain a
+// supplementary character before another token on the same line.
+spans(ts) => {
+    let~ out = []
+    let~ row = -1
+    let~ extra = 0
+    loop t in ts {
+        if t.kind == "eof" {
+            break
+        }
+        if t.span.line - 1 != row {
+            row = t.span.line - 1
+            extra = 0
+        }
+        let col = t.span.column - 1 + extra
+        let~ size = byte_len(t.text)
+        if t.kind == "string" && size != len(t.text) {
+            size = w.units(t.text)
+            extra = extra + size - len(t.text)
+        }
+        out[] = Span(row, col, col + size)
+    }
+    ret out
+}
+
+firstToken(xs, lo, hi, row, col) => {
+    if lo == hi {
+        ret lo
+    }
+    let mid = (lo + hi) / 2
+    let x = xs[mid]
+    if x.row < row || x.row == row && x.right < col {
+        ret firstToken(xs, mid + 1, hi, row, col)
+    }
+    ret firstToken(xs, lo, mid, row, col)
+}
+
+target(ts, xs, row, col) => {
+    let i = firstToken(xs, 0, len(xs), row, col)
+    if i >= len(xs) || xs[i].row != row || xs[i].left > col {
+        ret -1
+    }
+    // At the end of a name keep the name. Just after punctuation,
+    // prefer the next token if it begins at the cursor.
+    if col == xs[i].right && ts[i].kind == "symbol" && i + 1 < len(xs) && xs[i + 1].row == row && xs[i + 1].left == col {
+        ret i + 1
+    }
+    ret i
+}
+
+lowerBound(cursors, lo, hi, token) => {
+    if lo == hi {
+        ret lo
+    }
+    let mid = (lo + hi) / 2
+    if cursors[mid].token < token {
+        ret lowerBound(cursors, mid + 1, hi, token)
+    }
+    ret lowerBound(cursors, lo, mid, token)
+}
+
+// Walk the breadth-first syntax table once, even with many cursors.
+// Only the cursors covered by a job need to visit it.
+paths(jobs, targets) => {
+    let~ ordered = []
+    let~ out = []
+    loop i, token in targets {
+        out[] = []
+        if token >= 0 {
+            let at = lowerBound(ordered, 0, len(ordered), token)
+            ordered[] = Cursor(token, i)
+            let~ j = len(ordered) - 1
+            loop point in targets {
+                if j <= at {
+                    break
+                }
+                ordered[j] = ordered[j - 1]
+                j = j - 1
+            }
+            ordered[at] = Cursor(token, i)
+        }
+    }
+    if len(ordered) == 0 {
+        ret out
+    }
+    loop i, job in jobs {
+        // Decoded origins and route parameters do not have token bounds.
+        if job.kind == "String" || job.hi <= job.lo + 1 || job.hi <= ordered[0].token || job.lo > ordered[len(ordered) - 1].token {
+            continue
+        }
+        let~ j = lowerBound(ordered, 0, len(ordered), job.lo)
+        loop item in ordered {
+            if j == len(ordered) || ordered[j].token >= job.hi {
+                break
+            }
+            let cursor = ordered[j].index
+            out[cursor] = push(out[cursor], i)
+            j = j + 1
+        }
+    }
+    ret out
+}
+
+before(a, b) => a["line"] < b["line"] || a["line"] == b["line"] && a["character"] < b["character"]
+
+inside(parent, a, b) => {
+    let start = parent["range"]["start"]
+    let end = parent["range"]["end"]
+    if before(a, start) || before(end, b) || !before(start, a) && !before(b, end) {
+        ret parent
+    }
+    ret w.object(["range", w.range(a, b), "parent", parent])
+}
+
+chain(root, xs, jobs, path, token, row, end) => {
+    let~ outer = root
+    if token < 0 || len(jobs) == 0 {
+        outer = inside(outer, w.pos(row, 0), w.pos(row, end))
+    }
+    if token < 0 {
+        ret outer
+    }
+    // Keep the innermost layers and the complete file. Bound JSON nesting
+    // even for input close to the parser's expression-depth limit.
+    let~ first = 0
+    if len(path) > 28 {
+        first = len(path) - 28
+    }
+    loop i in path[first..] {
+        let job = jobs[i]
+        let left = xs[job.lo]
+        let right = xs[job.hi - 1]
+        outer = inside(outer, w.pos(left.row, left.left), w.pos(right.row, right.right))
+    }
+    let x = xs[token]
+    ret inside(outer, w.pos(row, x.left), w.pos(row, x.right))
+}
+
+pub request(doc, id, points) => {
+    if data.kind(points) != "array" || len(points) > 128 {
+        ret w.error(id, -32602, "Expected up to 128 positions")
+    }
+    if len(points) == 0 {
+        ret w.reply(id, [])
+    }
+    let lines = doc["lines"]
+    let ends = validate(lines, points)
+    if ends == none {
+        ret w.error(id, -32602, "Invalid position")
+    }
+    let ts = doc["ts"]
+    let xs = spans(ts)
+    let~ targets = []
+    loop p in points {
+        targets[] = target(ts, xs, p["line"], p["character"])
+    }
+    let jobs = doc["ranges"]
+    let lists = paths(jobs, targets)
+    let root = w.object(["range", w.range(w.pos(0, 0), w.end(lines))])
+    let~ out = []
+    loop i, p in points {
+        let row = p["line"]
+        out[] = chain(root, xs, jobs, lists[i], targets[i], row, ends[num.format_int(row)])
+    }
+    ret w.reply(id, out)
+}

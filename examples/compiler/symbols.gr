@@ -11,6 +11,8 @@ pub type Binding { depth: int, mutable: bool, kind: string, items }
 // sees the standard-library spelling before lowering.
 pub stringArray(name) => tree.one(name, "args split std/text.split std/dict.keys")
 
+pub permutation(name) => tree.one(name, "std/sort.indices std/sort.indices_desc")
+
 jsonArrays() => "std/json.as_ints std/json.as_strings std/json.as_floats std/json.as_bools"
 
 jsonFields() => "std/json.get_int std/json.get_float std/json.get_string std/json.get_bool"
@@ -40,7 +42,7 @@ pub intrinsics(n) => {
         ret "args std/time.unix_ms std/time.monotonic_ms std/random.unit std/path.cwd std/dict.new chan std/driver.events std/io.read_line"
     }
     if n == 1 {
-        ret "std/time.format_utc std/time.parse_utc std/time.sleep_ms std/math.abs std/math.sqrt std/math.floor std/math.ceil std/math.round std/random.below std/random.hex std/random.bytes std/env.get std/env.has std/path.clean std/path.dir std/path.base std/path.ext std/path.abs std/path.is_abs std/fs.kind std/fs.exists std/fs.size std/fs.read_text std/json.request std/json.decode std/json.encode std/json.kind std/json.as_string std/json.as_int std/json.as_float std/json.as_bool std/bytes.from_text std/bytes.from_array std/bytes.to_text std/fs.read_bytes std/data.sha256 std/io.read_exact std/data.decode std/fs.read_dir std/fs.from_uri std/fs.to_uri std/driver.probe std/data.kind std/data.encode std/data.decode_string len byte_len trim lower upper is_alpha is_digit read_file exit ok err std/num.parse_int std/num.format_int std/num.parse_float std/num.format_float std/num.float_bits std/num.to_float std/num.to_int std/text.rune_count std/io.write_stdout std/io.write_stderr std/fs.read_lines std/dict.keys " + jsonArrays()
+        ret "std/time.format_utc std/time.parse_utc std/time.sleep_ms std/math.abs std/math.sqrt std/math.floor std/math.ceil std/math.round std/random.below std/random.hex std/random.bytes std/env.get std/env.has std/path.clean std/path.dir std/path.base std/path.ext std/path.abs std/path.is_abs std/fs.kind std/fs.exists std/fs.size std/fs.read_text std/json.request std/json.decode std/json.encode std/json.kind std/json.as_string std/json.as_int std/json.as_float std/json.as_bool std/bytes.from_text std/bytes.from_array std/bytes.to_text std/fs.read_bytes std/data.sha256 std/io.read_exact std/data.decode std/fs.read_dir std/fs.from_uri std/fs.to_uri std/driver.probe std/data.kind std/data.encode std/data.decode_string len byte_len trim lower upper is_alpha is_digit read_file exit ok err std/num.parse_int std/num.format_int std/num.parse_float std/num.format_float std/num.float_bits std/num.to_float std/num.to_int std/text.rune_count std/io.write_stdout std/io.write_stderr std/fs.read_lines std/dict.keys std/sort.asc std/sort.desc std/sort.indices std/sort.indices_desc " + jsonArrays()
     }
     if n == 2 {
         ret "std/log.info std/log.warn std/log.error std/log.access std/math.min std/math.max std/math.powi std/path.join std/fs.read_limit std/fs.write_text std/json.get std/json.at std/bytes.concat std/fs.write_bytes std/test.equal std/test.assert std/driver.call std/fs.read_local std/data.render_html push join split contains starts_with ends_with write_file std/fs.write_lines std/dict.has " + jsonFields()
@@ -275,6 +277,10 @@ visitType(file, nodes, types, state, name) => {
 arrays(env) => {
     let~ result = ""
     loop key in dict.keys(env) {
+        if starts_with(key, "@") && env[key] == "std/sort" {
+            // A sort needs element positions even in an unannotated file.
+            result = "scalars"
+        }
         if !starts_with(key, "$") && !starts_with(key, "@") && !starts_with(key, "#") {
             let sym = env[key]
             loop kind in push(sym.kinds, sym.success) {
