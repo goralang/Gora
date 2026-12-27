@@ -8,7 +8,7 @@
 2. [认识 Gora](LANGUAGE.md) · 把名单统计工具改成 HTTP 服务。
 3. [示例索引](EXAMPLES.md) · 按使用场景选择可运行的项目。
 4. [项目、Git 依赖与测试](guides/projects.md) · 建立项目，锁定版本并离线重建。
-5. [下载 VS Code 插件 v0.7.0](https://github.com/goralang/gora-vscode/releases/download/v0.7.0/gora-vscode-0.7.0.vsix) · [安装与校验](guides/lsp.md#连接-vs-code) · [选择或复用输入文件](guides/lsp.md#运行与测试) · [记录字段](guides/lsp.md#记录字段) · [参数提示](guides/lsp.md#参数提示) · [代码片段](guides/lsp.md#代码片段) · [测试视图和覆盖率](guides/lsp.md#测试视图) · [语言服务范围](guides/lsp.md#验证和限制)。
+5. [下载 VS Code 插件 v0.8.0](https://github.com/goralang/gora-vscode/releases/download/v0.8.0/gora-vscode-0.8.0.vsix) · [安装与校验](guides/lsp.md#连接-vs-code) · [选择、打开或复用输入文件](guides/lsp.md#运行与测试) · [局部变量](guides/lsp.md#局部变量) · [记录字段](guides/lsp.md#记录字段) · [参数提示](guides/lsp.md#参数提示) · [代码片段](guides/lsp.md#代码片段) · [测试视图和覆盖率](guides/lsp.md#测试视图) · [语言服务范围](guides/lsp.md#验证和限制)。
 
 2.8 入门可从[库存预检](EXAMPLES.md#库存预检)开始，逐步了解[带下标的循环](spec/01-language.md#带下标的循环)、[缺键时使用默认值](spec/03-api.md#缺键时使用默认值)和[局部变量导航](guides/lsp.md#局部变量)。
 

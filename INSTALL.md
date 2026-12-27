@@ -20,7 +20,7 @@
 
 从 2.1.1 升级请完整替换 SDK。项目工具和原生语言服务见[兼容与回退](docs/spec/04-compatibility.md#从-211-升级到-22)。
 
-使用 VS Code 时，请另行[下载 Gora 插件 v0.7.0（VSIX）](https://github.com/goralang/gora-vscode/releases/download/v0.7.0/gora-vscode-0.7.0.vsix)，按[安装指南](docs/guides/lsp.md#连接-vs-code)核对插件摘要并安装。扩展自动接入 SDK 的语言服务，支持[选择或复用输入文件、测试项目和检查工作区](docs/guides/lsp.md#运行与测试)。Gora 2.5 起可以在[测试视图](docs/guides/lsp.md#测试视图)按函数运行和查看覆盖率，2.6 起可在调用处查看[参数提示](docs/guides/lsp.md#参数提示)，2.7 起支持[记录字段的补全、悬停与跳转](docs/guides/lsp.md#记录字段)。
+使用 VS Code 时，请另行[下载 Gora 插件 v0.8.0（VSIX）](https://github.com/goralang/gora-vscode/releases/download/v0.8.0/gora-vscode-0.8.0.vsix)，按[安装指南](docs/guides/lsp.md#连接-vs-code)核对插件摘要并安装。扩展自动接入 SDK 的语言服务。可以右键源码[选择、打开或复用输入文件](docs/guides/lsp.md#运行与测试)，也可以在命令面板运行项目测试和检查工作区。Gora 2.5 起可以在[测试视图](docs/guides/lsp.md#测试视图)按函数运行和查看覆盖率，2.6 起可在调用处查看[参数提示](docs/guides/lsp.md#参数提示)，2.7 起支持[记录字段的补全、悬停与跳转](docs/guides/lsp.md#记录字段)。2.8 起可在[库存预检](docs/EXAMPLES.md#库存预检)中[查找和重命名局部变量](docs/guides/lsp.md#局部变量)。
 
 ## 快速开始
 

@@ -67,3 +67,9 @@ VS Code 扩展单独发布。
 | 全字段 | 5.1275 | 5.3370 | 5.0565 | 4.8840 |
 | 只含 sku | 3.5235 | 3.4945 | 3.5130 | 3.5730 |
 | 部分无效 | 5.1900 | 5.2980 | 5.2835 | 5.3725 |
+
+## VS Code 扩展
+
+[Gora for VS Code v0.8.0](https://github.com/goralang/gora-vscode/releases/tag/v0.8.0) 在 SDK 公开发布并复测后单独发布。扩展区分循环头的下标与元素，提供 [`grloopi` 和 `grdefault`](guides/lsp.md#代码片段)。在[库存预检](EXAMPLES.md#库存预检)中可从源码[打开上次的输入文件](guides/lsp.md#运行与测试)，修改并保存后复用同一路径。命令面板可单独清除当前源码的记录。
+
+[三平台 CI](https://github.com/goralang/gora-vscode/actions/runs/52058773202) 在 Linux、macOS 和 Windows 各通过 38 项单元测试，并用正式 SDK 验证四种 JSON 默认值函数、局部变量引用与重命名、库存报告和覆盖率。在 Linux amd64 的 VS Code 1.151.1 中安装公开 VSIX，搭配 2.2.1、2.3.0、2.4.0、2.5.0、2.6.0、2.7.0 和 2.8.0 七版 SDK 通过 88 个场景。另在中英文命令面板验证打开和清除记录，并确认在隔离配置中升级、回退和重新安装均保留原有设置。
