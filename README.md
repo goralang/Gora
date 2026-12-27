@@ -69,13 +69,15 @@ Linux 预编译包需要 glibc 2.38 或更高版本，macOS 最低部署目标�
 
 ### VS Code 插件
 
-[下载 Gora for VS Code v0.8.0（VSIX）](https://github.com/goralang/gora-vscode/releases/download/v0.8.0/gora-vscode-0.8.0.vsix) · [插件校验文件](https://github.com/goralang/gora-vscode/releases/download/v0.8.0/SHA256SUMS) · [安装与使用](docs/guides/lsp.md#连接-vs-code)
+[下载 Gora for VS Code v0.9.0（VSIX）](https://github.com/goralang/gora-vscode/releases/download/v0.9.0/gora-vscode-0.9.0.vsix) · [插件校验文件](https://github.com/goralang/gora-vscode/releases/download/v0.9.0/SHA256SUMS) · [安装与使用](docs/guides/lsp.md#连接-vs-code)
 
 安装 Gora 2.2 或更高版本的 SDK 后，在 VS Code 扩展视图选择“从 VSIX 安装”。在可信工作区中，保存 `.gr` 文件后右键单击源码，选择[“运行 Gora 文件”](docs/guides/lsp.md#运行与测试)即可直接运行。编辑器右上角的运行按钮按项目规则选择入口。
 
-试用 Gora 2.8 的[库存预检](docs/EXAMPLES.md#库存预检)时，先把 SDK 中的 `examples/inventory` 复制到可写目录。右键其中的 `main.gr`，点“选择输入文件并运行 Gora…”，选择 `sample.json`。要修正报告中的三个问题，右键同一份源码，点“打开上次的输入文件”。修改并保存后，回到 `main.gr`，点“使用上次的输入文件运行 Gora”即可复用原路径。
+试试 Gora 2.9 的[入库汇总](docs/EXAMPLES.md#入库汇总)。将 SDK 中的 `examples/receiving` 复制到可写位置。右键 `main.gr`，点“选择输入文件并运行 Gora…”，选择 `sample.json`。程序会报出一个拼写错误，退出码为 1。右键同一份源码，点“打开上次的输入文件”，把 `"quanity"` 改成 `"quantity"` 并保存。要从输入文件重跑，直接在 JSON 正文右键点“用此输入文件重新运行 Gora”。这次 5 行全部合格，退出码为 0。也可以回到 `main.gr` 复用上次的输入文件。
 
-Gora 2.8 支持[按作用域查找和重命名局部变量](docs/guides/lsp.md#局部变量)。用 [`grloopi` 和 `grdefault`](docs/guides/lsp.md#代码片段) 可插入带下标的循环和带默认值的 JSON 读取函数。2.7 起支持[记录字段补全与跳转](docs/guides/lsp.md#记录字段)，2.6 起支持[参数提示](docs/guides/lsp.md#参数提示)，2.5 起可在[测试视图](docs/guides/lsp.md#测试视图)单独运行用例和查看覆盖率。右键 `*_test.gr` 可运行文件中的全部测试。Gora 2.2 至 2.4 可从任务终端查看测试结果。
+打开 `library.gr`，在 `Count(i, 0, 0)` 中查看[构造字段提示](docs/guides/lsp.md#构造字段提示)。新建一个空白 `.gr` 文件，插入 [`grdict`](docs/guides/lsp.md#代码片段)，即可试用字典计数。`grpair` 可以在函数中插入键值循环。
+
+Gora 2.8 起支持[查找和重命名局部变量](docs/guides/lsp.md#局部变量)，2.7 起支持[记录字段补全与跳转](docs/guides/lsp.md#记录字段)，2.6 起支持[参数提示](docs/guides/lsp.md#参数提示)，2.5 起可在[测试视图](docs/guides/lsp.md#测试视图)单独运行用例和查看覆盖率。右键 `*_test.gr` 可运行文件中的全部测试。Gora 2.2 至 2.4 可从任务终端查看测试结果。
 
 插件支持原生诊断、跳转、格式化和 Gora 2.4 的数组标注着色。搭配 Gora 2.3 或更高版本，可用 `grfn`、`grloop` 和 `grjson` 插入[代码片段](docs/guides/lsp.md#代码片段)。插件独立发布，未上架插件市场。
 

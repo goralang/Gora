@@ -67,3 +67,9 @@ VS Code 扩展单独发布。
 | 每个出现八次 | 2.2005 | 2.2175 | 2.1655 | 2.1180 |
 | 同一货号 | 1.9930 | 1.9600 | 1.9355 | 1.9575 |
 | 含拼写错误 | 2.2990 | 2.3310 | 2.2530 | 2.1980 |
+
+## 配套扩展验收
+
+[Gora for VS Code v0.9.0](https://github.com/goralang/gora-vscode/releases/tag/v0.9.0) 在 SDK 公开发布并复测后单独发布。修改 [`sample.json`](../examples/receiving/sample.json) 并保存后，可[从输入文件重跑](guides/lsp.md#运行与测试)。扩展提供 [`grdict` 和 `grpair`](guides/lsp.md#代码片段) 两个片段，配合原生语言服务查看[构造字段提示](guides/lsp.md#构造字段提示)。
+
+[三平台 CI](https://github.com/goralang/gora-vscode/actions/runs/52076209549) 在 Linux、macOS 和 Windows 各通过 42 项单元测试，并用正式 SDK 验证字典遍历、字段提示和入库汇总。在 Linux amd64 的 VS Code 1.151.1 中安装公开 VSIX，搭配 2.2.1、2.3.0、2.4.0、2.5.0、2.6.0、2.7.0、2.8.0 和 2.9.0 八版 SDK 通过 107 个场景。另在中英文命令面板验证从输入文件重跑，并确认在隔离配置中升级、回退和重新安装均保留原有设置。
