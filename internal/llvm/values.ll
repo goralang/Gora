@@ -14869,7 +14869,7 @@ entry:
   %9 = load i64, ptr %8, align 8
   %10 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
   %11 = load i64, ptr %10, align 8
-  %call = call { i64, i64 } @json_field(i64 %5, i64 %7, i64 %9, i64 %11, i64 noundef 0)
+  %call = call { i64, i64 } @json_field(i64 %5, i64 %7, i64 %9, i64 %11, i64 noundef 0, ptr noundef null)
   %12 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %13 = extractvalue { i64, i64 } %call, 0
   store i64 %13, ptr %12, align 8
@@ -14932,7 +14932,7 @@ entry:
   %9 = load i64, ptr %8, align 8
   %10 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
   %11 = load i64, ptr %10, align 8
-  %call = call { i64, i64 } @json_field(i64 %5, i64 %7, i64 %9, i64 %11, i64 noundef 1)
+  %call = call { i64, i64 } @json_field(i64 %5, i64 %7, i64 %9, i64 %11, i64 noundef 1, ptr noundef null)
   %12 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %13 = extractvalue { i64, i64 } %call, 0
   store i64 %13, ptr %12, align 8
@@ -14995,7 +14995,7 @@ entry:
   %9 = load i64, ptr %8, align 8
   %10 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
   %11 = load i64, ptr %10, align 8
-  %call = call { i64, i64 } @json_field(i64 %5, i64 %7, i64 %9, i64 %11, i64 noundef 15)
+  %call = call { i64, i64 } @json_field(i64 %5, i64 %7, i64 %9, i64 %11, i64 noundef 15, ptr noundef null)
   %12 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %13 = extractvalue { i64, i64 } %call, 0
   store i64 %13, ptr %12, align 8
@@ -15058,7 +15058,7 @@ entry:
   %9 = load i64, ptr %8, align 8
   %10 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
   %11 = load i64, ptr %10, align 8
-  %call = call { i64, i64 } @json_field(i64 %5, i64 %7, i64 %9, i64 %11, i64 noundef 3)
+  %call = call { i64, i64 } @json_field(i64 %5, i64 %7, i64 %9, i64 %11, i64 noundef 3, ptr noundef null)
   %12 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %13 = extractvalue { i64, i64 } %call, 0
   store i64 %13, ptr %12, align 8
@@ -15121,7 +15121,7 @@ entry:
   %9 = load i64, ptr %8, align 8
   %10 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
   %11 = load i64, ptr %10, align 8
-  %call = call { i64, i64 } @json_field(i64 %5, i64 %7, i64 %9, i64 %11, i64 noundef 2)
+  %call = call { i64, i64 } @json_field(i64 %5, i64 %7, i64 %9, i64 %11, i64 noundef 2, ptr noundef null)
   %12 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
   %13 = extractvalue { i64, i64 } %call, 0
   store i64 %13, ptr %12, align 8
@@ -15130,6 +15130,306 @@ entry:
   store i64 %15, ptr %14, align 8
   %16 = load { i64, i64 }, ptr %retval, align 8
   ret { i64, i64 } %16
+}
+
+define internal void @bridge_json_get_int_or(ptr noundef %out, ptr noundef %a0, ptr noundef %a1, ptr noundef %a2) {
+entry:
+  %out.addr = alloca ptr, align 8
+  %a0.addr = alloca ptr, align 8
+  %a1.addr = alloca ptr, align 8
+  %a2.addr = alloca ptr, align 8
+  %tmp = alloca %struct.V, align 8
+  store ptr %out, ptr %out.addr, align 8
+  store ptr %a0, ptr %a0.addr, align 8
+  store ptr %a1, ptr %a1.addr, align 8
+  store ptr %a2, ptr %a2.addr, align 8
+  %0 = load ptr, ptr %out.addr, align 8
+  %1 = load ptr, ptr %a0.addr, align 8
+  %2 = load ptr, ptr %a1.addr, align 8
+  %3 = load ptr, ptr %a2.addr, align 8
+  %4 = getelementptr inbounds { i64, i64 }, ptr %1, i32 0, i32 0
+  %5 = load i64, ptr %4, align 8
+  %6 = getelementptr inbounds { i64, i64 }, ptr %1, i32 0, i32 1
+  %7 = load i64, ptr %6, align 8
+  %8 = getelementptr inbounds { i64, i64 }, ptr %2, i32 0, i32 0
+  %9 = load i64, ptr %8, align 8
+  %10 = getelementptr inbounds { i64, i64 }, ptr %2, i32 0, i32 1
+  %11 = load i64, ptr %10, align 8
+  %12 = getelementptr inbounds { i64, i64 }, ptr %3, i32 0, i32 0
+  %13 = load i64, ptr %12, align 8
+  %14 = getelementptr inbounds { i64, i64 }, ptr %3, i32 0, i32 1
+  %15 = load i64, ptr %14, align 8
+  %call = call { i64, i64 } @impl_json_get_int_or(i64 %5, i64 %7, i64 %9, i64 %11, i64 %13, i64 %15)
+  %16 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 0
+  %17 = extractvalue { i64, i64 } %call, 0
+  store i64 %17, ptr %16, align 8
+  %18 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 1
+  %19 = extractvalue { i64, i64 } %call, 1
+  store i64 %19, ptr %18, align 8
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %0, ptr align 8 %tmp, i64 16, i1 false)
+  ret void
+}
+
+define internal { i64, i64 } @impl_json_get_int_or(i64 %obj.coerce0, i64 %obj.coerce1, i64 %key.coerce0, i64 %key.coerce1, i64 %fallback.coerce0, i64 %fallback.coerce1) {
+entry:
+  %retval = alloca %struct.V, align 8
+  %obj = alloca %struct.V, align 8
+  %key = alloca %struct.V, align 8
+  %fallback = alloca %struct.V, align 8
+  %0 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 0
+  store i64 %obj.coerce0, ptr %0, align 8
+  %1 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 1
+  store i64 %obj.coerce1, ptr %1, align 8
+  %2 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 0
+  store i64 %key.coerce0, ptr %2, align 8
+  %3 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
+  store i64 %key.coerce1, ptr %3, align 8
+  %4 = getelementptr inbounds { i64, i64 }, ptr %fallback, i32 0, i32 0
+  store i64 %fallback.coerce0, ptr %4, align 8
+  %5 = getelementptr inbounds { i64, i64 }, ptr %fallback, i32 0, i32 1
+  store i64 %fallback.coerce1, ptr %5, align 8
+  %6 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 0
+  %7 = load i64, ptr %6, align 8
+  %8 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 1
+  %9 = load i64, ptr %8, align 8
+  %10 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 0
+  %11 = load i64, ptr %10, align 8
+  %12 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
+  %13 = load i64, ptr %12, align 8
+  %call = call { i64, i64 } @json_field(i64 %7, i64 %9, i64 %11, i64 %13, i64 noundef 1, ptr noundef %fallback)
+  %14 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %15 = extractvalue { i64, i64 } %call, 0
+  store i64 %15, ptr %14, align 8
+  %16 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %17 = extractvalue { i64, i64 } %call, 1
+  store i64 %17, ptr %16, align 8
+  %18 = load { i64, i64 }, ptr %retval, align 8
+  ret { i64, i64 } %18
+}
+
+define internal void @bridge_json_get_float_or(ptr noundef %out, ptr noundef %a0, ptr noundef %a1, ptr noundef %a2) {
+entry:
+  %out.addr = alloca ptr, align 8
+  %a0.addr = alloca ptr, align 8
+  %a1.addr = alloca ptr, align 8
+  %a2.addr = alloca ptr, align 8
+  %tmp = alloca %struct.V, align 8
+  store ptr %out, ptr %out.addr, align 8
+  store ptr %a0, ptr %a0.addr, align 8
+  store ptr %a1, ptr %a1.addr, align 8
+  store ptr %a2, ptr %a2.addr, align 8
+  %0 = load ptr, ptr %out.addr, align 8
+  %1 = load ptr, ptr %a0.addr, align 8
+  %2 = load ptr, ptr %a1.addr, align 8
+  %3 = load ptr, ptr %a2.addr, align 8
+  %4 = getelementptr inbounds { i64, i64 }, ptr %1, i32 0, i32 0
+  %5 = load i64, ptr %4, align 8
+  %6 = getelementptr inbounds { i64, i64 }, ptr %1, i32 0, i32 1
+  %7 = load i64, ptr %6, align 8
+  %8 = getelementptr inbounds { i64, i64 }, ptr %2, i32 0, i32 0
+  %9 = load i64, ptr %8, align 8
+  %10 = getelementptr inbounds { i64, i64 }, ptr %2, i32 0, i32 1
+  %11 = load i64, ptr %10, align 8
+  %12 = getelementptr inbounds { i64, i64 }, ptr %3, i32 0, i32 0
+  %13 = load i64, ptr %12, align 8
+  %14 = getelementptr inbounds { i64, i64 }, ptr %3, i32 0, i32 1
+  %15 = load i64, ptr %14, align 8
+  %call = call { i64, i64 } @impl_json_get_float_or(i64 %5, i64 %7, i64 %9, i64 %11, i64 %13, i64 %15)
+  %16 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 0
+  %17 = extractvalue { i64, i64 } %call, 0
+  store i64 %17, ptr %16, align 8
+  %18 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 1
+  %19 = extractvalue { i64, i64 } %call, 1
+  store i64 %19, ptr %18, align 8
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %0, ptr align 8 %tmp, i64 16, i1 false)
+  ret void
+}
+
+define internal { i64, i64 } @impl_json_get_float_or(i64 %obj.coerce0, i64 %obj.coerce1, i64 %key.coerce0, i64 %key.coerce1, i64 %fallback.coerce0, i64 %fallback.coerce1) {
+entry:
+  %retval = alloca %struct.V, align 8
+  %obj = alloca %struct.V, align 8
+  %key = alloca %struct.V, align 8
+  %fallback = alloca %struct.V, align 8
+  %0 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 0
+  store i64 %obj.coerce0, ptr %0, align 8
+  %1 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 1
+  store i64 %obj.coerce1, ptr %1, align 8
+  %2 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 0
+  store i64 %key.coerce0, ptr %2, align 8
+  %3 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
+  store i64 %key.coerce1, ptr %3, align 8
+  %4 = getelementptr inbounds { i64, i64 }, ptr %fallback, i32 0, i32 0
+  store i64 %fallback.coerce0, ptr %4, align 8
+  %5 = getelementptr inbounds { i64, i64 }, ptr %fallback, i32 0, i32 1
+  store i64 %fallback.coerce1, ptr %5, align 8
+  %6 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 0
+  %7 = load i64, ptr %6, align 8
+  %8 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 1
+  %9 = load i64, ptr %8, align 8
+  %10 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 0
+  %11 = load i64, ptr %10, align 8
+  %12 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
+  %13 = load i64, ptr %12, align 8
+  %call = call { i64, i64 } @json_field(i64 %7, i64 %9, i64 %11, i64 %13, i64 noundef 15, ptr noundef %fallback)
+  %14 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %15 = extractvalue { i64, i64 } %call, 0
+  store i64 %15, ptr %14, align 8
+  %16 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %17 = extractvalue { i64, i64 } %call, 1
+  store i64 %17, ptr %16, align 8
+  %18 = load { i64, i64 }, ptr %retval, align 8
+  ret { i64, i64 } %18
+}
+
+define internal void @bridge_json_get_string_or(ptr noundef %out, ptr noundef %a0, ptr noundef %a1, ptr noundef %a2) {
+entry:
+  %out.addr = alloca ptr, align 8
+  %a0.addr = alloca ptr, align 8
+  %a1.addr = alloca ptr, align 8
+  %a2.addr = alloca ptr, align 8
+  %tmp = alloca %struct.V, align 8
+  store ptr %out, ptr %out.addr, align 8
+  store ptr %a0, ptr %a0.addr, align 8
+  store ptr %a1, ptr %a1.addr, align 8
+  store ptr %a2, ptr %a2.addr, align 8
+  %0 = load ptr, ptr %out.addr, align 8
+  %1 = load ptr, ptr %a0.addr, align 8
+  %2 = load ptr, ptr %a1.addr, align 8
+  %3 = load ptr, ptr %a2.addr, align 8
+  %4 = getelementptr inbounds { i64, i64 }, ptr %1, i32 0, i32 0
+  %5 = load i64, ptr %4, align 8
+  %6 = getelementptr inbounds { i64, i64 }, ptr %1, i32 0, i32 1
+  %7 = load i64, ptr %6, align 8
+  %8 = getelementptr inbounds { i64, i64 }, ptr %2, i32 0, i32 0
+  %9 = load i64, ptr %8, align 8
+  %10 = getelementptr inbounds { i64, i64 }, ptr %2, i32 0, i32 1
+  %11 = load i64, ptr %10, align 8
+  %12 = getelementptr inbounds { i64, i64 }, ptr %3, i32 0, i32 0
+  %13 = load i64, ptr %12, align 8
+  %14 = getelementptr inbounds { i64, i64 }, ptr %3, i32 0, i32 1
+  %15 = load i64, ptr %14, align 8
+  %call = call { i64, i64 } @impl_json_get_string_or(i64 %5, i64 %7, i64 %9, i64 %11, i64 %13, i64 %15)
+  %16 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 0
+  %17 = extractvalue { i64, i64 } %call, 0
+  store i64 %17, ptr %16, align 8
+  %18 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 1
+  %19 = extractvalue { i64, i64 } %call, 1
+  store i64 %19, ptr %18, align 8
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %0, ptr align 8 %tmp, i64 16, i1 false)
+  ret void
+}
+
+define internal { i64, i64 } @impl_json_get_string_or(i64 %obj.coerce0, i64 %obj.coerce1, i64 %key.coerce0, i64 %key.coerce1, i64 %fallback.coerce0, i64 %fallback.coerce1) {
+entry:
+  %retval = alloca %struct.V, align 8
+  %obj = alloca %struct.V, align 8
+  %key = alloca %struct.V, align 8
+  %fallback = alloca %struct.V, align 8
+  %0 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 0
+  store i64 %obj.coerce0, ptr %0, align 8
+  %1 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 1
+  store i64 %obj.coerce1, ptr %1, align 8
+  %2 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 0
+  store i64 %key.coerce0, ptr %2, align 8
+  %3 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
+  store i64 %key.coerce1, ptr %3, align 8
+  %4 = getelementptr inbounds { i64, i64 }, ptr %fallback, i32 0, i32 0
+  store i64 %fallback.coerce0, ptr %4, align 8
+  %5 = getelementptr inbounds { i64, i64 }, ptr %fallback, i32 0, i32 1
+  store i64 %fallback.coerce1, ptr %5, align 8
+  %6 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 0
+  %7 = load i64, ptr %6, align 8
+  %8 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 1
+  %9 = load i64, ptr %8, align 8
+  %10 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 0
+  %11 = load i64, ptr %10, align 8
+  %12 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
+  %13 = load i64, ptr %12, align 8
+  %call = call { i64, i64 } @json_field(i64 %7, i64 %9, i64 %11, i64 %13, i64 noundef 3, ptr noundef %fallback)
+  %14 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %15 = extractvalue { i64, i64 } %call, 0
+  store i64 %15, ptr %14, align 8
+  %16 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %17 = extractvalue { i64, i64 } %call, 1
+  store i64 %17, ptr %16, align 8
+  %18 = load { i64, i64 }, ptr %retval, align 8
+  ret { i64, i64 } %18
+}
+
+define internal void @bridge_json_get_bool_or(ptr noundef %out, ptr noundef %a0, ptr noundef %a1, ptr noundef %a2) {
+entry:
+  %out.addr = alloca ptr, align 8
+  %a0.addr = alloca ptr, align 8
+  %a1.addr = alloca ptr, align 8
+  %a2.addr = alloca ptr, align 8
+  %tmp = alloca %struct.V, align 8
+  store ptr %out, ptr %out.addr, align 8
+  store ptr %a0, ptr %a0.addr, align 8
+  store ptr %a1, ptr %a1.addr, align 8
+  store ptr %a2, ptr %a2.addr, align 8
+  %0 = load ptr, ptr %out.addr, align 8
+  %1 = load ptr, ptr %a0.addr, align 8
+  %2 = load ptr, ptr %a1.addr, align 8
+  %3 = load ptr, ptr %a2.addr, align 8
+  %4 = getelementptr inbounds { i64, i64 }, ptr %1, i32 0, i32 0
+  %5 = load i64, ptr %4, align 8
+  %6 = getelementptr inbounds { i64, i64 }, ptr %1, i32 0, i32 1
+  %7 = load i64, ptr %6, align 8
+  %8 = getelementptr inbounds { i64, i64 }, ptr %2, i32 0, i32 0
+  %9 = load i64, ptr %8, align 8
+  %10 = getelementptr inbounds { i64, i64 }, ptr %2, i32 0, i32 1
+  %11 = load i64, ptr %10, align 8
+  %12 = getelementptr inbounds { i64, i64 }, ptr %3, i32 0, i32 0
+  %13 = load i64, ptr %12, align 8
+  %14 = getelementptr inbounds { i64, i64 }, ptr %3, i32 0, i32 1
+  %15 = load i64, ptr %14, align 8
+  %call = call { i64, i64 } @impl_json_get_bool_or(i64 %5, i64 %7, i64 %9, i64 %11, i64 %13, i64 %15)
+  %16 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 0
+  %17 = extractvalue { i64, i64 } %call, 0
+  store i64 %17, ptr %16, align 8
+  %18 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 1
+  %19 = extractvalue { i64, i64 } %call, 1
+  store i64 %19, ptr %18, align 8
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %0, ptr align 8 %tmp, i64 16, i1 false)
+  ret void
+}
+
+define internal { i64, i64 } @impl_json_get_bool_or(i64 %obj.coerce0, i64 %obj.coerce1, i64 %key.coerce0, i64 %key.coerce1, i64 %fallback.coerce0, i64 %fallback.coerce1) {
+entry:
+  %retval = alloca %struct.V, align 8
+  %obj = alloca %struct.V, align 8
+  %key = alloca %struct.V, align 8
+  %fallback = alloca %struct.V, align 8
+  %0 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 0
+  store i64 %obj.coerce0, ptr %0, align 8
+  %1 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 1
+  store i64 %obj.coerce1, ptr %1, align 8
+  %2 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 0
+  store i64 %key.coerce0, ptr %2, align 8
+  %3 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
+  store i64 %key.coerce1, ptr %3, align 8
+  %4 = getelementptr inbounds { i64, i64 }, ptr %fallback, i32 0, i32 0
+  store i64 %fallback.coerce0, ptr %4, align 8
+  %5 = getelementptr inbounds { i64, i64 }, ptr %fallback, i32 0, i32 1
+  store i64 %fallback.coerce1, ptr %5, align 8
+  %6 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 0
+  %7 = load i64, ptr %6, align 8
+  %8 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 1
+  %9 = load i64, ptr %8, align 8
+  %10 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 0
+  %11 = load i64, ptr %10, align 8
+  %12 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
+  %13 = load i64, ptr %12, align 8
+  %call = call { i64, i64 } @json_field(i64 %7, i64 %9, i64 %11, i64 %13, i64 noundef 2, ptr noundef %fallback)
+  %14 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %15 = extractvalue { i64, i64 } %call, 0
+  store i64 %15, ptr %14, align 8
+  %16 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %17 = extractvalue { i64, i64 } %call, 1
+  store i64 %17, ptr %16, align 8
+  %18 = load { i64, i64 }, ptr %retval, align 8
+  ret { i64, i64 } %18
 }
 
 define internal void @bridge_json_at(ptr noundef %out, ptr noundef %a0, ptr noundef %a1) {
@@ -39460,16 +39760,18 @@ return:                                           ; preds = %cond.end, %if.then1
   ret { i64, i64 } %68
 }
 
-define internal { i64, i64 } @json_field(i64 %obj.coerce0, i64 %obj.coerce1, i64 %key.coerce0, i64 %key.coerce1, i64 noundef %tag) {
+define internal { i64, i64 } @json_field(i64 %obj.coerce0, i64 %obj.coerce1, i64 %key.coerce0, i64 %key.coerce1, i64 noundef %tag, ptr noundef %fallback) {
 entry:
   %retval = alloca %struct.V, align 8
   %obj = alloca %struct.V, align 8
   %key = alloca %struct.V, align 8
   %tag.addr = alloca i64, align 8
+  %fallback.addr = alloca ptr, align 8
   %why = alloca ptr, align 8
   %out = alloca %struct.V, align 8
   %i = alloca i64, align 8
   %tmp = alloca %struct.V, align 8
+  %.compoundliteral = alloca %struct.V, align 8
   %0 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 0
   store i64 %obj.coerce0, ptr %0, align 8
   %1 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 1
@@ -39479,6 +39781,7 @@ entry:
   %3 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
   store i64 %key.coerce1, ptr %3, align 8
   store i64 %tag, ptr %tag.addr, align 8
+  store ptr %fallback, ptr %fallback.addr, align 8
   store ptr null, ptr %why, align 8
   call void @llvm.memset.p0.i64(ptr align 8 %out, i8 0, i64 16, i1 false)
   %tag1 = getelementptr inbounds %struct.V, ptr %obj, i32 0, i32 0
@@ -39488,7 +39791,7 @@ entry:
 
 if.then:                                          ; preds = %entry
   store ptr @.str.317, ptr %why, align 8
-  br label %if.end14
+  br label %if.end18
 
 if.else:                                          ; preds = %entry
   %tag2 = getelementptr inbounds %struct.V, ptr %key, i32 0, i32 0
@@ -39498,7 +39801,7 @@ if.else:                                          ; preds = %entry
 
 if.then4:                                         ; preds = %if.else
   store ptr @.str.318, ptr %why, align 8
-  br label %if.end13
+  br label %if.end17
 
 if.else5:                                         ; preds = %if.else
   %6 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 0
@@ -39514,20 +39817,16 @@ if.else5:                                         ; preds = %if.else
   %call7 = call i64 @lookup(ptr noundef %call, ptr noundef %call6)
   store i64 %call7, ptr %i, align 8
   %14 = load i64, ptr %i, align 8
-  %cmp8 = icmp slt i64 %14, 0
-  br i1 %cmp8, label %if.then9, label %if.else10
+  %cmp8 = icmp sge i64 %14, 0
+  br i1 %cmp8, label %if.then9, label %if.else12
 
 if.then9:                                         ; preds = %if.else5
-  store ptr @.str.319, ptr %why, align 8
-  br label %if.end
-
-if.else10:                                        ; preds = %if.else5
   %15 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 0
   %16 = load i64, ptr %15, align 8
   %17 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 1
   %18 = load i64, ptr %17, align 8
-  %call11 = call ptr @node(i64 %16, i64 %18)
-  %items = getelementptr inbounds %struct.Node, ptr %call11, i32 0, i32 6
+  %call10 = call ptr @node(i64 %16, i64 %18)
+  %items = getelementptr inbounds %struct.Node, ptr %call10, i32 0, i32 6
   %19 = load ptr, ptr %items, align 8
   %20 = load i64, ptr %i, align 8
   %arrayidx = getelementptr inbounds %struct.V, ptr %19, i64 %20
@@ -39535,88 +39834,125 @@ if.else10:                                        ; preds = %if.else5
   %22 = load i64, ptr %21, align 8
   %23 = getelementptr inbounds { i64, i64 }, ptr %arrayidx, i32 0, i32 1
   %24 = load i64, ptr %23, align 8
-  %call12 = call { i64, i64 } @retain(i64 %22, i64 %24)
+  %call11 = call { i64, i64 } @retain(i64 %22, i64 %24)
   %25 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 0
-  %26 = extractvalue { i64, i64 } %call12, 0
+  %26 = extractvalue { i64, i64 } %call11, 0
   store i64 %26, ptr %25, align 8
   %27 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 1
-  %28 = extractvalue { i64, i64 } %call12, 1
+  %28 = extractvalue { i64, i64 } %call11, 1
   store i64 %28, ptr %27, align 8
   call void @llvm.memcpy.p0.p0.i64(ptr align 8 %out, ptr align 8 %tmp, i64 16, i1 false)
+  br label %if.end16
+
+if.else12:                                        ; preds = %if.else5
+  %29 = load ptr, ptr %fallback.addr, align 8
+  %tobool = icmp ne ptr %29, null
+  br i1 %tobool, label %if.then13, label %if.else15
+
+if.then13:                                        ; preds = %if.else12
+  %30 = load ptr, ptr %fallback.addr, align 8
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %out, ptr align 8 %30, i64 16, i1 false)
+  %31 = load ptr, ptr %fallback.addr, align 8
+  %tag14 = getelementptr inbounds %struct.V, ptr %.compoundliteral, i32 0, i32 0
+  store i64 0, ptr %tag14, align 8
+  %bits = getelementptr inbounds %struct.V, ptr %.compoundliteral, i32 0, i32 1
+  store i64 0, ptr %bits, align 8
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %31, ptr align 8 %.compoundliteral, i64 16, i1 false)
   br label %if.end
 
-if.end:                                           ; preds = %if.else10, %if.then9
-  br label %if.end13
+if.else15:                                        ; preds = %if.else12
+  store ptr @.str.319, ptr %why, align 8
+  br label %if.end
 
-if.end13:                                         ; preds = %if.end, %if.then4
-  br label %if.end14
+if.end:                                           ; preds = %if.else15, %if.then13
+  br label %if.end16
 
-if.end14:                                         ; preds = %if.end13, %if.then
-  %29 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 0
-  %30 = load i64, ptr %29, align 8
-  %31 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 1
-  %32 = load i64, ptr %31, align 8
-  call void @impl_drop(i64 %30, i64 %32)
-  %33 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 0
-  %34 = load i64, ptr %33, align 8
-  %35 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
-  %36 = load i64, ptr %35, align 8
-  call void @impl_drop(i64 %34, i64 %36)
-  %37 = load ptr, ptr %why, align 8
-  %tobool = icmp ne ptr %37, null
-  br i1 %tobool, label %cond.true, label %cond.false
+if.end16:                                         ; preds = %if.end, %if.then9
+  br label %if.end17
 
-cond.true:                                        ; preds = %if.end14
-  %38 = load ptr, ptr %why, align 8
-  %call15 = call { i64, i64 } @error(ptr noundef %38)
-  %39 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
-  %40 = extractvalue { i64, i64 } %call15, 0
-  store i64 %40, ptr %39, align 8
-  %41 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
-  %42 = extractvalue { i64, i64 } %call15, 1
-  store i64 %42, ptr %41, align 8
-  br label %cond.end21
+if.end17:                                         ; preds = %if.end16, %if.then4
+  br label %if.end18
 
-cond.false:                                       ; preds = %if.end14
-  %43 = load i64, ptr %tag.addr, align 8
-  %cmp16 = icmp eq i64 %43, 0
-  br i1 %cmp16, label %cond.true17, label %cond.false19
+if.end18:                                         ; preds = %if.end17, %if.then
+  %32 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 0
+  %33 = load i64, ptr %32, align 8
+  %34 = getelementptr inbounds { i64, i64 }, ptr %obj, i32 0, i32 1
+  %35 = load i64, ptr %34, align 8
+  call void @impl_drop(i64 %33, i64 %35)
+  %36 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 0
+  %37 = load i64, ptr %36, align 8
+  %38 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
+  %39 = load i64, ptr %38, align 8
+  call void @impl_drop(i64 %37, i64 %39)
+  %40 = load ptr, ptr %fallback.addr, align 8
+  %tobool19 = icmp ne ptr %40, null
+  br i1 %tobool19, label %if.then20, label %if.end21
 
-cond.true17:                                      ; preds = %cond.false
-  %44 = getelementptr inbounds { i64, i64 }, ptr %out, i32 0, i32 0
+if.then20:                                        ; preds = %if.end18
+  %41 = load ptr, ptr %fallback.addr, align 8
+  %42 = getelementptr inbounds { i64, i64 }, ptr %41, i32 0, i32 0
+  %43 = load i64, ptr %42, align 8
+  %44 = getelementptr inbounds { i64, i64 }, ptr %41, i32 0, i32 1
   %45 = load i64, ptr %44, align 8
-  %46 = getelementptr inbounds { i64, i64 }, ptr %out, i32 0, i32 1
-  %47 = load i64, ptr %46, align 8
-  %call18 = call { i64, i64 } @ok(i64 %45, i64 %47)
+  call void @impl_drop(i64 %43, i64 %45)
+  br label %if.end21
+
+if.end21:                                         ; preds = %if.then20, %if.end18
+  %46 = load ptr, ptr %why, align 8
+  %tobool22 = icmp ne ptr %46, null
+  br i1 %tobool22, label %cond.true, label %cond.false
+
+cond.true:                                        ; preds = %if.end21
+  %47 = load ptr, ptr %why, align 8
+  %call23 = call { i64, i64 } @error(ptr noundef %47)
   %48 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
-  %49 = extractvalue { i64, i64 } %call18, 0
+  %49 = extractvalue { i64, i64 } %call23, 0
   store i64 %49, ptr %48, align 8
   %50 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
-  %51 = extractvalue { i64, i64 } %call18, 1
+  %51 = extractvalue { i64, i64 } %call23, 1
   store i64 %51, ptr %50, align 8
-  br label %cond.end
+  br label %cond.end29
 
-cond.false19:                                     ; preds = %cond.false
+cond.false:                                       ; preds = %if.end21
   %52 = load i64, ptr %tag.addr, align 8
+  %cmp24 = icmp eq i64 %52, 0
+  br i1 %cmp24, label %cond.true25, label %cond.false27
+
+cond.true25:                                      ; preds = %cond.false
   %53 = getelementptr inbounds { i64, i64 }, ptr %out, i32 0, i32 0
   %54 = load i64, ptr %53, align 8
   %55 = getelementptr inbounds { i64, i64 }, ptr %out, i32 0, i32 1
   %56 = load i64, ptr %55, align 8
-  %call20 = call { i64, i64 } @json_read(i64 %54, i64 %56, i64 noundef %52)
+  %call26 = call { i64, i64 } @ok(i64 %54, i64 %56)
   %57 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
-  %58 = extractvalue { i64, i64 } %call20, 0
+  %58 = extractvalue { i64, i64 } %call26, 0
   store i64 %58, ptr %57, align 8
   %59 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
-  %60 = extractvalue { i64, i64 } %call20, 1
+  %60 = extractvalue { i64, i64 } %call26, 1
   store i64 %60, ptr %59, align 8
   br label %cond.end
 
-cond.end:                                         ; preds = %cond.false19, %cond.true17
-  br label %cond.end21
+cond.false27:                                     ; preds = %cond.false
+  %61 = load i64, ptr %tag.addr, align 8
+  %62 = getelementptr inbounds { i64, i64 }, ptr %out, i32 0, i32 0
+  %63 = load i64, ptr %62, align 8
+  %64 = getelementptr inbounds { i64, i64 }, ptr %out, i32 0, i32 1
+  %65 = load i64, ptr %64, align 8
+  %call28 = call { i64, i64 } @json_read(i64 %63, i64 %65, i64 noundef %61)
+  %66 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %67 = extractvalue { i64, i64 } %call28, 0
+  store i64 %67, ptr %66, align 8
+  %68 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %69 = extractvalue { i64, i64 } %call28, 1
+  store i64 %69, ptr %68, align 8
+  br label %cond.end
 
-cond.end21:                                       ; preds = %cond.end, %cond.true
-  %61 = load { i64, i64 }, ptr %retval, align 8
-  ret { i64, i64 } %61
+cond.end:                                         ; preds = %cond.false27, %cond.true25
+  br label %cond.end29
+
+cond.end29:                                       ; preds = %cond.end, %cond.true
+  %70 = load { i64, i64 }, ptr %retval, align 8
+  ret { i64, i64 } %70
 }
 
 define internal { i64, i64 } @json_read(i64 %value.coerce0, i64 %value.coerce1, i64 noundef %tag) {
@@ -45145,6 +45481,58 @@ define internal %V @json_get_bool(%V %a0, %V %a1) alwaysinline {
   %a1.slot = alloca %V, align 8
   store %V %a1, ptr %a1.slot
   call void @bridge_json_get_bool(ptr %out.slot, ptr %a0.slot, ptr %a1.slot)
+  %v = load %V, ptr %out.slot
+  ret %V %v
+}
+
+define internal %V @json_get_int_or(%V %a0, %V %a1, %V %a2) alwaysinline {
+  %out.slot = alloca %V, align 8
+  %a0.slot = alloca %V, align 8
+  store %V %a0, ptr %a0.slot
+  %a1.slot = alloca %V, align 8
+  store %V %a1, ptr %a1.slot
+  %a2.slot = alloca %V, align 8
+  store %V %a2, ptr %a2.slot
+  call void @bridge_json_get_int_or(ptr %out.slot, ptr %a0.slot, ptr %a1.slot, ptr %a2.slot)
+  %v = load %V, ptr %out.slot
+  ret %V %v
+}
+
+define internal %V @json_get_float_or(%V %a0, %V %a1, %V %a2) alwaysinline {
+  %out.slot = alloca %V, align 8
+  %a0.slot = alloca %V, align 8
+  store %V %a0, ptr %a0.slot
+  %a1.slot = alloca %V, align 8
+  store %V %a1, ptr %a1.slot
+  %a2.slot = alloca %V, align 8
+  store %V %a2, ptr %a2.slot
+  call void @bridge_json_get_float_or(ptr %out.slot, ptr %a0.slot, ptr %a1.slot, ptr %a2.slot)
+  %v = load %V, ptr %out.slot
+  ret %V %v
+}
+
+define internal %V @json_get_string_or(%V %a0, %V %a1, %V %a2) alwaysinline {
+  %out.slot = alloca %V, align 8
+  %a0.slot = alloca %V, align 8
+  store %V %a0, ptr %a0.slot
+  %a1.slot = alloca %V, align 8
+  store %V %a1, ptr %a1.slot
+  %a2.slot = alloca %V, align 8
+  store %V %a2, ptr %a2.slot
+  call void @bridge_json_get_string_or(ptr %out.slot, ptr %a0.slot, ptr %a1.slot, ptr %a2.slot)
+  %v = load %V, ptr %out.slot
+  ret %V %v
+}
+
+define internal %V @json_get_bool_or(%V %a0, %V %a1, %V %a2) alwaysinline {
+  %out.slot = alloca %V, align 8
+  %a0.slot = alloca %V, align 8
+  store %V %a0, ptr %a0.slot
+  %a1.slot = alloca %V, align 8
+  store %V %a1, ptr %a1.slot
+  %a2.slot = alloca %V, align 8
+  store %V %a2, ptr %a2.slot
+  call void @bridge_json_get_bool_or(ptr %out.slot, ptr %a0.slot, ptr %a1.slot, ptr %a2.slot)
   %v = load %V, ptr %out.slot
   ret %V %v
 }

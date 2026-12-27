@@ -34,7 +34,7 @@ limit(t): result[string, model.Diagnostic] => err(model.Diagnostic("E018", t.tex
 
 // Process one breadth-first layer at a time. Each edge is an index, so
 // nesting never requires recursively copying a child into its parent.
-build(ts, ix, library) => {
+build(ts, ix, library, located) => {
     let~ root = "App"
     if library {
         root = "Module"
@@ -55,16 +55,25 @@ build(ts, ix, library) => {
             i = i + 1
         }
         if i == len(jobs) {
+            // The editor needs exact token boundaries for lexical scopes.
+            // Keep these internal ranges out of the serialized syntax tree.
+            if located {
+                ret ok([nodes, jobs])
+            }
             ret ok(nodes)
         }
     }
     ret limit(ts[len(ts) - 1])
 }
 
-pub parse(ts, library) => {
+read(ts, library, located) => {
     let checked = syntax.validate(ts, library)
     checked ? {
         err(d) => ret checked
-        ok(marks) => ret build(ts, tree.index(ts, marks), library)
+        ok(marks) => ret build(ts, tree.index(ts, marks), library, located)
     }
 }
+
+pub parse(ts, library) => read(ts, library, false)
+
+pub located(ts, library) => read(ts, library, true)

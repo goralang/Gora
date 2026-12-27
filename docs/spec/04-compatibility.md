@@ -2,6 +2,15 @@
 
 适用于 [语言规范](01-language.md)与[命令行接口](02-compiler.md)。本页的核心样例覆盖自举和日常工具。服务的路由、通道、模板和资源边界同样按规范验收。
 
+## 从 2.7 升级到 2.8
+
+保留 2.7 SDK、项目源码和现有程序，将新便携包解压到单独目录。用两个版本的绝对路径分别执行 `gorac version`、`gorac check` 和 `gorac test --json`。工作区可依次运行 `gorac work verify --strict`、`gorac work install --locked --offline` 和 `gorac work test --json --cover-all`，离线安装前需备好锁定的依赖。比较测试名、退出码和覆盖率。项目清单、锁文件和报告格式沿用 2.7。
+
+- **循环**　原有 `loop x in xs` 继续可用。改成[带下标的循环](01-language.md#带下标的循环)前，先确认旧计数器记录的是输入位置。需要统计合格行数时，可保留单独的计数器或读取结果数组长度。
+- **JSON**　必填字段继续用 `get_*`。仅对允许缺省的字段使用 [`get_*_or`](03-api.md#缺键时使用默认值)。默认值表达式每次调用都会执行。若计算很昂贵或有副作用，保留原先的条件分支。
+- **编辑器**　选择新 SDK 并重启语言服务后，可在文件内查找和重命名[局部变量](../guides/lsp.md#局部变量)。旧 SDK 无法解析双变量循环，也不提供这四个新函数。
+- **回退**　先恢复兼容 2.7 的源码。手动改写时，在循环体开头保存当前位置并递增计数器，避免 `continue` 跳过更新。先检查值是字典，再用 `std/dict.has` 区分缺失和显式空值，已有字段继续严格读取。把终端和编辑器指回旧 SDK，重新构建、测试并部署。切换 SDK 不会更改已编译程序。
+
 ## 从 2.6 升级到 2.7
 
 把新便携包解压到单独目录，保留 2.6 SDK、项目源码和已部署的程序。两套工具分别执行 `gorac version`、`gorac check` 和 `gorac test --json`。工作区可离线复测 `gorac work verify --strict`、`gorac work install --locked --offline` 和 `gorac work test --json --cover-all`。先确保已有锁定的依赖。项目清单、锁文件和测试报告格式保持兼容。

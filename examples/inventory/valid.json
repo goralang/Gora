@@ -1,0 +1,6 @@
+[
+  {"sku": "A1", "label": "泵😀", "kg": 2.5},
+  {"sku": "B2", "quantity": 2},
+  {"sku": "C3", "quantity": 0, "active": false},
+  {"sku": "D4"}
+]

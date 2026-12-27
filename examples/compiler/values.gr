@@ -401,6 +401,9 @@ jsonRead(op, args, arena) => {
         if tag != "dict" {
             ret wrap("err", "expected JSON object")
         }
+        if len(args) == 3 && kind(args[1]) == "string" && !dict.has(fields(v), args[1]) {
+            ret jsonScalar("std/json.as_" + field, args[2])
+        }
         let read = wrapResult(json.get(fields(v), args[1]))
         if field == "" || read["tag"] == "err" {
             ret read

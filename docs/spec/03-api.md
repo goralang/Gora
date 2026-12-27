@@ -166,6 +166,8 @@ main() => {
 | `json.get(obj, key)` | R(T) | 字典必须含指定键。缺失返回 `missing JSON field`，已有空值返回 `ok(none)` |
 | `json.get_int(obj, key)`、`json.get_float(obj, key)` | R(int)、R(float) | 2.7 版。按 `as_int` 或 `as_float` 的精度规则读取对象字段 |
 | `json.get_string(obj, key)`、`json.get_bool(obj, key)` | R(string)、R(bool) | 2.7 版。严格读取字符串或布尔字段 |
+| `json.get_int_or(obj, key, fallback)`、`json.get_float_or(obj, key, fallback)` | R(int)、R(float) | 2.8 版。仅在缺键时读取默认值，仍检查数值精度 |
+| `json.get_string_or(obj, key, fallback)`、`json.get_bool_or(obj, key, fallback)` | R(string)、R(bool) | 2.8 版。仅在缺键时读取默认值，保留已有的空字符串和 `false` |
 | `json.at(xs, i)` | R(T) | 从 0 开始取数组元素，负数或越界返回 `invalid JSON index` |
 | `json.as_string(v)`、`json.as_bool(v)` | R(string)、R(bool) | 严格读取对应类型。不会把 `"false"` 解释为布尔值 |
 | `json.as_int(v)` | R(int) | 仅接受 int64 整数。`1.0`、`1e0`、`"1"` 都返回 `expected JSON integer` |
@@ -182,6 +184,32 @@ main() => {
 元素类型已经确认且完全匹配的原生数组可以直接共享快照。转换或重新检查时，HTTP 请求按实际访问的每个元素计入 16 字节，受累计预算限制。静态路由求值按输入长度预留，每个元素计一步和 16 字节，包含提前失败的调用。读取大文件和请求时，先限制原始字节数，必要时再限制数组长度。
 
 语法错误返回 `invalid JSON`，重复键返回 `duplicate JSON key`，第 65 层容器返回 `JSON too deep`。解码预算为 16 MiB，包括字符串和键的 UTF-8 字节、保留的数字原文、每个数组元素 16 字节、每个对象成员 48 字节。编码结果也受 16 MiB 限制。超限返回 `data too large`。读取不可信文件时可先用 `fs.read_limit` 限制原始输入。已有 `data.decode` 仍允许重复键，`req.json` 沿用[原有规则](#路由与响应)。
+
+## 缺键时使用默认值
+
+2.8 的命令行和服务都能用 `get_*_or` 读取可选字段。下例依次输出 `1`、`0` 和 `expected JSON integer`。
+
+```gora
+import json "std/json"
+
+main() => {
+    json.decode("[{}, {\"quantity\":0}, {\"quantity\":null}]") ? {
+        ok(rows) => {
+            loop row in rows {
+                json.get_int_or(row, "quantity", 1) ? {
+                    ok(n) => { print(n) }
+                    err(e) => { print(e) }
+                }
+            }
+        }
+        err(e) => { print(e) }
+    }
+}
+```
+
+参数表达式从左到右各求值一次，包括默认值表达式。调用先检查对象和字符串键，只有字典里找不到键时才选用默认值。随后按对应的 `as_*` 规则读取选中的值。显式 `null`、类型错误、溢出和精度损失都不会触发回退。要单独接受 `null` 请用 `get` 和 `kind`。
+
+编译期能确定键或默认值类型不匹配时报告 E014。`get_float_or` 允许整数默认值，选用它时必须能精确转成浮点数。例如缺键时传入 `9007199254740993` 会得到 `err("inexact integer")`。运行时才知道类型的默认值只在选用时校验。必填字段继续用 `get_*`。见[库存预检](../EXAMPLES.md#库存预检)。
 
 ## 时间、数学与随机数
 

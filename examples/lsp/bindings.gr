@@ -1,0 +1,149 @@
+// Lexical identities for a single parsed document. A token can be a use
+// only if it is a variable expression or the target of an assignment.
+// Field names, type names, call names and comments never enter this index.
+import dict "std/dict"
+import num "std/num"
+import src "../compiler/source.gr"
+
+type Binding { index: int, first: int, limit: int, scope: int, detail: string }
+type Use { index: int, declaration: int, kind: int }
+
+inside(jobs, scope, index, detail) => {
+    let body = jobs[scope]
+    if body.kind == "Block" {
+        ret Binding(index, body.lo + 1, body.hi - 1, scope, detail)
+    }
+    ret Binding(index, body.lo, body.hi, scope, detail)
+}
+
+// Declaration keys are decimal token indices. Use the empty string for
+// the end of a chain so a mutable cursor always holds a string.
+prior(key) => {
+    if key == none {
+        ret ""
+    }
+    ret key
+}
+
+// Activate all names starting at a token together. The per-name chain
+// restores outer bindings after a nested scope and never revisits expired
+// entries. An initializer and a loop's iterable still see the outer names.
+link(ts, bindings, roles) => {
+    let~ declarations = dict.new()
+    let~ starts = dict.new()
+    let~ next = dict.new()
+    let~ seen = dict.new()
+    let~ unique = true
+    loop b in bindings {
+        let key = num.format_int(b.index)
+        declarations[key] = b
+        let start = num.format_int(b.first)
+        next[key] = prior(starts[start])
+        starts[start] = key
+        let scoped = num.format_int(b.scope) + ":" + ts[b.index].text
+        if dict.has(seen, scoped) {
+            unique = false
+        }
+        seen[scoped] = true
+    }
+    let~ heads = dict.new()
+    let~ outer = dict.new()
+    let~ found = dict.new()
+    let~ uses = []
+    let~ pos = 0
+    loop t in ts {
+        let key = num.format_int(pos)
+        let~ start = starts[key]
+        if start != none {
+            loop tick in bindings {
+                let name = ts[declarations[start].index].text
+                outer[start] = prior(heads[name])
+                heads[name] = start
+                start = next[start]
+                if start == "" {
+                    break
+                }
+            }
+        }
+        if dict.has(declarations, key) {
+            found[key] = declarations[key]
+            uses[] = Use(pos, pos, 3)
+        } else if dict.has(roles, key) {
+            let~ target = prior(heads[t.text])
+            if target != "" {
+                loop tick in bindings {
+                    if pos < declarations[target].limit {
+                        break
+                    }
+                    target = outer[target]
+                    if target == "" {
+                        break
+                    }
+                }
+                heads[t.text] = target
+                if target != "" {
+                    let b = declarations[target]
+                    found[key] = b
+                    uses[] = Use(pos, b.index, roles[key])
+                }
+            }
+        }
+        pos = pos + 1
+    }
+    let~ index = dict.new()
+    index["bindings"] = bindings
+    index["at"] = found
+    index["uses"] = uses
+    index["unique"] = unique
+    ret index
+}
+
+pub collect(ts, nodes, jobs, offsets) => {
+    let~ bindings = []
+    let~ roles = dict.new()
+    let~ pos = 0
+    loop n in nodes {
+        let job = jobs[pos]
+        if n.kind == "Parameter" {
+            let fn = nodes[n.parent]
+            let~ detail = "parameter " + ts[job.lo].text
+            let kind = src.get(n, "Kind")
+            if kind != none {
+                detail = detail + ": " + kind
+            }
+            bindings[] = inside(jobs, fn.first + fn.count - 1, job.lo, detail)
+        } else if n.kind == "Arm" {
+            bindings[] = inside(jobs, n.first, job.lo + 2, ts[job.lo].text + " " + src.get(n, "Name"))
+        } else if n.kind == "Route" && src.get(n, "Request") != "" {
+            bindings[] = inside(jobs, n.first + n.count - 1, job.lo + 3, "request " + src.get(n, "Request"))
+        } else if n.kind == "Statement" && nodes[n.parent].kind == "Block" {
+            let last = n.first + n.count - 1
+            let at = offsets[num.format_int(src.at(n))]
+            let name = src.get(n, "Name")
+            if nodes[last].edge == "Loop" {
+                let index = src.get(n, "IndexName")
+                if index != none {
+                    bindings[] = inside(jobs, last, job.lo + 1, "loop " + index + ": int")
+                    bindings[] = inside(jobs, last, job.lo + 3, "loop " + name)
+                } else {
+                    bindings[] = inside(jobs, last, job.lo + 1, "loop " + name)
+                }
+            } else if src.get(n, "Declare") {
+                bindings[] = Binding(at, job.hi, jobs[n.parent].hi - 1, n.parent, "let " + name)
+            } else if name != "" && nodes[n.first].edge != "Jump" {
+                roles[num.format_int(at)] = 3
+            }
+        } else if n.kind == "Expr" && n.count == 0 && len(n.properties) == 12 {
+            // Even a zero-argument call carries an explicit empty Args edge.
+            let at = offsets[num.format_int(src.at(n))]
+            if at != none && ts[at].kind == "word" {
+                roles[num.format_int(at)] = 2
+            }
+        }
+        pos = pos + 1
+    }
+    if len(bindings) == 0 {
+        ret link([], bindings, roles)
+    }
+    ret link(ts, bindings, roles)
+}

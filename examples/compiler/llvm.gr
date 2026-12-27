@@ -349,18 +349,28 @@ expression(steps, id, prefix, paths) => {
 
 put(name, value, assign) => "call void @put(ptr " + name + ", %V " + value + ", i64 " + assign + ")\n"
 
-beginLoop(id, name, value, location, probe) => {
+beginLoop(id, name, index, value, location, probe) => {
     let hold = "%hold" + id
     let~ out = [put(hold, value, "0")]
     out[] = "%source" + id + " = load %V, ptr " + hold + "\n"
     out[] = "%len" + id + " = call i64 @size(%V " + value + ")\n"
     out[] = "br label %start" + id + "\nstart" + id + ":\nbr label %test" + id + "\ntest" + id + ":\n"
     out[] = "%i" + id + " = phi i64 [0, %start" + id + "], [%inc" + id + ", %next" + id + "]\n"
+    // The native cursor is a byte offset for text. A separate ordinal
+    // counts Unicode code points and advances through continue as well.
+    if index != "" {
+        out[] = "%ord" + id + " = phi i64 [0, %start" + id + "], [%succ" + id + ", %next" + id + "]\n"
+        out[] = "%succ" + id + " = add i64 %ord" + id + ", 1\n"
+    }
     out[] = location + "%ready" + id + " = call i64 @more(%V " + value + ", i64 %i" + id + ", i64 %len" + id + ")\n"
     out[] = "%more" + id + " = icmp ne i64 %ready" + id + ", 0\n"
     out[] = probe + "br i1 %more" + id + ", label %body" + id + ", label %end" + id + "\nbody" + id + ":\n"
     out[] = "%item" + id + " = call %V @item(%V " + value + ", i64 %i" + id + ")\n"
     out[] = put(name, "%item" + id, "0")
+    if index != "" {
+        out[] = "%index" + id + " = insertvalue %V { i64 1, i64 0 }, i64 %ord" + id + ", 1\n"
+        out[] = put(index, "%index" + id, "0")
+    }
     ret join(out, "")
 }
 
@@ -604,7 +614,12 @@ function(symbol, names, actions, paths, pages, mode) => {
                 loops[] = id
                 slots[name] = "zeroinitializer"
                 slots["%hold" + id] = "zeroinitializer"
-                out[] = beginLoop(id, name, part.value, site(paths, s.at), edge(paths, op, s.at, "%more" + id))
+                let~ index = ""
+                if len(action) == 3 {
+                    index = slot(action[2], s.depth)
+                    slots[index] = "zeroinitializer"
+                }
+                out[] = beginLoop(id, name, index, part.value, site(paths, s.at), edge(paths, op, s.at, "%more" + id))
             } else if op == "store" {
                 let rhs = expression(action[1][1], id + "b", symbol, paths)
                 literals[] = rhs.literals

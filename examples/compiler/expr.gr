@@ -191,6 +191,13 @@ pub parameter(op, i) => {
     if i == 0 && starts_with(op, "std/json.") && op != "std/json.decode" {
         ret ""
     }
+    if i == 2 && starts_with(op, "std/json.get_") {
+        let kind = symbols.jsonField(op)
+        if kind == "float" {
+            ret "float int"
+        }
+        ret kind
+    }
     if i == 1 && tree.one(op, "std/json.at std/fs.read_limit") {
         ret "int"
     }

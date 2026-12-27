@@ -82,6 +82,8 @@ pub summarize(line): result[Summary, string] => {
 
 **失败时返回什么？** `result[Summary, string]` 约定成功时携带一份摘要，失败时携带字符串。空名单是调用者能处理的业务错误。`none` 表示值缺失，例如字典中不存在的键。它和 `err(...)` 用途不同。
 
+如果要提示哪一项为空，2.8 可以在[带下标的循环](spec/01-language.md#带下标的循环)中同时取得位置和名字。`loop i, name in split(line, ",")` 的 `i` 从 0 开始。向用户显示第几项时用 `i + 1`。保留所有问题的做法见[库存预检](EXAMPLES.md#库存预检)。
+
 ## 命令行入口
 
 ### report.gr

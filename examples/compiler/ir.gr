@@ -9,7 +9,8 @@ pub kind(steps) => steps[len(steps) - 1].kind
 
 // A block is a flat array of [Action, expressions]. Explicit delimiters
 // avoid nesting runtime containers once per source block. Bindings use
-// (name, lexical depth) within each function or request.
+// (name, lexical depth) within each function or request. Only an indexed
+// loop has a third entry, the index name at the same depth as the item.
 pub type Action { op: string, at: int, name: string, depth: int, status: int }
 
 pub action(op, at, name, depth, args) => [Action(op, at, name, depth, 0), args]
@@ -25,6 +26,11 @@ validBlock(actions) => {
     let~ blocks = []
     loop action in actions {
         let op = action[0].op
+        if len(action) != 2 {
+            if op != "loop" || len(action) != 3 || action[2] == "" || action[2] == action[0].name {
+                ret false
+            }
+        }
         loop steps in action[1] {
             let~ height = 0
             let~ guards = []

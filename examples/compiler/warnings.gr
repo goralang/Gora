@@ -223,6 +223,11 @@ conflict(s, args, expected) => {
         }
     }
     if tree.one(s.op, "record intrinsic exit") {
+        // A dynamic fallback may never be selected. A bad dynamic key or
+        // selected fallback is a JSON error result, not a runtime fault.
+        if s.op == "intrinsic" && s.n == 3 && symbols.jsonField(s.text) != "" {
+            ret []
+        }
         let~ i = 0
         loop value in args {
             if s.op == "record" {
@@ -484,6 +489,9 @@ walk(files, functions, module, actions, initial, active, budget) => {
                 let body = actions[start..pos - 1]
                 loop kind in iterable.items {
                     let~ inner = scope
+                    if len(actions[start - 1]) == 3 {
+                        inner[slot(binding.depth, actions[start - 1][2])] = local("int")
+                    }
                     inner[slot(binding.depth, binding.name)] = element(iterable, kind)
                     let checked = walk(files, functions, module, body, inner, active, fuel)
                     fuel = checked[1]

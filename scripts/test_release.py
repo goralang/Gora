@@ -20,6 +20,8 @@ class TestSelection(unittest.TestCase):
         files = inputs("linux/amd64", version.target_version(), "0" * 40)
         examples = sorted(name for name in files if name.startswith("examples/"))
         self.assertIn("examples/readings/sample.json", examples)
+        self.assertIn("examples/inventory/sample.json", examples)
+        self.assertIn("examples/inventory/valid.json", examples)
         raw = subprocess.check_output(["git", "check-attr", "-z", "text", "eol", "--", *examples],
                                       cwd=check_repo.ROOT)
         attrs = raw.decode().split("\0")[2::3]

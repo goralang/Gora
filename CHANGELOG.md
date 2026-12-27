@@ -1,5 +1,13 @@
 # 变更记录
 
+## v2.8.0 · 待发布
+
+- [带下标的循环](docs/spec/01-language.md#带下标的循环)同时绑定位置和元素。`continue` 后仍按输入编号，字符串按 Unicode 码点计数。
+- [严格 JSON 读取](docs/spec/03-api.md#缺键时使用默认值)增加 `get_int_or`、`get_float_or`、`get_string_or` 和 `get_bool_or`。只对缺键使用默认值，已有值继续检查类型和精度。
+- [库存预检](docs/EXAMPLES.md#库存预检)让命令行和 HTTP 共用一份报告，一次列出每行的问题并保留合格项。
+- [编辑器](docs/guides/lsp.md#局部变量)支持局部变量的跳转、悬停、查找引用、读写高亮和重命名，识别嵌套遮蔽和未保存的修改。
+- 旧项目可按[升级与回退说明](docs/spec/04-compatibility.md#从-27-升级到-28)复测。参见[同机测量](docs/benchmarks/inventory-2.8.md)和[开发验收记录](docs/PLAN-2.8.md)。
+
 ## [v2.7.0](https://github.com/goralang/Gora/releases/tag/v2.7.0) · 2026-12-26
 
 [六平台正式构建](https://github.com/goralang/Gora/actions/runs/52005846811) · [完整差异](https://github.com/goralang/Gora/compare/v2.6.0...v2.7.0)

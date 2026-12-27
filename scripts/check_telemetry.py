@@ -79,7 +79,7 @@ def check_telemetry(work, cli, server, port):
     return check_batches(work, cli, server, port, "telemetry", cases())
 
 
-def check_batches(work, cli, server, port, name, inputs):
+def check_batches(work, cli, server, port, name, inputs, *, route="/alerts"):
     work.mkdir()
     path = work / "batch.json"
     for args in ([], [path.name, path.name]):
@@ -88,12 +88,12 @@ def check_batches(work, cli, server, port, name, inputs):
     with service([server], port, EMPTY) as (proc, stop):
         for count, (raw, body) in enumerate(inputs, 1):
             path.write_bytes(raw)
-            expect(work, cli, path.name, code=int("error" in body), output=encoded(body) + b"\n")
-            status = 400 if "error" in body else 200
+            status = 400 if "error" in body else 422 if body.get("issues") else 200
+            expect(work, cli, path.name, code=int(status != 200), output=encoded(body) + b"\n")
             if len(raw) > LIMIT:
                 status, body = 413, dict(error="request body too large")
             with closing(HTTPConnection("127.0.0.1", port, timeout=10)) as client:
-                client.request("POST", "/alerts", raw, {"Content-Type": "application/json"})
+                client.request("POST", route, raw, {"Content-Type": "application/json"})
                 reply = client.getresponse()
                 got = reply.read()
                 if (reply.status != status or got != encoded(body)
@@ -105,7 +105,7 @@ def check_batches(work, cli, server, port, name, inputs):
     return count
 
 
-def check_sensor_tests(exe, src, work, env, *, lines=41, branches=42):
+def check_sensor_tests(exe, src, work, env, *, cases=7, lines=41, branches=42):
     shutil.copytree(src, work)
     run = subprocess.run([exe, "test", "library_test.gr", "--cover", "--cover-min", "100",
                           "--branch-min", "100", "--json"], cwd=work, env=env,
@@ -114,7 +114,7 @@ def check_sensor_tests(exe, src, work, env, *, lines=41, branches=42):
         raise AssertionError((run.returncode, run.stdout[:500], run.stderr[:500]))
     report = json.loads(run.stdout)
     cov = report["coverage"]
-    if (report["summary"] != dict(total=7, passed=7, failed=0, timeout=0, errors=0)
+    if (report["summary"] != dict(total=cases, passed=cases, failed=0, timeout=0, errors=0)
             or cov["lines"] != dict(hit=lines, total=lines) or cov["branches"] != dict(hit=branches, total=branches)
             or list(cov["files"]) != ["library.gr"]):
         raise AssertionError(report)

@@ -51,6 +51,19 @@ app 8080 {
 
 继续查阅[内置与标准库 API](docs/spec/03-api.md)、[语法速查](docs/spec/01-language.md#语法速查)、[命令与退出码](docs/spec/02-compiler.md)和[编辑器配置](docs/guides/lsp.md)。
 
+## 试用 2.8 开发版
+
+[库存预检](docs/EXAMPLES.md#库存预检)示例用 `loop i, row in doc` 保留每条记录的原下标。`json.get_int_or(row, "quantity", 1)` 只给缺失的数量补 1，保留 0，对 `null` 报错。命令行和 HTTP 共用一份校验库，一次列出所有需要修改的字段。
+
+从源码构建后，先用合格文件试跑，再把文件名换成 `sample.json`。第二份报告包含两条合格记录和三处问题，程序以 1 退出。
+
+```sh
+./dist/sdk/gorac run examples/inventory/main.gr -- examples/inventory/valid.json
+./dist/sdk/gorac run examples/inventory/main.gr -- examples/inventory/sample.json
+```
+
+另见[带下标的循环](docs/spec/01-language.md#带下标的循环)、[局部变量导航与重命名](docs/guides/lsp.md#局部变量)和[从 2.7 升级](docs/spec/04-compatibility.md#从-27-升级到-28)。
+
 ## 下载稳定版
 
 [Gora v2.7.0](https://github.com/goralang/Gora/releases/tag/v2.7.0) 可以将一批 JSON 对象读成[命名记录数组](docs/spec/01-language.md#命名记录数组)。用 [`json.get_int` 等函数](docs/spec/03-api.md#严格-json)读取字段，在编辑器中[补全字段或转到定义](docs/guides/lsp.md#记录字段)。完整范围见[变更记录](CHANGELOG.md)。

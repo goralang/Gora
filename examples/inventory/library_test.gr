@@ -1,0 +1,80 @@
+import items "library.gr"
+import json "std/json"
+import t "std/test"
+
+check(raw: string): result[items.Report, string] => {
+    let doc = json.decode(raw)?
+    ret items.validate(doc)
+}
+
+test_missing_defaults() => {
+    check("[{\"sku\":\"A\"}]") ? {
+        ok(r) => {
+            let v = r.valid[0]
+            ret t.equal(v.row, 0) && t.equal(v.label, "A") && t.equal(v.quantity, 1) && t.equal(v.kg, 0.0) && t.equal(v.active, true)
+        }
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_explicit_values() => {
+    check("[{\"sku\":\"B\",\"label\":\"\",\"quantity\":0,\"kg\":2,\"active\":false}]") ? {
+        ok(r) => {
+            let v = r.valid[0]
+            ret t.equal(v.label, "") && t.equal(v.quantity, 0) && t.equal(v.kg, 2.0) && t.equal(v.active, false)
+        }
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_all_fields() => {
+    check("[{\"sku\":null,\"label\":3,\"quantity\":2.0,\"kg\":null,\"active\":0}]") ? {
+        ok(r) => {
+            let xs = r.issues
+            ret t.equal(len(r.valid), 0) && t.equal(len(xs), 5) && t.equal(xs[0].field, "sku") && t.equal(xs[1].field, "label") && t.equal(xs[2].field, "quantity") && t.equal(xs[3].field, "kg") && t.equal(xs[4].field, "active")
+        }
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_source_positions() => {
+    check("[{},null,{\"sku\":\"C\"},{\"sku\":\"\",\"quantity\":-1,\"kg\":-0.1}]") ? {
+        ok(r) => {
+            let xs = r.issues
+            ret t.equal(r.received, 4) && t.equal(len(xs), 5) && t.equal(xs[0].row, 0) && t.equal(xs[1].field, "$") && t.equal(r.valid[0].row, 2) && t.equal(xs[2].row, 3) && t.equal(xs[3].reason, "negative quantity") && t.equal(xs[4].reason, "negative weight")
+        }
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_precision() => {
+    check("[{\"sku\":\"G\",\"kg\":9007199254740993}]") ? {
+        ok(r) => ret t.equal(r.issues[0].reason, "inexact integer")
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_empty() => {
+    check("[]") ? {
+        ok(r) => ret t.equal(r.received, 0) && t.equal(len(r.valid), 0) && t.equal(len(r.issues), 0)
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_container() => {
+    check("{}") ? {
+        ok(r) => ret t.assert(false, "expected failure")
+        err(e) => ret t.equal(e, "expected JSON array")
+    }
+}
+
+test_limit() => {
+    let~ rows = "null,"
+    loop step in "0123456789" {
+        rows = rows + rows
+    }
+    check("[" + rows + "null]") ? {
+        ok(r) => ret t.assert(false, "expected failure")
+        err(e) => ret t.equal(e, "too many rows")
+    }
+}

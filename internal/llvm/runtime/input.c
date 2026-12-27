@@ -130,24 +130,34 @@ API V json_kind(V value) { return data_kind(value); }
 
 // A missing field or element is an error. A present JSON null is ok(none).
 static V json_read(V value,I tag);
-static V json_field(V obj,V key,I tag) {
+// Both arguments and the optional fallback are owned. A stored null is a
+// value and goes through the scalar reader, just like an explicit fallback.
+static V json_field(V obj,V key,I tag,V *fallback) {
     const char *why=0;
     V out={0};
     if (obj.tag!=DICT) why="expected JSON object";
     else if (key.tag!=STRING) why="expected JSON key";
     else {
         I i=lookup(node(obj),node(key));
-        if (i<0) why="missing JSON field";
-        else out=retain(node(obj)->items[i]);
+        if (i>=0) out=retain(node(obj)->items[i]);
+        else if (fallback) {
+            out=*fallback;
+            *fallback=(V){0};
+        } else why="missing JSON field";
     }
     drop(obj); drop(key);
+    if (fallback) drop(*fallback);
     return why ? error(why) : tag==NONE ? ok(out) : json_read(out,tag);
 }
-API V json_get(V obj,V key) { return json_field(obj,key,NONE); }
-API V json_get_int(V obj,V key) { return json_field(obj,key,INT); }
-API V json_get_float(V obj,V key) { return json_field(obj,key,FLOAT); }
-API V json_get_string(V obj,V key) { return json_field(obj,key,STRING); }
-API V json_get_bool(V obj,V key) { return json_field(obj,key,BOOL); }
+API V json_get(V obj,V key) { return json_field(obj,key,NONE,0); }
+API V json_get_int(V obj,V key) { return json_field(obj,key,INT,0); }
+API V json_get_float(V obj,V key) { return json_field(obj,key,FLOAT,0); }
+API V json_get_string(V obj,V key) { return json_field(obj,key,STRING,0); }
+API V json_get_bool(V obj,V key) { return json_field(obj,key,BOOL,0); }
+API V json_get_int_or(V obj,V key,V fallback) { return json_field(obj,key,INT,&fallback); }
+API V json_get_float_or(V obj,V key,V fallback) { return json_field(obj,key,FLOAT,&fallback); }
+API V json_get_string_or(V obj,V key,V fallback) { return json_field(obj,key,STRING,&fallback); }
+API V json_get_bool_or(V obj,V key,V fallback) { return json_field(obj,key,BOOL,&fallback); }
 API V json_at(V array,V index) {
     const char *why=0;
     V out={0};

@@ -8,6 +8,7 @@ import scan "../frontend/scan.gr"
 import parser "../frontend/parser.gr"
 import grammar "../gorafmt/grammar.gr"
 import wire "protocol.gr"
+import bindings "bindings.gr"
 
 pub type Symbol { index: int, kind: int, detail: string, public: bool, until: int, params }
 
@@ -60,12 +61,12 @@ pub resolve(path, raw) => {
 }
 
 pub parse(ts) => {
-    parser.parse(ts, false) ? {
-        ok(nodes) => ret [nodes, false]
+    parser.located(ts, false) ? {
+        ok(parsed) => ret [parsed[0], false, parsed[1]]
         err(entryError) => {
-            parser.parse(ts, true) ? {
-                ok(nodes) => ret [nodes, true]
-                err(reason) => ret [[], entryError.code == "E076"]
+            parser.located(ts, true) ? {
+                ok(parsed) => ret [parsed[0], true, parsed[1]]
+                err(reason) => ret [[], entryError.code == "E076", []]
             }
         }
     }
@@ -81,7 +82,7 @@ pub document(path, uri, version, source) => {
             ts = tokens
         }
     }
-    let~ ast = [[], false]
+    let~ ast = [[], false, []]
     if len(ts) > 0 {
         ast = parse(ts)
     }
@@ -113,10 +114,14 @@ pub document(path, uri, version, source) => {
     let~ fieldAt = dict.new()
     let~ labels = dict.new()
     let~ shadows = dict.new()
-    let~ locals = []
+    let locals = bindings.collect(ts, nodes, ast[2], offsets)
+    loop b in locals["bindings"] {
+        if dict.has(imports, ts[b.index].text) {
+            shadows[ts[b.index].text] = true
+        }
+    }
     let~ calls = []
     let~ route = 0
-    let~ idx = 0
     loop n in nodes {
         let at = src.at(n)
         if n.kind == "Parameter" || n.kind == "Arm" || n.kind == "Statement" {
@@ -158,16 +163,6 @@ pub document(path, uri, version, source) => {
             names[name] = Symbol(j, 23, detail, src.get(n, "Public"), 0, fields)
         } else if n.kind == "Function" {
             let name = src.get(n, "Name")
-            let~ end = src.get(nodes[n.first + n.count - 1], "End")
-            if end == 0 {
-                end = byte_len(source)
-                if idx + 1 < len(nodes) && nodes[idx + 1].parent == 0 {
-                    let next = src.at(nodes[idx + 1])
-                    if next != none {
-                        end = next
-                    }
-                }
-            }
             // Use parsed types for both parameter and function hovers.
             // Keep comments and line breaks out of completion details.
             let~ params = []
@@ -181,7 +176,6 @@ pub document(path, uri, version, source) => {
                         detail = detail + ": " + kind
                     }
                     params[] = detail
-                    locals[] = Symbol(param, 13, "parameter " + detail, false, end, [])
                 } else if child.kind == "ReturnType" {
                     result = ": " + src.get(child, "Kind")
                     returns[name] = [src.get(child, "Kind"), ""]
@@ -201,15 +195,9 @@ pub document(path, uri, version, source) => {
                 }
                 labels[num.format_int(at)] = kind
             }
-        } else if n.kind == "Statement" && src.get(n, "Declare") && src.get(n, "Name") != "" {
-            let end = src.get(nodes[n.parent], "End")
-            if end != none && end > 0 {
-                locals[] = Symbol(j, 13, "let " + ts[j].text, false, end, [])
-            }
         } else if n.kind == "Expr" && j >= 0 && j + 1 < len(ts) && ts[j + 1].text == "(" {
             calls[] = j
         }
-        idx = idx + 1
     }
     let~ d = dict.new()
     d["uri"] = uri
@@ -232,13 +220,22 @@ pub document(path, uri, version, source) => {
     ret d
 }
 
+localSymbol(ts, b) => Symbol(b.index, 13, b.detail, false, ts[b.limit].span.start, [])
+
+pub local(doc, index) => {
+    let b = doc["locals"]["at"][num.format_int(index)]
+    if b == none {
+        ret none
+    }
+    ret localSymbol(doc["ts"], b)
+}
+
 pub visible(doc, offset) => {
     let~ out = dict.new()
     let ts = doc["ts"]
-    loop symbol in doc["locals"] {
-        let t = ts[symbol.index]
-        if t.span.start <= offset && offset < symbol.until {
-            out[t.text] = symbol
+    loop b in doc["locals"]["bindings"] {
+        if ts[b.first - 1].span.end <= offset && offset < ts[b.limit].span.start {
+            out[ts[b.index].text] = localSymbol(ts, b)
         }
     }
     ret out

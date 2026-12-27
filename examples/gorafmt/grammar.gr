@@ -202,6 +202,9 @@ statement(ts, i, route) => {
         ret ["line jump", "statements"]
     }
     if x == "loop" {
+        if ahead(ts, i + 2) == "," {
+            ret ["line", "name", ",", "name", "in", "expr", "block", "statements"]
+        }
         ret ["line", "name", "in", "expr", "block", "statements"]
     }
     if x == "go" {

@@ -2,6 +2,10 @@
 
 当前稳定版为 [v2.7.0](https://github.com/goralang/Gora/releases/tag/v2.7.0)。[六平台验收](https://github.com/goralang/Gora/actions/runs/52005846811)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
 
+## 2.8 候选范围
+
+面向批量导入前的校验，提供带下标的循环、只在缺键时取默认值的严格读取和局部变量导航与重命名。[库存预检](docs/EXAMPLES.md#库存预检)从文件和 HTTP 接收相同的输入并返回完整问题列表。见[六阶段计划与验证](docs/PLAN-2.8.md)和[读取成本](docs/benchmarks/inventory-2.8.md)。
+
 ## 2.7 已交付
 
 [六阶段计划](docs/PLAN-2.7.md)用[按行采样](docs/EXAMPLES.md#按行采样)验证记录数组、严格读取 JSON 字段、字段补全和跳转。[本机对照](docs/benchmarks/records-2.7.md)包含正常与末行出错的输入、重复传参和离线升级。[候选构建](https://github.com/goralang/Gora/actions/runs/52002948661)和[正式构建](https://github.com/goralang/Gora/actions/runs/52005846811)均通过六平台验收。六份便携归档、八个系统安装包和校验清单已逐一复核。

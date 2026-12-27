@@ -39,6 +39,8 @@ main() => {
 
 2.7 也可以把同一本书的信息放在一起。先声明 `type Book { title: string, checked: bool }`，再写 `type Shelf { books: [Book] }`。用 `let shelf = Shelf([Book("Gora", true)])` 构造书架，第一本书的标题是 `shelf.books[0].title`。参见[命名记录数组](spec/01-language.md#命名记录数组)。
 
+2.8 可以用 `loop i, book in shelf.books { print(i, book.title) }` 同时取到下标和元素。跳过某本书不会让后面的书重新编号。只需要书名时可以省略 `i,`。更多例子见[带下标的循环](spec/01-language.md#带下标的循环)。
+
 ## 3. 记录、字典与缺失值
 
 ```gora

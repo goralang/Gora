@@ -98,6 +98,10 @@ def check_members(exe, work, env):
     inspect('f(x:r.Page)=>x.page.rows[0].|value main()=>{}')
     inspect('f(x:r.Page)=>x.a.|value main()=>{}')
     inspect('main()=>{let all=r.list() loop row in all {print("中😀",row.|value)}}')
+    inspect('main()=>{loop i,row in r.list(){print("中😀",i,row.|value)}}')
+    inspect('main()=>{loop a,row in r.list(){print(a.|value)}}', [])
+    inspect('main()=>{loop i,a in r.list(){print(a.|value)}}')
+    inspect('main()=>{let rows=r.list() loop i,rows in rows{print(rows.|value)}}')
     inspect('main()=>{print((a.Row(1,"s",none)).|value)}')
     inspect('main()=>{let x=a.Row{value:1,extra:none,label:"s"} print(x.|value)}')
     inspect('main()=>{print(a.rows()[0].|extra)}', detail="Row.extra")
@@ -120,6 +124,7 @@ def check_members(exe, work, env):
         'main()=>{print("文😀",a.rows()[0].|',
         'f(xs:[a.Row])=>xs[0].|',
         'main()=>{loop item in a.rows(){print(item.|',
+        'main()=>{loop i,row in r.list(){print(i,row.|',
         'main()=>{print(r.list()[0].val|',
         'main()=>{print(a.rows()[0].| // comment\r\n)}',
     ]:
@@ -170,6 +175,8 @@ def check_members(exe, work, env):
     changed = OPEN.replace("active", "enabled")
     inspect('main()=>{print(a.rows()[0].|enabled)}', ["Row.enabled: bool", "Row.label: string"],
             definition=(lib, changed))
+    inspect('main()=>{loop i,row in r.list(){print(i,row.|enabled)}}',
+            ["Row.enabled: bool", "Row.label: string"], definition=(lib, changed))
     request.append(frame("textDocument/didClose", dict(textDocument=dict(uri=lib))))
     inspect('main()=>{print(r.list()[0].|value)}')
     for name in ["int", "string", "float", "bool"]:

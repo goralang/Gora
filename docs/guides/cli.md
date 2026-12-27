@@ -39,6 +39,8 @@ $env:GORA_CONFIG_DIR = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP 
 
 成功输出 `port=8080`。`configured()` 读取环境变量，拼接固定文件名，用 `fs.read_limit` 限制在 65,536 字节内，再依次调用 `json.decode`、`json.get`、`json.as_int`。端口必须在 1 至 65535 之间。参见[环境与文件接口](../spec/03-api.md#环境变量与路径)和[严格 JSON](../spec/03-api.md#严格-json)。
 
+2.8 的[库存预检](../EXAMPLES.md#库存预检)把有效记录和问题列表分开放在 `valid` 和 `issues` 中。使用 `json.get_int_or(row, "quantity", 1)` 时，缺少数量默认按一件计，写成 `0` 会保留，写成 `null` 会报错。脚本可同时读取标准输出和退出码。发现不合格记录时，程序会先输出整份报告，再以 1 退出。
+
 对由对象组成的 JSON 数组，可以像[按行采样](../EXAMPLES.md#按行采样)那样逐行读取。2.7 的 `json.get_int(row, "id")` 会区分缺键和类型错误。每次先检查各字段，再把构造好的 `Reading` 追加到数组。试着把示例文件里的一个 `id` 改为带引号的数字，查看行号和错误原因。
 
 需要读入一列值时，2.6 的[批量采样示例](../EXAMPLES.md#批量采样)演示了怎样通过 `json.as_ints` 等函数得到带元素类型的数组，并把字段名加在错误下标之前。

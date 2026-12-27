@@ -1,0 +1,86 @@
+import json "std/json"
+
+pub type Item { row: int, sku: string, label: string, quantity: int, kg: float, active: bool }
+pub type Issue { row: int, field: string, reason: string }
+pub type Report { received: int, valid: [Item], issues: [Issue] }
+
+// Validate without importing any data. Keep source positions even when
+// skipping invalid records, and report all bad fields in declaration order.
+pub validate(doc): result[Report, string] => {
+    if json.kind(doc) != "array" {
+        ret err("expected JSON array")
+    }
+    if len(doc) > 1024 {
+        ret err("too many rows")
+    }
+    let~ valid = []
+    let~ issues = []
+    loop i, row in doc {
+        if json.kind(row) != "dict" {
+            issues[] = Issue(i, "$", "expected JSON object")
+            continue
+        }
+        let before = len(issues)
+        let~ sku = ""
+        json.get_string(row, "sku") ? {
+            ok(s) => {
+                if s == "" {
+                    issues[] = Issue(i, "sku", "empty SKU")
+                } else {
+                    sku = s
+                }
+            }
+            err(e) => {
+                issues[] = Issue(i, "sku", e)
+            }
+        }
+        let~ label = ""
+        json.get_string_or(row, "label", sku) ? {
+            ok(s) => {
+                label = s
+            }
+            err(e) => {
+                issues[] = Issue(i, "label", e)
+            }
+        }
+        let~ quantity = 0
+        json.get_int_or(row, "quantity", 1) ? {
+            ok(n) => {
+                if n < 0 {
+                    issues[] = Issue(i, "quantity", "negative quantity")
+                } else {
+                    quantity = n
+                }
+            }
+            err(e) => {
+                issues[] = Issue(i, "quantity", e)
+            }
+        }
+        let~ kg = 0.0
+        json.get_float_or(row, "kg", 0.0) ? {
+            ok(n) => {
+                if n < 0.0 {
+                    issues[] = Issue(i, "kg", "negative weight")
+                } else {
+                    kg = n
+                }
+            }
+            err(e) => {
+                issues[] = Issue(i, "kg", e)
+            }
+        }
+        let~ active = false
+        json.get_bool_or(row, "active", true) ? {
+            ok(b) => {
+                active = b
+            }
+            err(e) => {
+                issues[] = Issue(i, "active", e)
+            }
+        }
+        if len(issues) == before {
+            valid[] = Item(i, sku, label, quantity, kg, active)
+        }
+    }
+    ret ok(Report(len(doc), valid, issues))
+}

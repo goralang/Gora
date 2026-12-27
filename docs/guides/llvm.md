@@ -35,6 +35,8 @@
 | macOS | `sudo installer -pkg ./gorac_v2.7.0_darwin_arm64.pkg -target /` |
 | Windows PowerShell | `Start-Process -Wait -FilePath .\gorac_v2.7.0_windows_amd64.exe` |
 
+从 2.7 升级时，先保留原 SDK，按[2.8 升级与回退说明](../spec/04-compatibility.md#从-27-升级到-28)验证现有程序。试跑[库存预检](../EXAMPLES.md#库存预检)并在编辑器中[重命名循环变量](lsp.md#局部变量)。
+
 从 2.6 升级时，按[2.7 升级与回退说明](../spec/04-compatibility.md#从-26-升级到-27)保留旧版。再用[按行采样](../EXAMPLES.md#按行采样)核对命令行、HTTP 和测试。
 
 从 2.4 升级时，保留完整旧 SDK，按[2.5 升级与回退说明](../spec/04-compatibility.md#从-24-升级到-25)核对检查、测试和编辑器设置。

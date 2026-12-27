@@ -17,6 +17,9 @@ parameters(args, op, n) => {
         ret "()"
     }
     if symbols.jsonField(op) != "" {
+        if n == 3 {
+            ret "(object, key, fallback)"
+        }
         ret "(object, key)"
     }
     if tree.one(op, "std/fs.read_dir std/fs.read_bytes std/fs.read_lines std/fs.to_uri std/fs.kind std/fs.exists std/fs.size std/fs.read_text std/path.clean std/path.dir std/path.base std/path.ext std/path.abs std/path.is_abs read_file") {
@@ -219,11 +222,9 @@ resolve(docs, doc, i) => {
     if declaration != none {
         ret [doc, declaration]
     }
-    if i + 1 >= len(ts) || ts[i + 1].text != "(" {
-        let local = idx.visible(doc, ts[i].span.start)[name]
-        if local != none {
-            ret [doc, local]
-        }
+    let local = idx.local(doc, i)
+    if local != none {
+        ret [doc, local]
     }
     let own = doc["names"][name]
     if own != none {
@@ -256,6 +257,14 @@ references(docs, owner, symbol, name, context) => {
     if data.kind(include) == "bool" && include {
         refs[] = idx.location(owner, symbol.index)
     }
+    if symbol.kind == 13 {
+        loop use in owner["locals"]["uses"] {
+            if use.declaration == symbol.index && use.index != symbol.index {
+                refs[] = idx.location(owner, use.index)
+            }
+        }
+        ret refs
+    }
     let~ paths = dict.keys(docs)
     if !dict.has(docs, owner["path"]) {
         paths[] = owner["path"]
@@ -273,8 +282,8 @@ references(docs, owner, symbol, name, context) => {
 }
 
 rename(id, owner, symbol, name, newName) => {
-    if symbol.public || name == "main" || !owner["valid"] || !idx.word(newName) || newName == "main" || tree.one(newName, keywords()) || dict.has(builtins(""), newName) {
-        ret w.error(id, -32602, "Expected a private function and a fresh identifier")
+    if symbol.public || symbol.kind == 12 && name == "main" || !owner["valid"] || !idx.word(newName) || newName == "main" || tree.one(newName, keywords()) || dict.has(builtins(""), newName) {
+        ret w.error(id, -32602, "Expected a local binding or private function and a fresh identifier")
     }
     loop t in owner["ts"] {
         if t.text == newName {
@@ -282,10 +291,35 @@ rename(id, owner, symbol, name, newName) => {
         }
     }
     let~ edits = []
-    loop i in push(calls(owner, owner, name), symbol.index) {
+    let~ tokens = []
+    if symbol.kind == 13 {
+        if !owner["locals"]["unique"] {
+            ret w.error(id, -32602, "Resolve duplicate local declarations before renaming")
+        }
+        loop use in owner["locals"]["uses"] {
+            if use.declaration == symbol.index {
+                tokens[] = use.index
+            }
+        }
+    } else {
+        tokens = push(calls(owner, owner, name), symbol.index)
+    }
+    loop i in tokens {
         edits[] = w.object(["range", idx.where(owner, i), "newText", newName])
     }
     ret w.reply(id, w.object(["changes", w.object([owner["uri"], edits])]))
+}
+
+highlights(doc, symbol) => {
+    let~ items = []
+    if symbol.kind == 13 {
+        loop use in doc["locals"]["uses"] {
+            if use.declaration == symbol.index {
+                items[] = w.object(["range", idx.where(doc, use.index), "kind", use.kind])
+            }
+        }
+    }
+    ret items
 }
 
 formatting(doc) => {
@@ -364,7 +398,10 @@ pub request(docs, doc, id, method, params) => {
     if method == "definition" {
         ret w.reply(id, idx.location(owner, symbol.index))
     }
-    if symbol.kind != 12 {
+    if method == "documentHighlight" {
+        ret w.reply(id, highlights(doc, symbol))
+    }
+    if symbol.kind != 12 && symbol.kind != 13 {
         ret w.reply(id, none)
     }
     if method == "references" {

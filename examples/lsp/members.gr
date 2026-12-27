@@ -110,8 +110,15 @@ binding(docs, doc, nodes, start, name, arm, left) => {
                 branch = "ok"
             }
             ret local(doc, infer(docs, doc, nodes, match.first, branch, left))
-        } else if child.edge == "Loop" && src.get(p, "Name") == name {
-            ret local(doc, element(infer(docs, doc, nodes, p.first, "", left)))
+        } else if child.edge == "Loop" {
+            if src.get(p, "IndexName") == name {
+                ret [doc, "int"]
+            }
+            if src.get(p, "Name") == name {
+                ret local(doc, element(infer(docs, doc, nodes, p.first, "", left)))
+            }
+        } else if p.kind == "Route" && src.get(p, "Request") == name {
+            ret [doc, ""]
         } else if tree.one(p.kind, "Block App") {
             let~ j = i
             loop step in nodes {

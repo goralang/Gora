@@ -4,6 +4,8 @@
 
 要在任意目录运行 `gorac`，请按平台[设置 PATH 和可选环境变量](docs/guides/llvm.md#设置环境变量)。使用 `gorac version` 确认版本，再用 `gorac run examples/modules.gr` 验证链接环境。
 
+从 2.7 升级时，先按[升级与回退说明](docs/spec/04-compatibility.md#从-27-升级到-28)复测原项目。用 `./gorac run examples/inventory/main.gr -- examples/inventory/valid.json` 查看四条合格记录，再用[库存预检](docs/EXAMPLES.md#库存预检)中的另一份文件检查错误报告。
+
 从 2.6 升级时，先按[升级与回退说明](docs/spec/04-compatibility.md#从-26-升级到-27)复测原项目。用 `./gorac run examples/readings/main.gr -- examples/readings/sample.json` 验证新 SDK，再跟随[按行采样示例](docs/EXAMPLES.md#按行采样)运行库测试和服务。
 
 从 2.5 升级时，先按[升级与回退说明](docs/spec/04-compatibility.md#从-25-升级到-26)复测原项目。用 `./gorac test examples/telemetry/library_test.gr --cover` 验证新 SDK。参见[批量采样](docs/EXAMPLES.md#批量采样)和[编辑器参数提示](docs/guides/lsp.md#参数提示)。

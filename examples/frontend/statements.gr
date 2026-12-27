@@ -28,9 +28,13 @@ statement(ts, ix, job) => {
         name = x
         children[] = tree.Job("Jump", "Empty", lo, hi)
     } else if x == "loop" {
-        name = ts[lo + 1].text
+        let~ item = lo + 1
+        if ts[lo + 2].text == "," {
+            item = lo + 3
+        }
+        name = ts[item].text
         let block = ix.open[hi - 1]
-        children[] = tree.Job("Value", "Expr", lo + 3, block)
+        children[] = tree.Job("Value", "Expr", item + 2, block)
         children[] = tree.Job("Loop", "Block", block, hi)
     } else if x == "go" {
         children[] = tree.Job("Go", "Block", lo + 1, hi)
@@ -77,6 +81,13 @@ statement(ts, ix, job) => {
     if children[0].edge == "Try" {
         props[] = "TryOffset"
         props[] = ts[hi - 1].span.start
+    } else if x == "loop" && ts[lo + 2].text == "," {
+        props[] = "IndexName"
+        props[] = y
+        props[] = "IndexOffset"
+        props[] = ts[lo + 1].span.start
+        props[] = "ItemOffset"
+        props[] = ts[lo + 3].span.start
     }
     ret tree.node(props, children)
 }

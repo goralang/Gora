@@ -1,4 +1,4 @@
-# Gora 语言规范 · 2.6
+# Gora 语言规范 · 2.8
 
 Gora 面向后端服务和命令行工具，使用简短英文词、无分号语法和显式错误分支。文件扩展名为 `.gr`。初学者可先读[语法教程](../SYNTAX.md)。第一节说明可执行语法与运行时限制，第二节汇总词汇与符号。示例见[运行指南](../EXAMPLES.md)。编译与链接见 [LLVM 工具链](../guides/llvm.md)。
 
@@ -51,7 +51,7 @@ route   = ("GET" | "POST") string [ "(" name ")" ] "=>" block ;
 block   = "{" { binding | propagate | indexedWrite | branch | match | return | loop | jump | task | send | close | effect } "}" ;
 indexedWrite = name "[" [ expr ] "]" "=" expr ;
 jump    = "break" | "continue" ;
-loop    = "loop" name "in" expr block ;
+loop    = "loop" name [ "," name ] "in" expr block ;
 effect  = "print" "(" [ expr { "," expr } ] ")" | "exit" "(" expr ")" ;
 task    = "go" block ;
 send    = name "<-" expr ;
@@ -540,6 +540,32 @@ POST "/hello/:name" (req) => {
 
 [完整示例](../../examples/channels.gr) 展示了数组求和、单次收发和关闭通道后的循环退出。
 
+### 带下标的循环
+
+2.8 起，`loop i, x in items` 同时绑定从 0 开始的整数 `i` 和当前元素 `x`。只需要元素时仍可写 `loop x in items`。
+
+```gora
+main() => {
+    let names = ["Ada", "", "梅"]
+    loop i, name in names {
+        if name == "" { continue }
+        print(i, name)
+    }
+    loop i, ch in "泵😀" { print(i, ch) }
+}
+```
+
+前两行是 `0 Ada`、`2 梅`。`continue` 略过本轮余下的语句，下一项保留原下标。后两行是 `0 泵`、`1 😀`。
+
+| 右侧 | 下标的含义 |
+| --- | --- |
+| 数组 | 本次遍历开始时的元素位置。修改原数组不改变正在遍历的快照。遍历切片时从切片的 0 开始 |
+| 字符串 | Unicode 码点位置。组合字符中的多个码点分别计数 |
+| 字节缓冲区 | 字节位置。元素是 0 到 255 的整数 |
+| 通道 | 此循环成功接收的次序。多个接收方各自计数，关闭时不会额外产生一项 |
+
+右侧在外层作用域求值一次。`loop i, rows in rows` 右侧的 `rows` 仍指外层变量。每轮创建两个独立的不可变绑定，仅对循环体可见。二者可以遮蔽外层同名变量，不能彼此同名或在本层重复声明（E012）。给任一绑定重新赋值会报告 E013。嵌套循环各自计数，`break` 只退出最内层循环。空输入仍要通过循环体的静态检查。
+
 ### 命名类型与缺失值
 
 ```gora
@@ -665,7 +691,7 @@ main() => {
 | `app` | 定义服务，允许端口引用编译期可求值的整数绑定 |
 | `let` | 默认不可重新赋值。`let~ count = 0` 允许在同一执行上下文重新赋值 |
 | `if`、`else` | 条件分支，条件无需外层括号 |
-| `loop` | 遍历集合或通道，形如 `loop item in items { ... }` |
+| `loop` | 遍历集合或通道，可写 `loop item in items { ... }` 或 `loop i, item in items { ... }` |
 | `ret` | 普通函数用 `ret expr`，路由用 `ret status expr` 或 HTML 响应。在分支中沿用外层函数或路由的规则 |
 | `go` | 启动并发任务 |
 | `ok`、`err` | 构造成功值或错误值，也用于匹配相应分支 |

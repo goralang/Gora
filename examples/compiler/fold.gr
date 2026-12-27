@@ -549,6 +549,10 @@ run(entry, modules, globals, start, budget) => {
                         ret src.reject(file, src.at(n), "E018", "loop")
                     }
                     let~ local = dict.new()
+                    let index = src.get(n, "IndexName")
+                    if index != none {
+                        local[index] = job.step
+                    }
                     local[n.properties[3]] = seq[job.step]
                     scope[] = local
                     todo[] = Task("loop", job.pos, job.step + 1)

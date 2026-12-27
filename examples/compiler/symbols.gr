@@ -15,9 +15,14 @@ jsonArrays() => "std/json.as_ints std/json.as_strings std/json.as_floats std/jso
 
 jsonFields() => "std/json.get_int std/json.get_float std/json.get_string std/json.get_bool"
 
+jsonDefaults() => "std/json.get_int_or std/json.get_float_or std/json.get_string_or std/json.get_bool_or"
+
 pub jsonField(op) => {
     if tree.one(op, jsonFields()) {
         ret op[len("std/json.get_")..]
+    }
+    if ends_with(op, "_or") && tree.one(op, jsonDefaults()) {
+        ret op[len("std/json.get_")..len(op) - 3]
     }
     ret ""
 }
@@ -41,7 +46,7 @@ pub intrinsics(n) => {
         ret "std/log.info std/log.warn std/log.error std/log.access std/math.min std/math.max std/math.powi std/path.join std/fs.read_limit std/fs.write_text std/json.get std/json.at std/bytes.concat std/fs.write_bytes std/test.equal std/test.assert std/driver.call std/fs.read_local std/data.render_html push join split contains starts_with ends_with write_file std/fs.write_lines std/dict.has " + jsonFields()
     }
     if n == 3 {
-        ret "std/math.clamp std/num.checked_float std/fs.read_tree replace std/text.byte_slice"
+        ret "std/math.clamp std/num.checked_float std/fs.read_tree replace std/text.byte_slice " + jsonDefaults()
     }
     ret ""
 }

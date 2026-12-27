@@ -14,6 +14,7 @@
 
 | 指南 | 可以验证什么 |
 | --- | --- |
+| [库存预检](#库存预检) | 2.8 版。为缺失字段补默认值，一次列出所有有问题的行和字段，保留合格记录的原始下标 |
 | [按行采样](#按行采样) | 2.7 版。读取对象数组，用同一份输入验证命令行和服务，按行号和字段名定位错误 |
 | [批量采样](#批量采样) | 2.6 版。读取四列 JSON 数据，按字段和下标定位错误，筛选高温记录 |
 | [单独运行评分测试](#单独运行评分测试) | 2.5 版。发现、精确选择、行和分支覆盖率 |
@@ -30,6 +31,46 @@
 | [编译器自举](guides/llvm.md#自举编译器) | 检查多文件程序、生成目标代码与连续重建 |
 
 服务示例使用 8080 端口。`dev` 只监听本机，`run` 默认监听所有网络接口。切换示例前按 Ctrl+C 停止。
+
+## 库存预检
+
+导入前先检查一批商品。这个示例只生成报告，不会写入库存。[命令行](../examples/inventory/main.gr)和[服务](../examples/inventory/server.gr)共用[校验库](../examples/inventory/library.gr)。需要 Gora 2.8 或更高版本。
+
+```sh
+./gorac run examples/inventory/main.gr -- examples/inventory/valid.json
+./gorac run examples/inventory/main.gr -- examples/inventory/sample.json
+```
+
+第一份文件有四条合格记录，`issues` 为空，退出码为 0。第二份[输入](../examples/inventory/sample.json)故意保留三处问题。程序打印报告后以 1 退出。`received` 为 4，`valid` 中是原下标为 0 和 2 的两条记录，`issues` 如下。
+
+| row | field | reason |
+| --- | --- | --- |
+| 1 | quantity | negative quantity |
+| 1 | active | expected JSON boolean |
+| 3 | sku | missing JSON field |
+
+`row` 从 0 开始，指向输入数组中的位置。`loop i, row in doc` 使跳过不合格记录后的位置仍然准确。每行必须是对象，否则只记一条 `field` 为 `"$"` 的问题。对象必须有非空字符串 `sku`。省略 `label` 时沿用 `sku`，省略 `quantity`、`kg`、`active` 时分别使用 `1`、`0.0`、`true`。数量须为非负整数，重量须为非负数。已有的空标签、零和 `false` 会保留，`null` 会被报告为错误。参见[缺键时使用默认值](spec/03-api.md#缺键时使用默认值)。
+
+先运行[库测试](../examples/inventory/library_test.gr)，再启动服务。
+
+```sh
+./gorac test examples/inventory/library_test.gr --cover --cover-min 100 --branch-min 100
+./gorac dev examples/inventory/server.gr
+```
+
+在另一个终端的同一目录运行下列命令。把 `sample.json` 换成 `valid.json`，比较两份报告。
+
+```sh
+curl -i -H 'Content-Type: application/json' --data-binary @examples/inventory/sample.json http://127.0.0.1:8080/validate
+```
+
+| 输入 | 命令行退出码 | HTTP 状态 | 返回内容 |
+| --- | --- | --- | --- |
+| 全部合格，包括空数组 | 0 | 200 | 完整报告 |
+| 有问题的行或字段 | 1 | 422 | 完整报告，可一次修正多处输入 |
+| JSON 无效、重复键、顶层不是数组或超过 1,024 行 | 1 | 400 | `error`，不返回部分报告 |
+
+文件和请求体都限制在 1 MiB。超过请求上限时服务会在进入路由前返回 413。命令行只接受一个文件名，参数数量不对时退出码为 2。
 
 ## 按行采样
 

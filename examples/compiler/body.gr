@@ -233,6 +233,11 @@ block(file, nodes, n, env, outer, expected) => {
                 pos = arms[1][0].first
                 end = pos + arms[1][0].count
             } else if last.edge == "Loop" {
+                let index = src.get(stmt, "IndexName")
+                if index == name {
+                    ret src.reject(file, src.get(stmt, "ItemOffset"), "E012", name)
+                }
+                // The source expression is outside the scope of both names.
                 let value = expr.build(file, nodes, first, env, locals, "")
                 if ir.kind(value) != "" {
                     if tree.one(expr.tag(ir.kind(value)), "array string bytes channel") == false {
@@ -242,7 +247,12 @@ block(file, nodes, n, env, outer, expected) => {
                 let~ inner = locals
                 inner["$loop"] = true
                 inner[name] = symbols.Binding(depth + 1, false, expr.itemKind(ir.kind(value)), [])
-                out[] = ir.action("loop", at, name, depth + 1, [value])
+                let~ action = ir.action("loop", at, name, depth + 1, [value])
+                if index != none {
+                    inner[index] = symbols.Binding(depth + 1, false, "int", [])
+                    action[] = index
+                }
+                out[] = action
                 stack[] = [pos, end, locals, ir.control("end_loop", at), [], false]
                 locals = inner
                 pos = last.first

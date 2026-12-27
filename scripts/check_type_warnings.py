@@ -17,6 +17,10 @@ MODULES = {
     "lib/pass.gr": 'import m "./计算 模块.gr" pub forward(value)=>m.inc(value)',
 }
 WARNINGS = [
+    ('f(xs)=>{let~ n=0 loop i,x in xs{n=i^+x} ret n} main()=>{print(|f([2,"3"]))}',
+     "f(xs)[]", "int", "string", "+"),
+    ('f(xs)=>{^loop i,x in xs {} ret 0} main()=>{print(|f(false))}',
+     "f(xs)", "array or string or bytes or channel", "bool", "loop"),
     ('mul(x)=>x ^* 0.5 main()=>{print(|mul(2))}', "mul(x)", "float", "int", "*"),
     ('increment(x) => x ^+ 1\n\nmain() => {\n    print(|increment("3"))\n}', "increment(x)", "int", "string", "+"),
     ('import m "lib/计算 模块.gr" main()=>{print(m.|inc(false))}', "inc(x)", "int", "bool", "+"),
@@ -77,6 +81,10 @@ WARNINGS = [
 ]
 
 QUIET = [
+    'f(xs)=>{let~ n=0 loop i,x in xs{n=i+x} ret n} main()=>{print(f([1,2]))}',
+    'f(xs)=>{let~ n=0 loop i,x in xs{if i>0{continue} n=i+x} ret n} main()=>{print(f([1,"2"]))}',
+    'import j "std/json" import d "std/dict" id(x)=>x main()=>{let~ o=d.new() o["a"]=1 '
+    'let result=j.get_int_or(o,"a",id("unused"))}',
     'type B{v:[float]} f(xs)=>B(xs) main()=>{print(f([2.5]),f([]))}',
     'f(xs):result[[bool],string]=>ok(xs) main()=>{print(f([false]),f([]))}',
     'type B{v:[int]} f(xs)=>B(xs) main()=>{print(f(args()),f([]))}',
