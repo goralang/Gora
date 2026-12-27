@@ -1,6 +1,8 @@
 # 变更记录
 
-## v2.8.0 · 待发布
+## [v2.8.0](https://github.com/goralang/Gora/releases/tag/v2.8.0) · 2026-12-27
+
+[六平台正式构建](https://github.com/goralang/Gora/actions/runs/52054930539) · [完整差异](https://github.com/goralang/Gora/compare/v2.7.0...v2.8.0)
 
 - [带下标的循环](docs/spec/01-language.md#带下标的循环)同时绑定位置和元素。`continue` 后仍按输入编号，字符串按 Unicode 码点计数。
 - [严格 JSON 读取](docs/spec/03-api.md#缺键时使用默认值)增加 `get_int_or`、`get_float_or`、`get_string_or` 和 `get_bool_or`。只对缺键使用默认值，已有值继续检查类型和精度。

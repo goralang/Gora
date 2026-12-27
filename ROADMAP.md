@@ -1,8 +1,8 @@
 # Gora 开发路线图
 
-当前稳定版为 [v2.7.0](https://github.com/goralang/Gora/releases/tag/v2.7.0)。[六平台验收](https://github.com/goralang/Gora/actions/runs/52005846811)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
+当前稳定版为 [v2.8.0](https://github.com/goralang/Gora/releases/tag/v2.8.0)。[六平台验收](https://github.com/goralang/Gora/actions/runs/52054930539)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
 
-## 2.8 候选范围
+## 2.8 已交付
 
 面向批量导入前的校验，提供带下标的循环、只在缺键时取默认值的严格读取和局部变量导航与重命名。[库存预检](docs/EXAMPLES.md#库存预检)从文件和 HTTP 接收相同的输入并返回完整问题列表。见[六阶段计划与验证](docs/PLAN-2.8.md)和[读取成本](docs/benchmarks/inventory-2.8.md)。
 
