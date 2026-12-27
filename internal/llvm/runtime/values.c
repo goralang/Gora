@@ -331,6 +331,19 @@ API V dict_has(V d, V key) {
     drop(d); drop(key);
     return boolean_value(i >= 0);
 }
+API V dict_get_or(V d, V key, V fallback) {
+    Node *p = get(d, DICT);
+    I i = lookup(p, text(key));
+    // The value tag cannot distinguish a missing key from a stored none.
+    // Retain before dropping the inputs, which may alias one another.
+    if (i >= 0) {
+        V found = retain(p->items[i]);
+        drop(fallback);
+        fallback = found;
+    }
+    drop(d); drop(key);
+    return fallback;
+}
 API V dict_keys(V d) {
     Node *p = get(d, DICT);
     V a = array(p->len);
@@ -460,7 +473,7 @@ API V rune_count(V v) {
     return integer(n);
 }
 API V len(V v) {
-    if (v.tag != ARRAY && v.tag != BYTES) return rune_count(v);
+    if (v.tag != ARRAY && v.tag != BYTES && v.tag != DICT) return rune_count(v);
     I n = node(v)->len;
     drop(v);
     return integer(n);
@@ -548,6 +561,13 @@ API I size(V v) {
     type_check(v.tag == ARRAY || v.tag == STRING || v.tag == BYTES);
     return node(v)->len;
 }
+// A two-variable loop borrows the source for both reads. No key array or
+// second hash lookup is needed, even for a dictionary with overwritten keys.
+API I pair_size(V v) { return v.tag == DICT ? node(v)->len : size(v); }
+API V pair_key(V v, I ordinal) {
+    if (v.tag == DICT) return retain(node(v)->keys[ordinal]);
+    return integer(ordinal);
+}
 API I next_pos(V v, I i) { return v.tag == STRING ? advance(node(v),i) : i+1; }
 API V item(V v, I i) {
     if (v.tag==EVENTS) return integer(i);
@@ -558,6 +578,7 @@ API V item(V v, I i) {
     }
     if (++heap()->steps > 1000000) fault("[R004] ","resource limit exceeded: iterations");
     if (v.tag==CHANNEL) return channel_item();
+    if (v.tag==DICT) return retain(node(v)->items[i]);
     return retain(get(v, ARRAY)->items[i]);
 }
 

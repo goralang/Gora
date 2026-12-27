@@ -1,6 +1,6 @@
 # Gora 文档
 
-第一次接触 Gora，按前两节顺序阅读。已经在写代码，直接查第三节。从 2.7 升级到 2.8 请先看[升级与回退](spec/04-compatibility.md#从-27-升级到-28)。各阶段交付内容见 [2.8 计划](PLAN-2.8.md)、[2.7 计划](PLAN-2.7.md)、[2.6 计划](PLAN-2.6.md)、[2.5 计划](PLAN-2.5.md)、[2.4 计划](PLAN-2.4.md)和 [2.3 计划](PLAN-2.3.md)。
+第一次接触 Gora，按前两节顺序阅读。已经在写代码，直接查第三节。从 2.8 升级到 2.9 请先看[升级与回退](spec/04-compatibility.md#从-28-升级到-29)。各阶段交付内容见 [2.9 计划](PLAN-2.9.md)、[2.8 计划](PLAN-2.8.md)、[2.7 计划](PLAN-2.7.md)、[2.6 计划](PLAN-2.6.md)、[2.5 计划](PLAN-2.5.md)、[2.4 计划](PLAN-2.4.md)和 [2.3 计划](PLAN-2.3.md)。
 
 ## 1. 入门
 
@@ -9,6 +9,8 @@
 3. [示例索引](EXAMPLES.md) · 按使用场景选择可运行的项目。
 4. [项目、Git 依赖与测试](guides/projects.md) · 建立项目，锁定版本并离线重建。
 5. [下载 VS Code 插件 v0.8.0](https://github.com/goralang/gora-vscode/releases/download/v0.8.0/gora-vscode-0.8.0.vsix) · [安装与校验](guides/lsp.md#连接-vs-code) · [选择、打开或复用输入文件](guides/lsp.md#运行与测试) · [局部变量](guides/lsp.md#局部变量) · [记录字段](guides/lsp.md#记录字段) · [参数提示](guides/lsp.md#参数提示) · [代码片段](guides/lsp.md#代码片段) · [测试视图和覆盖率](guides/lsp.md#测试视图) · [语言服务范围](guides/lsp.md#验证和限制)。
+
+2.9 的[入库汇总](EXAMPLES.md#入库汇总)演示按货号累加数量。对照[遍历字典](spec/01-language.md#遍历字典)与[缺键处理](spec/03-api.md#字典的缺键与空值)，再用[构造字段提示](guides/lsp.md#构造字段提示)核对同类型的多个参数。
 
 2.8 入门可从[库存预检](EXAMPLES.md#库存预检)开始，逐步了解[带下标的循环](spec/01-language.md#带下标的循环)、[缺键时使用默认值](spec/03-api.md#缺键时使用默认值)和[局部变量导航](guides/lsp.md#局部变量)。
 
@@ -22,6 +24,7 @@
 | --- | --- |
 | 语法与求值 | [语法速查与优先级](spec/01-language.md#语法速查) · [完整规范](spec/01-language.md) |
 | 函数与服务 | [内置和标准库](spec/03-api.md) · [路由](spec/03-api.md#路由与响应) · [通道](spec/03-api.md#请求内并发) · [值与内存](spec/03-api.md#值与内存) · [模板](spec/03-api.md#html-模板) |
+| 按键合并明细 | [入库汇总](EXAMPLES.md#入库汇总) · [字典顺序](spec/01-language.md#遍历字典) · [同机对照](benchmarks/receiving-2.9.md) |
 | 处理对象数组 | [按行采样](EXAMPLES.md#按行采样) · [记录数组](spec/01-language.md#命名记录数组) · [字段补全](guides/lsp.md#记录字段) · [读取与调用成本](benchmarks/records-2.7.md) |
 | 读取一批数据 | [采样示例](EXAMPLES.md#批量采样) · [一维数组标注](spec/01-language.md#一维数组标注) · [参数提示](guides/lsp.md#参数提示) · [批量读取成本](benchmarks/arrays-2.6.md) |
 | 测试与 CI | [单独运行一个测试](guides/projects.md#单独运行一个测试) · [结构化报告](spec/02-compiler.md#结构化报告) · [选择与编译成本](benchmarks/tests-2.5.md) |

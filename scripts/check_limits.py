@@ -91,6 +91,12 @@ def check_limits(work, exe):
         probe("computed array depth", 'app 80{GET "/"=>{let~ xs=[] loop k in split("' + "k" * n +
               '",""){xs=' + ("|" if n == 64 else "") + '[xs]} ret 200 {n:len(xs)}}}',
               "E018" if n == 64 else None)
+        # Empty containers count as the first level. Interpreter metadata
+        # must not use up the user's remaining 63 levels.
+        for initial, update in [('d.new()', 'a[|"k"]=a'), ('[]', 'let~ b=[] |b[]=a a=b')]:
+            probe("snapshot depth", 'import d "std/dict" app 80{GET "/"=>{let~ a=' + initial +
+                  ' loop x in "' + "k" * n + '"{' + (update if n == 64 else update.replace("|", "")) +
+                  '} ret 200 {n:len(a)}}}', "E018" if n == 64 else None)
     # Folding reserves a step and a slot for every input, even if the
     # first item fails conversion and the program ignores the error.
     for n in (480, 520):

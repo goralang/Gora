@@ -1,0 +1,25 @@
+import json "std/json"
+import stock "library.gr"
+
+app 8080 {
+    GET "/" => {
+        ret 200 { ready: true }
+    }
+
+    POST "/summarize" (req) => {
+        json.request(req) ? {
+            ok(doc) => {
+                stock.summarize(doc) ? {
+                    ok(report) => {
+                        if len(report.issues) > 0 {
+                            ret 422 report
+                        }
+                        ret 200 report
+                    }
+                    err(reason) => ret 400 { error: reason }
+                }
+            }
+            err(reason) => ret 400 { error: reason }
+        }
+    }
+}

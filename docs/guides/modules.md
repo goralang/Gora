@@ -92,6 +92,8 @@ true false true
 
 `Token` 的行号从 2 改为 4，先前保存的字典仍读到 2。覆盖不会把 `Token` 移到 `Span` 后面。`Span` 显式存了 `none`，`Other` 从未写入，只有前者通过 `dict.has` 检查。
 
+2.9 还支持 `loop key, value in lines` 同时读取键和值，用 `len(lines)` 获取键数。`dict.get_or(lines, "Span", -1)` 会取到已存入的 `none`，只有读取 `"Other"` 才会选用 `-1`。参见[字典的缺键与空值](../spec/03-api.md#字典的缺键与空值)。
+
 ## 按节点编号遍历声明树
 
 [tree.gr](../../examples/tree.gr) 从[节点库](../../examples/lib/node.gr)读取两个字段节点。`fields[] = len(nodes)` 先记下下一个节点的编号，`nodes[] = node` 再加入节点。`fields` 是子列表的局部副本，完成后用 `children[0] = fields` 写回。

@@ -4,6 +4,7 @@
 import dict "std/dict"
 import num "std/num"
 import src "../compiler/source.gr"
+import iteration "iteration.gr"
 
 type Binding { index: int, first: int, limit: int, scope: int, detail: string }
 type Use { index: int, declaration: int, kind: int }
@@ -49,6 +50,7 @@ link(ts, bindings, roles) => {
     let~ heads = dict.new()
     let~ outer = dict.new()
     let~ found = dict.new()
+    let~ blocked = dict.new()
     let~ uses = []
     let~ pos = 0
     loop t in ts {
@@ -83,8 +85,14 @@ link(ts, bindings, roles) => {
                 heads[t.text] = target
                 if target != "" {
                     let b = declarations[target]
-                    found[key] = b
-                    uses[] = Use(pos, b.index, roles[key])
+                    if roles[key] == 0 {
+                        // A qualifier shadowed at this call site is not an
+                        // import. It is not a variable reference either.
+                        blocked[key] = true
+                    } else {
+                        found[key] = b
+                        uses[] = Use(pos, b.index, roles[key])
+                    }
                 }
             }
         }
@@ -94,11 +102,12 @@ link(ts, bindings, roles) => {
     index["bindings"] = bindings
     index["at"] = found
     index["uses"] = uses
+    index["blocked"] = blocked
     index["unique"] = unique
     ret index
 }
 
-pub collect(ts, nodes, jobs, offsets) => {
+pub collect(ts, nodes, jobs, offsets, imports) => {
     let~ bindings = []
     let~ roles = dict.new()
     let~ pos = 0
@@ -123,7 +132,12 @@ pub collect(ts, nodes, jobs, offsets) => {
             if nodes[last].edge == "Loop" {
                 let index = src.get(n, "IndexName")
                 if index != none {
-                    bindings[] = inside(jobs, last, job.lo + 1, "loop " + index + ": int")
+                    let kind = iteration.key(nodes, imports, n.first)
+                    let~ detail = "loop " + index
+                    if kind != "" {
+                        detail = detail + ": " + kind
+                    }
+                    bindings[] = inside(jobs, last, job.lo + 1, detail)
                     bindings[] = inside(jobs, last, job.lo + 3, "loop " + name)
                 } else {
                     bindings[] = inside(jobs, last, job.lo + 1, "loop " + name)
@@ -133,6 +147,9 @@ pub collect(ts, nodes, jobs, offsets) => {
             } else if name != "" && nodes[n.first].edge != "Jump" {
                 roles[num.format_int(at)] = 3
             }
+        } else if n.kind == "Expr" && src.get(n, "Qualifier") != "" {
+            let at = offsets[num.format_int(src.get(n, "QualifierOffset"))]
+            roles[num.format_int(at)] = 0
         } else if n.kind == "Expr" && n.count == 0 && len(n.properties) == 12 {
             // Even a zero-argument call carries an explicit empty Args edge.
             let at = offsets[num.format_int(src.at(n))]

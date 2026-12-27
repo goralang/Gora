@@ -241,12 +241,11 @@ visit(root, name, file, stack, loaded, http, target, prelude, overlay, library, 
     if target == "llvm-dev" {
         unit["dev"] = true
     }
-    if ir.valid(unit) == false {
+    if !ir.valid(file, unit) {
         ret src.fail("invalid Gora IR in " + file.path, 1)
     }
     let~ assets = []
     let~ code = ""
-    let checked = llvm.check(file, unit)
     if dict.has(unit, "port") {
         assets = resources.check(file, assetsRoot, unit)
     }

@@ -24,6 +24,8 @@ from check_readings import check_readings
 from check_records import check_records
 from check_indexed import check_indexed
 from check_inventory import check_inventory
+from check_receiving import check_receiving
+from check_dicts import check_dicts
 from check_lsp_locals import check_locals
 from check_language import check_language
 from check_arrays import check_arrays
@@ -268,6 +270,11 @@ def tutorials(root, work, env):
     indexed, = blocks("spec/01-language.md", "带下标的循环", level=3)
     (work / "indexed.gr").write_bytes(indexed.encode())
     expect(work, exe, "run", "indexed.gr", env=env, output="0 Ada\n2 梅\n0 泵\n1 😀\n".encode())
+    pairs, = blocks("spec/01-language.md", "遍历字典", level=3)
+    missing, = blocks("spec/03-api.md", "字典的缺键与空值")
+    for code, want in [(pairs, "2\n泵 2\n阀 1\n"), (missing, "none false\n7 2\n")]:
+        (work / "dictionary.gr").write_bytes(code.encode())
+        expect(work, exe, "run", "dictionary.gr", env=env, output=want.encode())
 
     # The second array tutorial exercises record and result annotations
     # together with an explicit conversion from integer to binary64.
@@ -330,6 +337,15 @@ def check_runtime_locations(exe, work, build):
                          ("R004", "resource limit exceeded: iterations"))
     src.write_bytes(code.encode())
     expect(work, build(("budget", src)), code=1, error=limit)
+    # 999 complete passes consume 999 * 1001 steps. The last outer
+    # iteration is allowed and the next inner one must fault at its loop.
+    code, limit = marked(src.name, 'import d "std/dict" import n "std/num"\n'
+                         'main()=>{let~ m=d.new() loop c in "' + 'x'*1000 +
+                         '"{m[n.format_int(len(m))]=1}\n'
+                         'loop k,v in m {\n    |loop key,value in m {}\n}}',
+                         ("R004", "resource limit exceeded: iterations"))
+    src.write_bytes(code.encode())
+    expect(work, build(("dictionary-budget", src)), code=1, error=limit)
     print("Verified UTF-8 locations across modules, nested calls and loop iterations", flush=True)
 
 
@@ -365,6 +381,7 @@ def regression(root, work, env):
     from check_lsp import check_lsp
     from check_lsp_arrays import check_lsp_arrays
     from check_lsp_members import check_members
+    from check_lsp_inlay import check_inlay
     from check_lsp_signatures import check_signatures
     from check_lsp_session import check_session
     from check_lsp_search import check_search
@@ -378,6 +395,7 @@ def regression(root, work, env):
     lsp_arrays = check_lsp_arrays(root / ("gorac" + SUFFIX), work / "editor-arrays", env)
     members = check_members(root / ("gorac" + SUFFIX), work / "editor-members", env)
     local_requests = check_locals(root / ("gorac" + SUFFIX), work / "editor-locals", env)
+    inlay = check_inlay(root / ("gorac" + SUFFIX), work / "editor-inlay", env)
     signatures = check_signatures(root / ("gorac" + SUFFIX), work / "editor-signatures", env)
     session = check_session(root / ("gorac" + SUFFIX), work / "session", env)
     print("Verified two workspaces and incremental editor traffic", session, flush=True)
@@ -392,7 +410,8 @@ def regression(root, work, env):
     entries = sorted([*root.glob("examples/*.gr"), *root.glob("examples/*/main.gr"),
                       root / "examples/gorafmt/tokens.gr", root / "examples/scores/server.gr",
                       root / "examples/strict_scores/server.gr", root / "examples/telemetry/server.gr",
-                      root / "examples/readings/server.gr", root / "examples/inventory/server.gr"])
+                      root / "examples/readings/server.gr", root / "examples/inventory/server.gr",
+                      root / "examples/receiving/server.gr"])
     sources = sorted(root.glob("examples/**/*.gr"))
     cases = ERRORS + EXTRA
     for i, case in enumerate(cases):
@@ -417,11 +436,14 @@ def regression(root, work, env):
     arrays = check_arrays(exe, work / "arrays", env)
     records = check_records(exe, work / "records", env)
     indexed = check_indexed(exe, work / "indexed", env)
+    dictionaries = check_dicts(exe, work / "dictionaries", env)
     strict_json = check_strict_json(exe, work / "strict-json", env)
     sensor_tests = check_sensor_tests(exe, root / "examples/telemetry", work / "sensor-tests", env)
     row_tests = check_sensor_tests(exe, root / "examples/readings", work / "row-tests", env, lines=27, branches=28)
     inventory_tests = check_sensor_tests(exe, root / "examples/inventory", work / "inventory-tests", env,
                                          cases=8, lines=40, branches=26)
+    receiving_tests = check_sensor_tests(exe, root / "examples/receiving", work / "receiving-tests", env,
+                                         cases=10, lines=41, branches=28)
     check_bytes(exe, work / "bytes", build)
     float_cases = check_float(exe, work / "float", env, build)
     type_cases = check_type_warnings(exe, work / "warnings", env)
@@ -436,7 +458,7 @@ def regression(root, work, env):
         expect(work, exe, "check", src, env=EMPTY)
         expect(work, exe, "check", "--warn-types", src, env=EMPTY)
         if name in SERVICES or name in ("scores-server", "strict_scores-server", "telemetry-server",
-                                        "readings-server", "inventory-server"):
+                                        "readings-server", "inventory-server", "receiving-server"):
             entry = src.relative_to(root / "examples").with_suffix("").as_posix()
             targets[name], ports[name] = service_entry(staging, entry)
         elif name != "gorac":
@@ -464,6 +486,8 @@ def regression(root, work, env):
                           ports["readings-server"], root / "examples/readings/sample.json")
     inventory = check_inventory(work / "inventory", programs.pop("inventory-main"), programs.pop("inventory-server"),
                                 ports["inventory-server"], root / "examples/inventory")
+    receiving = check_receiving(work / "receiving", programs.pop("receiving-main"), programs.pop("receiving-server"),
+                                ports["receiving-server"], root / "examples/receiving")
     settings = check_settings(exe, work / "settings", programs["config"], build)
     service_api = check_service_stdlib(exe, work / "service-api", env, build,
                                        programs["sampling"], ports["sampling"])
@@ -512,7 +536,8 @@ def regression(root, work, env):
     with ThreadPoolExecutor(max_workers=2) as pool:
         list(pool.map(failure, enumerate(FAILURES)))
     return dict(examples=len(entries), services=len(ports),
-                responses=sum(map(len, SERVICES.values())) + score_cases + strict_cases + sensors + rows + inventory,
+                responses=sum(map(len, SERVICES.values())) + score_cases + strict_cases + sensors + rows + inventory + receiving,
+                receiving=receiving, receiving_tests=receiving_tests, dictionaries=dictionaries, inlay=inlay,
                 inventory=inventory, inventory_tests=inventory_tests, indexed=indexed, local_requests=local_requests,
                 records=records, readings=rows, row_tests=row_tests,
                 telemetry=sensors, sensor_tests=sensor_tests,

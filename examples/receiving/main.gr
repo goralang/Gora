@@ -1,0 +1,39 @@
+import fs "std/fs"
+import json "std/json"
+import stock "library.gr"
+
+load(file: string): result[stock.Report, string] => {
+    let raw = fs.read_limit(file, 1048576)?
+    let doc = json.decode(raw)?
+    ret stock.summarize(doc)
+}
+
+encode(value): string => {
+    json.encode(value) ? {
+        ok(text) => ret text
+        err(reason) => {
+            print(reason)
+            exit(1)
+        }
+    }
+}
+
+main() => {
+    let paths = args()
+    if len(paths) != 1 {
+        print("usage: receiving FILE")
+        exit(2)
+    }
+    load(paths[0]) ? {
+        ok(report) => {
+            print(encode(report))
+            if len(report.issues) > 0 {
+                exit(1)
+            }
+        }
+        err(reason) => {
+            print(encode({ error: reason }))
+            exit(1)
+        }
+    }
+}

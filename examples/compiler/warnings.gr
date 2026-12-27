@@ -455,6 +455,9 @@ walk(files, functions, module, actions, initial, active, budget) => {
                 want = "bool"
             } else if op == "loop" {
                 want = "array string bytes channel"
+                if len(item) == 3 {
+                    want = want + " dict"
+                }
                 if value.exact && len(value.items) > 0 {
                     start = pos
                     iterable = value

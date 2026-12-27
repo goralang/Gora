@@ -14,6 +14,7 @@
 
 | 指南 | 可以验证什么 |
 | --- | --- |
+| [入库汇总](#入库汇总) | 2.9 版。按首次接受的顺序合并相同货号，保留行号并找出错误字段 |
 | [库存预检](#库存预检) | 2.8 版。为缺失字段补默认值，一次列出所有有问题的行和字段，保留合格记录的原始下标 |
 | [按行采样](#按行采样) | 2.7 版。读取对象数组，用同一份输入验证命令行和服务，按行号和字段名定位错误 |
 | [批量采样](#批量采样) | 2.6 版。读取四列 JSON 数据，按字段和下标定位错误，筛选高温记录 |
@@ -31,6 +32,60 @@
 | [编译器自举](guides/llvm.md#自举编译器) | 检查多文件程序、生成目标代码与连续重建 |
 
 服务示例使用 8080 端口。`dev` 只监听本机，`run` 默认监听所有网络接口。切换示例前按 Ctrl+C 停止。
+
+## 入库汇总
+
+仓库收到多行明细。同一个货号可能重复出现，要按首次有效入库的顺序给出总量。Gora 2.9 的[命令行](../examples/receiving/main.gr)和[服务](../examples/receiving/server.gr)共用[汇总库](../examples/receiving/library.gr)。运行示例只读取数据并生成报告。
+
+```sh
+./gorac run examples/receiving/main.gr -- examples/receiving/valid.json
+./gorac run examples/receiving/main.gr -- examples/receiving/sample.json
+```
+
+两份文件只有一个字段名不同。[第一份](../examples/receiving/valid.json)的 5 行全部计入，分组顺序为 `泵😀`、`B`、`A`，数量分别为 5、4、1。程序以 0 退出。[第二份](../examples/receiving/sample.json)把第二行的 `quantity` 拼成了 `quanity`。该行被拒绝，程序输出报告后以 1 退出。
+
+```json
+{
+  "accepted": 4,
+  "distinct": 3,
+  "groups": [
+    {"first": 0, "lines": 2, "quantity": 5, "sku": "泵😀"},
+    {"first": 2, "lines": 1, "quantity": 1, "sku": "A"},
+    {"first": 4, "lines": 1, "quantity": 0, "sku": "B"}
+  ],
+  "issues": [{"field": "quanity", "reason": "unexpected field", "row": 1}],
+  "received": 5
+}
+```
+
+`first` 和 `row` 从 0 开始。`lines` 只统计计入总量的行。第二份输入中的 `B` 到下标 4 才首次通过校验，所以排在 `A` 后面。每次请求都从空字典开始，`distinct` 等于 `len(counts)`。
+
+1. 每行须为对象，只接受 `sku` 和 `quantity`。先按写入顺序[遍历键值对](spec/01-language.md#遍历字典)，遇到未知字段就报告第一个，避免把拼写错误当作省略。
+2. `sku` 必须是非空字符串，保留大小写和空格。`quantity` 用 `json.get_int_or` 读取，缺失按 1，保留 0，拒绝负数、浮点数和 `null`。
+3. 用 [`dict.get_or`](spec/03-api.md#字典的缺键与空值) 取得累计记录。总数超过 9,223,372,036,854,775,807 时拒绝本行，保留原总量，继续检查后续行。每个无效行只报告一处问题。
+4. 按首次有效出现的顺序把记录写入 `groups`。`received` 等于 `accepted` 加上 `issues` 的长度。
+
+运行[库测试](../examples/receiving/library_test.gr)，再启动服务。
+
+```sh
+./gorac test examples/receiving/library_test.gr --cover --cover-min 100 --branch-min 100
+./gorac dev examples/receiving/server.gr
+```
+
+在另一个终端的同一目录执行请求。将 `sample.json` 换为 `valid.json` 可对照修正后的报告。
+
+```sh
+curl -i -H 'Content-Type: application/json' --data-binary @examples/receiving/sample.json http://127.0.0.1:8080/summarize
+```
+
+| 输入 | CLI 退出码 | HTTP 状态 | 结果 |
+| --- | --- | --- | --- |
+| 全部有效或空数组 | 0 | 200 | 分组结果，`issues` 为空 |
+| 有无效行 | 1 | 422 | 有效行的汇总及错误行号 |
+| JSON 无效、对象内有重复键、顶层不是数组或超过 1,024 行 | 1 | 400 | 仅返回 `error` |
+| 文件或请求体超过 1 MiB | 1 | 413 | 命令行报告 `file too large`，服务报告 `request body too large` |
+
+CLI 恰好需要一个文件名，参数个数错误时以 2 退出。也可以在编辑器里查看[构造字段提示](guides/lsp.md#构造字段提示)。
 
 ## 库存预检
 

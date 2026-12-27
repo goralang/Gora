@@ -106,7 +106,7 @@ builtin(name) => {
     if tree.one(name, "std/json.as_int std/fs.size std/num.parse_int std/num.to_int") {
         ret "result:int:string"
     }
-    if name == "std/driver.events" {
+    if tree.one(name, "std/driver.events std/dict.get_or") {
         ret ""
     }
     if name == "chan" {
@@ -204,8 +204,11 @@ pub parameter(op, i) => {
     if tree.one(op, "std/test.equal std/data.encode std/data.kind print ok err") {
         ret ""
     }
+    if op == "std/dict.get_or" && i == 2 {
+        ret ""
+    }
     if op == "len" {
-        ret "array string bytes"
+        ret "array string bytes dict"
     }
     if tree.one(op, "std/bytes.concat std/bytes.to_text") || op == "std/fs.write_bytes" && i == 1 {
         ret "bytes"
@@ -223,7 +226,7 @@ pub parameter(op, i) => {
         if tree.one(op, "join push") {
             ret "array"
         }
-        if tree.one(op, "std/dict.keys std/dict.has") {
+        if tree.one(op, "std/dict.keys std/dict.has std/dict.get_or") {
             ret "dict"
         }
     } else {
@@ -398,7 +401,7 @@ call(file, nodes, n, env, shape, expected, target, inputs) => {
         if count >= 0 {
             if sym.id == "" {
                 if argument(op, i, value.kind) == false {
-                    if starts_with(op, "std/time.") || starts_with(op, "std/log.") || starts_with(op, "std/math.") || starts_with(op, "std/random.") || starts_with(op, "std/env.") || starts_with(op, "std/path.") || starts_with(op, "std/json.") || tree.one(op, "std/fs.read_text std/fs.write_text std/fs.read_limit std/fs.kind std/fs.size std/fs.exists read_file write_file std/bytes.from_text std/bytes.from_array std/bytes.to_text std/fs.read_bytes std/bytes.concat std/fs.write_bytes std/fs.read_lines std/fs.write_lines std/io.write_stdout std/io.write_stderr") {
+                    if starts_with(op, "std/time.") || starts_with(op, "std/log.") || starts_with(op, "std/math.") || starts_with(op, "std/random.") || starts_with(op, "std/env.") || starts_with(op, "std/path.") || starts_with(op, "std/json.") || tree.one(op, "std/dict.get_or std/fs.read_text std/fs.write_text std/fs.read_limit std/fs.kind std/fs.size std/fs.exists read_file write_file std/bytes.from_text std/bytes.from_array std/bytes.to_text std/fs.read_bytes std/bytes.concat std/fs.write_bytes std/fs.read_lines std/fs.write_lines std/io.write_stdout std/io.write_stderr") {
                         ret src.reject(file, pos, "E014", op)
                     }
                     ret src.reject(file, at, "E014", op)

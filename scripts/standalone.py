@@ -37,7 +37,8 @@ def inputs(host, version, revision):
     for source in (ROOT / "examples").rglob("*"):
         name = source.relative_to(ROOT).as_posix()
         if source.suffix in (".gr", ".html", ".css") or name in (
-                "examples/readings/sample.json", "examples/inventory/sample.json", "examples/inventory/valid.json"):
+                "examples/readings/sample.json", "examples/inventory/sample.json", "examples/inventory/valid.json",
+                "examples/receiving/sample.json", "examples/receiving/valid.json"):
             files[name] = source
     for name in ("LANGUAGE.md", "SYNTAX.md", "EXAMPLES.md", "spec/01-language.md", "spec/02-compiler.md",
                  "spec/03-api.md", "spec/04-compatibility.md", "guides/lsp.md", "guides/projects.md", "guides/cli.md", "guides/modules.md", "guides/http.md",
@@ -138,13 +139,14 @@ def stage(root, host, version, revision):
 
 def verify_regressions(host, tests):
     # Check the same receipt before uploading and after collecting artifacts.
-    expected = dict(examples=35, services=14, responses=244, scores=32, strict_scores=36,
-                    indexed=[43, 26, 2, 4], inventory=55, inventory_tests=[8, 40, 26], local_requests=202,
+    expected = dict(examples=37, services=15, responses=295, scores=32, strict_scores=36,
+                    dictionaries=[35, 21, 5, 4], receiving=51, receiving_tests=[10, 41, 28], inlay=40,
+                    indexed=[43, 26, 2, 4], inventory=55, inventory_tests=[8, 40, 26], local_requests=299,
                     records=[43, 47, 14, 4], readings=47, row_tests=[7, 27, 28],
                     telemetry=40, sensor_tests=[7, 41, 42],
-                    strict_json=[46, 17, 43], sources=103, diagnostics=98,
+                    strict_json=[46, 17, 43], sources=109, diagnostics=98,
                     reports=dict(discovery=13, execution=13, check=9, workspace=11, usage=12),
-                    limits=46, failures=24, arrays=[42, 57, 14, 3], type_warnings=[43, 47], binary64=[28, 10, 3],
+                    limits=50, failures=24, arrays=[42, 57, 14, 3], type_warnings=[45, 48], binary64=[28, 10, 3],
                     settings=[11, 11], service_api=[36, 15], flow=[33, 15], streams=True, projects=True, coverage=True,
                     dependencies=True, workspace=True, branches=True, links=True,
                     solver=True, incremental=True, batch=True, lsp=True, lsp_arrays=[44, 22], signatures=50, members=185,

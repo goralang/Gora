@@ -54,8 +54,8 @@ pub call(doc, cursor, offset) => {
                 let callee = i - 1
                 if doc["valid"] {
                     // Declarations and match arms are not calls.
-                    loop index in doc["calls"] {
-                        if index == callee {
+                    loop candidate in doc["calls"] {
+                        if candidate.index == callee {
                             ret [callee, active]
                         }
                     }

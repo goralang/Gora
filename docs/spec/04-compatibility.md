@@ -2,6 +2,15 @@
 
 适用于 [语言规范](01-language.md)与[命令行接口](02-compiler.md)。本页的核心样例覆盖自举和日常工具。服务的路由、通道、模板和资源边界同样按规范验收。
 
+## 从 2.8 升级到 2.9
+
+先保留 2.8 的源码、SDK 和已构建程序，将 2.9 便携包解压到新目录。分别用两个编译器的绝对路径检查原项目、运行测试、比较相同输入的结果。工作区可在依赖已缓存时使用 `gorac work verify --strict`、`gorac work install --locked --offline` 和 `gorac work test --json --cover-all`。
+
+- **遍历**　数组等序列的下标仍从 0 开始。对字典可改用 `loop key, value in d`，它读取循环开始时的键值对。若旧代码遍历 `dict.keys(d)` 后还要读取循环体中刚修改的值，请保留原写法。
+- **查找**　`len(d)` 等于 `len(dict.keys(d))`。`dict.get_or` 保留 `none`、`false`、`0` 和空字符串，每次都会计算默认值。原来只在缺键时执行的写文件等操作仍应放在分支中。外部数据继续按[严格 JSON 接口](03-api.md#严格-json)检查。
+- **检查与编辑**　双变量循环的未知输入现在可能是字典，首个变量不再一律推断为整数。部分错误会在运行时发现。E033 与部分 W001 的选项文字已更新。通过动态参数将未匹配结果或匿名对象写入字典时，静态求值也会拒绝。切换语言服务器后可用[构造字段提示](../guides/lsp.md#构造字段提示)核对记录位置。
+- **回退**　恢复兼容 2.8 的源文件和依赖，切回原 SDK 并重启编辑器语言服务。手工改写时先保存 `let snapshot = d`，再遍历 `dict.keys(snapshot)` 并用 `snapshot[key]` 取值。查找用 `dict.has` 分支，若默认值必须总是求值，请在分支前保存。重新构建程序并运行相同的回归测试。
+
 ## 从 2.7 升级到 2.8
 
 保留 2.7 SDK、项目源码和现有程序，将新便携包解压到单独目录。用两个版本的绝对路径分别执行 `gorac version`、`gorac check` 和 `gorac test --json`。工作区可依次运行 `gorac work verify --strict`、`gorac work install --locked --offline` 和 `gorac work test --json --cover-all`，离线安装前需备好锁定的依赖。比较测试名、退出码和覆盖率。项目清单、锁文件和报告格式沿用 2.7。
@@ -99,7 +108,7 @@ Linux 预编译包的 glibc 要求从 2.34 提高到 2.38。升级前用 `ldd --
 | --- | --- |
 | 源码与表达式 | UTF-8、ASCII 标识符、行注释、JSON 字符串转义、十进制 int64、布尔值、`none`、算术与比较的优先级和左结合、整数除法向零截断 |
 | 模块 | 无参数 `main`、显式别名、相对路径、`pub` 函数和类型、私有声明、同一规范路径共享类型身份。保留 `import(x)`、`pub(x)` 等旧函数名 |
-| 控制流 | 文件级绑定、局部 `let` 与 `let~`、赋值、表达式函数、块函数、参数从左到右求值、`if` 和 `else`、数组和字符串的 `loop`、`ret` |
+| 控制流 | 文件级绑定、局部 `let` 与 `let~`、赋值、表达式函数、块函数、参数从左到右求值、`if` 和 `else`、数组、字符串、字节缓冲区、通道与字典的 `loop`、`ret` |
 | 数据和错误 | 标量、对象、命名记录、可选的字段类型标注、按位置或字段名构造、嵌套字段、`ok` 和 `err`、双分支匹配、`result[T,E]` 标注和跨模块转发。保留字符串错误 |
 | 容器 | 数组、嵌套容器、索引、半开切片、局部可变数组的替换与追加、字典覆写。写入不改变旧值。键按首次插入顺序枚举，缺键与存入 `none` 可用 `has` 区分 |
 
@@ -112,7 +121,7 @@ Linux 预编译包的 glibc 要求从 2.34 提高到 2.38。升级前用 `ldd --
 | 数组和文本 | `len`、`push`、`byte_len`、`split`、`join`、`trim`、`upper`、`lower`、`contains`、`starts_with`、`ends_with`、`replace`、`is_alpha`、`is_digit` |
 | `std/num` | [十进制整数转换](01-language.md#十进制整数转换)，`parse_int` 返回结果，`format_int` 返回字符串 |
 | `std/text` | `byte_len`、`byte_slice`、`rune_count`、`split`。字符串下标、普通切片和遍历按码点，字节切片两端须落在码点边界 |
-| `std/dict` | `new`、`has`、`keys` |
+| `std/dict` | `new`、`has`、`keys`、`get_or`（2.9 起） |
 | 命令行 | `args`、`print`、`exit`、`read_file`、`write_file`。文件路径相对进程工作目录解析，导入相对声明文件解析 |
 | `std/io` 和 `std/fs` | `write_stdout`、`write_stderr` 原样写入。按行读写使用 `read_lines`、`write_lines`，沿用 LF、CRLF 和末行规则 |
 | 工具接口 | `std/fs` 的 `read_local` 和 `read_tree` 约束相对路径。`std/data` 提供类型、JSON 与可信模板接口 |

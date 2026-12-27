@@ -5,45 +5,7 @@ import resources "resources.gr"
 import dict "std/dict"
 import model "../gorafmt/model.gr"
 import src "source.gr"
-import symbols "symbols.gr"
 import tree "../frontend/tree.gr"
-
-checkBlock(file, block, globals) => {
-    loop action in block {
-        let s = action[0]
-        loop steps in action[1] {
-            loop step in steps {
-                if step.op == "intrinsic" {
-                    if step.text == "std/driver.probe" && globals {
-                        ret src.reject(file, step.at, "E089", step.text)
-                    }
-                    if !tree.one(step.text, symbols.intrinsics(step.n)) {
-                        ret src.reject(file, step.at, "E089", step.text)
-                    }
-                } else if tree.one(step.op, "none int float negate bool string load binary guard logic not try array index slice call print exit record object field ok err typed_err chan receive") == false {
-                    ret src.reject(file, step.at, "E089", step.op)
-                }
-            }
-        }
-        if tree.one(s.op, "let var set loop break continue end_loop if else end effect return store append match payload spawn end_spawn close send respond render") == false {
-            ret src.reject(file, s.at, "E089", s.op)
-        }
-    }
-    ret true
-}
-
-pub check(file, unit) => {
-    if dict.has(unit, "port") {
-        loop route in unit["routes"] {
-            let checked = checkBlock(file, route[1], len(unit["globals"]) > 0)
-        }
-    }
-    let globals = checkBlock(file, unit["globals"], len(unit["globals"]) > 0)
-    loop fn in unit["functions"] {
-        let checked = checkBlock(file, fn[1], len(unit["globals"]) > 0)
-    }
-    ret true
-}
 
 slot(name, depth) => {
     if depth == 0 {
@@ -353,7 +315,11 @@ beginLoop(id, name, index, value, location, probe) => {
     let hold = "%hold" + id
     let~ out = [put(hold, value, "0")]
     out[] = "%source" + id + " = load %V, ptr " + hold + "\n"
-    out[] = "%len" + id + " = call i64 @size(%V " + value + ")\n"
+    let~ size = "size"
+    if index != "" {
+        size = "pair_size"
+    }
+    out[] = "%len" + id + " = call i64 @" + size + "(%V " + value + ")\n"
     out[] = "br label %start" + id + "\nstart" + id + ":\nbr label %test" + id + "\ntest" + id + ":\n"
     out[] = "%i" + id + " = phi i64 [0, %start" + id + "], [%inc" + id + ", %next" + id + "]\n"
     // The native cursor is a byte offset for text. A separate ordinal
@@ -368,7 +334,7 @@ beginLoop(id, name, index, value, location, probe) => {
     out[] = "%item" + id + " = call %V @item(%V " + value + ", i64 %i" + id + ")\n"
     out[] = put(name, "%item" + id, "0")
     if index != "" {
-        out[] = "%index" + id + " = insertvalue %V { i64 1, i64 0 }, i64 %ord" + id + ", 1\n"
+        out[] = "%index" + id + " = call %V @pair_key(%V " + value + ", i64 %ord" + id + ")\n"
         out[] = put(index, "%index" + id, "0")
     }
     ret join(out, "")

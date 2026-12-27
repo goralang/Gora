@@ -10,7 +10,7 @@
 
 | 调用 | 返回值与边界 | 示例 |
 | --- | --- | --- |
-| `len(s)`、`len(xs)` | int，字符串码点数、数组元素数或字节缓冲区的字节数 | `len("中😀")` 得 2 |
+| `len(s)`、`len(xs)`、`len(d)` | int，字符串码点数、数组元素数、字节缓冲区的字节数或字典的键数（2.9 起） | `len("中😀")` 得 2 |
 | `byte_len(s)`、`text.byte_len(s)` | int，UTF-8 字节数 | `byte_len("中😀")` 得 7 |
 | `text.rune_count(s)` | int，只接收字符串 | `text.rune_count("中")` 得 1 |
 | `text.byte_slice(s, a, b)` | string，半开字节范围，越界或切断码点触发 E034 或 R002 | `text.byte_slice("中😀", 3, 7)` 得 `"😀"` |
@@ -23,9 +23,28 @@
 | `push(xs, x)` | 新数组，保留原数组 | `push([1], 2)` 得 `[1, 2]` |
 | `dict.new()` | 空字典，键为字符串 | `let~ d = dict.new()` |
 | `dict.has(d, key)` | bool，区分键不存在与值为 `none` | `d["a"] = none` 后 `dict.has(d, "a")` 为真 |
+| `dict.get_or(d, key, fallback)` | 2.9 版。取已有值或缺键默认值 | `dict.get_or(d, "x", 0)` |
 | `dict.keys(d)` | [string]，首次插入顺序的快照 | `loop k in dict.keys(d) { print(k) }` |
 
 `std/text` 的字节切片适合处理编译器偏移。普通 `s[i]` 和 `s[a..b]` 按码点，数组按元素，从零计数。`d[key]` 缺键返回 `none`。只有局部 `let~` 数组和字典允许索引写入。数组用 `xs[] = x` 追加。参见[字典示例](../../examples/dict.gr)。
+
+## 字典的缺键与空值
+
+从 2.9 起，`dict.get_or(d, key, fallback)` 从左到右各执行一次三个实参表达式。即使命中也会计算默认值。仅在缺键时返回默认值，读取不会插入条目。字典可以混合保存不同类型的值，因此返回值按实际选中的类型使用。字典参数或字符串键类型不符时，静态检查报 E014，动态值在执行时触发 R001。
+
+```gora
+import dict "std/dict"
+
+main() => {
+    let~ d = dict.new()
+    d["a"] = none
+    d["b"] = false
+    print(dict.get_or(d, "a", 7), dict.get_or(d, "b", true))
+    print(dict.get_or(d, "c", 7), len(d))
+}
+```
+
+结果为 `none false` 和 `7 2`。同样的规则会保留 `0` 和空字符串。如果构造默认值很昂贵或有副作用，可用 `dict.has` 分支控制求值。外部输入需要整数校验时，使用[严格 JSON 读取](#缺键时使用默认值)并处理 `err`。例如 JSON 字段 `quantity` 为 `null` 时，`json.get_int_or` 返回类型错误，`dict.get_or` 则原样取出 `none`。
 
 ## 错误与整数
 

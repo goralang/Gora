@@ -20,7 +20,11 @@ WARNINGS = [
     ('f(xs)=>{let~ n=0 loop i,x in xs{n=i^+x} ret n} main()=>{print(|f([2,"3"]))}',
      "f(xs)[]", "int", "string", "+"),
     ('f(xs)=>{^loop i,x in xs {} ret 0} main()=>{print(|f(false))}',
-     "f(xs)", "array or string or bytes or channel", "bool", "loop"),
+     "f(xs)", "array or string or bytes or channel or dict", "bool", "loop"),
+    ('import d "std/dict" f(xs)=>{^loop x in xs {} ret 0} main()=>{print(|f(d.new()))}',
+     "f(xs)", "array or string or bytes or channel", "dict", "loop"),
+    ('import d "std/dict" f(k)=>d.^get_or(d.new(),k,1) main()=>{print(|f(0))}',
+     "f(k)", "string", "int", "std/dict.get_or"),
     ('mul(x)=>x ^* 0.5 main()=>{print(|mul(2))}', "mul(x)", "float", "int", "*"),
     ('increment(x) => x ^+ 1\n\nmain() => {\n    print(|increment("3"))\n}', "increment(x)", "int", "string", "+"),
     ('import m "lib/计算 模块.gr" main()=>{print(m.|inc(false))}', "inc(x)", "int", "bool", "+"),
@@ -32,7 +36,7 @@ WARNINGS = [
     ('f(v)=>{if ^v {ret 1} ret 0} main()=>{print(|f(1))}', "f(v)", "bool", "int", "if"),
     ('f(items)=>{^loop x in items {} ret 0} main()=>{print(|f(1))}',
      "f(items)", "array or string or bytes or channel", "int", "loop"),
-    ('size(v)=>^len(v) main()=>{print(|size(3))}', "size(v)", "array or string or bytes", "int", "len"),
+    ('size(v)=>^len(v) main()=>{print(|size(3))}', "size(v)", "array or string or bytes or dict", "int", "len"),
     ('pick(i)=>[0,1]^[i] main()=>{print(|pick("x"))}', "pick(i)", "int", "string", "[]"),
     ('type T{n:int} f(v)=>^T(v) main()=>{print(|f("s"))}', "f(v)", "int", "string", "T"),
     ('f(v):result[int,string]=>^ok(v) main()=>{print(|f("s"))}', "f(v)", "int", "string", "ok"),
@@ -81,6 +85,8 @@ WARNINGS = [
 ]
 
 QUIET = [
+    'import d "std/dict" f(xs)=>{loop k,x in xs{print(k+"!",x)} ret len(xs)} '
+    'main()=>{let~ m=d.new() m["a"]=0 print(f(m),d.get_or(m,"a",false))}',
     'f(xs)=>{let~ n=0 loop i,x in xs{n=i+x} ret n} main()=>{print(f([1,2]))}',
     'f(xs)=>{let~ n=0 loop i,x in xs{if i>0{continue} n=i+x} ret n} main()=>{print(f([1,"2"]))}',
     'import j "std/json" import d "std/dict" id(x)=>x main()=>{let~ o=d.new() o["a"]=1 '

@@ -13,6 +13,22 @@ from check_lsp_signatures import expected, point
 
 # @ declaration, | read, # write. Every unmarked name must be left alone.
 CASES = [
+    ('import d "std/dict" main()=>{let~ m=d.new() m["键"]=2 loop @k,v in m{print(|k,v)}}', "loop k: string"),
+    ('import d "std/dict" main()=>{loop @k,v in d.new(){print(|k,v)}}', "loop k: string"),
+    ('import d "std/dict" main()=>{let m=d.new() let n=m loop @m,v in n{print(|m,v)}}', "loop m: string"),
+    ('import d "std/dict" main()=>{loop @i,k in d.keys(d.new()){print(|i,k)}}', "loop i: int"),
+    ('import d "std/dict" main()=>{let m=d.new() if true {let m=[] loop @i,k in m{print(|i,k)}}}', "loop i: int"),
+    ('import j "std/json" f(doc)=>{if j.kind(doc)!="array"{ret 0} loop @i,r in doc{print(|i,r)} ret 1} main()=>{}',
+     "loop i: int"),
+    ('import j "std/json" f(xs)=>{loop r in xs{if j.kind(r)!="dict"{continue} '
+     'loop @k,v in r{print(|k,v)}} ret 0} main()=>{}', "loop k: string"),
+    ('import j "std/json" f(m)=>{if j.kind(m)=="dict"{loop @k,v in m{print(|k,v)}} ret 0} main()=>{}',
+     "loop k: string"),
+    ('import j "std/json" f(m)=>{if j.kind(m)!="dict"{print(1)} loop @k,v in m{print(|k,v)} ret 0} main()=>{}',
+     "loop k"),
+    ('kind(x)=>"dict" f(m)=>{if kind(m)=="dict"{loop @k,v in m{print(|k,v)}} ret 0} main()=>{}', "loop k"),
+    ('f(xs)=>{loop @key,x in xs{print(|key,x)} ret 1} main()=>{}', "loop key"),
+    ('f(xs:[int])=>{loop @i,v in xs{print(|i,v)} ret 1} main()=>{}', "loop i: int"),
     ('f(@xs:[int])=>{loop i,xs in |xs{print(i,xs)} ret |xs} main()=>{}', "parameter xs: [int]"),
     ('f(xs:[int])=>{loop i,@xs in xs{print(i,|xs)} ret xs} main()=>{}', "loop xs"),
     ('main()=>{let @i=2 loop i,x in [|i,|i]{print(i,x)} print(|i)}', "let i"),
@@ -103,6 +119,9 @@ def check_locals(exe, work, env):
     raw, places = marked("main()=>{loop @i,x in [1]{print(|i")
     change(raw)
     ask("references", places[-1][1]["start"], None, context=dict(includeDeclaration=True))
+    prefix = 'import m "std/dict" main()=>{let v=m.get_or(m.new(),"键😀",'
+    change(prefix + 'none)}')
+    ask("signatureHelp", point(prefix), expected("std/dict.get_or(dict, key, fallback)", 2))
     for kind, value in [("int", "1"), ("float", "1.0"), ("string", '""'), ("bool", "true")]:
         prefix = 'import j "std/json" main()=>{let r=j.get_' + kind + '_or(none,"键😀",'
         change(prefix + value + ")}")

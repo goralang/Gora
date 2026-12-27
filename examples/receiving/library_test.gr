@@ -1,0 +1,101 @@
+import stock "library.gr"
+import json "std/json"
+import t "std/test"
+
+check(raw: string): result[stock.Report, string] => {
+    let doc = json.decode(raw)?
+    ret stock.summarize(doc)
+}
+
+test_order() => {
+    check("[{\"sku\":\"泵😀\"},{\"sku\":\"A\"},{\"sku\":\"泵😀\",\"quantity\":3}]") ? {
+        ok(r) => {
+            let a = r.groups[0]
+            ret t.equal(r.received, 3) && t.equal(r.accepted, 3) && t.equal(r.distinct, 2) &&
+            t.equal(a.sku, "泵😀") && t.equal(a.quantity, 4) && t.equal(a.lines, 2) &&
+            t.equal(a.first, 0) && t.equal(r.groups[1].sku, "A")
+        }
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_typo() => {
+    check("[{\"sku\":\"B\",\"quanity\":4},{\"sku\":\"A\"},{\"sku\":\"B\",\"quantity\":0}]") ? {
+        ok(r) => {
+            let b = r.groups[1]
+            let issue = r.issues[0]
+            ret t.equal(b.first, 2) && t.equal(b.quantity, 0) && t.equal(b.lines, 1) &&
+            t.equal(issue.field, "quanity") && t.equal(issue.row, 0) && t.equal(issue.reason, "unexpected field")
+        }
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_first_unknown_field() => {
+    check("[{\"z\":0,\"a\":1},{\"\":true,\"sku\":\"\"}]") ? {
+        ok(r) => ret t.equal(len(r.issues), 2) && t.equal(r.issues[0].field, "z") && t.equal(r.issues[1].field, "")
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_zero_and_null() => {
+    check("[{\"sku\":\"B\",\"quantity\":0},{\"sku\":\"B\",\"quantity\":null}]") ? {
+        ok(r) => ret t.equal(r.accepted, 1) && t.equal(r.groups[0].quantity, 0) && t.equal(r.issues[0].reason, "expected JSON integer")
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_bad_rows() => {
+    check("[null,{}, {\"sku\":\"\"},{\"sku\":2},{\"sku\":\"G\",\"quantity\":-1}]") ? {
+        ok(r) => {
+            let xs = r.issues
+            ret t.equal(r.accepted, 0) && t.equal(len(xs), 5) && t.equal(xs[0].field, "$") &&
+            t.equal(xs[1].reason, "missing JSON field") && t.equal(xs[2].reason, "empty SKU") &&
+            t.equal(xs[3].reason, "expected JSON string") && t.equal(xs[4].reason, "negative quantity")
+        }
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_overflow() => {
+    check("[{\"sku\":\"Z\",\"quantity\":9223372036854775806},{\"sku\":\"Z\",\"quantity\":2},{\"sku\":\"Z\"}]") ? {
+        ok(r) => {
+            let z = r.groups[0]
+            ret t.equal(r.accepted, 2) && t.equal(z.quantity, 9223372036854775807) && t.equal(z.lines, 2) &&
+            t.equal(r.issues[0].row, 1) && t.equal(r.issues[0].reason, "total overflow")
+        }
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_exact_keys() => {
+    check("[{\"sku\":\"x\"},{\"sku\":\"X\"},{\"sku\":\" x\"},{\"sku\":\"x\"}]") ? {
+        ok(r) => ret t.equal(r.distinct, 3) && t.equal(r.groups[0].quantity, 2)
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_empty() => {
+    check("[]") ? {
+        ok(r) => ret t.equal(r.received, 0) && t.equal(len(r.groups), 0) && t.equal(len(r.issues), 0)
+        err(e) => ret t.assert(false, e)
+    }
+}
+
+test_container() => {
+    check("{}") ? {
+        ok(r) => ret t.assert(false, "expected failure")
+        err(e) => ret t.equal(e, "expected JSON array")
+    }
+}
+
+test_limit() => {
+    let~ rows = "null,"
+    loop step in "0123456789" {
+        rows = rows + rows
+    }
+    check("[" + rows + "null]") ? {
+        ok(r) => ret t.assert(false, "expected failure")
+        err(e) => ret t.equal(e, "too many rows")
+    }
+}

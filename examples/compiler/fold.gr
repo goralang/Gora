@@ -1,6 +1,7 @@
 // Interpret the checked tree before code generation. A frame has
 // its own module, lexical scopes and call arguments. Values are snapshots.
 import dict "std/dict"
+import data "std/data"
 import model "../gorafmt/model.gr"
 import tree "../frontend/tree.gr"
 import src "source.gr"
@@ -424,14 +425,16 @@ run(entry, modules, globals, start, budget) => {
                         }
                     }
                     let value = operation(unit, n, args, edge, arena)
-                    if values.kind(value) == "string" {
+                    // Like indexing, get_or returns an existing value.
+                    let borrowed = edge == "Args" && name == "get_or" && expr.standard(env, alias, name) == "std/dict.get_or"
+                    if !borrowed && values.kind(value) == "string" {
                         if edge != "Left" {
                             bytes = bytes - byte_len(value)
                         }
                         else if name == "+" {
                             bytes = bytes - byte_len(value)
                         }
-                    } else if values.kind(value) == "array" {
+                    } else if !borrowed && values.kind(value) == "array" {
                         if edge == "Elements" {
                             arena[] = args
                             bytes = bytes - value.bytes
@@ -492,17 +495,19 @@ run(entry, modules, globals, start, budget) => {
                 }
             } else if op == "assign" {
                 let cut = len(operands) - n.count
-                let args = operands[cut..]
+                let~ args = operands[cut..]
                 operands = operands[..cut]
-                if n.properties[9] {
-                    bytes = bytes - 16 - values.cost(args[0])
-                }
-                else if n.count == 2 {
-                    if values.kind(args[0]) == "string" {
-                        bytes = bytes - 48 - byte_len(args[0]) - values.cost(args[1])
+                if n.properties[9] || n.count == 2 {
+                    let last = n.count - 1
+                    let v = args[last]
+                    let size = values.cost(v)
+                    bytes = bytes - 16 - size
+                    if last == 1 && values.kind(args[0]) == "string" {
+                        bytes = bytes - 32 - byte_len(args[0])
                     }
-                    else {
-                        bytes = bytes - 16 - values.cost(args[1])
+                    if data.kind(v) != "record" && tree.one(values.kind(v), "dict array") {
+                        args[last] = values.Ref(len(arena), values.depthOf(v), size, values.kind(v), "")
+                        arena[] = v
                     }
                 }
                 if bytes < 0 {
@@ -536,12 +541,30 @@ run(entry, modules, globals, start, budget) => {
             } else if op == "leave" {
                 scope = scope[..len(scope) - 1]
             } else if op == "loop" {
-                let seq = values.unpack(operands[len(operands) - 1], arena)
-                if tree.one(values.kind(seq), "string array") == false {
+                let top = len(operands) - 1
+                let~ seq = values.unpack(operands[top], arena)
+                let index = src.get(n, "IndexName")
+                let pairs = values.kind(seq) == "dict" && index != none
+                let~ count = 0
+                if pairs {
+                    count = seq["count"]
+                    // Cache one ordered key list on the loop's private
+                    // wrapper, never in the dictionary seen by the body.
+                    if job.step == 0 {
+                        bytes = bytes - 16 * count
+                        if bytes < 0 {
+                            ret src.reject(file, src.at(n), "E018", "bytes")
+                        }
+                        seq["keys"] = dict.keys(values.fields(seq))
+                        operands[top] = seq
+                    }
+                } else if tree.one(values.kind(seq), "string array") {
+                    count = len(seq)
+                } else {
                     ret src.reject(file, src.at(nodes[n.first]), "E033", "loop")
                 }
-                if job.step == len(seq) {
-                    operands = operands[..len(operands) - 1]
+                if job.step == count {
+                    operands = operands[..top]
                 }
                 else {
                     steps = steps - 1
@@ -549,11 +572,16 @@ run(entry, modules, globals, start, budget) => {
                         ret src.reject(file, src.at(n), "E018", "loop")
                     }
                     let~ local = dict.new()
-                    let index = src.get(n, "IndexName")
-                    if index != none {
-                        local[index] = job.step
+                    if pairs {
+                        let key = seq["keys"][job.step]
+                        local[index] = key
+                        local[n.properties[3]] = values.fields(seq)[key]
+                    } else {
+                        if index != none {
+                            local[index] = job.step
+                        }
+                        local[n.properties[3]] = seq[job.step]
                     }
-                    local[n.properties[3]] = seq[job.step]
                     scope[] = local
                     todo[] = Task("loop", job.pos, job.step + 1)
                     todo[] = Task("leave", job.pos, 0)

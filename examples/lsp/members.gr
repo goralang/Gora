@@ -6,6 +6,7 @@ import text "std/text"
 import tree "../frontend/tree.gr"
 import src "../compiler/source.gr"
 import idx "index.gr"
+import iteration "iteration.gr"
 
 owner(docs, doc, alias) => {
     if alias == "" {
@@ -112,7 +113,7 @@ binding(docs, doc, nodes, start, name, arm, left) => {
             ret local(doc, infer(docs, doc, nodes, match.first, branch, left))
         } else if child.edge == "Loop" {
             if src.get(p, "IndexName") == name {
-                ret [doc, "int"]
+                ret [doc, iteration.key(nodes, doc["imports"], p.first)]
             }
             if src.get(p, "Name") == name {
                 ret local(doc, element(infer(docs, doc, nodes, p.first, "", left)))

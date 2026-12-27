@@ -239,17 +239,22 @@ block(file, nodes, n, env, outer, expected) => {
                 }
                 // The source expression is outside the scope of both names.
                 let value = expr.build(file, nodes, first, env, locals, "")
-                if ir.kind(value) != "" {
-                    if tree.one(expr.tag(ir.kind(value)), "array string bytes channel") == false {
+                let kind = expr.tag(ir.kind(value))
+                let~ keyKind = ""
+                if kind == "dict" && index != none {
+                    keyKind = "string"
+                } else if kind != "" {
+                    if tree.one(kind, "array string bytes channel") == false {
                         ret src.reject(file, src.at(first), "E033", name)
                     }
+                    keyKind = "int"
                 }
                 let~ inner = locals
                 inner["$loop"] = true
                 inner[name] = symbols.Binding(depth + 1, false, expr.itemKind(ir.kind(value)), [])
                 let~ action = ir.action("loop", at, name, depth + 1, [value])
                 if index != none {
-                    inner[index] = symbols.Binding(depth + 1, false, "int", [])
+                    inner[index] = symbols.Binding(depth + 1, false, keyKind, [])
                     action[] = index
                 }
                 out[] = action

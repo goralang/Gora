@@ -1,3 +1,7 @@
+import tree "../frontend/tree.gr"
+import src "source.gr"
+import symbols "symbols.gr"
+
 // An expression is a postfix array of Steps. Each step consumes n operands
 // in source order and leaves one value. Empty kind means dynamic.
 // A typed call pairs argument offsets (keys) with each declared kind.
@@ -21,8 +25,9 @@ pub type Route { pattern: string, request: string, concurrent: bool }
 pub type Mount { pattern: string, dir: string, at: int }
 
 // Verify the stack and block layout before emitting debug JSON or LLVM IR.
-// Scope, types and termination have already been checked during lowering.
-validBlock(actions) => {
+// Check supported operations in the same pass. Do not traverse the full
+// action and expression streams a second time for the LLVM backend.
+validBlock(file, actions, globals) => {
     let~ blocks = []
     loop action in actions {
         let op = action[0].op
@@ -35,15 +40,22 @@ validBlock(actions) => {
             let~ height = 0
             let~ guards = []
             loop s in steps {
+                if s.op == "intrinsic" {
+                    if s.text == "std/driver.probe" && globals {
+                        ret src.reject(file, s.at, "E089", s.text)
+                    }
+                    if !tree.one(s.text, symbols.intrinsics(s.n)) {
+                        ret src.reject(file, s.at, "E089", s.text)
+                    }
+                } else if tree.one(s.op, "none int float negate bool string load binary guard logic not try array index slice call print exit record object field ok err typed_err chan receive") == false {
+                    ret src.reject(file, s.at, "E089", s.op)
+                }
                 if s.op == "call" && len(s.kinds) > 0 {
                     if len(s.kinds) != s.n || len(s.keys) != s.n {
                         ret false
                     }
                 }
-                if s.n < 0 {
-                    ret false
-                }
-                if s.n > height {
+                if s.n < 0 || s.n > height {
                     ret false
                 }
                 if s.op == "guard" {
@@ -56,32 +68,21 @@ validBlock(actions) => {
                         ret false
                     }
                     let top = guards[len(guards) - 1]
-                    if s.n != 2 {
-                        ret false
-                    }
-                    if top[0] + 1 != height {
-                        ret false
-                    }
-                    if top[1] != s.at {
-                        ret false
-                    }
-                    if top[2] != s.text {
+                    if s.n != 2 || top[0] + 1 != height || top[1] != s.at || top[2] != s.text {
                         ret false
                     }
                     guards = guards[..len(guards) - 1]
                 }
                 height = height - s.n + 1
             }
-            if len(guards) != 0 {
-                ret false
-            }
-            if height != 1 {
+            if len(guards) != 0 || height != 1 {
                 ret false
             }
         }
-        if op == "if" {
-            blocks[] = "else"
-        } else if op == "match" {
+        if tree.one(op, "let var set loop break continue end_loop if else end effect return store append match payload spawn end_spawn close send respond render") == false {
+            ret src.reject(file, action[0].at, "E089", op)
+        }
+        if op == "if" || op == "match" {
             blocks[] = "else"
         } else if op == "spawn" {
             blocks[] = "end_spawn"
@@ -122,17 +123,18 @@ validBlock(actions) => {
     ret len(blocks) == 0
 }
 
-pub valid(unit) => {
-    if validBlock(unit["globals"]) == false {
+pub valid(file, unit) => {
+    let globals = len(unit["globals"]) > 0
+    if !validBlock(file, unit["globals"], globals) {
         ret false
     }
     loop fn in unit["functions"] {
-        if validBlock(fn[1]) == false {
+        if !validBlock(file, fn[1], globals) {
             ret false
         }
     }
     loop route in unit["routes"] {
-        if validBlock(route[1]) == false {
+        if !validBlock(file, route[1], globals) {
             ret false
         }
     }

@@ -1,0 +1,105 @@
+// Label positional record arguments only. Use the parser's original token
+// ranges: commas in nested calls, strings and comments are not delimiters.
+import dict "std/dict"
+import num "std/num"
+import data "std/data"
+import text "std/text"
+import idx "index.gr"
+import w "protocol.gr"
+
+symbols(doc) => [doc["names"], doc["ambiguous"]]
+
+imported(docs, doc, alias) => {
+    let path = doc["imports"][alias]
+    if path == none || starts_with(path, "std/") || dict.has(doc["ambiguous"], alias) {
+        ret none
+    }
+    let target = idx.target(docs, doc, alias)
+    if data.kind(target) != "dict" {
+        ret none
+    }
+    ret symbols(target)
+}
+
+// Nodes are stored breadth-first. Walk the tokens once to put the hints
+// in source order and convert each span of a long line to UTF-16 once.
+ordered(doc, labels, end) => {
+    let~ out = []
+    let~ offset = 0
+    let~ rowStart = 0
+    let~ line = 0
+    let~ col = 0
+    let~ i = 0
+    loop token in doc["ts"] {
+        let start = token.span.start
+        if start >= end {
+            break
+        }
+        let label = labels[num.format_int(i)]
+        if label != none {
+            if line != token.span.line - 1 {
+                loop row in doc["lines"] {
+                    rowStart = rowStart + byte_len(doc["lines"][line]) + 1
+                    line = line + 1
+                    if line == token.span.line - 1 {
+                        break
+                    }
+                }
+                offset = rowStart
+                col = 0
+            }
+            col = col + w.units(text.byte_slice(doc["source"], offset, start))
+            offset = start
+            out[] = w.object(["position", w.pos(line, col), "label", label, "kind", 2, "paddingRight", true])
+        }
+        i = i + 1
+    }
+    ret out
+}
+
+pub hints(docs, doc, start, end) => {
+    if start == end || len(doc["calls"]) == 0 {
+        ret []
+    }
+    let ts = doc["ts"]
+    let~ targets = dict.new()
+    targets[""] = symbols(doc)
+    let~ labels = dict.new()
+    loop site in doc["calls"] {
+        let args = site.starts
+        if len(args) == 0 || ts[args[0]].span.start >= end || ts[args[len(args) - 1]].span.start < start {
+            continue
+        }
+        let i = site.index
+        let~ alias = ""
+        if i >= 2 && ts[i - 1].text == "." {
+            if dict.has(doc["locals"]["blocked"], num.format_int(i - 2)) {
+                continue
+            }
+            alias = ts[i - 2].text
+            if !dict.has(targets, alias) {
+                targets[alias] = imported(docs, doc, alias)
+            }
+        }
+        let owner = targets[alias]
+        let name = ts[i].text
+        if owner == none || dict.has(owner[1], name) {
+            continue
+        }
+        let sym = owner[0][name]
+        if sym == none || sym.kind != 23 || alias != "" && !sym.public || len(sym.params) != len(args) {
+            continue
+        }
+        let~ j = 0
+        loop at in args {
+            let field = split(sym.params[j], ":")[0]
+            let p = ts[at].span.start
+            let same = ts[at].text == field && (ts[at + 1].text == "," || ts[at + 1].text == ")")
+            if !same && start <= p && p < end {
+                labels[num.format_int(at)] = field + ":"
+            }
+            j = j + 1
+        }
+    }
+    ret ordered(doc, labels, end)
+}

@@ -20,9 +20,17 @@ pub wrap(tag, value) => {
     ret pair
 }
 
-// Store literal arrays in a flat arena. Copying an interpreter frame must
-// not add to the nesting depth of the program being evaluated.
-pub type ArrayRef { index: int, depth: int, bytes: int, element: string }
+// Keep the interpreted key count outside user data. Older bootstrap
+// compilers cannot call len on a dictionary directly.
+dictionary(items, count) => {
+    let~ result = wrap("dict", items)
+    result["count"] = count
+    ret result
+}
+
+// Keep container snapshots in a flat arena. Interpreter frames and tagged
+// dictionary wrappers must not count towards the user's nesting depth.
+pub type Ref { index: int, depth: int, bytes: int, tag: string, element: string }
 
 pub unpack(v, arena) => {
     if data.kind(v) == "record" {
@@ -33,7 +41,7 @@ pub unpack(v, arena) => {
 
 // Count the interpreted containers, not the dictionaries used to
 // represent them. An arena reference includes all of its descendants.
-depthOf(value) => {
+pub depthOf(value) => {
     let tag = data.kind(value)
     if tag == "record" {
         ret value.depth
@@ -83,13 +91,13 @@ pub array(file, at, index, items) => {
     if depth > 64 {
         ret src.reject(file, at, "E018", "[]")
     }
-    ret ArrayRef(index, depth, cost(items), element)
+    ret Ref(index, depth, cost(items), "array", element)
 }
 
 pub kind(v) => {
     let name = data.kind(v)
     if name == "record" {
-        ret "array"
+        ret v.tag
     }
     if name == "dict" {
         ret v["tag"]
@@ -357,12 +365,19 @@ pub update(file, at, base, key, append, v) => {
         ret src.reject(file, at, "E018", "[]")
     }
     if kind(base) == "dict" {
-        if append {
+        // A dynamic argument may hide an object or an unmatched result.
+        // The native dictionary rejects these at the point of insertion.
+        if append || !expr.element(kind(v)) {
             ret src.reject(file, at, "E014", "[]")
         }
         let~ items = fields(base)
-        items[checked(file, at, "string", key, "E014")] = v
-        ret wrap("dict", items)
+        let name = checked(file, at, "string", key, "E014")
+        let~ count = base["count"]
+        if !dict.has(items, name) {
+            count = count + 1
+        }
+        items[name] = v
+        ret dictionary(items, count)
     }
     let~ items = checked(file, at, "array", base, "E014")
     if append {
@@ -450,7 +465,7 @@ pub apply(file, at, op, args, arena) => {
         ret wrap(op, args[0])
     }
     if op == "std/dict.new" {
-        ret wrap("dict", dict.new())
+        ret dictionary(dict.new(), 0)
     }
     if starts_with(op, "std/json.") {
         if tree.one(op, "std/json.decode std/json.encode std/json.request") {
@@ -532,6 +547,13 @@ pub apply(file, at, op, args, arena) => {
     if op == "std/dict.keys" {
         ret dict.keys(fields(a))
     }
+    if op == "std/dict.get_or" {
+        let items = fields(a)
+        if dict.has(items, args[1]) {
+            ret items[args[1]]
+        }
+        ret args[2]
+    }
     if op == "push" {
         if depthOf(args[1]) >= 64 {
             ret src.reject(file, at, "E018", "[]")
@@ -539,6 +561,9 @@ pub apply(file, at, op, args, arena) => {
         ret push(a, args[1])
     }
     if op == "len" {
+        if kind(a) == "dict" {
+            ret a["count"]
+        }
         ret len(a)
     }
     if op == "byte_len" {

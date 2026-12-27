@@ -11,6 +11,7 @@ import wire "protocol.gr"
 import bindings "bindings.gr"
 
 pub type Symbol { index: int, kind: int, detail: string, public: bool, until: int, params }
+type Call { index: int, starts: [int] }
 
 pub parent(path) => {
     let parts = split(path, "/")
@@ -114,13 +115,14 @@ pub document(path, uri, version, source) => {
     let~ fieldAt = dict.new()
     let~ labels = dict.new()
     let~ shadows = dict.new()
-    let locals = bindings.collect(ts, nodes, ast[2], offsets)
+    let locals = bindings.collect(ts, nodes, ast[2], offsets, imports)
     loop b in locals["bindings"] {
         if dict.has(imports, ts[b.index].text) {
             shadows[ts[b.index].text] = true
         }
     }
     let~ calls = []
+    let~ ambiguous = dict.new()
     let~ route = 0
     loop n in nodes {
         let at = src.at(n)
@@ -140,13 +142,22 @@ pub document(path, uri, version, source) => {
             route = route + 1
         } else if n.kind == "Import" {
             let alias = src.get(n, "Alias")
+            if dict.has(names, alias) {
+                ambiguous[alias] = true
+            }
             names[alias] = Symbol(j, 2, "import " + alias + " " + src.get(n, "Path"), false, 0, [])
         } else if n.kind == "Type" {
             let name = src.get(n, "Name")
+            if dict.has(names, name) {
+                ambiguous[name] = true
+            }
             let~ fields = []
             let~ members = dict.new()
             loop child in src.children(nodes, n) {
                 let key = src.get(child, "Name")
+                if dict.has(members, key) {
+                    ambiguous[name] = true
+                }
                 let~ field = key
                 let kind = src.get(child, "Kind")
                 if kind != "" {
@@ -163,6 +174,9 @@ pub document(path, uri, version, source) => {
             names[name] = Symbol(j, 23, detail, src.get(n, "Public"), 0, fields)
         } else if n.kind == "Function" {
             let name = src.get(n, "Name")
+            if dict.has(names, name) {
+                ambiguous[name] = true
+            }
             // Use parsed types for both parameter and function hovers.
             // Keep comments and line breaks out of completion details.
             let~ params = []
@@ -196,7 +210,13 @@ pub document(path, uri, version, source) => {
                 labels[num.format_int(at)] = kind
             }
         } else if n.kind == "Expr" && j >= 0 && j + 1 < len(ts) && ts[j + 1].text == "(" {
-            calls[] = j
+            let~ starts = []
+            if n.count > 0 && nodes[n.first].edge == "Args" {
+                loop job in ast[2][n.first..n.first + n.count] {
+                    starts[] = job.lo
+                }
+            }
+            calls[] = Call(j, starts)
         }
     }
     let~ d = dict.new()
@@ -214,6 +234,7 @@ pub document(path, uri, version, source) => {
     d["shadows"] = shadows
     d["locals"] = locals
     d["calls"] = calls
+    d["ambiguous"] = ambiguous
     d["imports"] = imports
     d["library"] = ast[1]
     d["valid"] = len(nodes) > 0

@@ -51,6 +51,17 @@ app 8080 {
 
 继续查阅[内置与标准库 API](docs/spec/03-api.md)、[语法速查](docs/spec/01-language.md#语法速查)、[命令与退出码](docs/spec/02-compiler.md)和[编辑器配置](docs/guides/lsp.md)。
 
+## 试用 2.9 开发版
+
+[入库汇总](docs/EXAMPLES.md#入库汇总)合并相同货号，按第一条有效记录的位置排列。源码构建后运行以下命令。第一份输入有 5 行，合并为 3 组。第二份有一处字段拼写错误，程序报告原行号并以 1 退出。
+
+```sh
+./dist/sdk/gorac run examples/receiving/main.gr -- examples/receiving/valid.json
+./dist/sdk/gorac run examples/receiving/main.gr -- examples/receiving/sample.json
+```
+
+另见[字典遍历](docs/spec/01-language.md#遍历字典)、[缺键与空值](docs/spec/03-api.md#字典的缺键与空值)、[构造字段提示](docs/guides/lsp.md#构造字段提示)和[从 2.8 升级](docs/spec/04-compatibility.md#从-28-升级到-29)。
+
 ## 下载稳定版
 
 [Gora v2.8.0](https://github.com/goralang/Gora/releases/tag/v2.8.0) 用 [`loop i, row in doc`](docs/spec/01-language.md#带下标的循环)同时取得下标和元素，跳过坏记录后仍能准确定位其余输入。[`json.get_int_or(row, "quantity", 1)`](docs/spec/03-api.md#缺键时使用默认值) 只给缺失的数量补 1，保留 0，对 `null` 报错。编辑器可[查找和重命名局部变量](docs/guides/lsp.md#局部变量)。

@@ -8,6 +8,7 @@ import symbols "../compiler/symbols.gr"
 import idx "index.gr"
 import hints "signature.gr"
 import members "members.gr"
+import inlay "inlay.gr"
 import w "protocol.gr"
 
 keywords() => "import pub type let if else loop in break continue ret true false none app GET POST view static go cors html layout component null"
@@ -109,6 +110,7 @@ builtins(module) => {
     args["std/text.byte_slice"] = "(s, start, end)"
     args["std/dict.has"] = "(dict, key)"
     args["std/dict.keys"] = "(dict)"
+    args["std/dict.get_or"] = "(dict, key, fallback)"
     loop n in [0, 1, 2, 3] {
         loop op in split(symbols.intrinsics(n), " ") {
             let parts = split(op, ".")
@@ -236,7 +238,8 @@ resolve(docs, doc, i) => {
 calls(doc, owner, name) => {
     let~ items = []
     let ts = doc["ts"]
-    loop i in doc["calls"] {
+    loop site in doc["calls"] {
+        let i = site.index
         if ts[i].text == name {
             if i >= 2 && ts[i - 1].text == "." {
                 let raw = doc["imports"][ts[i - 2].text]
@@ -338,6 +341,15 @@ formatting(doc) => {
 pub request(docs, doc, id, method, params) => {
     if method == "formatting" {
         ret w.reply(id, formatting(doc))
+    }
+    if method == "inlayHint" {
+        let range = params["range"]
+        let start = w.offset(doc["lines"], w.get(range, "start"))
+        let end = w.offset(doc["lines"], w.get(range, "end"))
+        if start < 0 || end < start {
+            ret w.error(id, -32602, "Invalid range")
+        }
+        ret w.reply(id, inlay.hints(docs, doc, start, end))
     }
     if method == "documentSymbol" {
         let~ out = []

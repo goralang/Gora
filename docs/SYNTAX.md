@@ -58,6 +58,8 @@ main() => {
 
 输出 `80 true`。记录的字段固定，构造时检查标注的类型。字符串键在运行时才确定时可以用字典。缺键返回 `none`。若字典可能显式存入 `none`，用 `dict.has(index, key)` 区分两种情况。
 
+2.9 还可用 `len(index)` 取得键数，或写 `loop key, value in index { print(key, value) }`，按[键的首次插入顺序](spec/01-language.md#遍历字典)读取。
+
 `import` 必须写在其他声明前。标准库以 `std/` 开头。本地导入如 `import helper "lib/helper.gr"`，相对当前源文件解析，库用 `pub` 公开成员。对照[入口](../examples/modules.gr)和[库文件](../examples/lib/helper.gr)阅读。
 
 ## 4. 成功与失败

@@ -1,0 +1,75 @@
+import dict "std/dict"
+import json "std/json"
+
+type Count { first: int, lines: int, quantity: int }
+pub type Group { sku: string, first: int, lines: int, quantity: int }
+pub type Issue { row: int, field: string, reason: string }
+pub type Report { received: int, accepted: int, distinct: int, groups: [Group], issues: [Issue] }
+
+// Report one issue per rejected line. A bad line never creates a group
+// or changes the position, quantity or line count of an existing one.
+pub summarize(doc): result[Report, string] => {
+    if json.kind(doc) != "array" {
+        ret err("expected JSON array")
+    }
+    if len(doc) > 1024 {
+        ret err("too many rows")
+    }
+    let~ counts = dict.new()
+    let~ accepted = 0
+    let~ issues = []
+    loop i, row in doc {
+        if json.kind(row) != "dict" {
+            issues[] = Issue(i, "$", "expected JSON object")
+            continue
+        }
+        // Check spelling before applying the default for a missing field.
+        let before = len(issues)
+        loop key, value in row {
+            if key != "sku" && key != "quantity" {
+                issues[] = Issue(i, key, "unexpected field")
+                break
+            }
+        }
+        if len(issues) != before {
+            continue
+        }
+        let~ sku = ""
+        json.get_string(row, "sku") ? {
+            ok(s) => {
+                if s == "" {
+                    issues[] = Issue(i, "sku", "empty SKU")
+                    continue
+                }
+                sku = s
+            }
+            err(e) => {
+                issues[] = Issue(i, "sku", e)
+                continue
+            }
+        }
+        json.get_int_or(row, "quantity", 1) ? {
+            ok(n) => {
+                if n < 0 {
+                    issues[] = Issue(i, "quantity", "negative quantity")
+                    continue
+                }
+                let old = dict.get_or(counts, sku, Count(i, 0, 0))
+                if n > 9223372036854775807 - old.quantity {
+                    issues[] = Issue(i, "quantity", "total overflow")
+                    continue
+                }
+                counts[sku] = Count(old.first, old.lines + 1, old.quantity + n)
+                accepted = accepted + 1
+            }
+            err(e) => {
+                issues[] = Issue(i, "quantity", e)
+            }
+        }
+    }
+    let~ groups = []
+    loop sku, total in counts {
+        groups[] = Group(sku, total.first, total.lines, total.quantity)
+    }
+    ret ok(Report(len(doc), accepted, len(counts), groups, issues))
+}

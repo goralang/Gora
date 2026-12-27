@@ -1,5 +1,14 @@
 # 变更记录
 
+## v2.9.0（开发中）
+
+- [字典遍历](docs/spec/01-language.md#遍历字典)用 `loop key, value in d` 同时取得键和值。保留首次插入顺序和循环开始时的快照，`len(d)` 返回键数。
+- [`dict.get_or`](docs/spec/03-api.md#字典的缺键与空值)只为缺键选择默认值。默认值表达式每次都会求值，已有的 `none`、`false`、零和空字符串都会保留。
+- [入库汇总](docs/EXAMPLES.md#入库汇总)提供 CLI 与 HTTP 示例，按首次有效入库顺序合并同一货号，并报告未知字段、负数量和总量溢出。
+- [语言服务](docs/guides/lsp.md#构造字段提示)为按位置构造的记录显示字段名，识别字典键和序列下标。未标注的动态输入需要运行时确认键的类型。
+- 修复静态求值在嵌套字典或数组写入时可能提前触发编译器内部深度限制的问题。通过无标注参数写入字典的匿名对象和未匹配结果也会被拒绝。
+- 参见[升级与回退](docs/spec/04-compatibility.md#从-28-升级到-29)、[同机测量](docs/benchmarks/receiving-2.9.md)和[验收记录](docs/PLAN-2.9.md)。
+
 ## [v2.8.0](https://github.com/goralang/Gora/releases/tag/v2.8.0) · 2026-12-27
 
 [六平台正式构建](https://github.com/goralang/Gora/actions/runs/52054930539) · [完整差异](https://github.com/goralang/Gora/compare/v2.7.0...v2.8.0)

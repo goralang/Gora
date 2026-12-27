@@ -1784,6 +1784,124 @@ entry:
   ret { i64, i64 } %25
 }
 
+define internal void @bridge_dict_get_or(ptr noundef %out, ptr noundef %a0, ptr noundef %a1, ptr noundef %a2) {
+entry:
+  %out.addr = alloca ptr, align 8
+  %a0.addr = alloca ptr, align 8
+  %a1.addr = alloca ptr, align 8
+  %a2.addr = alloca ptr, align 8
+  %tmp = alloca %struct.V, align 8
+  store ptr %out, ptr %out.addr, align 8
+  store ptr %a0, ptr %a0.addr, align 8
+  store ptr %a1, ptr %a1.addr, align 8
+  store ptr %a2, ptr %a2.addr, align 8
+  %0 = load ptr, ptr %out.addr, align 8
+  %1 = load ptr, ptr %a0.addr, align 8
+  %2 = load ptr, ptr %a1.addr, align 8
+  %3 = load ptr, ptr %a2.addr, align 8
+  %4 = getelementptr inbounds { i64, i64 }, ptr %1, i32 0, i32 0
+  %5 = load i64, ptr %4, align 8
+  %6 = getelementptr inbounds { i64, i64 }, ptr %1, i32 0, i32 1
+  %7 = load i64, ptr %6, align 8
+  %8 = getelementptr inbounds { i64, i64 }, ptr %2, i32 0, i32 0
+  %9 = load i64, ptr %8, align 8
+  %10 = getelementptr inbounds { i64, i64 }, ptr %2, i32 0, i32 1
+  %11 = load i64, ptr %10, align 8
+  %12 = getelementptr inbounds { i64, i64 }, ptr %3, i32 0, i32 0
+  %13 = load i64, ptr %12, align 8
+  %14 = getelementptr inbounds { i64, i64 }, ptr %3, i32 0, i32 1
+  %15 = load i64, ptr %14, align 8
+  %call = call { i64, i64 } @impl_dict_get_or(i64 %5, i64 %7, i64 %9, i64 %11, i64 %13, i64 %15)
+  %16 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 0
+  %17 = extractvalue { i64, i64 } %call, 0
+  store i64 %17, ptr %16, align 8
+  %18 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 1
+  %19 = extractvalue { i64, i64 } %call, 1
+  store i64 %19, ptr %18, align 8
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %0, ptr align 8 %tmp, i64 16, i1 false)
+  ret void
+}
+
+define internal { i64, i64 } @impl_dict_get_or(i64 %d.coerce0, i64 %d.coerce1, i64 %key.coerce0, i64 %key.coerce1, i64 %fallback.coerce0, i64 %fallback.coerce1) {
+entry:
+  %retval = alloca %struct.V, align 8
+  %d = alloca %struct.V, align 8
+  %key = alloca %struct.V, align 8
+  %fallback = alloca %struct.V, align 8
+  %p = alloca ptr, align 8
+  %i = alloca i64, align 8
+  %found = alloca %struct.V, align 8
+  %0 = getelementptr inbounds { i64, i64 }, ptr %d, i32 0, i32 0
+  store i64 %d.coerce0, ptr %0, align 8
+  %1 = getelementptr inbounds { i64, i64 }, ptr %d, i32 0, i32 1
+  store i64 %d.coerce1, ptr %1, align 8
+  %2 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 0
+  store i64 %key.coerce0, ptr %2, align 8
+  %3 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
+  store i64 %key.coerce1, ptr %3, align 8
+  %4 = getelementptr inbounds { i64, i64 }, ptr %fallback, i32 0, i32 0
+  store i64 %fallback.coerce0, ptr %4, align 8
+  %5 = getelementptr inbounds { i64, i64 }, ptr %fallback, i32 0, i32 1
+  store i64 %fallback.coerce1, ptr %5, align 8
+  %6 = getelementptr inbounds { i64, i64 }, ptr %d, i32 0, i32 0
+  %7 = load i64, ptr %6, align 8
+  %8 = getelementptr inbounds { i64, i64 }, ptr %d, i32 0, i32 1
+  %9 = load i64, ptr %8, align 8
+  %call = call ptr @get(i64 %7, i64 %9, i64 noundef 5)
+  store ptr %call, ptr %p, align 8
+  %10 = load ptr, ptr %p, align 8
+  %11 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 0
+  %12 = load i64, ptr %11, align 8
+  %13 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
+  %14 = load i64, ptr %13, align 8
+  %call1 = call ptr @text(i64 %12, i64 %14)
+  %call2 = call i64 @lookup(ptr noundef %10, ptr noundef %call1)
+  store i64 %call2, ptr %i, align 8
+  %15 = load i64, ptr %i, align 8
+  %cmp = icmp sge i64 %15, 0
+  br i1 %cmp, label %if.then, label %if.end
+
+if.then:                                          ; preds = %entry
+  %16 = load ptr, ptr %p, align 8
+  %items = getelementptr inbounds %struct.Node, ptr %16, i32 0, i32 6
+  %17 = load ptr, ptr %items, align 8
+  %18 = load i64, ptr %i, align 8
+  %arrayidx = getelementptr inbounds %struct.V, ptr %17, i64 %18
+  %19 = getelementptr inbounds { i64, i64 }, ptr %arrayidx, i32 0, i32 0
+  %20 = load i64, ptr %19, align 8
+  %21 = getelementptr inbounds { i64, i64 }, ptr %arrayidx, i32 0, i32 1
+  %22 = load i64, ptr %21, align 8
+  %call3 = call { i64, i64 } @retain(i64 %20, i64 %22)
+  %23 = getelementptr inbounds { i64, i64 }, ptr %found, i32 0, i32 0
+  %24 = extractvalue { i64, i64 } %call3, 0
+  store i64 %24, ptr %23, align 8
+  %25 = getelementptr inbounds { i64, i64 }, ptr %found, i32 0, i32 1
+  %26 = extractvalue { i64, i64 } %call3, 1
+  store i64 %26, ptr %25, align 8
+  %27 = getelementptr inbounds { i64, i64 }, ptr %fallback, i32 0, i32 0
+  %28 = load i64, ptr %27, align 8
+  %29 = getelementptr inbounds { i64, i64 }, ptr %fallback, i32 0, i32 1
+  %30 = load i64, ptr %29, align 8
+  call void @impl_drop(i64 %28, i64 %30)
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %fallback, ptr align 8 %found, i64 16, i1 false)
+  br label %if.end
+
+if.end:                                           ; preds = %if.then, %entry
+  %31 = getelementptr inbounds { i64, i64 }, ptr %d, i32 0, i32 0
+  %32 = load i64, ptr %31, align 8
+  %33 = getelementptr inbounds { i64, i64 }, ptr %d, i32 0, i32 1
+  %34 = load i64, ptr %33, align 8
+  call void @impl_drop(i64 %32, i64 %34)
+  %35 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 0
+  %36 = load i64, ptr %35, align 8
+  %37 = getelementptr inbounds { i64, i64 }, ptr %key, i32 0, i32 1
+  %38 = load i64, ptr %37, align 8
+  call void @impl_drop(i64 %36, i64 %38)
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %retval, ptr align 8 %fallback, i64 16, i1 false)
+  %39 = load { i64, i64 }, ptr %retval, align 8
+  ret { i64, i64 } %39
+}
+
 define internal void @bridge_dict_keys(ptr noundef %out, ptr noundef %a0) {
 entry:
   %out.addr = alloca ptr, align 8
@@ -2804,49 +2922,55 @@ land.lhs.true:                                    ; preds = %entry
   %tag1 = getelementptr inbounds %struct.V, ptr %v, i32 0, i32 0
   %3 = load i64, ptr %tag1, align 8
   %cmp2 = icmp ne i64 %3, 14
-  br i1 %cmp2, label %if.then, label %if.end
+  br i1 %cmp2, label %land.lhs.true3, label %if.end
 
-if.then:                                          ; preds = %land.lhs.true
-  %4 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
-  %5 = load i64, ptr %4, align 8
-  %6 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
-  %7 = load i64, ptr %6, align 8
-  %call = call { i64, i64 } @impl_rune_count(i64 %5, i64 %7)
-  %8 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
-  %9 = extractvalue { i64, i64 } %call, 0
-  store i64 %9, ptr %8, align 8
-  %10 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
-  %11 = extractvalue { i64, i64 } %call, 1
-  store i64 %11, ptr %10, align 8
+land.lhs.true3:                                   ; preds = %land.lhs.true
+  %tag4 = getelementptr inbounds %struct.V, ptr %v, i32 0, i32 0
+  %4 = load i64, ptr %tag4, align 8
+  %cmp5 = icmp ne i64 %4, 5
+  br i1 %cmp5, label %if.then, label %if.end
+
+if.then:                                          ; preds = %land.lhs.true3
+  %5 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
+  %6 = load i64, ptr %5, align 8
+  %7 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
+  %8 = load i64, ptr %7, align 8
+  %call = call { i64, i64 } @impl_rune_count(i64 %6, i64 %8)
+  %9 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %10 = extractvalue { i64, i64 } %call, 0
+  store i64 %10, ptr %9, align 8
+  %11 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %12 = extractvalue { i64, i64 } %call, 1
+  store i64 %12, ptr %11, align 8
   br label %return
 
-if.end:                                           ; preds = %land.lhs.true, %entry
-  %12 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
-  %13 = load i64, ptr %12, align 8
-  %14 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
-  %15 = load i64, ptr %14, align 8
-  %call3 = call ptr @node(i64 %13, i64 %15)
-  %len = getelementptr inbounds %struct.Node, ptr %call3, i32 0, i32 3
-  %16 = load i64, ptr %len, align 8
-  store i64 %16, ptr %n, align 8
-  %17 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
-  %18 = load i64, ptr %17, align 8
-  %19 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
-  %20 = load i64, ptr %19, align 8
-  call void @impl_drop(i64 %18, i64 %20)
-  %21 = load i64, ptr %n, align 8
-  %call4 = call { i64, i64 } @integer(i64 noundef %21)
-  %22 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
-  %23 = extractvalue { i64, i64 } %call4, 0
-  store i64 %23, ptr %22, align 8
-  %24 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
-  %25 = extractvalue { i64, i64 } %call4, 1
-  store i64 %25, ptr %24, align 8
+if.end:                                           ; preds = %land.lhs.true3, %land.lhs.true, %entry
+  %13 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
+  %14 = load i64, ptr %13, align 8
+  %15 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
+  %16 = load i64, ptr %15, align 8
+  %call6 = call ptr @node(i64 %14, i64 %16)
+  %len = getelementptr inbounds %struct.Node, ptr %call6, i32 0, i32 3
+  %17 = load i64, ptr %len, align 8
+  store i64 %17, ptr %n, align 8
+  %18 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
+  %19 = load i64, ptr %18, align 8
+  %20 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
+  %21 = load i64, ptr %20, align 8
+  call void @impl_drop(i64 %19, i64 %21)
+  %22 = load i64, ptr %n, align 8
+  %call7 = call { i64, i64 } @integer(i64 noundef %22)
+  %23 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %24 = extractvalue { i64, i64 } %call7, 0
+  store i64 %24, ptr %23, align 8
+  %25 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %26 = extractvalue { i64, i64 } %call7, 1
+  store i64 %26, ptr %25, align 8
   br label %return
 
 return:                                           ; preds = %if.end, %if.then
-  %26 = load { i64, i64 }, ptr %retval, align 8
-  ret { i64, i64 } %26
+  %27 = load { i64, i64 }, ptr %retval, align 8
+  ret { i64, i64 } %27
 }
 
 define internal void @bridge_byte_slice(ptr noundef %out, ptr noundef %a0, ptr noundef %a1, ptr noundef %a2) {
@@ -3862,6 +3986,135 @@ return:                                           ; preds = %lor.end, %if.then
   ret i64 %13
 }
 
+define internal i64 @bridge_pair_size(ptr noundef %a0) {
+entry:
+  %a0.addr = alloca ptr, align 8
+  store ptr %a0, ptr %a0.addr, align 8
+  %0 = load ptr, ptr %a0.addr, align 8
+  %1 = getelementptr inbounds { i64, i64 }, ptr %0, i32 0, i32 0
+  %2 = load i64, ptr %1, align 8
+  %3 = getelementptr inbounds { i64, i64 }, ptr %0, i32 0, i32 1
+  %4 = load i64, ptr %3, align 8
+  %call = call i64 @impl_pair_size(i64 %2, i64 %4)
+  ret i64 %call
+}
+
+define internal i64 @impl_pair_size(i64 %v.coerce0, i64 %v.coerce1) {
+entry:
+  %v = alloca %struct.V, align 8
+  %0 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
+  store i64 %v.coerce0, ptr %0, align 8
+  %1 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
+  store i64 %v.coerce1, ptr %1, align 8
+  %tag = getelementptr inbounds %struct.V, ptr %v, i32 0, i32 0
+  %2 = load i64, ptr %tag, align 8
+  %cmp = icmp eq i64 %2, 5
+  br i1 %cmp, label %cond.true, label %cond.false
+
+cond.true:                                        ; preds = %entry
+  %3 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
+  %4 = load i64, ptr %3, align 8
+  %5 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
+  %6 = load i64, ptr %5, align 8
+  %call = call ptr @node(i64 %4, i64 %6)
+  %len = getelementptr inbounds %struct.Node, ptr %call, i32 0, i32 3
+  %7 = load i64, ptr %len, align 8
+  br label %cond.end
+
+cond.false:                                       ; preds = %entry
+  %8 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
+  %9 = load i64, ptr %8, align 8
+  %10 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
+  %11 = load i64, ptr %10, align 8
+  %call1 = call i64 @impl_size(i64 %9, i64 %11)
+  br label %cond.end
+
+cond.end:                                         ; preds = %cond.false, %cond.true
+  %cond = phi i64 [ %7, %cond.true ], [ %call1, %cond.false ]
+  ret i64 %cond
+}
+
+define internal void @bridge_pair_key(ptr noundef %out, ptr noundef %a0, i64 noundef %a1) {
+entry:
+  %out.addr = alloca ptr, align 8
+  %a0.addr = alloca ptr, align 8
+  %a1.addr = alloca i64, align 8
+  %tmp = alloca %struct.V, align 8
+  store ptr %out, ptr %out.addr, align 8
+  store ptr %a0, ptr %a0.addr, align 8
+  store i64 %a1, ptr %a1.addr, align 8
+  %0 = load ptr, ptr %out.addr, align 8
+  %1 = load ptr, ptr %a0.addr, align 8
+  %2 = load i64, ptr %a1.addr, align 8
+  %3 = getelementptr inbounds { i64, i64 }, ptr %1, i32 0, i32 0
+  %4 = load i64, ptr %3, align 8
+  %5 = getelementptr inbounds { i64, i64 }, ptr %1, i32 0, i32 1
+  %6 = load i64, ptr %5, align 8
+  %call = call { i64, i64 } @impl_pair_key(i64 %4, i64 %6, i64 noundef %2)
+  %7 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 0
+  %8 = extractvalue { i64, i64 } %call, 0
+  store i64 %8, ptr %7, align 8
+  %9 = getelementptr inbounds { i64, i64 }, ptr %tmp, i32 0, i32 1
+  %10 = extractvalue { i64, i64 } %call, 1
+  store i64 %10, ptr %9, align 8
+  call void @llvm.memcpy.p0.p0.i64(ptr align 8 %0, ptr align 8 %tmp, i64 16, i1 false)
+  ret void
+}
+
+define internal { i64, i64 } @impl_pair_key(i64 %v.coerce0, i64 %v.coerce1, i64 noundef %ordinal) {
+entry:
+  %retval = alloca %struct.V, align 8
+  %v = alloca %struct.V, align 8
+  %ordinal.addr = alloca i64, align 8
+  %0 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
+  store i64 %v.coerce0, ptr %0, align 8
+  %1 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
+  store i64 %v.coerce1, ptr %1, align 8
+  store i64 %ordinal, ptr %ordinal.addr, align 8
+  %tag = getelementptr inbounds %struct.V, ptr %v, i32 0, i32 0
+  %2 = load i64, ptr %tag, align 8
+  %cmp = icmp eq i64 %2, 5
+  br i1 %cmp, label %if.then, label %if.end
+
+if.then:                                          ; preds = %entry
+  %3 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
+  %4 = load i64, ptr %3, align 8
+  %5 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
+  %6 = load i64, ptr %5, align 8
+  %call = call ptr @node(i64 %4, i64 %6)
+  %keys = getelementptr inbounds %struct.Node, ptr %call, i32 0, i32 7
+  %7 = load ptr, ptr %keys, align 8
+  %8 = load i64, ptr %ordinal.addr, align 8
+  %arrayidx = getelementptr inbounds %struct.V, ptr %7, i64 %8
+  %9 = getelementptr inbounds { i64, i64 }, ptr %arrayidx, i32 0, i32 0
+  %10 = load i64, ptr %9, align 8
+  %11 = getelementptr inbounds { i64, i64 }, ptr %arrayidx, i32 0, i32 1
+  %12 = load i64, ptr %11, align 8
+  %call1 = call { i64, i64 } @retain(i64 %10, i64 %12)
+  %13 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %14 = extractvalue { i64, i64 } %call1, 0
+  store i64 %14, ptr %13, align 8
+  %15 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %16 = extractvalue { i64, i64 } %call1, 1
+  store i64 %16, ptr %15, align 8
+  br label %return
+
+if.end:                                           ; preds = %entry
+  %17 = load i64, ptr %ordinal.addr, align 8
+  %call2 = call { i64, i64 } @integer(i64 noundef %17)
+  %18 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %19 = extractvalue { i64, i64 } %call2, 0
+  store i64 %19, ptr %18, align 8
+  %20 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %21 = extractvalue { i64, i64 } %call2, 1
+  store i64 %21, ptr %20, align 8
+  br label %return
+
+return:                                           ; preds = %if.end, %if.then
+  %22 = load { i64, i64 }, ptr %retval, align 8
+  ret { i64, i64 } %22
+}
+
 define internal i64 @bridge_next_pos(ptr noundef %a0, i64 noundef %a1) {
 entry:
   %a0.addr = alloca ptr, align 8
@@ -4070,31 +4323,60 @@ if.then30:                                        ; preds = %if.end26
   br label %return
 
 if.end32:                                         ; preds = %if.end26
-  %43 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
-  %44 = load i64, ptr %43, align 8
-  %45 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
-  %46 = load i64, ptr %45, align 8
-  %call33 = call ptr @get(i64 %44, i64 %46, i64 noundef 4)
-  %items = getelementptr inbounds %struct.Node, ptr %call33, i32 0, i32 6
-  %47 = load ptr, ptr %items, align 8
-  %48 = load i64, ptr %i.addr, align 8
-  %arrayidx34 = getelementptr inbounds %struct.V, ptr %47, i64 %48
-  %49 = getelementptr inbounds { i64, i64 }, ptr %arrayidx34, i32 0, i32 0
-  %50 = load i64, ptr %49, align 8
-  %51 = getelementptr inbounds { i64, i64 }, ptr %arrayidx34, i32 0, i32 1
-  %52 = load i64, ptr %51, align 8
-  %call35 = call { i64, i64 } @retain(i64 %50, i64 %52)
-  %53 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
-  %54 = extractvalue { i64, i64 } %call35, 0
-  store i64 %54, ptr %53, align 8
-  %55 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
-  %56 = extractvalue { i64, i64 } %call35, 1
-  store i64 %56, ptr %55, align 8
+  %tag33 = getelementptr inbounds %struct.V, ptr %v, i32 0, i32 0
+  %43 = load i64, ptr %tag33, align 8
+  %cmp34 = icmp eq i64 %43, 5
+  br i1 %cmp34, label %if.then36, label %if.end40
+
+if.then36:                                        ; preds = %if.end32
+  %44 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
+  %45 = load i64, ptr %44, align 8
+  %46 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
+  %47 = load i64, ptr %46, align 8
+  %call37 = call ptr @node(i64 %45, i64 %47)
+  %items = getelementptr inbounds %struct.Node, ptr %call37, i32 0, i32 6
+  %48 = load ptr, ptr %items, align 8
+  %49 = load i64, ptr %i.addr, align 8
+  %arrayidx38 = getelementptr inbounds %struct.V, ptr %48, i64 %49
+  %50 = getelementptr inbounds { i64, i64 }, ptr %arrayidx38, i32 0, i32 0
+  %51 = load i64, ptr %50, align 8
+  %52 = getelementptr inbounds { i64, i64 }, ptr %arrayidx38, i32 0, i32 1
+  %53 = load i64, ptr %52, align 8
+  %call39 = call { i64, i64 } @retain(i64 %51, i64 %53)
+  %54 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %55 = extractvalue { i64, i64 } %call39, 0
+  store i64 %55, ptr %54, align 8
+  %56 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %57 = extractvalue { i64, i64 } %call39, 1
+  store i64 %57, ptr %56, align 8
   br label %return
 
-return:                                           ; preds = %if.end32, %if.then30, %if.end15, %if.then12, %if.then
-  %57 = load { i64, i64 }, ptr %retval, align 8
-  ret { i64, i64 } %57
+if.end40:                                         ; preds = %if.end32
+  %58 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 0
+  %59 = load i64, ptr %58, align 8
+  %60 = getelementptr inbounds { i64, i64 }, ptr %v, i32 0, i32 1
+  %61 = load i64, ptr %60, align 8
+  %call41 = call ptr @get(i64 %59, i64 %61, i64 noundef 4)
+  %items42 = getelementptr inbounds %struct.Node, ptr %call41, i32 0, i32 6
+  %62 = load ptr, ptr %items42, align 8
+  %63 = load i64, ptr %i.addr, align 8
+  %arrayidx43 = getelementptr inbounds %struct.V, ptr %62, i64 %63
+  %64 = getelementptr inbounds { i64, i64 }, ptr %arrayidx43, i32 0, i32 0
+  %65 = load i64, ptr %64, align 8
+  %66 = getelementptr inbounds { i64, i64 }, ptr %arrayidx43, i32 0, i32 1
+  %67 = load i64, ptr %66, align 8
+  %call44 = call { i64, i64 } @retain(i64 %65, i64 %67)
+  %68 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 0
+  %69 = extractvalue { i64, i64 } %call44, 0
+  store i64 %69, ptr %68, align 8
+  %70 = getelementptr inbounds { i64, i64 }, ptr %retval, i32 0, i32 1
+  %71 = extractvalue { i64, i64 } %call44, 1
+  store i64 %71, ptr %70, align 8
+  br label %return
+
+return:                                           ; preds = %if.end40, %if.then36, %if.then30, %if.end15, %if.then12, %if.then
+  %72 = load { i64, i64 }, ptr %retval, align 8
+  ret { i64, i64 } %72
 }
 
 define internal void @bridge_contains(ptr noundef %out, ptr noundef %a0, ptr noundef %a1) {
@@ -44236,6 +44518,19 @@ define internal %V @dict_has(%V %a0, %V %a1) alwaysinline {
   ret %V %v
 }
 
+define internal %V @dict_get_or(%V %a0, %V %a1, %V %a2) alwaysinline {
+  %out.slot = alloca %V, align 8
+  %a0.slot = alloca %V, align 8
+  store %V %a0, ptr %a0.slot
+  %a1.slot = alloca %V, align 8
+  store %V %a1, ptr %a1.slot
+  %a2.slot = alloca %V, align 8
+  store %V %a2, ptr %a2.slot
+  call void @bridge_dict_get_or(ptr %out.slot, ptr %a0.slot, ptr %a1.slot, ptr %a2.slot)
+  %v = load %V, ptr %out.slot
+  ret %V %v
+}
+
 define internal %V @dict_keys(%V %a0) alwaysinline {
   %out.slot = alloca %V, align 8
   %a0.slot = alloca %V, align 8
@@ -44412,6 +44707,22 @@ define internal i64 @size(%V %a0) alwaysinline {
   store %V %a0, ptr %a0.slot
   %n = call i64 @bridge_size(ptr %a0.slot)
   ret i64 %n
+}
+
+define internal i64 @pair_size(%V %a0) alwaysinline {
+  %a0.slot = alloca %V, align 8
+  store %V %a0, ptr %a0.slot
+  %n = call i64 @bridge_pair_size(ptr %a0.slot)
+  ret i64 %n
+}
+
+define internal %V @pair_key(%V %a0, i64 %a1) alwaysinline {
+  %out.slot = alloca %V, align 8
+  %a0.slot = alloca %V, align 8
+  store %V %a0, ptr %a0.slot
+  call void @bridge_pair_key(ptr %out.slot, ptr %a0.slot, i64 %a1)
+  %v = load %V, ptr %out.slot
+  ret %V %v
 }
 
 define internal i64 @next_pos(%V %a0, i64 %a1) alwaysinline {

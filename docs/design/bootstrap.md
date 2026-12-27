@@ -58,6 +58,12 @@ Linux 和 macOS 使用 [build.sh](../../toolchain/build.sh)，Windows 使用 [bu
 
 2.8 保持编译器源码可由 [2.7.0 正式版](https://github.com/goralang/Gora/releases/tag/v2.7.0)编译。使用旧种子冷启动新运行时，并在同一台 Linux amd64 机器上用 2.7 独立生成 `examples/gorac.gr` 的 LLVM。分别校验并去掉两版的运行库前缀，主体均为 5,812,933 字节，SHA-256 为 `82e79fb0e27c3b3bf4e296422a5fe67d2e4246662c344686ba400fee78785e9b`。固定由 2.7 生成的主体后重新冷启动。前后两次的 L1、L2、L3 和重放 IR 共八份，SHA-256 均为 `5da30d99cef89d2c4be61a971d5a6ee4e5a87dd1b0d7e761e53eb381c69f24b5`。
 
+### 引入字典键值遍历时的引导
+
+编译器源码保留 2.8 兼容写法。为在现有迭代预算内完成自举，把 IR 结构检查与操作检查合并到一次遍历。对同一份 2.9 源码，在 Linux amd64 的临时测量构建中，2.8 编译器执行 999,772 次非字符串循环迭代，2.9 执行 932,903 次。限额仍为 1,000,000。测量构建没有参与引导。
+
+先用 2.8 仓库中的种子和新版运行时冷启动，再独立用 [v2.8.0 正式包](https://github.com/goralang/Gora/releases/tag/v2.8.0)执行 `gorac emit examples/gorac.gr`。移除各自运行时前缀，主体均为 5,958,625 字节，SHA-256 为 `e6c9ddf66f78e17144b283bfd3c5c198adf91ed1e65edef0fb4695e082830c42`。按[清单](../../toolchain/seed.json)固定后再次冷启动，两轮 L1、L2、L3 与重放的 IR 共八份，SHA-256 均为 `bb3f16233d01dcc830464ef3d115610c36e1df27e8f5f4938647514abf98fe72`。
+
 ## 独立构建验收
 
 1. `bootstrap/manifest.json` 记录归档输入、目标、版本和提交。先在包外核对可信 `SHA256SUMS`，再校验包内清单及种子。

@@ -1,0 +1,134 @@
+// Determine the first binding of a two-variable loop. Unknown inputs may
+// be dictionaries or sequences, so an untyped label is more accurate.
+import src "../compiler/source.gr"
+import tree "../frontend/tree.gr"
+
+typeKey(kind) => {
+    if kind != none {
+        if kind == "string" || starts_with(kind, "[") {
+            ret "int"
+        }
+    }
+    ret ""
+}
+
+// Recognize a direct kind test, including the early-return or continue
+// guard used by the batch examples. Never infer from an unrelated branch.
+guard(nodes, imports, branch, name, equals) => {
+    let test = nodes[branch.first]
+    let op = src.get(test, "Text")
+    if test.count != 2 || !tree.one(op, "== !=") || (op == "==") != equals {
+        ret ""
+    }
+    let call = nodes[test.first]
+    if call.count != 1 || src.get(call, "Text") != "kind" {
+        ret ""
+    }
+    let arg = nodes[call.first]
+    let module = imports[src.get(call, "Qualifier")]
+    if module != "std/json" && module != "std/data" || arg.count != 0 || len(arg.properties) != 12 || src.get(arg, "Text") != name {
+        ret ""
+    }
+    let value = src.get(nodes[test.first + 1], "Text")
+    if value == "\"dict\"" {
+        ret "string"
+    }
+    if tree.one(value, "\"array\" \"string\" \"bytes\" \"channel\"") {
+        ret "int"
+    }
+    ret ""
+}
+
+exits(nodes, branch) => {
+    let body = nodes[branch.first + 1]
+    if body.count == 0 {
+        ret false
+    }
+    let last = nodes[body.first + body.count - 1]
+    ret tree.one(nodes[last.first].edge, "Return Jump")
+}
+
+// Bound the walk even for a file with many sibling loops or aliases.
+infer(nodes, imports, pos, budget) => {
+    let value = nodes[pos]
+    let name = src.get(value, "Text")
+    if starts_with(name, "\"") || src.get(value, "Slice") {
+        ret "int"
+    }
+    if value.count != 0 || len(value.properties) > 12 {
+        let~ edge = ""
+        if value.count == 0 {
+            edge = value.properties[12]
+        } else {
+            edge = nodes[value.first].edge
+        }
+        if edge == "Elements" {
+            ret "int"
+        }
+        if edge == "Args" {
+            let alias = src.get(value, "Qualifier")
+            let module = imports[alias]
+            if module == "std/dict" && name == "new" {
+                ret "string"
+            }
+            if alias == "" && tree.one(name, "chan args split push") || module == "std/dict" && name == "keys" || module == "std/bytes" || module == "std/text" {
+                ret "int"
+            }
+        }
+        ret ""
+    }
+    let~ left = budget
+    let~ i = pos
+    loop tick in nodes {
+        left = left - 1
+        let child = nodes[i]
+        if left < 0 || child.parent < 0 {
+            break
+        }
+        let parent = nodes[child.parent]
+        if parent.kind == "Function" {
+            loop param in src.children(nodes, parent) {
+                if param.edge == "Params" && src.get(param, "Name") == name {
+                    ret typeKey(src.get(param, "Kind"))
+                }
+            }
+        } else if parent.kind == "Arm" && src.get(parent, "Name") == name || child.edge == "Loop" && (src.get(parent, "Name") == name || src.get(parent, "IndexName") == name) {
+            ret ""
+        } else if parent.kind == "Branch" {
+            let kind = guard(nodes, imports, parent, name, child.edge == "Then")
+            if kind != "" {
+                ret kind
+            }
+        } else if tree.one(parent.kind, "Block App") {
+            let~ j = i
+            loop step in nodes {
+                if j <= parent.first {
+                    break
+                }
+                left = left - 1
+                if left < 0 {
+                    ret ""
+                }
+                j = j - 1
+                let prior = nodes[j]
+                if prior.kind != "Statement" {
+                    continue
+                }
+                let expr = nodes[prior.first]
+                if src.get(prior, "Declare") && src.get(prior, "Name") == name {
+                    ret infer(nodes, imports, prior.first, left)
+                }
+                if expr.kind == "Branch" && exits(nodes, expr) {
+                    let kind = guard(nodes, imports, expr, name, false)
+                    if kind != "" {
+                        ret kind
+                    }
+                }
+            }
+        }
+        i = child.parent
+    }
+    ret ""
+}
+
+pub key(nodes, imports, pos) => infer(nodes, imports, pos, 64)
