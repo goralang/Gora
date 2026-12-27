@@ -1,6 +1,8 @@
 # 变更记录
 
-## v2.9.0（开发中）
+## [v2.9.0](https://github.com/goralang/Gora/releases/tag/v2.9.0) · 2026-12-27
+
+[六平台正式构建](https://github.com/goralang/Gora/actions/runs/52071118761) · [完整差异](https://github.com/goralang/Gora/compare/v2.8.0...v2.9.0)
 
 - [字典遍历](docs/spec/01-language.md#遍历字典)用 `loop key, value in d` 同时取得键和值。保留首次插入顺序和循环开始时的快照，`len(d)` 返回键数。
 - [`dict.get_or`](docs/spec/03-api.md#字典的缺键与空值)只为缺键选择默认值。默认值表达式每次都会求值，已有的 `none`、`false`、零和空字符串都会保留。

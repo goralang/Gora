@@ -1,8 +1,8 @@
 # Gora 开发路线图
 
-当前稳定版为 [v2.8.0](https://github.com/goralang/Gora/releases/tag/v2.8.0)。[六平台验收](https://github.com/goralang/Gora/actions/runs/52054930539)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
+当前稳定版为 [v2.9.0](https://github.com/goralang/Gora/releases/tag/v2.9.0)。[六平台验收](https://github.com/goralang/Gora/actions/runs/52071118761)覆盖自举、离线恢复、回归与安装包。升级注意事项见[变更记录](CHANGELOG.md)。
 
-## 2.9 开发与验收
+## 2.9 已交付
 
 [入库汇总](docs/EXAMPLES.md#入库汇总)用有序字典保留每个货号的首次有效行。支持同时遍历键和值、取键数和读取缺键默认值，语言服务为按位置构造的记录标注字段。见[六阶段计划与验证](docs/PLAN-2.9.md)和[不同重复率的耗时对照](docs/benchmarks/receiving-2.9.md)。
 

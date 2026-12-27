@@ -51,32 +51,21 @@ app 8080 {
 
 继续查阅[内置与标准库 API](docs/spec/03-api.md)、[语法速查](docs/spec/01-language.md#语法速查)、[命令与退出码](docs/spec/02-compiler.md)和[编辑器配置](docs/guides/lsp.md)。
 
-## 试用 2.9 开发版
-
-[入库汇总](docs/EXAMPLES.md#入库汇总)合并相同货号，按第一条有效记录的位置排列。源码构建后运行以下命令。第一份输入有 5 行，合并为 3 组。第二份有一处字段拼写错误，程序报告原行号并以 1 退出。
-
-```sh
-./dist/sdk/gorac run examples/receiving/main.gr -- examples/receiving/valid.json
-./dist/sdk/gorac run examples/receiving/main.gr -- examples/receiving/sample.json
-```
-
-另见[字典遍历](docs/spec/01-language.md#遍历字典)、[缺键与空值](docs/spec/03-api.md#字典的缺键与空值)、[构造字段提示](docs/guides/lsp.md#构造字段提示)和[从 2.8 升级](docs/spec/04-compatibility.md#从-28-升级到-29)。
-
 ## 下载稳定版
 
-[Gora v2.8.0](https://github.com/goralang/Gora/releases/tag/v2.8.0) 用 [`loop i, row in doc`](docs/spec/01-language.md#带下标的循环)同时取得下标和元素，跳过坏记录后仍能准确定位其余输入。[`json.get_int_or(row, "quantity", 1)`](docs/spec/03-api.md#缺键时使用默认值) 只给缺失的数量补 1，保留 0，对 `null` 报错。编辑器可[查找和重命名局部变量](docs/guides/lsp.md#局部变量)。
+[Gora v2.9.0](https://github.com/goralang/Gora/releases/tag/v2.9.0) 用 [`loop sku, total in counts`](docs/spec/01-language.md#遍历字典) 按首次插入顺序读取字典的键和值。[`dict.get_or`](docs/spec/03-api.md#字典的缺键与空值) 只在缺键时返回默认值。编辑器会在 `Count(i, 0, 0)` 的参数前[显示字段名](docs/guides/lsp.md#构造字段提示)。
 
-解压后运行 `./gorac run examples/inventory/main.gr -- examples/inventory/valid.json`，应得到四条合格记录。把文件名换成 `sample.json`，应看到两条合格记录和三处问题，程序以 1 退出。按[库存预检](docs/EXAMPLES.md#库存预检)试跑 HTTP 服务和库测试。
+解压后运行 `./gorac run examples/receiving/main.gr -- examples/receiving/valid.json`，5 行明细会合并为 3 个货号。换成 `sample.json` 后，程序会报告下标 1 的拼写错误，汇总其余 4 行并以 1 退出。按[入库汇总](docs/EXAMPLES.md#入库汇总)试跑 HTTP 服务和库测试。
 
-Linux 预编译包需要 glibc 2.38 或更高版本，macOS 最低部署目标为 15.0。从 2.7 升级前请看[升级与回退说明](docs/spec/04-compatibility.md#从-27-升级到-28)。
+Linux 预编译包需要 glibc 2.38 或更高版本，macOS 最低部署目标为 15.0。从 2.8 升级前请看[升级与回退说明](docs/spec/04-compatibility.md#从-28-升级到-29)。
 
 | 系统 | amd64 | arm64 |
 | --- | --- | --- |
-| Linux | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.8.0/gorac_v2.8.0_linux_amd64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.8.0/gorac_v2.8.0_linux_amd64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.8.0/gorac_v2.8.0_linux_amd64.rpm) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.8.0/gorac_v2.8.0_linux_arm64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.8.0/gorac_v2.8.0_linux_arm64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.8.0/gorac_v2.8.0_linux_arm64.rpm) |
-| macOS | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.8.0/gorac_v2.8.0_darwin_amd64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.8.0/gorac_v2.8.0_darwin_amd64.pkg) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.8.0/gorac_v2.8.0_darwin_arm64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.8.0/gorac_v2.8.0_darwin_arm64.pkg) |
-| Windows | [zip](https://github.com/goralang/Gora/releases/download/v2.8.0/gorac_v2.8.0_windows_amd64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.8.0/gorac_v2.8.0_windows_amd64.exe) | [zip](https://github.com/goralang/Gora/releases/download/v2.8.0/gorac_v2.8.0_windows_arm64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.8.0/gorac_v2.8.0_windows_arm64.exe) |
+| Linux | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.9.0/gorac_v2.9.0_linux_amd64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.9.0/gorac_v2.9.0_linux_amd64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.9.0/gorac_v2.9.0_linux_amd64.rpm) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.9.0/gorac_v2.9.0_linux_arm64.tar.gz) · [deb](https://github.com/goralang/Gora/releases/download/v2.9.0/gorac_v2.9.0_linux_arm64.deb) · [rpm](https://github.com/goralang/Gora/releases/download/v2.9.0/gorac_v2.9.0_linux_arm64.rpm) |
+| macOS | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.9.0/gorac_v2.9.0_darwin_amd64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.9.0/gorac_v2.9.0_darwin_amd64.pkg) | [tar.gz](https://github.com/goralang/Gora/releases/download/v2.9.0/gorac_v2.9.0_darwin_arm64.tar.gz) · [pkg](https://github.com/goralang/Gora/releases/download/v2.9.0/gorac_v2.9.0_darwin_arm64.pkg) |
+| Windows | [zip](https://github.com/goralang/Gora/releases/download/v2.9.0/gorac_v2.9.0_windows_amd64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.9.0/gorac_v2.9.0_windows_amd64.exe) | [zip](https://github.com/goralang/Gora/releases/download/v2.9.0/gorac_v2.9.0_windows_arm64.zip) · [exe](https://github.com/goralang/Gora/releases/download/v2.9.0/gorac_v2.9.0_windows_arm64.exe) |
 
-按系统和架构选择一个文件，核对 [SHA256SUMS](https://github.com/goralang/Gora/releases/download/v2.8.0/SHA256SUMS)。便携包请完整解压到空目录并保留 `internal/llvm`。系统安装包未做系统代码签名或 macOS 公证。编译应用需要 Clang、系统链接器和开发文件，详见[安装与离线恢复](docs/guides/llvm.md)。
+按系统和架构选择一个文件，核对 [SHA256SUMS](https://github.com/goralang/Gora/releases/download/v2.9.0/SHA256SUMS)。便携包请完整解压到空目录并保留 `internal/llvm`。系统安装包未做系统代码签名或 macOS 公证。编译应用需要 Clang、系统链接器和开发文件，详见[安装与离线恢复](docs/guides/llvm.md)。
 
 ### VS Code 插件
 
